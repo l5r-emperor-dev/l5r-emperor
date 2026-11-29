@@ -363,7 +363,7 @@ public sealed partial class MatchEngine
             Emit("provinceDiscard", $"{Definition(sensei).Name} could not refill the province and was discarded.", player.Id, sensei.Id);
             return false;
         }
-        ResetCardState(sensei);
+        ResetCardState(sensei); ForgetAllAbilityUses(sensei); // into a province: a fresh start (issue #1366)
         sensei.Zone = Zone.Province; sensei.ProvinceIndex = province.Index; sensei.FaceUp = true; sensei.Bowed = false;
         province.CardId = sensei.Id;
         Emit("provinceRefilled", $"{Definition(eventCard).Name}: {player.Name} refilled province {province.Index + 1} face up with {Definition(sensei).Name}.", player.Id, sensei.Id);

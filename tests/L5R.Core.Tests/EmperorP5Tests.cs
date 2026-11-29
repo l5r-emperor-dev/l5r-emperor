@@ -58,6 +58,7 @@ internal static partial class EmperorP5Tests
         ("Tsubute: will only attach to a Ninja; destroyed as the cost (attached) or discarded from the hand, a Ranged 3 Attack performed by a Ninja at the battle; no Ninja, no action", TsubuteCard),
         ("Shiba Jouta - exp: alive at the battle, a Shugenja at any location (home) performs his Ranged 5 Attack; dead, the action is taken from the dead pile but the Shugenja must be at the battle", JoutaCard),
         ("Daigotsu Yutaka: dead and would be opposed, he returns at the current battlefield paying all costs -- 3 less after a Dark Virtue action this phase (the record counts only an action that resolved); not unopposed; he may not perform Bushido Virtue actions; 1 Honor lost on entry", YutakaCard),
+        ("Issue #1366: Daigotsu Yutaka returns from the dead once per turn -- killed again the same turn he stays dead, the next turn he may return; the dead pile and a discard pile remember a printed ability's use, a hand, a deck and a province forget it", YutakaOncePerTurn),
         ("Tokiko: destroyed as the cost, her controller's dead Personality enters play at home (Open) or at the battlefield (Battle), paying 7 less Gold; +1F while a Phoenix Clan player controls her", TokikoCard),
         ("Disrupting Communication: the Scout bows as the cost and the enemy card bows; the enemy leader chooses the card he discards -- or, with Reconnaissance, a random card is discarded with no choice; a Terrain is not an enemy card", DisruptingCard),
         ("The Bite of Winter: put into play, Personalities and Followers of both players have -1F; every player (the opponent included) may bow his Stronghold to discard it; the ability is not listed while none is in play", BiteOfWinterCard),
@@ -329,6 +330,42 @@ internal static partial class EmperorP5Tests
         Settle(e3);
         Eq(e3.State.Cards[enemy2.Id].Zone, Zone.Dead, "from the dead pile, the Shugenja at the battle performed the Ranged 5 Attack");
         Eq(e3.State.Cards[dead.Id].Zone, Zone.Dead, "Jouta stays dead");
+    }
+
+    private static void YutakaOncePerTurn()
+    {
+        var s = Table(Phase.Battle, 0);
+        for (var i = 0; i < 6; i++) Add(s, "training-marketplace", 0, Zone.Home);
+        var yutaka = Add(s, Yutaka, 0, Zone.Dead);
+        Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var e = MatchEngine.FromTestState(s);
+        Accept(e, Enabled(e, 0, "p5-yutaka-return", yutaka.Id).Command!);
+        Settle(e);
+        var later = e.State; // a detached copy: edited, then a new engine is built from it
+        var card = later.Cards[yutaka.Id];
+        Eq(card.Zone, Zone.Battlefield, "he returned");
+        Check(card.AbilityUses.ContainsKey("p5-yutaka-return"), "entering play from the dead pile does not forget that he just used his return");
+        card.Zone = Zone.Dead; card.ProvinceIndex = null; // destroyed again this turn
+        MatchEngine.ResetCardStateForTest(card);
+        later.PriorityPlayerId = 0; later.ConsecutivePasses = 0;
+        foreach (var c in later.Cards.Values.Where(c => c.OwnerId == 0 && c.Zone == Zone.Home)) c.Bowed = false; // Gold for a second return, were one allowed
+        var dead = MatchEngine.FromTestState(later);
+        Check(!CanUse(dead, 0, "p5-yutaka-return", yutaka.Id) && !CanUse(dead, 0, "p5-yutaka-return-dark", yutaka.Id), "dead again the same turn: his return is spent, at either price");
+        var spent = card.AbilityUses.ToDictionary();
+        card.AbilityUses.Clear();
+        Check(CanUse(MatchEngine.FromTestState(later), 0, "p5-yutaka-return", yutaka.Id), "the control: with no use on record (a later turn) he may return");
+        foreach (var (k, v) in spent) card.AbilityUses[k] = v;
+
+        // The Tracking rule: only a hand, a deck or a face-down card forgets (and, Mendon, a province); other marks never outlive the card's stay.
+        foreach (var (zone, faceUp, remembers) in new[] { (Zone.Dead, true, true), (Zone.FateDiscard, true, true), (Zone.RemovedFromGame, true, true), (Zone.Hand, true, false),
+                     (Zone.DynastyDeck, false, false), (Zone.Province, true, false), (Zone.DynastyDiscard, false, false) })
+        {
+            card.Zone = zone; card.FaceUp = faceUp;
+            card.AbilityUses["p5-yutaka-return"] = later.TurnNumber; card.AbilityUses["count:p5-yutaka-return"] = later.TurnNumber * 1024 + 1; card.AbilityUses["some-other-mark"] = 1;
+            MatchEngine.ResetCardStateForTest(card);
+            Check(card.AbilityUses.ContainsKey("p5-yutaka-return") == remembers && card.AbilityUses.ContainsKey("count:p5-yutaka-return") == remembers, $"{zone} (face {(faceUp ? "up" : "down")}) remembers: {remembers}");
+            Check(!card.AbilityUses.ContainsKey("some-other-mark"), $"{zone}: a mark that is not a printed ability's use is forgotten");
+        }
     }
 
     private static void YutakaCard()

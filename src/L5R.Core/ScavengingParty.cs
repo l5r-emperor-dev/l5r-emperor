@@ -17,7 +17,7 @@ public sealed partial class MatchEngine
             existing.Zone = Zone.DynastyDiscard; existing.ProvinceIndex = null; existing.FaceUp = true;
             Emit("provinceDiscard", $"{player.Name} discarded {Definition(existing).Name} from a province ({sourceName}).", player.Id, existingId);
         }
-        ResetCardState(personality);
+        ResetCardState(personality); ForgetAllAbilityUses(personality); // into a province: a fresh start (issue #1366)
         personality.Zone = Zone.Province; personality.ProvinceIndex = province.Index; personality.FaceUp = true;
         province.CardId = personality.Id;
         Emit("cardPlacedInProvince", $"{Definition(personality).Name} was placed face-up into a province ({sourceName}).", player.Id, personality.Id);
