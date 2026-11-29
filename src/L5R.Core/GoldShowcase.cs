@@ -55,6 +55,11 @@ public sealed partial class MatchEngine
                     Add("training-item", 0, Zone.Hand);
                     break;
                 }
+            case "scars":
+                // Issue #1370: Scars of War targets any Holding, so the player's own Marketplaces are both its legal targets and the Gold that pays for it.
+                Add("training-courtier-personality", 0, Zone.Home);
+                Add("oracle-l5r-6490", 0, Zone.Hand);
+                break;
             default:
                 throw new ArgumentException("Unknown Gold payment showcase.", nameof(kind));
         }

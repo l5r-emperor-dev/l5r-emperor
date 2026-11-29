@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Scars of War (and any target-pick action): the first card clicked is the target; once it is chosen, a click on the player's own card that can pay for the action pays instead of re-targeting, and those cards stop being drawn as legal targets. Back or Cancel to switch targets. New gold-scars capture and fixture.",
+  "validation": "tools/check-gold-payment.sh: all modes passed, including new gold-scars, gold-scars-back, gold-scars-confirm; gold-scars fails ('clicking another of your Holdings moved the target') with the routing disabled. bash tools/check.sh --skip-client: all checks passed.",
+  "remaining": "None; ready for review. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1370",
+  "branch": "claude/1370-scars-payment-clicks",
+  "updated": "2026-11-29T23:39:09.698436+00:00"
+}

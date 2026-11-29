@@ -32,6 +32,12 @@ public partial class Main
         _decisionActions.AddChild(SidebarSkin.Button("Cancel action", CancelChoice));
     }
 
+    /// <summary>
+    /// Issue #1370 (Mendon, Scars of War): the first card clicked is the target; once it is chosen, a click on your own card that can pay for the action pays (bows the Holding) instead of
+    /// moving the target. To switch targets the player goes Back or cancels and starts again. The target itself pays too when clicked again.
+    /// </summary>
+    private bool ClickPaysOnceTargeted(CardView card) => _chosen is { } chosen && NeedsTargetPick(chosen) && card.OwnerId == View.ViewerId && ClickablePaymentMethods(card).Length > 0;
+
     /// <summary>Undo the most recent choice: the target, else the player, else the province, else the performer.</summary>
     private void FlowBack()
     {
