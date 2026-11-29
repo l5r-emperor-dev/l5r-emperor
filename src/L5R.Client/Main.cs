@@ -663,6 +663,7 @@ public partial class Main : Node
         if (ProvinceRefreshActive && _chosen!.TargetIds?.Contains(card.Id) == true)
         { if (!_refreshSelected.Remove(card.Id)) _refreshSelected.Add(card.Id); RenderInspector(); Highlight(); return; } // Border Keep's refresh: a click selects the province's card, a second click deselects it
         if (ChooseSupportTarget(card)) return;
+        if (ClickPaysOnceTargeted(card)) { CycleCardPayment(card); return; } // issue #1370: the target is set, so your Holding pays
         if (_chosen is { Type: "equip" or "playStrategy" or "useAbility", Command.CardIds: null } targeted && targeted.TargetIds?.Contains(card.Id) == true)
         {
             ChooseTarget(card.Id); return;
@@ -730,7 +731,7 @@ public partial class Main : Node
             tile.LegalTarget |= GenericDecisionActive && tile.Card.Id == View.PendingChoice?.CardId;
             tile.LegalTarget |= View.PendingChoice?.Type == "beforeActionReaction" && tile.Card.Id == View.PendingChoice.CardId;
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
-            tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true || supportTargets.Contains(tile.Card.Id);
+            tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
             tile.LegalTarget |= AlternativeCostCards().Contains(tile.Card.Id); // a hand card a discard way to pay may spend (Akodo Kamina)
             tile.DecisionSelected |= _reviewingAlternativeCost && _decisionSelection?.Command?.CardIds?.Contains(tile.Card.Id) == true;

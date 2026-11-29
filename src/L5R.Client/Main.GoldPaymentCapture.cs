@@ -56,6 +56,7 @@ public partial class Main
             case "derived": GoldDerivedCapture(stage, version); break;
             case "variable": GoldVariableCapture(stage, version); break;
             case "profits": GoldProfitsCapture(stage, version); break; // issue #667 (Main.GoldProfitsCapture.cs)
+            case "scars": GoldScarsCapture(stage, version); break; // issue #1370
             default: throw new InvalidOperationException("Unknown gold capture mode " + _captureMode);
         }
         RenderBoard(); ResetTableCamera();
@@ -137,6 +138,51 @@ public partial class Main
             }
         }
         GD.Print($"UI_SMOKE_PASS: Equip (Battle) shipped per-target quotes; retargeting swapped quote and sources without a round trip; stage='{stage}'.");
+    }
+
+    // Issue #1370 (Mendon): Scars of War's first Holding clicked is its target; every later click on one of your Holdings pays for the action instead of moving the target. Back clears the target.
+    private void GoldScarsCapture(string stage, long version)
+    {
+        var scars = Self.Hand.Single(c => c.Definition?.Id == "oracle-l5r-6490");
+        SelectCard(scars);
+        if (_chosen is null) PressGold(b => b.Text.Contains("Scars of War", StringComparison.Ordinal) || b.Text.StartsWith("Bow your performing Courtier", StringComparison.Ordinal), "Scars of War action");
+        GoldRequire(_chosen is { Type: "playStrategy" or "useAbility" } && _chosen.Command?.TargetId is null, $"Scars of War did not open on its target step ({_chosen?.Type}, target {_chosen?.Command?.TargetId}).");
+        if (PerformerStepActive) PickPerformer(PerformerClicks().Keys.First());
+        var holdings = Self.Home.Where(c => c.Definition?.Id == "training-marketplace").Select(c => c.Id).ToArray();
+        GoldRequire(holdings.Length >= 3 && holdings.All(id => _chosen!.TargetIds!.Contains(id)), "the fixture's Marketplaces are not all legal Scars targets.");
+        var target = holdings[0];
+        SelectCard(FindCard(target)!);
+        GoldRequire(_chosen!.Command!.TargetId == target && _sources.Count == 0, "the first Holding clicked did not become the target (or it paid instead).");
+        var cost = QuoteFor(_chosen)?.Cost ?? 0;
+        GoldRequire(cost > 0, "Scars of War has no Gold cost to pay in this fixture.");
+        foreach (var payer in holdings.Skip(1).Take(cost))
+        {
+            SelectCard(FindCard(payer)!);
+            GoldRequire(_chosen!.Command!.TargetId == target, "clicking another of your Holdings moved the target.");
+            GoldRequire(_sources.Any(id => id == payer || id.StartsWith(payer + "#", StringComparison.Ordinal)), "clicking another of your Holdings did not add it to the payment.");
+        }
+        GoldRequire(_tiles.Where(t => holdings.Skip(1).Contains(t.Card.Id)).All(t => !t.LegalTarget), "a Holding that now pays is still drawn as a legal target.");
+        GoldRequire(SelectedProduction() >= cost && _paymentConfirm is { Disabled: false, Visible: true }, "the clicked Holdings did not cover the cost and reveal Confirm.");
+        GoldRequire(View.Version == version, "choosing the target and payment changed the match.");
+        if (stage == "back")
+        {
+            FlowBack();
+            GoldRequire(_chosen!.Command!.TargetId is null, "Back did not clear the target.");
+            var other = holdings[^1];
+            GoldRequire(!_sources.Any(id => id.StartsWith(other, StringComparison.Ordinal)), "the fixture has no unpaying Holding left to retarget to.");
+            SelectCard(FindCard(other)!);
+            GoldRequire(_chosen!.Command!.TargetId == other, "after Back, the next Holding clicked did not become the new target.");
+        }
+        if (stage == "confirm")
+        {
+            var paying = _sources.Select(id => id.Split('#')[0]).ToArray();
+            _paymentConfirm!.EmitSignal(Button.SignalName.Pressed);
+            _uiQueue.Clear(); Render();
+            GoldRequire(View.Version > version, "the engine rejected the confirmed Scars of War.");
+            GoldRequire(paying.All(id => FindCard(id)?.Bowed == true) && FindCard(target)?.Bowed == false, "the paying Holdings did not bow, or the target bowed.");
+            GoldRequire(FindCard(target)?.Restrictions?.Any() == true, "the target carries no Scars of War mark.");
+        }
+        GD.Print($"UI_SMOKE_PASS: Scars of War: the first Holding clicked is the target, later clicks on your Holdings pay; stage='{stage}'.");
     }
 
     private CardView? FindCardAnywhere(string id) => View.Players.SelectMany(p => p.Home.Concat(p.Army).Concat(p.Hand).Concat(p.Discard)).FirstOrDefault(c => c.Id == id);
