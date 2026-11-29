@@ -773,6 +773,344 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261126-083205.json",
+      "sha256": "817a0da42cebd1768fb439156299b8d470c03312eac4d05278a6c4293dea9b09",
+      "commands": 292,
+      "turns": 17,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "f9315058903e"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "Mendon (Yasuki Palaces) forgot the Stronghold's ability in some battles where using it could have changed the outcome. A battle where he did not use Yasuki Palaces but could have is a player mistake, not evidence that holding it back is good play; the bot should not learn from it.",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261128-092607.json",
+      "sha256": "31ae0dc9f9a52e3b927d3a04b46b934da2a2d4b2a651bc0af3f9ddd90bd0b8df",
+      "commands": 168,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-120018.json",
+      "sha256": "c88b545fc2054a715977ab46844b35ab2dc85efa380ba579ff98ca0471109c0d",
+      "commands": 197,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "f9315058903e"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-122142.json",
+      "sha256": "0477ca382eb567d69626413ba8b6024fa23a22bad3fcba57a123bc1a51082f40",
+      "commands": 227,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Asahina Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-125752.json",
+      "sha256": "53c75e5652fb780ea708e37cfa704173acc8c3cd63651baf9b5bd8c72b0ad3d5",
+      "commands": 176,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-131933.json",
+      "sha256": "33dac16d766ffcd0c3259aa459f1edee22e6520432e8ac927eb89f3b92d301ab",
+      "commands": 123,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-155554.json",
+      "sha256": "0c9b5bf76a0c61c2463448e123997ff24d81039da295befdd9e881dd2d7d4689",
+      "commands": 193,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-162626.json",
+      "sha256": "0568086a62a795763b03bb846e48c4b76410fd75f11f133dc7cf7c57b6d8d5ce",
+      "commands": 121,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-163147.json",
+      "sha256": "a964cf04dca2c769ef47d94bacf667d91c86a17993cfcd9f4c1c16134dde7943",
+      "commands": 98,
+      "turns": 8,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-164302.json",
+      "sha256": "12b2283320471d9cb906a99689e30a06abde1a79a607c840fab5b68618da895c",
+      "commands": 141,
+      "turns": 11,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-202035.json",
+      "sha256": "a0845d0cb0fb46e521c186019112f31d38c678a59084f8edb166b270bee0f9f5",
+      "commands": 142,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-203825.json",
+      "sha256": "56e4bb2c99b590fd205cb4e05f37c62c894c59638e59b0143189796689bbda54",
+      "commands": 181,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261129-205149.json",
+      "sha256": "e3c5a85790aa0a7883e936fa49e2dc33efd370b5868f32a6d894a0c5560c4ef3",
+      "commands": 161,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "Mendon (The Temple of Death) likely under-used the Stronghold's abilities in this game. Where he did not use The Temple of Death's abilities, read that as an under-use error on his part, not as a sign that holding them back was good play.",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [

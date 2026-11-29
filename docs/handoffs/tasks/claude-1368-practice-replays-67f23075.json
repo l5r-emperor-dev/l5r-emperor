@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Uploaded 13 practice replays (2026-11-26 to 2026-11-29): 12 Allan Unicorn (The Temple of Death) games and 1 Crab Control (Yasuki Palaces) game, all Hard. Notes: Mendon's Temple of Death under-use note on the 12 Temple games; his standing Yasuki Palaces note on the Crab game. None retired.",
+  "validation": "check_replays.py: 46 files, all plain exports. ReplayCheck: 46 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1368",
+  "branch": "claude/1368-practice-replays",
+  "updated": "2026-11-29T20:55:40.955651+00:00"
+}
