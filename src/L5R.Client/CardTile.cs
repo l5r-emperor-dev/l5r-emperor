@@ -332,7 +332,9 @@ public partial class CardTile : Button
     }
 
     public string[] PublicStatusLabels => Card.Definition is null || Card.Zone is not (Zone.Home or Zone.Battlefield or Zone.Attached) ? [] :
-        (Card.GrantedKeywords ?? []).Where(k => !CardChanges.IsPermanent(k.Duration) && k.CopiedFrom is null).Select(k => "+ " + k.Keyword).Distinct().ToArray();
+        // Issue #1364: every temporary keyword the card has gained gets a band, copied ones too (Miryoku no Shima), and live ones from a rule; permanent ones carry the seal.
+        (Card.GrantedKeywords ?? []).Where(k => !CardChanges.IsPermanent(k.Duration)).Select(k => k.Keyword).Concat(Card.LiveKeywords ?? [])
+            .Select(k => "+ " + k).Distinct().ToArray();
     private void DrawDishonorMarker()
     {
         if (UprightPreview || !FallenArt.TurnsOnTable(Card)) return;

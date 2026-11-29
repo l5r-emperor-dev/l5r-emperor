@@ -1480,7 +1480,10 @@ public sealed record CardView(string Id, CardDefinition? Definition, int OwnerId
     AbilityUseView[]? AbilityUses = null, TacticalUseView? TacticalUses = null,
     // Issue #1329: the keywords PRINTED on this face-up card that it has lost for now (a Clan alignment as "Lion Clan", Ninja, ...), covered on the card art
     // while removed. Public: the removal was announced. Null when none.
-    string[]? RemovedPrintedKeywords = null);
+    string[]? RemovedPrintedKeywords = null,
+    // Issue #1364: keywords this face-up card in play has right now from a live rule (a keyword rule, a static rule, an attached Item, a Celestial), neither printed
+    // nor in GrantedKeywords, so the client can mark them like any other grant. Public: derived from public cards. Null when none.
+    string[]? LiveKeywords = null);
 /// <summary>What Dark Experiments does to the province it marks (permanent) and to each Holding that enters play from it; the board marker shows these values.</summary>
 public static class DarkExperimentsMark
 {

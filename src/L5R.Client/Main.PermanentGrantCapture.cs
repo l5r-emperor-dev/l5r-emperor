@@ -25,6 +25,7 @@ public partial class Main
             _autoOpponent=false;_reducedMotion=true;
             _session.StartPractice(false,true,0);
             var snapshot=_session.Snapshot!;
+            if(_captureMode=="published-grants-keywords"){await StageKeywordGrants(snapshot);return;}
             var def=CardCatalog.Get("oracle-l5r-1645");
             var hero=new CardView("grant-review-hero",def,0,Zone.Home,true,false,null,null,5,3,UnitForce:5,
                 GrantedKeywords:[new("Berserker","grant-review-source","Permanent")],
@@ -100,5 +101,31 @@ public partial class Main
             _grantProbeDone=true;
         }
         catch(Exception e){GD.PushError(e.ToString());GetViewport().GetTexture().GetImage().SavePng(_capturePath+".failure.png");GetTree().Quit(1);}
+    }
+    // Issue #1364: one of each way a Personality gains a keyword, staged on the real board: a copied keyword (Miryoku no Shima), a turn grant (Iuchi Yupadi's Naval),
+    // a live keyword from an attached Item (The Emerald Armor) and a permanent grant. Each temporary one is a band on the card; the permanent and copied ones carry the seal.
+    private async Task StageKeywordGrants(SessionSnapshot snapshot)
+    {
+        var def=CardCatalog.Get("oracle-l5r-1645");
+        CardView Hero(string id,GrantedKeyword[]? granted=null,string[]? live=null)=>new(id,def,0,Zone.Home,true,false,null,null,5,3,UnitForce:5,GrantedKeywords:granted,LiveKeywords:live);
+        var heroes=new[]{
+            Hero("kw-miryoku",[new("Paragon",TfHoldingsAbilities.MiryokuLesson,GrantDuration.Turn,"oracle-l5r-1645","Teacher")]),
+            Hero("kw-yupadi",[new("Naval","yupadi-source",GrantDuration.Turn)]),
+            Hero("kw-emerald",live:["Imperial","Magistrate"]),
+            Hero("kw-permanent",[new("Berserker","grant-review-source",GrantDuration.Permanent)])};
+        var players=snapshot.View.Players.Select(p=>p.Id==0?p with{Home=p.Home.Concat(heroes).ToArray()}:p).ToArray();
+        var view=snapshot.View with{Players=players,ActivePlayerId=0,PriorityPlayerId=0,ViewerId=0,Phase=Phase.Action,PendingChoice=null,CurrentBattleProvince=null,UnresolvedBattlefields=[]};
+        typeof(MatchSession).GetProperty(nameof(MatchSession.Snapshot))!.SetValue(_session,snapshot with{View=view,Actions=[],Mode="Native artwork review"});
+        _uiQueue.Clear();_selected=null;_chosen=null;_selectedHomeReminder=null;_tableLayoutSeen=false;Render();ResetTableCamera();
+        SetNotice("Keyword grants · staged public view; no gameplay commands");
+        await ToSignal(GetTree().CreateTimer(1.5),SceneTreeTimer.SignalName.Timeout);
+        while(_turnBloom.Playing)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        CardTile Tile(string id)=>_tiles.Single(t=>t.Card.Id==id);
+        void Expect(string id,string[] bands,bool seal){var t=Tile(id);
+            if(!t.PublicStatusLabels.SequenceEqual(bands)||(t.TokenRail?.GrantSeal is not null)!=seal)throw new Exception($"{id}: bands [{string.Join(",",t.PublicStatusLabels)}], seal {t.TokenRail?.GrantSeal is not null}");}
+        Expect("kw-miryoku",["+ Paragon"],true);Expect("kw-yupadi",["+ Naval"],false);Expect("kw-emerald",["+ Imperial","+ Magistrate"],false);Expect("kw-permanent",[],true);
+        for(var i=0;i<8;i++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        GD.Print("KEYWORD_GRANTS_PASS: copied (Miryoku), turn (Yupadi), live (Emerald Armor) bands and permanent/copied seals on the full board. Staged view.");
+        _grantProbeDone=true;
     }
 }

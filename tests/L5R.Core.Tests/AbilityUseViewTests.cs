@@ -10,6 +10,7 @@ internal static class AbilityUseViewTests
         ("A face-down card shows no ability uses", FaceDownHidden),
         ("A Tactician's Tactical actions this turn show against his cap, in both seats", TacticianUses),
         ("Every extra-use source (Fires of War mark, Centering the Soul, Sycophant) raises the shown limit, so the box clears", ExtraUsesRaiseTheLimit),
+        ("Issue #1364: a keyword from a live rule (Yayu's Cavalry on the other turn, the Emerald Armor's Imperial and Magistrate) reaches the view; printed, stored and face-down ones do not", LiveKeywords),
         ("Issue #1329: a face-up card's removed PRINTED keywords (a Clan alignment too) reach both seats in printed order; a keyword it never printed and a face-down card show none", RemovedPrintedKeywords),
     ]);
 
@@ -26,6 +27,26 @@ internal static class AbilityUseViewTests
                 $"seat {seat}: {string.Join(", ", View(s, seat, card.Id).RemovedPrintedKeywords ?? [])}");
         card.FaceUp = false;
         Batch336Support.Check(View(s, 1, card.Id).RemovedPrintedKeywords is null, "a face-down card says nothing");
+    }
+
+    private static void LiveKeywords()
+    {
+        var s = Batch336Support.Table(Phase.Action, 0);
+        var yayuId = CardCatalog.Cards.Values.First(d => d.Effect == "cavalry-force-while-not-your-turn").Id;
+        var yayu = Batch336Support.Add(s, yayuId, 1, Zone.Home);
+        s.ActivePlayerId = 1;
+        Batch336Support.Check(View(s, 0, yayu.Id).LiveKeywords is null, "Yayu on her own turn: no live keyword");
+        s.ActivePlayerId = 0;
+        foreach (var seat in new[] { 0, 1 })
+            Batch336Support.Check(View(s, seat, yayu.Id).LiveKeywords?.SequenceEqual(["Cavalry"]) == true, $"seat {seat}: Yayu has Cavalry on the other player's turn: {string.Join(",", View(s, seat, yayu.Id).LiveKeywords ?? [])}");
+        var wearer = Batch336Support.Add(s, Tomaru, 0, Zone.Home);
+        Batch336Support.Add(s, PromoEmperorItemsAbilities.EmeraldArmor, 0, Zone.Attached, parent: wearer.Id);
+        Batch336Support.Check(View(s, 0, wearer.Id).LiveKeywords?.SequenceEqual(["Imperial", "Magistrate"]) == true, "the Emerald Armor: " + string.Join(",", View(s, 0, wearer.Id).LiveKeywords ?? []));
+        wearer.GrantedKeywords.Add(new("Imperial", "fixture", GrantDuration.Turn));
+        Batch336Support.Check(View(s, 0, wearer.Id).LiveKeywords?.SequenceEqual(["Magistrate"]) == true, "a stored grant is shown from GrantedKeywords, not twice");
+        Batch336Support.Check(!(View(s, 0, wearer.Id).LiveKeywords ?? []).Intersect(CardCatalog.Get(Tomaru).Keywords!).Any(), "a printed keyword is never live");
+        yayu.FaceUp = false;
+        Batch336Support.Check(MatchEngine.FromTestState(s).GetView(0).Players.SelectMany(p => p.Home).All(c => c.Id != yayu.Id || c.LiveKeywords is null), "a face-down card says nothing");
     }
 
     private const string Tomaru = "oracle-l5r-8893", BorderKeep = "oracle-l5r-1106";

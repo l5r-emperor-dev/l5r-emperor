@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every keyword a card gains now shows on it. Temporary copied keywords (Miryoku no Shima) get the '+ Keyword' band like other temporary grants (Iuchi Yupadi's Naval), keeping the change seal. New public CardView.LiveKeywords lists keywords from live rules (keyword rules, static rules, Emerald Armor, Celestials, Unmei, Ochiai, Tamahime, Kyuudo/Nagai) so the client bands them too; before, those showed nothing.",
+  "validation": "ability-use-view tests 7/7 (new LiveKeywords case: Yayu's Cavalry on the other turn, Emerald Armor's Imperial/Magistrate, no duplicates, no printed, face-down silent). Catalogue sweep: every Personality/Follower/Holding alone in play; only Atosa (her printed Clan trait) shows a live keyword. Player-clarity probe (copied + live bands). New native capture published-grants-keywords at 1920x1080 and 1280x720 inspected: Miryoku Paragon band + seal, Yupadi Naval band, Emerald Imperial+Magistrate bands, permanent seal only. check-permanent-grants.sh all pass. bash tools/check.sh --skip-client passed. AI match timing ~5% slower with live keywords (26.2s vs 24.8s avg of 3).",
+  "remaining": "Not hand-played; staged views, not live Miryoku play.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1364",
+  "branch": "claude/1364-keyword-grant-marks",
+  "updated": "2026-11-29T14:05:24.794178+00:00"
+}
