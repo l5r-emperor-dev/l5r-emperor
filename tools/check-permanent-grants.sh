@@ -17,10 +17,10 @@ for spec in '1600x1080 comparison' '1920x1080 normal' '1280x720 small' '1920x108
   check_log "artifacts/checks/grant-$mode.log" PERMANENT_GRANT_PASS
   echo "Permanent grants: $mode passed"
 done
-for spec in '1920x1080 table published-grants' '1920x1080 table-detail published-grants-detail' '1280x720 table-small published-grants-detail'; do
+for spec in '1920x1080 keyword-grants published-grants-keywords' '1280x720 keyword-grants-small published-grants-keywords' '1920x1080 table published-grants' '1920x1080 table-detail published-grants-detail' '1280x720 table-small published-grants-detail'; do
   read -r resolution name mode <<< "$spec"
   "$GODOT" --path src/L5R.Client --resolution "$resolution" -- --capture="$L5R_PROJECT_ROOT/docs/screenshots/permanent-grants/$name.png" --capture-mode="$mode" > "artifacts/checks/grant-$name.log" 2>&1
-  check_log "artifacts/checks/grant-$name.log" GRANT_TABLE_PASS
+  check_log "artifacts/checks/grant-$name.log" "GRANT_TABLE_PASS|KEYWORD_GRANTS_PASS"
   echo "Permanent grants: $name passed"
 done
 # Reuse the existing token/attachment regressions without replacing their recorded evidence.

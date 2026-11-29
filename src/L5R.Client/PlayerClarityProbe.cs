@@ -56,6 +56,17 @@ public partial class PlayerClarityProbe : Control
                 var hidden = _cards[0].Card with { Definition = null, FaceUp = false };
                 var tile = new CardTile(hidden, true, _ => { }, _ => { });
                 if (tile.PublicStatusLabels.Length != 0) throw new Exception("Hidden card status leak"); tile.Free();
+                // Issue #1364: a temporary copied keyword (Miryoku no Shima) and a live one from a rule get bands; a permanent copy keeps only the seal.
+                var learnerCard = _cards[0].Card with
+                {
+                    GrantedKeywords = [new("Paragon", TfHoldingsAbilities.MiryokuLesson, GrantDuration.Turn, "oracle-l5r-224", "Teacher"),
+                        new("Kensai", "copy-fixture", GrantDuration.Permanent, "oracle-l5r-224", "Teacher")],
+                    LiveKeywords = ["Magistrate"]
+                };
+                var learner = new CardTile(learnerCard, false, _ => { }, _ => { });
+                if (!learner.PublicStatusLabels.SequenceEqual(["+ Paragon", "+ Magistrate"]))
+                    throw new Exception("Copied/live keyword bands: " + string.Join(",", learner.PublicStatusLabels));
+                learner.Free();
                 if (_track.PriorityLabel.Text != "You may act or pass") throw new Exception("Action cue missing");
                 RenderingServer.ForceDraw(); GetViewport().GetTexture().GetImage().SavePng(_output);
                 // Phase help is read-only: keyboard activation must not advance the engine.
