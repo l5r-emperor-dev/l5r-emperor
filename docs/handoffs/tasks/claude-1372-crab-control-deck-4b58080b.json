@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Shipped Crab Control (preloaded-decks.json) replaced with Mendon's current local version (2026-11-29). Mendon's Loyal note (Yoritomo Sachina; bots should discard Loyal Personalities not aligned with their clan) added to the 11 Crab Control replays.",
+  "validation": "bash tools/check.sh --skip-client: all checks passed. ReplayCheck: 46 replays, every card and every move legal; check_replays.py: all plain exports.",
+  "remaining": "The bot does not yet act on Loyal (no discard of an unrecruitable Loyal Personality); follow-up if wanted. Existing installs keep their old Crab Control.txt until the player restores the shipped decks.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1372",
+  "branch": "claude/1372-crab-control-deck",
+  "updated": "2026-11-29T23:52:48.897224+00:00"
+}
