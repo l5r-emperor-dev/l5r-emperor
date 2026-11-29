@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A card keeps the use stamps of its own printed abilities when it is reset in a face-up pile or in play (core rules Tracking rule): Daigotsu Yutaka returns from the dead once per turn, a Strategy in a discard pile has spent its play. A hand, a deck, a province (Mendon) or a face-down card forgets them; other AbilityUses marks are dropped as before. Ruling R-101.",
+  "validation": "bash tools/check.sh --skip-client: all checks passed (ai-3 306s). New regression emperor-p5/YutakaOncePerTurn fails on the old engine and passes now. ReplayCheck: 33 replays, every card and move legal.",
+  "remaining": "None; ready for review. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1366",
+  "branch": "claude/1366-dead-ability-memory",
+  "updated": "2026-11-29T15:50:09.577537+00:00"
+}

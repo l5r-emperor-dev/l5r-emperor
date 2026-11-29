@@ -282,7 +282,7 @@ public sealed partial class MatchEngine
                     if (henshin.Zone == Zone.Dead && InPlay(host) && host.OwnerId == player.Id && Definition(host).Type == CardType.Personality)
                     {
                         var hostName = Definition(host).Name;
-                        ResetCardState(henshin);
+                        ResetCardState(henshin); ForgetAllAbilityUses(henshin); // the overlaying card forgets its own state (core rules, Overlay)
                         TransferOverlayState(host, henshin);
                         RemoveFromGame(host);
                         Emit("personalityOverlayed", $"{Definition(henshin).Name} is reborn: overlaid onto {hostName}.", player.Id, henshin.Id);

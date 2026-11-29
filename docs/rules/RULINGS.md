@@ -836,3 +836,10 @@ When battle resolution would give a player Honor for destroying opposing cards, 
 - **Cards/primitives:** Plains of the Maiden (oracle-l5r-5982); `GainResolutionHonor`, `RehonorWinners`, `AttackerDestructionBonus` (MatchEngine.cs). The Earth Flows' bonus follows only an Honor gain actually made.
 - **Date:** 2026-11-24
 - **Source:** Mendon, issue #1325: "when the battle resolution generates an honor gain (from destroying an opposing card) negate the honor gain and, instead, rehonor all dishonored personalities in the army belonging to the player who would have gained honor (in a tie, dishonored personalities on both side are rehonored)."
+
+### R-101 — Dying does not refresh a used ability
+A card's printed ability is used once per turn, and death does not reset that. A Personality brought back from the dead pile, or a Strategy played from a discard pile, has still used its ability that turn. A Strategy must go back to the hand, and a Personality back to a province, before its printed ability can be used again the same turn. This matches the core rules' Tracking rule: a card forgets whether an ability was used only when it enters a deck or a hand, or is otherwise face down and out of play.
+
+- **Cards/primitives:** Daigotsu Yutaka (oracle-l5r-10086), every card that returns itself from the dead or a discard pile; `ForgetAbilityUses` in `ResetCardState` (MatchEngine.cs) keeps the stamps of a card's own printed abilities in a face-up pile or in play, and a hand, a deck, a province or a face-down card forgets them.
+- **Date:** 2026-11-29
+- **Source:** Mendon, issue #1366: "death does not reset a card's single use per turn restriction. This is true for Strategy cards. They must be returned to the hand before they can be played again in the same turn. A personality would have to be returned to a province to be able to use their printed ability more than once per turn."

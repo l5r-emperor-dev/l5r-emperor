@@ -398,7 +398,7 @@ public sealed partial class MatchEngine
             player.Hand.Remove(newCard.Id); player.FateDeck.Remove(newCard.Id); player.DynastyDeck.Remove(newCard.Id);
             foreach (var province in player.Provinces.Where(p => p.CardId == newCard.Id)) province.CardId = null;
         }
-        ResetCardState(newCard); // a new object: nothing of an earlier life follows it; what it carries from now is the target's
+        ResetCardState(newCard); ForgetAllAbilityUses(newCard); // a new object: nothing of an earlier life follows it; what it carries from now is the target's
         RestoreOwner(newCard);
         TakeControl(newCard, controller);
         TransferOverlayState(target, newCard);

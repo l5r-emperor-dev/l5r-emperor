@@ -836,6 +836,21 @@ public sealed partial class MatchEngine
     internal static void ResetCardStateForTest(CardInstance card) => ResetCardState(card);
     private static bool KeepsDishonorOutsidePlay(CardInstance card) =>
         card.FaceUp && card.Zone is Zone.Dead or Zone.DynastyDiscard or Zone.FateDiscard or Zone.RemovedFromGame or Zone.Province && Definition(card).Type == CardType.Personality;
+    // Issue #1366, the Tracking rule (core rules): a card forgets "whether or not an ability has been used" only when it enters a deck or a hand, or is otherwise face down and
+    // out of play. A face-up pile (dead, discard, removed from the game) remembers, and so does a card still in play that is reset on its way to one: Daigotsu Yutaka returned from the
+    // dead has spent his return for the turn, and a Strategy in the discard pile has spent its play. Mendon: a card put into a province is a fresh start too, so the callers that
+    // put one there forget its uses (ForgetAllAbilityUses). Only the stamps of the card's own printed abilities are kept; every other mark in AbilityUses belonged to its earlier stay.
+    private static void ForgetAbilityUses(CardInstance card)
+    {
+        if (!card.FaceUp || card.Zone is Zone.Hand or Zone.DynastyDeck or Zone.FateDeck or Zone.Province || card.AbilityUses.Count == 0) { card.AbilityUses.Clear(); return; }
+        var printed = (Definition(card).Abilities ?? []).Select(id => AbilityCatalog.All.TryGetValue(id, out var a) ? a.UsageKey ?? id : id).ToHashSet(StringComparer.Ordinal);
+        foreach (var key in card.AbilityUses.Keys.ToArray())
+            if (!printed.Contains(key.StartsWith("count:", StringComparison.Ordinal) ? key["count:".Length..] : key)) card.AbilityUses.Remove(key);
+    }
+
+    /// <summary>Issue #1366: a card that becomes a new object whatever pile it came from (put into a province, an overlay's own state, a created copy) forgets every use.</summary>
+    private static void ForgetAllAbilityUses(CardInstance card) => card.AbilityUses.Clear();
+
     private static void ResetCardState(CardInstance card)
     {
         card.Modifiers.Clear();
@@ -846,7 +861,7 @@ public sealed partial class MatchEngine
         card.Protections.Clear();
         card.ActionLocks.Clear();
         card.Tokens.Clear();
-        card.AbilityUses.Clear();
+        ForgetAbilityUses(card);
         card.RentatsuHeld = false; card.BarrierTurn = -1; // Emperor Edition Personality pass (issue #477), batch 4.
         card.Bowed = false;
         // R-082 (EE-STATE-008, Mendon 2026-10-13): a face-up dishonorable Personality stays dishonorable outside play and on re-entry, unless an effect rehonors him.
@@ -1975,7 +1990,7 @@ public sealed partial class MatchEngine
             // card headed back into a deck -- stale Modifiers/GrantedKeywords/Tokens/AbilityUses have
             // no meaning once this card is sitting face-up in a province again, ready to be purchased.
             var wasDishonorable = card.Dishonorable; // R-082: he goes into a province face up, a public zone, so the status travels with him
-            ResetCardState(card);
+            ResetCardState(card); ForgetAllAbilityUses(card); // a province is a fresh start (issue #1366)
             card.Dishonorable = wasDishonorable;
             var owner = Player(card.OwnerId);
             if (!owner.Provinces.Any(p => !p.Destroyed)) continue; // no province left to place him in -- an extremely rare edge case; he simply stays home
