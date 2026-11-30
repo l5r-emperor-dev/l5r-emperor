@@ -91,6 +91,7 @@ public static partial class TrainingOpponent
         if (candidates.Length == 0) return null;
         var chosen = candidates[0];
         if (LookAhead(x, candidates) is { } looked) chosen = (looked.Action, looked.Command, chosen.Score);
+        if (LoyalDiscard(x, candidates, chosen.Command) is { } loyal) chosen = loyal; // issue #1374: every level, after the look-ahead
         return (x, candidates, chosen);
     }
 

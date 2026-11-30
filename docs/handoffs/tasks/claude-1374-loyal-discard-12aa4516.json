@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every bot level discards a Loyal Personality it cannot recruit: once it has bought what it will buy (it would end the Dynasty Phase or discard another card), TrainingOpponent.Decide takes the discard instead, after the look-ahead. Verdict: the purchase option's Loyal refusal (MatchEngine.LoyalRecruitRefusal, now public and used by both engine sites); after a discard, the card's Loyal keyword and Clan alignment against the bot's Clan.",
+  "validation": "New loyal-discard AI tests (5) pass at Easy, Moderate and Hard; the two discard cases fail with the rule disabled (the bot keeps an affordable Sachina and ends the phase). bash tools/check.sh --skip-client: all passed. ReplayCheck: 46 replays legal.",
+  "remaining": "None; ready for review. Not watched in a live game.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1374",
+  "branch": "claude/1374-loyal-discard",
+  "updated": "2026-11-30T00:42:19.276734+00:00"
+}
