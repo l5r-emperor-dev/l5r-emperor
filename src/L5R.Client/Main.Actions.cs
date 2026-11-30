@@ -428,7 +428,8 @@ public partial class Main
         var answeredAll = !needsProvince && !needsPlayer && !needsTarget && !needsChoice;
         if (IsProvinceTarget(action) && (askProvince || answeredAll)) RenderProvincePicker(action);
         if (PlayerTargetActive && (askPlayer || answeredAll)) RenderPlayerPicker(action);
-        if (targets.Length > 0 && (askTarget || answeredAll))
+        if (DraftFocus is { } focus) RenderReactionFocus(focus); // issue #1380: "Select a moving Personality", the affected cards first and one pre-selected
+        else if (targets.Length > 0 && (askTarget || answeredAll))
         {
             _inspector.AddChild(Palette.Text(command.AbilityId is "prepared-death" or "defensive-stance" or "lobby" ? "CHOOSE A PERFORMER" : command.AbilityId == "favor-cycle" ? "CHOOSE A CARD TO DISCARD" : "CHOOSE A TARGET", 11, Palette.Gold));
             var picker = NewChoiceList(); // issue #635: every legal card is a visible row that lights its Personality on the table and is lit by it
@@ -524,7 +525,7 @@ public partial class Main
         var button = SidebarSkin.Button(label, () =>
         {
             SelectReactionSource(option);
-            if (option.Type == "useAbility" && View.PendingChoice?.Type is "bowReaction" or "beforeActionReaction" && option.TargetIds is { Length: 0 } && option.Command is { } reaction && QuoteFor(option) is null) _ = Submit(reaction);
+            if (option.Type == "useAbility" && View.PendingChoice?.Type is "bowReaction" or "beforeActionReaction" && option.TargetIds is { Length: 0 } && option.Focus is null && option.Command is { } reaction && QuoteFor(option) is null) _ = Submit(reaction);
             else if (_chosen is null && View.PendingChoice is null && option.Type is "equip" or "playStrategy" or "useAbility" && IsOwnHandCard(option.CardId) && option.Command is not null) BeginPlayPrompt(option); // a reaction window's options are already a deliberate pick
             else if (option.Type is "purchase" or "recruitReserve" or "equip" or "playStrategy" or "attack" or "assignDefense" or "discardHand" or "useAbility" or "chooseOpponentPayment") Choose(option);
             else if (option.Type == "discardProvince") ConfirmDiscardProvince(option);

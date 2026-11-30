@@ -645,6 +645,7 @@ public partial class Main : Node
         if (SelectMultiCard(card)) return;
         if (SelectDiscardCard(card)) return;
         if (SelectReactionSourceCard(card)) return; // issue #962: a reaction's card is clicked on the table
+        if (SelectFocusCard(card)) return; // issue #1380: the moving (destroyed, bowed ...) card a Reaction answers for is clicked on the table
         if (AttackTargetActive && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } attackProvince)
         { if (AttackProvinceTarget(card.OwnerId, attackProvince)) ChooseAttackTarget(AttackChoice.Province, province: attackProvince); return; }
         if (MovementActive && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } destination)
@@ -714,6 +715,7 @@ public partial class Main : Node
         _matSections.Emphasize(selectedProvince ?? (provinceIndex is int p && (selectedUnit?.Zone == Zone.Battlefield || _assignments.ContainsKey(rootId!)) ? $"battle:{1 - View.ActivePlayerId}:{p}" : null));
         var supportTargets = SupportDraftChoices().SelectMany(a => a.TargetIds ?? []).ToHashSet();
         var performerClicks = PerformerClicks(); var reactionSources = ReactionSourceCardIds();
+        var focusCards = FocusTableCards(); var focusChosen = DraftFocus is { } draftFocus ? FocusChosen(draftFocus)?.CardId : null; // issue #1380
         var heldActionCards = HeldActionCardIds(); // issue #1333: the card a held first or additional action must come from
         var tutorialPointed = TutorialPointed();
         foreach (var tile in _tiles)
@@ -733,6 +735,8 @@ public partial class Main : Node
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
+            tile.LegalTarget |= focusCards.Contains(tile.Card.Id); // issue #1380: the cards a Reaction answers for
+            tile.ChosenTarget |= focusChosen == tile.Card.Id;
             tile.LegalTarget |= AlternativeCostCards().Contains(tile.Card.Id); // a hand card a discard way to pay may spend (Akodo Kamina)
             tile.DecisionSelected |= _reviewingAlternativeCost && _decisionSelection?.Command?.CardIds?.Contains(tile.Card.Id) == true;
             tile.LegalTarget |= MultiTargetActive && MultiUpFront.Any(s => s.Slot == _multiActiveSlot && s.CardIds.Contains(tile.Card.Id)) || MultiTargetActive && MultiOpenCardSlots(tile.Card.Id).Any(); // issue #969: every open group's candidates
@@ -789,6 +793,9 @@ public partial class Main : Node
     {
         if (_shownOpen) ToggleShownCards(false);
         if (!option.Enabled || _session.Busy || PresentationBusy || _playHeld) return;
+        // Issue #1380 (Main.ReactionFocus.cs): a Reaction that answers for affected cards starts on Core's first choice, the moving Personality, not on no target.
+        if (FocusPreselection(option, keepTarget) is { } focused) { option = focused; keepTarget = true; }
+        else if (option.Focus is not null && View.ReactionPresentation is not null) keepTarget = true;
         if (!keepTarget && NeedsTargetPick(option)) option = option with { Command = option.Command! with { TargetId = null } };
         ResetDecisionSelection();
         if (option.Movement is not null && option.Command is { } moveCommand) option = option with { Command = moveCommand with { Province = null } };
