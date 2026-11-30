@@ -49,7 +49,8 @@ public sealed partial class MatchEngine
     internal const string WillNotEnterWhileHonorNonNegativeEffect = "will-not-enter-honor-nonnegative";
     internal const string FavorIgnoresHonorRequirementEffect = "favor-ignores-honor-requirement";
     // QuotePurchase said exactly this about Tanemono before his rule moved onto the channel (SeedsOfDecayBatch3.cs); the same words keep that quote byte-identical.
-    internal const string LoyalRecruitRefusal = "Loyal Personalities can only be recruited by a Clan they are aligned with.";
+    // Public (issue #1374): the practice bot reads this refusal on a purchase option to know a Loyal Personality can never be its own.
+    public const string LoyalRecruitRefusal = "Loyal Personalities can only be recruited by a Clan they are aligned with.";
 
     // Registration only: callbacks are not invoked during module initialization.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2255", Justification = "Register feature callbacks before any engine or catalogue reader.")]

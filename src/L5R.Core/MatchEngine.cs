@@ -745,7 +745,7 @@ public sealed partial class MatchEngine
         else if (higherLevel <= lowerLevel)
             error = "The overlaying Personality must have a higher Experience Level.";
         else if (!LoyaltyAllowsControl(card, Player(playerId).Clan, playerId, RecruitGateKind.Overlay))
-            error = "Loyal Personalities can only be recruited by a Clan they are aligned with.";
+            error = LoyalRecruitRefusal;
         else if ((Keyword(card, "Unique") || Keyword(card, "Singular")) && _state.Cards.Values.Any(c => c.Id != target.Id && c.OwnerId == playerId && InPlay(c)
             && string.Equals(Experienced.BaseTitle(Definition(c).Name), Experienced.BaseTitle(Definition(card).Name), StringComparison.OrdinalIgnoreCase) && ExperienceLevel(c) == higherLevel))
             error = $"You already control this {(Keyword(card, "Unique") ? "Unique" : "Singular")} card.";
@@ -1005,7 +1005,7 @@ public sealed partial class MatchEngine
         // controlled by a matching Clan. With none remaining it is Unaligned, so Loyal imposes no
         // Clan restriction, including for a player whose Stronghold represents no Clan.
         else if (gate.RefuseReason is { } gateRefusal) error = gateRefusal;
-        else if (def.Type == CardType.Personality && !LoyaltyAllowsControl(card, player.Clan, player.Id)) error = "Loyal Personalities can only be recruited by a Clan they are aligned with.";
+        else if (def.Type == CardType.Personality && !LoyaltyAllowsControl(card, player.Clan, player.Id)) error = LoyalRecruitRefusal;
         else if ((clanDiscount || clanAllegiance) && !inClan) error = "Clan discount and allegiance require your Clan's Personality.";
         else if (clanDiscount && ImperialBarsClanDiscount(card, playerId)) error = "Journey's End Keep: Personalities whose only Clan alignment is Imperial cannot be bought with Clan discount."; // issue #771 (Wave771.cs)
         // Akodo Chiyo / Kitsu Ririko (issue #299): a Personality's own printed "Clan X players may ignore
