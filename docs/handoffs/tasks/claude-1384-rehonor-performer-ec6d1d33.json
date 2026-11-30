@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Comprehensive Rules (Honor, rehonoring): before a player gains Honor from an action that targeted, came from or was performed by his dishonorable Personalities, they are rehonored instead and the Honor is not gained, unless rehonoring them is the action's own effect. GainHonor now applies this to every action's gain (named performer, source Personality or attachment wielder, targets, a duel's two Personalities), counting only Personalities dishonorable at announcement. Ruling R-103. Fixes The Aerie: Doji Yoshitada winning while dishonorable is rehonored, no Crane Honor.",
-  "validation": "New action-rehonor suite, 6 cases (The Aerie both ways, Pure Intent, Sheathing the Sword, Kitsu Akai, A Gentle Word), each pairing a dishonorable performer (rehonored, no gain) with an honorable one (gain); 5 of 6 fail with the hook disabled (Sheathing the Sword already applied it). Full check.sh and ReplayCheck pending at handoff time.",
-  "remaining": "Traits (non-action Honor gains) are not covered; the rule's trait half is unchanged. Not hand-played.",
+  "summary": "Comprehensive Rules (Honor, rehonoring): before a player gains Honor from an action that came from or was performed by his dishonorable Personality, he is rehonored instead and the Honor is not gained, unless rehonoring him is the action's own effect. GainHonor now applies this to every action's gain (named performer, source Personality or attachment wielder, a duel's challenger), counting only Personalities dishonorable at announcement. Ruling R-103. Fixes The Aerie (Doji Yoshitada). Kitsu Fukui's dishonorable Ancestor is now rehonored too (reverses part of #349). The rule's 'targeted' half is not applied; it waits for Mendon.",
+  "validation": "New action-rehonor suite, 6 cases (The Aerie both ways, Pure Intent, Sheathing the Sword, Kitsu Akai, A Gentle Word), each pairing a dishonorable performer (rehonored, no gain) with an honorable one (gain); 5 of 6 fail with the hook disabled. alternative-costs Fukui case updated. bash tools/check.sh --skip-client all passed after merging main; ReplayCheck and check_replays.py: 41 replays, every card and move legal (one retired: the bot's dishonorable Asahina now rehonor, so a later target is honorable).",
+  "remaining": "The rule's 'targeted' half (and traits) not applied: awaiting Mendon. Not hand-played.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1384",
   "branch": "claude/1384-rehonor-performer",
-  "updated": "2026-11-30T18:09:46.856639+00:00"
+  "updated": "2026-11-30T18:34:08.798700+00:00"
 }
