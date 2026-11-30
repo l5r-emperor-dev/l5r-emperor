@@ -1162,6 +1162,10 @@ public sealed partial class MatchState
     // DestroyUnits/DestroyAttachment/MoveHome/MoveByRule as they run, snapshotted into LastResolvedAction and cleared once the action (and any
     // reaction windows of its own) finishes resolving. Never populated by a mass sweep outside a single action (battle resolution's own casualties).
     public List<AffectedCard> CurrentActionAffected { get; set; } = [];
+    // Issue #1384 (ActionRehonor.cs): "<action key>|<card>" for each Personality the action being resolved dishonored; such a Personality was honorable when the action was announced, so
+    // its Honor gain is not replaced by rehonoring him. Cleared when the next action starts; null (and not written) when empty.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? DishonoredDuringAction { get; set; }
     // Mendon's R4 ruling on Deception Revealed (issue #492): the Rings bowed when the action now resolving began (before it paid anything), copied to the Attack or duel it declares.
     public List<string> CurrentActionRingsBefore { get; set; } = [];
     // The Shadow's Embrace pass (issue #476), batch 6 (ShadowsEmbraceBatch6.cs). On: each player's Honor when the phase in progress began (null until a phase boundary

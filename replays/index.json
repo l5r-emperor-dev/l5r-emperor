@@ -650,32 +650,6 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-171431.json",
-      "sha256": "8332da889c86f333f10638eeb3dcf6e000d3e0e21e4c9ea2bee3d766e4297107",
-      "commands": 440,
-      "turns": 22,
-      "winner": 0,
-      "decks": [
-        {
-          "stronghold": "Yasuki Palaces",
-          "cards": 84,
-          "fingerprint": "f9315058903e"
-        },
-        {
-          "stronghold": "Shinden Asahina",
-          "cards": 86,
-          "fingerprint": "659e5a17e1a4"
-        }
-      ],
-      "note": "Mendon (Yasuki Palaces) forgot the Stronghold's ability in some battles where using it could have changed the outcome. A battle where he did not use Yasuki Palaces but could have is a player mistake, not evidence that holding it back is good play; the bot should not learn from it. Crab Control: Yoritomo Sachina is a useful card that has the Loyal keyword. A Loyal Personality not aligned with the player's clan cannot be recruited by that player, so a bot should discard such Personalities rather than hold them (Mendon, issue #1372).",
-      "practice": {
-        "yourDeck": "Crab Control",
-        "opponentDeck": "Asahina Crane",
-        "botLevel": "Hard"
-      },
-      "digest": true
-    },
-    {
       "file": "practice-20261125-101551.json",
       "sha256": "9d40bb7253353259686944cd203e86d0c1308ec642c921644a76d69896f444ab",
       "commands": 335,
@@ -1086,6 +1060,11 @@
       "file": "practice-20261125-140112.json",
       "sha256": "9fa6e05e85a512b78fb81544a88683f2f0afb41a5fa752aee946d3265301f425",
       "reason": "command 230: the bot used Mirumoto Michi's Battle action while he was already at the current battlefield and his unit straightened without moving; issue #1378 refuses it (he straightens only if he moved)"
+    },
+    {
+      "file": "practice-20261124-171431.json",
+      "sha256": "8332da889c86f333f10638eeb3dcf6e000d3e0e21e4c9ea2bee3d766e4297107",
+      "reason": "command 233: Yasuki Baiko's Favor action needs a dishonorable target, but issue #1384 (R-103) rehonors the bot's dishonorable Asahina Michiru and Asahina Nanae instead of the Crane Honor their Words of Consecration and Celestial Sword of the Crane gained earlier, so Nanae is honorable by then"
     }
   ]
 }

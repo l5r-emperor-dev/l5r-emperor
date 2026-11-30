@@ -18,7 +18,7 @@ internal static class AlternativeCostTests
             ("The performer is the printed \"performing Ancestor Personality\": an Ancestor at the battlefield, yours, any bow state -- not Fukui, not another Personality, not an Ancestor at home or an enemy's; with no Ancestor the action is listed disabled", PerformerIsTheAncestor),
             ("Any enemy card at the battlefield is a legal target (a Personality or an attached Follower); your own cards and an enemy at home are not", TargetsAnyEnemyCardAtTheBattlefield),
             ("The cost is paid whatever the bow does: a Stalwart target negates only the bowing, the Ancestor is still bowed or destroyed and the Honor still gained", CostAndHonorAreIndependentOfTheBow),
-            ("Fukui's Honor gain is independent of the performer (Mendon's sentence-independence ruling, issue #349): honorable or dishonorable Ancestor, bowed or destroyed, target bowed or negated -- the acting player gains exactly 1 Honor, the Ancestor is never rehonored by it, and a card whose performer does gain Honor still rehonors", HonorGainIsIndependentOfThePerformer),
+            ("Fukui's Honor gain (issues #349 and #1384): independent of the cost's way and the target's bow; a dishonorable Ancestor still in play (bowed as the cost) is rehonored instead of the 1 Honor, a destroyed one cannot be and the Honor is gained", HonorGainIsIndependentOfThePerformer),
             ("The cost-choice abilities that predate the primitive (Xijkt, Tamori Shosei, Sutigu, The Earth's Hunger) are one bow option: a command that names no option still works, naming bow works, naming destroy is refused; a bowed wielder can no longer pay The Earth's Hunger by 'bowing' him", ExistingBowChoicesAreOneOption),
             ("An ability with no cost options refuses a command that names one", NoOptionsMeansNoChoice),
             ("Which card pays is per option: \"bow this card or destroy the target attachment\" offers both, each spending a different card, and a target that cannot pay (a Personality is not an attachment) is refused", TheSubjectIsPerOption),
@@ -188,12 +188,16 @@ internal static class AlternativeCostTests
             var label = $"{(dishonorable ? "dishonorable" : "honorable")} Ancestor, {way}, target {(stalwart ? "negates the bow" : "bowed")}";
             Accept(e, Offer(e, 0, Ability, r.Fukui.Id, r.Enemy.Id, r.Ancestor.Id, way));
             var s = e.State;
-            Expect(s.Events.Any(x => x.Type == "honorChanged" && x.PlayerId == 0 && x.Amount == 1 && x.Message.Contains("Kitsu Fukui")), $"{label}: the acting player gained 1 Honor from Fukui");
+            // Issue #1384 (R-103, Mendon 2026-11-30; reverses #349's "no rehonor conversion"): the action is performed by the Ancestor, so a dishonorable Ancestor still in play (bowed as
+            // the cost) is rehonored instead of the gain. One destroyed as the cost is out of play and cannot be rehonored: the Honor is gained. The bow of the target stays independent.
+            var rehonored = dishonorable && way == "bow";
+            var gain = rehonored ? 0 : 1;
+            Expect(s.Events.Any(x => x.Type == "honorChanged" && x.PlayerId == 0 && x.Amount == 1 && x.Message.Contains("Kitsu Fukui")) == !rehonored, $"{label}: the acting player gained 1 Honor from Fukui unless the Ancestor was rehonored");
             // The only other Honor change possible is the ordinary Dishonorable-death penalty of an Ancestor destroyed while dishonorable.
             var deathPenalty = dishonorable && way == "destroy" ? ancestorHonor : 0;
-            Eq(s.Players[0].Honor, honor + 1 - deathPenalty, $"{label}: Honor");
-            Expect(s.Events.Count(x => x.Type == "honorChanged" && x.PlayerId == 0) == (deathPenalty > 0 ? 2 : 1), $"{label}: no other Honor change");
-            if (dishonorable && way == "bow") Expect(s.Cards[r.Ancestor.Id].Dishonorable, $"{label}: the Ancestor is NOT rehonored (the gain is not its action)");
+            Eq(s.Players[0].Honor, honor + gain - deathPenalty, $"{label}: Honor");
+            Expect(s.Events.Count(x => x.Type == "honorChanged" && x.PlayerId == 0) == gain + (deathPenalty > 0 ? 1 : 0), $"{label}: no other Honor change");
+            if (rehonored) Expect(!s.Cards[r.Ancestor.Id].Dishonorable, $"{label}: the dishonorable performing Ancestor is rehonored instead of the gain");
             Eq(s.Cards[r.Enemy.Id].Bowed, !stalwart, $"{label}: the bow of the target");
         }
         // The general rule is untouched for a card whose performer DOES gain the Honor: Tamori Shosei's own gain still rehonors a dishonorable Shosei.
