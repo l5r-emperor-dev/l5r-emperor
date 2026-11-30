@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Straighten Phase remain-bowed choices (Bayushi Rentatsu, P'an Ku exp, Constructing the Self / choose-straighten) are answered one card at a time: the engine names the first unanswered card alphabetically (PendingChoice.CardId) and offers Straighten / Leave bowed per card; an out-of-order answer returns to the first unanswered card. The client selects that card so its options show in the sidebar at once; clicking another highlighted card answers it first. The one-command CardIds answer is still accepted.",
+  "validation": "check.sh --skip-client: every stage passed except one inventory test (action-lock/InnateActionInventory) that read only MatchQueries.cs, now also reading StraightenChoiceOrder.cs and passing; rerun pending. New ChooseStraightenInOrder; RentatsuHold updated to the per-card options. Client builds; native check-decision-chooser straighten-order (1280x800, 1920x1080) and generic pass (the other card selected through SelectCard: the capture window had no OS focus). check_format clean.",
+  "remaining": "None; ready for review once CI passes.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1375",
+  "branch": "claude/1375-straighten-choice-order",
+  "updated": "2026-11-30T00:36:31.610125+00:00"
+}

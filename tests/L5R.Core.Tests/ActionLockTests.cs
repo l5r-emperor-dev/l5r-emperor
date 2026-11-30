@@ -290,7 +290,10 @@ internal static class ActionLockTests
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src/L5R.Core/MatchQueries.cs"));
         // The player-level timing grant (#352, TimingGrants.cs) offers the equip action from its own file.
         var granted = File.ReadAllText(Path.Combine(RepoRoot(), "src/L5R.Core/TimingGrants.cs"));
-        var offered = Regex.Matches(source, "\\bAdd\\(\"(\\w+)\"").Concat(Regex.Matches(granted, "\\bnew\\(\"(equip)\"")).Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        // The Straighten Phase's remain-bowed options (#1375, StraightenChoiceOrder.cs) are offered from their own file, one card at a time.
+        var straighten = File.ReadAllText(Path.Combine(RepoRoot(), "src/L5R.Core/StraightenChoiceOrder.cs"));
+        var offered = Regex.Matches(source, "\\bAdd\\(\"(\\w+)\"").Concat(Regex.Matches(granted, "\\bnew\\(\"(equip)\"")).Concat(Regex.Matches(straighten, "yield return new\\(\"(\\w+)\""))
+            .Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
         var known = PerformedByAPersonality.Concat(PlayersOwnAndNotBarred).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         Check(offered.SequenceEqual(known), "the offered action types changed -- classify the new one (a Personality performs it: bar it under a lock; else list it as the player's): "
             + "new [" + string.Join(", ", offered.Except(known)) + "], gone [" + string.Join(", ", known.Except(offered)) + "]");
