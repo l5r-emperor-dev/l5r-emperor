@@ -2730,6 +2730,7 @@ public sealed partial class MatchEngine
         if (TryConsumeWatch(WatchKind.Dishonor, card, byPlayerId ?? EffectSourcePlayer())) return; // P7 (PeriodWatches.cs)
         var wasDishonorable = card.Dishonorable;
         card.Dishonorable = true;
+        if (!wasDishonorable) NoteDishonoredDuringAction(card); // issue #1384 (ActionRehonor.cs)
         if (!wasDishonorable) AfterPersonalityDishonored(card, byPlayerId); // Successful Bounty (issue #492, group F).
     }
     // A card already sitting in a discard pile (Zone.DynastyDiscard/FateDiscard) -- never destroyed
@@ -3507,6 +3508,7 @@ public sealed partial class MatchEngine
     private void GainHonorCore(int playerId, int amount, string reason, CardInstance? source)
     {
         if (amount == 0) return;
+        if (RehonorReplacesGain(playerId, amount, reason)) return; // issue #1384 (ActionRehonor.cs): a gain from an action of the player's dishonorable Personality rehonors him instead
         if (!_rulebookHonorChange && PromoEmperorHonorLossPrevented(playerId, amount, source)) return; // Den of Iniquity (issue #653, PromoEmperorHoldings.cs): "Other players will not lose Honor from your Spells."
         (playerId, amount) = ApplyHonorChangeHooks(HonorChangeStage.Standing, playerId, amount, reason, source); // P14 (HonorModifiers.cs): standing modifiers, so the window below opens with the modified amount
         if (amount == 0) return;
