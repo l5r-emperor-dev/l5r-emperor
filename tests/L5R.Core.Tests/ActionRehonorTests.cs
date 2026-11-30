@@ -8,7 +8,8 @@ internal static class ActionRehonorTests
 {
     public static void Run(TestRunner runner) => runner.Run("action-rehonor", [
         ("The Aerie (the reported game): a dishonorable performing Samurai who wins the duel is rehonored and his controller gains no Honor; an honorable one gains 1 Honor", Aerie),
-        ("The Aerie, the other way: the opponent's target wins; his controller gains the Honor (the rule's 'targeted' half is not applied, issue #1384)", AerieTargetWins),
+        ("The Aerie, the other way: the opponent's dishonorable target wins, and is rehonored instead of his controller gaining the Honor (issue #1386: 'targeted')", AerieTargetWins),
+        ("Performer and target in common (The Compassion of the Unicorn): the dishonorable performer, the dishonorable target, or both are rehonored and the 1 Honor is not gained; neither dishonorable, it is gained (issue #1386)", PerformerAndTargetInCommon),
         ("Pure Intent: a dishonorable performer is rehonored and the 2 Honor is not gained, his Force bonus still given; an honorable one gains 2 Honor", PureIntent),
         ("Sheathing the Sword: a dishonorable performing Courtier is rehonored instead of the 1 Honor; an enemy's dishonorable target does not stop the honorable performer's gain", SheathingTheSword),
         ("Kitsu Akai: the performing Ancestor bowed as the cost was dishonorable when he performed, so he is rehonored instead of the 1 Honor", KitsuAkai),
@@ -73,8 +74,8 @@ internal static class ActionRehonorTests
         var theirs = Honor(e, 1);
         Accept(e, Batch336Support.Offer(e, 0, "aerie-duel", aerie.Id, rival.Id, samurai.Id));
         FinishDuel(e);
-        Check(e.State.Cards[rival.Id].Dishonorable, "the target performed nothing: he is not rehonored");
-        Eq(Honor(e, 1), theirs + 1, "and his controller gains the 1 Honor");
+        Check(!e.State.Cards[rival.Id].Dishonorable, "the targeted dishonorable Personality who won is rehonored");
+        Eq(Honor(e, 1), theirs, "and his controller gains no Honor");
         Check(e.State.Cards[samurai.Id].Dishonorable, "the losing Samurai is dishonored by the duel");
     }
 
@@ -182,5 +183,33 @@ internal static class ActionRehonorTests
         Settle(d);
         Check(!d.State.Cards[dTarget.Id].Dishonorable && !d.State.Cards[dMagistrate.Id].Dishonorable, "the target is rehonored by the effect, the dishonorable Magistrate instead of the gain");
         Eq(Honor(d, 0), dHonor, "the 2 Honor is not gained");
+    }
+
+    // ---- performer and target in common --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // A plain Unicorn Clan Personality from the catalogue (the performer must be aligned with the Unicorn Clan).
+    private static readonly string UnicornPersonality = CardCatalog.PlayableFromDecks.Where(c => c.Type == CardType.Personality && c.Clan == "Unicorn" && (c.Abilities ?? []).Length == 0 && !(c.Keywords ?? []).Contains("Unique"))
+        .Select(c => c.Id).OrderBy(i => i, StringComparer.Ordinal).First();
+
+    private static void PerformerAndTargetInCommon()
+    {
+        const string ability = "compassion-unicorn-straighten"; // "Choose your performing unbowed Unicorn Clan Personality and target another unit: Straighten it. Gain 1 Honor, or 2 ..."
+        foreach (var (performerDis, targetDis) in new[] { (true, false), (false, true), (true, true), (false, false) })
+        {
+            var s = Batch336Support.Table(Phase.Battle, 0);
+            var card = Add(s, Def(ability), 0, Zone.Hand);
+            var performer = Add(s, UnicornPersonality, 0, Zone.Battlefield, province: 0);
+            var target = Add(s, "training-crane-veteran", 0, Zone.Battlefield, bowed: true, province: 0);
+            performer.Dishonorable = performerDis; target.Dishonorable = targetDis;
+            Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            var e = MatchEngine.FromTestState(s);
+            var honor = Honor(e, 0);
+            var label = $"performer {(performerDis ? "dishonorable" : "honorable")}, target {(targetDis ? "dishonorable" : "honorable")}";
+            Accept(e, Batch336Support.Offer(e, 0, ability, card.Id, target.Id, performer.Id));
+            Settle(e);
+            Check(!e.State.Cards[target.Id].Bowed, $"{label}: the target is straightened");
+            Check(!e.State.Cards[performer.Id].Dishonorable && !e.State.Cards[target.Id].Dishonorable, $"{label}: whichever was dishonorable is rehonored");
+            Eq(Honor(e, 0), honor + (performerDis || targetDis ? 0 : 1), $"{label}: Honor");
+        }
     }
 }
