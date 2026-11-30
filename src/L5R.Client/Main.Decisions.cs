@@ -50,7 +50,7 @@ public partial class Main
 
     private void ResetDecisionSelection()
     {
-        _decisionSelection = null;
+        _decisionSelection = null; _straightenFocus = null; // a new position: the remain-bowed choice returns to the engine's first unanswered card
         _reviewingAlternativeCost = false; _alternativeCostConfirmed = false;
         _decisionVersion = View.Version; _decisionViewer = View.ViewerId;
     }
@@ -64,6 +64,7 @@ public partial class Main
         var contextualDecline = pending is not null && HasContextualReactionDecline;
         var options = pending is null ? OneRowPerCost(AlternativeCosts(_chosen!)) : Actions.Where(a => a.Type is not ("concede" or "wait") && a.Type != "orderSeppuku" &&
             !(contextualDecline && a.Type == "declineReaction")).ToArray();
+        if (StraightenFocusId is { } focus) options = options.Where(a => a.Type != "declineStraighten" || a.CardId == focus).ToArray(); // one card's choice at a time (Main.StraightenChoice.cs)
         // Issue #1202: a draft with a way to pay asks one thing at a time -- the performer, the target, then how to pay. Once the first two are answered the cost is the next question.
         if (pending is null && _chosen is { Command: { } asked } && !_reviewingAlternativeCost && !_alternativeCostConfirmed && !PerformerStepActive
             && !(asked.TargetId is null && options.Any(a => a.TargetIds is { Length: > 0 }))) _reviewingAlternativeCost = true;
@@ -76,7 +77,7 @@ public partial class Main
         }
         if (pending?.Type is "beforeBattleOrder" or "beforeBattleOptional" or "encircledOrder" or "encircledSelect") RenderBattleFacts(true);
         if (pending is not null && BattleTracker.InBattle(View.Phase) && View.BattleActions is { Length: > 0 }) RenderBattleActionPanel(); // issue #1169
-        var sourceId = pending?.CardId ?? _chosen?.CardId;
+        var sourceId = StraightenFocusId ?? pending?.CardId ?? _chosen?.CardId;
         var source = sourceId is null ? null : FindCard(sourceId);
         var prompt = pending?.Prompt is { } rawPrompt ? BattleActionText.WithoutIds(rawPrompt) : null;
         if (prompt?.IndexOf(" — ", StringComparison.Ordinal) is int split && split >= 0) prompt = prompt[..split] + ".";

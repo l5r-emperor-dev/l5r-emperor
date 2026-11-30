@@ -722,13 +722,13 @@ public partial class Main : Node
             tile.DecisionSelected = OwnEventDecision && View.PendingChoice!.Type == "forcedDiscard" && tile.Card.Id == _eventDiscardId;
             tile.LegalTarget = EventDecisionActive && View.PendingChoice is { Type: "harshChoices", CardId: { } harshCard } && tile.Card.Id == harshCard;
             tile.Highlighted = tile.Card.Id == (_assignmentUnit ?? _selected?.Id) || rootId is not null && tile.Card.AttachedTo == rootId;
-            tile.Highlighted |= GenericDecisionActive && tile.Card.Id == View.PendingChoice?.CardId;
+            tile.Highlighted |= GenericDecisionActive && tile.Card.Id == (StraightenFocusId ?? View.PendingChoice?.CardId);
             tile.Highlighted |= _chosen?.Command?.PerformerId == tile.Card.Id; // issue #789: the performer of the prepared action is marked on the table
             tile.Highlighted |= heldActionCards.Contains(tile.Card.Id);
             tile.DecisionSelected |= DiscardActive && _discardSelected.Contains(tile.Card.Id); // issue #791: the cards chosen to discard
             tile.LegalTarget |= DiscardActive && tile.Card.Zone == Zone.Hand && tile.Card.OwnerId == View.ViewerId && !_discardSelected.Contains(tile.Card.Id);
             tile.Highlighted |= _hoveredPaymentCardId == tile.Card.Id; // issue #667: the payment method under the pointer names its card
-            tile.LegalTarget |= GenericDecisionActive && tile.Card.Id == View.PendingChoice?.CardId;
+            tile.LegalTarget |= GenericDecisionActive && (tile.Card.Id == View.PendingChoice?.CardId || StraightenChoiceCardIds().Contains(tile.Card.Id)); // every remain-bowed card still to answer
             tile.LegalTarget |= View.PendingChoice?.Type == "beforeActionReaction" && tile.Card.Id == View.PendingChoice.CardId;
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);

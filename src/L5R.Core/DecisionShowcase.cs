@@ -5,7 +5,7 @@ public sealed partial class MatchEngine
     /// <summary>Isolated real-engine review positions. Never injected into decks or online rooms.</summary>
     public static MatchEngine CreateDecisionShowcase(string kind)
     {
-        if (kind is "preserving" or "rin" or "conqueror" or "straighten" or "discard") return CreateGenericDecisionShowcase(kind);
+        if (kind is "preserving" or "rin" or "conqueror" or "straighten" or "straighten-order" or "discard") return CreateGenericDecisionShowcase(kind);
         if (kind == "kamina") return CreateKaminaShowcase();
         if (kind.StartsWith("otomo", StringComparison.Ordinal)) return CreateOtomoTokenShowcase(kind == "otomo-favor"); // issue #1275: a Favor token paid in place of the Imperial Favor
         if (kind.StartsWith("p25-", StringComparison.Ordinal)) return CreateDecisionInfraShowcase(kind); // P25 (DecisionInfraShowcase.cs)
@@ -83,6 +83,15 @@ public sealed partial class MatchEngine
             state.Phase = Phase.Dynasty;
             Put("training-choose-straighten-samurai", 1, Zone.Home).Bowed = true;
             var e = FromTestState(state); Execute(e, new("endDynasty", 0, e.Version)); return e;
+        }
+        if (kind == "straighten-order") // two remain-bowed cards, asked one at a time alphabetically (StraightenChoiceOrder.cs): Bayushi Rentatsu, then the Training samurai
+        {
+            state.Phase = Phase.Dynasty;
+            Put("training-choose-straighten-samurai", 1, Zone.Home).Bowed = true;
+            var rentatsu = Put("oracle-l5r-866", 1, Zone.Home); rentatsu.Bowed = true; rentatsu.RentatsuHeld = true;
+            var e = FromTestState(state); Execute(e, new("endDynasty", 0, e.Version));
+            if (e.State.PendingChoice?.Type == "rentatsuLoss") Execute(e, e.QueryActions(1).First(a => a.Type == "chooseRentatsuLoss").Command!); // his turn-begins Honor loss comes first
+            return e;
         }
         if (kind == "discard")
         {
