@@ -237,6 +237,8 @@ internal static partial class MultiWindowReaction2Tests
         Check(!On(e, 1, "training-choose-player-gain", id), "not to the other player");
         var mine = Honor(e, 0);
         var opt = e.QueryActions(0).Single(a => a.Type == "useAbility" && a.Enabled && a.Command?.AbilityId == "training-choose-player-gain" && a.Command.TargetPlayerId == 0);
+        Check(opt.Default && !e.QueryActions(0).Single(a => a.Enabled && a.Command?.AbilityId == "training-choose-player-gain" && a.Command.TargetPlayerId == 1).Default, "issue #1388: a gain defaults to you");
+        Check(e.QueryActions(0).Single(a => a.Enabled && a.Command?.AbilityId == "training-choose-player-lose" && a.Default).Command!.TargetPlayerId == 1, "issue #1388: a loss defaults to the opponent");
         Accept(e, opt.Command!);
         Eq(Honor(e, 0), mine + 1, "the chosen player gained 1 Honor");
         Check(!On(e, 0, "training-choose-player-gain", id), "spent");

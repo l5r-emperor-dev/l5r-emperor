@@ -539,6 +539,7 @@ internal static class EmperorPersonalityBatch4Tests
         var honor0 = Honor(e, 0); var honor1 = Honor(e, 1);
         var choices = e.QueryActions(0).Where(a => a.Type == "chooseRentatsuLoss").ToArray();
         Eq(choices.Length, 2, "one option per player");
+        Check(choices.Single(a => a.Default).Command!.TargetPlayerId == 1, "issue #1388: the opponent is the default answer to a loss");
         Accept(e, choices.Single(a => a.Command!.TargetPlayerId == 1).Command!);
         Eq(Honor(e, 1), honor1 - 2, "the chosen player lost 2 Honor");
         Eq(Honor(e, 0), honor0, "the other did not");

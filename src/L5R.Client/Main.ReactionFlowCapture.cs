@@ -341,6 +341,7 @@ public partial class Main
             var layout = _captureMode.Contains("layout");
             var forestReview = _captureMode.Contains("review") && _captureMode.Contains("forest");
             if (_captureMode.Contains("armor")) { await CaptureArmorOfTheHeavens(seat); return; }
+            if (_captureMode.Contains("words")) { await CaptureWordsDefaultFlow(seat); return; } // issue #1388 (Main.PlayerDefaultCapture.cs)
             if (_captureMode.Contains("focus")) { await CaptureReactionFocusFlow(seat); return; } // issue #1380 (Main.ReactionFocusCapture.cs)
             var fixture = forestReview ? ReactionCaptureForest(seat) : ReactionCaptureBow(seat); await PrepareReactionCapture(fixture, seat, input: !layout);
             CheckReactionCaptureLayout(); await SupportCapture("-offer");

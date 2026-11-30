@@ -32,7 +32,9 @@ public partial class Main
     private void StartPlay(PlayChoice choice)
     {
         var option = choice.Option;
-        if (NeedsPlayerPick(choice) && option.Command is { } command) option = option with { Command = command with { TargetPlayerId = null } };
+        // Issue #1388: Core's default answer (you for a gain, the opponent for a loss) starts the draft; with none, the player is a choice the draft starts without.
+        if (NeedsPlayerPick(choice) && choice.Variants.FirstOrDefault(v => v.Enabled && v.Default && IsPlayerTarget(v)) is { } preset) option = preset;
+        else if (NeedsPlayerPick(choice) && option.Command is { } command) option = option with { Command = command with { TargetPlayerId = null } };
         SelectReactionSource(option); Choose(option, keepTarget: false);
     }
 

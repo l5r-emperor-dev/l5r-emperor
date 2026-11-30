@@ -308,6 +308,7 @@ runner.Run("read-a", ReadATests.Tests); // issue #1206: family A, the attack rea
 runner.Run("purchase", PurchaseTests.Tests); // issue #1206: family F, the Dynasty purchase read from the Read
 runner.Run("decided-game", DecidedGameTests.Tests); // issue #1283: no Dynasty purchases once the game is settled
 runner.Run("loyal-discard", LoyalDiscardTests.Tests); // issue #1374: every bot discards a Loyal Personality it cannot recruit
+runner.Run("player-choice-defaults", PlayerChoiceDefaultTests.Tests); // issue #1388: a gain to itself, a loss to the opponent
 runner.Run("yoshitada-choice", YoshitadaChoiceTests.Tests); // issue #1386: no bot gives the other player Honor that only rehonors his target
 runner.Run("route", RouteTests.Tests); // issue #1206: family G, the route gate at the attack declaration
 runner.Run("hand", HandTests.Tests); // issue #1206: family I, the Favor, the hand-replacing Event and the hand-limit discard

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Choose a player who gains Honor pre-selects the acting player; who loses Honor pre-selects the opponent; gains-or-loses has no default. Core marks the answer (ActionOption.Default) for per-player ability options, Rentatsu's turn-start loss and Crippled Sensei's Focus Effect; the client starts drafts and decisions on it and lists such a Reaction once (Words Have Strength: the opponent), keeping outcome-labelled options (Armor of the Heavens) as they are; every bot level takes Core's default player.",
+  "validation": "player-choice-defaults classification (16 leaning abilities, 8 gains-or-loses); default checks added to Words Have Strength, Rentatsu and the training choose-a-player tests; AI player-choice-defaults: Easy, Moderate and Hard choose themselves for a gain and the opponent for a loss (Easy chose itself for losses before); bash tools/check.sh --skip-client all passed; native: all 9 reaction-flow modes (new words-seat0, reduced-words-seat1), direct-play and 13 decision modes pass; decision review-check fails, and fails identically at fea7ba6e before today's work (pre-existing); ReplayCheck 41 legal.",
+  "remaining": "Decision review-check native mode is broken on main before this change (Review choice clipped); not investigated here. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1388",
+  "branch": "claude/1388-player-choice-defaults",
+  "updated": "2026-11-30T20:56:34.166054+00:00"
+}
