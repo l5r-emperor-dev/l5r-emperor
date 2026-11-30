@@ -1436,7 +1436,10 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     string? MoveTo = null,
     // Issue #1202: set when Command.Choice is a decision the player makes AFTER the target ("which ability of this Holding to copy"): its player-facing text. A client lists the options that share a target
     // as one question, asked once the target is chosen, instead of one list entry per Holding and per thing to copy.
-    string? ChoiceLabel = null)
+    string? ChoiceLabel = null,
+    // Issue #1380: a Reaction that answers what an action did to particular cards (moved, destroyed, bowed, targeted, dueling, performing) names those cards, the pane that asks for one
+    // ("Select a moving Personality") and a ready command per choice, the affected cards first; the first is the pre-selected answer. Null for every other option.
+    ReactionFocusView? Focus = null)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an
@@ -1446,6 +1449,10 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     public bool RequiresInput() => TargetIds is { Length: > 0 } || Slots is not null || Movement is not null || Attack is not null || AlternativeCost is not null
         || Gold is { Cost: > 0 } || Gold is { Kind: GoldCostKind.Variable } || TargetGold is not null || Command?.CardIds is not null;
 }
+/// <summary>Issue #1380: the cards a Reaction answers for. Prompt is the pane's title ("Select your moving Personality"); Role and CardType are its words. Choices are every legal answer of
+/// the play, each with the complete command that answers it: the affected cards first (Affected), in the order Core pre-selects them, then any other legal target the printed text allows.</summary>
+public sealed record ReactionFocusView(string Prompt, string Role, string CardType, ReactionFocusChoice[] Choices);
+public sealed record ReactionFocusChoice(string CardId, bool Affected, GameCommand Command);
 /// <summary>Read-only attack presentation. SourceId is the explicitly selected performer or the ability source;
 /// it identifies the card to mark, not a new legality or damage calculation.</summary>
 public sealed record AttackCueView(string Kind, string SourceId);

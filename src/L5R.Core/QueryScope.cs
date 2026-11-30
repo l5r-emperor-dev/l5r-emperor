@@ -22,7 +22,7 @@ public sealed partial class MatchEngine
         // A query may still seed derived data lazily (PrintedHoldsSeeded), so the match is not byte-identical afterwards; what matters is that no Gold payment token
         // changes during the call, and VerifyQueryScopeForTests recomputes every remembered list at each reuse to prove that.
         _queryScopeDepth++;
-        try { return QueryActionsUnscoped(playerId); }
+        try { return WithReactionFocus(QueryActionsUnscoped(playerId), playerId); } // issue #1380 (ReactionFocus.cs): a Reaction names the cards it answers for
         finally { if (--_queryScopeDepth == 0) { _paymentTokenMemo = null; _quoteMemo = null; } }
     }
 

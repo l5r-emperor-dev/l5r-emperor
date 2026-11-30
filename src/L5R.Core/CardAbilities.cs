@@ -2114,7 +2114,7 @@ public static class AbilityCatalog
         // presence and source-AtBattle Requires (reinforcesFromElsewhere in ValidateAbility): "Even if
         // Munefusa is not at the current battlefield" -- only the TARGET must be there.
         ["munefusa-straighten"] = new("Open", "Target your Temple Holding: Straighten it", "own-holding-with-keyword", RequiredKeywords: ["Temple"]),
-        ["munefusa-move"] = new("Battle", "Even if Munefusa is not at the current battlefield, target an attacking Personality: Move him home. If he moved, gain 1 Honor", "attacking", Absent: true),
+        ["munefusa-move"] = new("Battle", "Even if Munefusa is not at the current battlefield, target an attacking Personality: Move him home. If he moved, gain 1 Honor", "attacking", SourceUnitMayBeAway: true /* issue #1382: "even if not at the current battlefield" waives his location only, never presence */),
         // Asako Rikate (oracle-l5r-576): "Maho Battle" is a plain printed classification word. The
         // target's controller may return any of the unit's attachments to hand (a "rikateDetach"
         // PendingChoice, shinden's own shape), then the Personality gets -2C either way.
@@ -2717,8 +2717,8 @@ public static class AbilityCatalog
         // Moto Isul (oracle-l5r-5332): "Battle: Even if Isul is at home, target a Personality: Bow or straighten him." Absent (he need not be
         // at the battlefield himself), a plain "any Personality" target, and the same bow-or-straighten toggle shape Shosuro Chikata's own
         // pair uses (UsageKey shared so choosing one spends both).
-        ["isul-bow"] = new("Battle", "Even if Isul is at home, target a Personality: Bow him", "personality", Absent: true, UsageKey: "isul-toggle"),
-        ["isul-straighten"] = new("Battle", "Even if Isul is at home, target a Personality: Straighten him", "personality", Absent: true, UsageKey: "isul-toggle"),
+        ["isul-bow"] = new("Battle", "Even if Isul is at home, target a Personality: Bow him", "personality", Home: true /* issue #1382: "even if Isul is at home" waives his location only, never presence */, UsageKey: "isul-toggle"),
+        ["isul-straighten"] = new("Battle", "Even if Isul is at home, target a Personality: Straighten him", "personality", Home: true, UsageKey: "isul-toggle"),
         // Rata (oracle-l5r-6165): "Reaction: After an action resolves that Rata performed and that destroyed a Personality: Rata sacrifices
         // his victim's corpse. Draw a card." AfterActionReactionTriggers.AfterActionResolved is the shared "after an action's resolution,
         // scoped to what it did" window (training-after-action-resolved-gain's own precedent); RataDestroyedPersonality (EmbersOfWarBatch2.cs)
@@ -2744,7 +2744,7 @@ public static class AbilityCatalog
         // Personality: Melee 4 Attack." Absent (he need not be at the battlefield to open the action) with an ordinary unbowed-Personality
         // Performer choosing who actually swings; ActionKeywords: ["Tactical"] tags the printed word.
         ["junpei-attack"] = new("Battle", "Tactical: Even if Junpei is at home, choose your performing unbowed Personality: Melee 4 Attack", "attack",
-            Performer: "own-unbowed-personality", Absent: true, ActionKeywords: ["Tactical"]),
+            Performer: "own-unbowed-personality", Home: true /* issue #1382: "even if Junpei is at home": location only */, ActionKeywords: ["Tactical"]),
         // Soshi Yoshihara - experienced (oracle-l5r-7373): two independent Political Open abilities. "Target a Holding or Personality: Its
         // base abilities may not be used" reuses ActionLock (RequireCanPerform already bars ANY card's actions once locked, Personality or
         // Holding alike -- Interference's own "abilities may not be used" precedent was written for a Stronghold specifically, but the lock
@@ -2767,7 +2767,7 @@ public static class AbilityCatalog
         // dishonor the target and move him home" -- Absent (Home Battle) plus a new EitherOrSpecs.MakotoPayOrDishonor, the same "the
         // AFFECTED card's controller decides" shape Extend the Soul's Boundaries already established (EitherOr.cs).
         ["makoto-lock"] = new("Battle", "Economic Home Battle, bow: Target an enemy Personality. His controller may pay 4 Gold. If he does, he loses 1 Honor. If he does not, dishonor the target and move him home",
-            "enemy-personality", Absent: true, ActionKeywords: ["Economic"], Costs: ActionCost.BowSource),
+            "enemy-personality", Home: true /* issue #1382: Home Battle waives Makoto's location, never presence (Comprehensive Rules, Rule of Location) */, ActionKeywords: ["Economic"], Costs: ActionCost.BowSource),
         // Yoritomo Kanaye (oracle-l5r-9579): "Battle: Target an enemy card without attachments, and you may pay Gold equal to its Gold Cost:
         // Bow it. If you paid the Gold, destroy it." An optional Gold payment made by the ACTING player for a bonus effect, the same "pay
         // zero or more Gold" shape Celestial Sword's own Mantis half already uses (GoldCostRule.Variable, PaidGoldAmount read back in
@@ -3011,13 +3011,13 @@ public static class AbilityCatalog
         // reusing that field. "Battle: Even if this unit is not at the current battlefield, bow your performing Spirit and target an enemy card:
         // Bow it" is Stone-Hewed Shrine's own Absent/at-any-location performer shape (CardAbilities.cs, "stone-hewed-shrine-strength").
         ["incite-phantoms-bow"] = new("Battle", "Even if this unit is not at the current battlefield, bow your performing Spirit and target an enemy card: Bow it", "enemy-card",
-            Performer: "own-unbowed-personality-with-keyword-at-any-location", RequiredKeywords: ["Spirit"], Costs: ActionCost.BowPerformer, Absent: true),
+            Performer: "own-unbowed-personality-with-keyword-at-any-location", RequiredKeywords: ["Spirit"], Costs: ActionCost.BowPerformer, SourceUnitMayBeAway: true /* issue #1382: "even if this unit is not at the current battlefield": location only */),
         // Sudden Guardian (oracle-l5r-7612): "Battle: Even if this unit is not at the current battlefield, bow this Shugenja, choose your
         // performing Spirit, and target an enemy Personality: Move him home. If this Shugenja is Water, gain 1 Honor." The cost bows the WIELDER
         // (ActionCost.BowWielder), distinct from the chosen Spirit performer; the move is the generic MoveSpec (Target, Home) primitive
         // (MoveDestinations.cs); the Honor gain reuses Rage of the Spirits' own wielder-keyword shape.
         ["sudden-guardian-move"] = new("Battle", "Even if this unit is not at the current battlefield, bow this Shugenja, choose your performing Spirit, and target an enemy Personality: Move him home. If this Shugenja is Water, gain 1 Honor", "enemy-personality",
-            Performer: "own-unbowed-personality-with-keyword-at-any-location", RequiredKeywords: ["Spirit"], Costs: ActionCost.BowWielder, Absent: true, Move: new(MoveSpec.Target, MoveSpec.Home), MovesToBattle: false),
+            Performer: "own-unbowed-personality-with-keyword-at-any-location", RequiredKeywords: ["Spirit"], Costs: ActionCost.BowWielder, SourceUnitMayBeAway: true /* issue #1382 */, Move: new(MoveSpec.Target, MoveSpec.Home), MovesToBattle: false),
         // The Swell of Strength (oracle-l5r-8366): "As a Focus Effect: After this duel ends, you may attach this card to one of your Water
         // Shugenja, ignoring Gold cost" is Hiromi's Vassals/Shamsir's own attach-self Focus Effect shape (FocusEffectChoice.cs), narrowed to
         // Water wielders by AttachWielderCandidates (FocusEffectChoice.cs) for the Focus Effect ONLY: the Spell's ordinary Equip may go to any Shugenja, so
@@ -5763,8 +5763,9 @@ public sealed partial class MatchEngine
             // the action is to bring the unit in, so neither the acting player's presence nor the source card's own can be required. That is the
             // MovesToBattle flag on the ability that carries the effect (Michi, Rikyou, Houken - exp, Takasho, Mai, Intervening Spirit, Sanctuary of
             // the Waves, Trusting Instinct, Charge Into Danger, Your Clan Needs You!, Hawado, The Earth Flows, Return to Action); a test scans the
-            // effect cases so an ability that moves a Personality to a battlefield cannot be added without it. Munefusa's move-home keeps its old
-            // no-presence clause as an explicit Absent.
+            // effect cases so an ability that moves a Personality to a battlefield cannot be added without it. Home and "even if [this card] is home /
+            // not at the current battlefield" waive only the card's own location, never presence (issue #1382; Comprehensive Rules, Rule of Location): Home or
+            // SourceUnitMayBeAway, not Absent.
             var reinforcesFromElsewhere = ability.Absent || ability.MovesToBattle || DojiWaivesFavorPresence(id, player); // Doji's Guidance (Emperor Edition remaining-cards pass, issue #492, group E).
             // Issue #1294: an action that needs presence needs a battle in progress. Between battles there is no current battlefield to be present at (a Ring's put-into-play in the
             // after-battle window needs no presence, so it is not refused here).
