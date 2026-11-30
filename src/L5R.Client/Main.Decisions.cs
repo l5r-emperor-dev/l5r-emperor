@@ -127,6 +127,8 @@ public partial class Main
         if (pending is not null && RenderCandidateChoices(options)) return true;
         if (contextualDecline && options.Length == 0) return true;
         var rows = new List<(ActionOption Option, Button Button)>();
+        // Issue #1388: a decision with Core's default answer (Rentatsu's and Crippled Sensei's "choose a player who loses Honor": the opponent) starts on it.
+        if (pending is not null && _decisionSelection is null && options.FirstOrDefault(o => o.Default && o.Enabled && o.Command is not null) is { } preset) _decisionSelection = preset;
         var confirm = SidebarSkin.Button(contextualDecline ? _decisionSelection is { } selectedReaction ? CommitButtonLabel(selectedReaction) : "Choose a reaction" : "Confirm choice", CommitDecision, true);
         if (contextualDecline) confirm.Name = "CommitAction";
         foreach (var option in options)

@@ -1439,7 +1439,9 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     string? ChoiceLabel = null,
     // Issue #1380: a Reaction that answers what an action did to particular cards (moved, destroyed, bowed, targeted, dueling, performing) names those cards, the pane that asks for one
     // ("Select a moving Personality") and a ready command per choice, the affected cards first; the first is the pre-selected answer. Null for every other option.
-    ReactionFocusView? Focus = null)
+    ReactionFocusView? Focus = null,
+    // Issue #1388: the pre-selected answer among a choice's options: the player himself for "choose a player who gains Honor", the opponent for "... who loses Honor" (PlayerChoiceDefaults.cs).
+    bool Default = false)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an

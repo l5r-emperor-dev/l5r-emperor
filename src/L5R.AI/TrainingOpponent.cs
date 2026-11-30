@@ -92,6 +92,7 @@ public static partial class TrainingOpponent
         var chosen = candidates[0];
         if (LookAhead(x, candidates) is { } looked) chosen = (looked.Action, looked.Command, chosen.Score);
         if (LoyalDiscard(x, candidates, chosen.Command) is { } loyal) chosen = loyal; // issue #1374: every level, after the look-ahead
+        if (DefaultPlayer(x, chosen.Command) is { } preset) chosen = (preset, preset.Command!, chosen.Score); // issue #1388: a gain to itself, a loss to the opponent
         return (x, candidates, chosen);
     }
 

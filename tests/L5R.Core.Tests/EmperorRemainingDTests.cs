@@ -1105,6 +1105,9 @@ internal static class EmperorRemainingDTests
             Eq(e.State.PendingChoice?.Type, "afterActionResolvedReaction", "its player may react");
             var honor = Honor(e, 1);
             var option = e.QueryActions(0).First(a => a.Type == "useAbility" && a.Enabled && a.Command!.AbilityId == "words-strength-action" && a.CardId == word.Id);
+            // Issue #1388: "Choose a player, who loses 3 Honor": the opponent is the pre-selected answer, you are still a choice.
+            var byPlayer = e.QueryActions(0).Where(a => a.Type == "useAbility" && a.Enabled && a.Command!.AbilityId == "words-strength-action" && a.CardId == word.Id).ToArray();
+            Check(byPlayer.Single(a => a.Default).Command!.TargetPlayerId == 1 && byPlayer.Any(a => a.Command!.TargetPlayerId == 0 && !a.Default), "the opponent is the default; you remain a choice");
             Accept(e, option.Command! with { TargetPlayerId = 1 });
             Eq(Honor(e, 1), honor - 3, "the chosen player lost 3 Honor");
             // The second copy may not be played in reaction to the same resolution.

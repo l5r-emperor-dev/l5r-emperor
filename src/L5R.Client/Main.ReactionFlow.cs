@@ -121,7 +121,9 @@ public partial class Main
                     actions.AddThemeConstantOverride("separation", 7); row.AddChild(actions);
                     actions.AddChild(Palette.Wrapped(source.Definition.Name, 21, Palette.Gold));
                     // Issue #1380: a focused Reaction is one entry, however many cards Core lists it for; its pane asks which.
-                    foreach (var option in group.Where((o, i) => o.Focus is null || group.Take(i).All(p => p.Focus is null || p.Command?.AbilityId != o.Command?.AbilityId)))
+                    // Issue #1388: a choice of player with Core's default (Words Have Strength: the opponent) is one entry, the default; its draft lets the player choose the other.
+                    foreach (var option in group.Where((o, i) => (o.Focus is null || group.Take(i).All(p => p.Focus is null || p.Command?.AbilityId != o.Command?.AbilityId))
+                        && !(o.Command?.TargetPlayerId is not null && !o.Default && !NamesItsPlayer(o) /* Core's outcome labels (Armor of the Heavens) are each a complete choice */ && group.Any(p => p.Default && p.Command is { } c && c.AbilityId == o.Command.AbilityId && c.PerformerId == o.Command.PerformerId))))
                     {
                         if ((option.Focus is null ? Placard(option) : FlowLabel(option)) is var caption && caption != ReactionOptionLabel(option)) actions.AddChild(Palette.Wrapped(caption, 15, Palette.PaperDim)); // issue #1240: not twice when the button already says it
                         AddAction(actions, option);
