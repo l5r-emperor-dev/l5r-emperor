@@ -17,9 +17,11 @@ public partial class Main
     private ReactionFocusChoice? FocusChosen(ReactionFocusView focus) => _chosen?.Command is { } command ? focus.Choices.FirstOrDefault(c => SameFocusChoice(c.Command, command)) : null;
 
     /// <summary>The option that carries a choice: the listed variant with that target or performer (one option per Personality), else the prepared option with the choice's command.</summary>
-    private ActionOption FocusOption(ActionOption option, ReactionFocusChoice choice) =>
-        (Actions.FirstOrDefault(a => a.Enabled && a.CardId == option.CardId && a.Command is { } c && c.AbilityId == option.Command!.AbilityId && SameFocusChoice(c, choice.Command)) ?? option)
-            with { Command = choice.Command };
+    private ActionOption FocusOption(ActionOption option, ReactionFocusChoice choice)
+    {
+        var variant = Actions.FirstOrDefault(a => a.Enabled && a.CardId == option.CardId && a.Command is { } c && c.AbilityId == option.Command!.AbilityId && SameFocusChoice(c, choice.Command)) ?? option;
+        return variant with { Command = choice.Command };
+    }
 
     /// <summary>Choose(...)'s pre-selection: a focused Reaction starts on Core's first choice unless the caller is keeping one of its choices. Null when nothing changes.</summary>
     private ActionOption? FocusPreselection(ActionOption option, bool keepTarget)
