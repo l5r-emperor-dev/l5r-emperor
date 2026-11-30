@@ -13,7 +13,8 @@ internal static class Wave738Tests
         MadnessSpreads = Wave738Abilities.MadnessSpreads, Chagatai = Wave738Abilities.Chagatai;
     private const string Revelations = "oracle-l5r-10262", OnyxChampionship = "oracle-l5r-8242";
     private const string CraneSamurai = "training-crane-samurai", LionSamurai = "training-lion-samurai", Marketplace = "training-marketplace", EngageHonor = "training-engage-honor-strategy", EngageAbility = "training-engage-gain-honor";
-    private const string Incite = "incite-phantoms-bow", PoliticalStrategy = "training-political-strategy", BowAny = "training-bow-any", Terrain = "training-terrain", LimitedDraw = "training-limited-draw";
+    private const string Incite = "disgraceful-conduct-bow", // issue #1382: an Absent Battle action; Incite the Phantoms needs presence
+        PoliticalStrategy = "training-political-strategy", BowAny = "training-bow-any", Terrain = "training-terrain", LimitedDraw = "training-limited-draw";
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
     private static void Eq<T>(T actual, T expected, string message = "Values differ") => Batch336Support.Eq(actual, expected, message);
@@ -321,7 +322,7 @@ internal static class Wave738Tests
             performer.GrantedAbilities.Add(new GrantedAbility(Incite, "test-fixture", GrantDuration.Permanent));
             return (MatchEngine.FromTestState(s), temple, old, performer, defender);
         }
-        GameCommand Incited(MatchEngine e, CardInstance performer, CardInstance target) => new("useAbility", 1, e.Version, CardId: performer.Id, AbilityId: Incite, PerformerId: performer.Id, TargetId: target.Id);
+        GameCommand Incited(MatchEngine e, CardInstance performer, CardInstance target) => Batch336Support.Offer(e, 1, Incite, performer.Id, target.Id); // the offered command, with its Gold payment
 
         var (e, temple, old, performer, defender) = Position(oldTerrain: true);
         Check(Batch336Support.Options(e, 0, Wave738Abilities.TempleBattle, temple.Id).Any(o => o.Enabled), "Battle: it is offered from the hand");
@@ -332,7 +333,7 @@ internal static class Wave738Tests
         Check(!Batch336Support.CanUse(e, 0, Wave738Abilities.TempleBattle, temple.Id), "and once in play it is not played again");
         // A player without units there takes his Battle action: its cost is paid and its effect negated.
         Accept(e, Incited(e, performer, defender));
-        Check(e.State.Cards[performer.Id].Bowed, "his cost was paid");
+        Check(e.State.Events.Any(x => x.Type == "abilityUsed" && x.CardId == performer.Id), "his action was taken");
         Check(!e.State.Cards[defender.Id].Bowed, "and the effect was negated");
         Check(e.State.Events.Any(x => x.Type == "actionNegated" && x.Message.Contains("Temple Grounds")), "the negation is logged with its source");
         // A Cavalry unit of its controller's there: nothing is negated.

@@ -122,8 +122,9 @@ internal static class EmbersOfWarBatch2Tests
         var s = Table(Phase.Battle, 0);
         var isul = Add(s, Isul, 0, Zone.Home);
         var target = Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0); // issue #1382: "even if Isul is at home" waives his location, never presence
         var e = MatchEngine.FromTestState(s);
-        Check(CanUse(e, 0, "isul-bow", isul.Id), "usable from home (Absent)");
+        Check(CanUse(e, 0, "isul-bow", isul.Id), "usable from home with a unit at the battle");
         Accept(e, Offer(e, 0, "isul-bow", isul.Id, target.Id));
         Check(e.State.Cards[target.Id].Bowed, "the target bowed");
         Check(!CanUse(e, 0, "isul-straighten", isul.Id), "the shared use is spent for the turn");
@@ -190,10 +191,10 @@ internal static class EmbersOfWarBatch2Tests
     {
         var s = Table(Phase.Battle, 0);
         var junpei = Add(s, Junpei, 0, Zone.Home);
-        var performer = Add(s, "training-crane-samurai", 0, Zone.Home);
+        var performer = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0); // issue #1382: presence, and the performer at the battle (Rule of Location, first part)
         var enemy = Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
         var e = MatchEngine.FromTestState(s);
-        Check(CanUse(e, 0, "junpei-attack", junpei.Id, performer.Id), "usable even with Junpei at home (Absent)");
+        Check(CanUse(e, 0, "junpei-attack", junpei.Id, performer.Id), "usable with Junpei at home");
         Accept(e, Use(e, 0, "junpei-attack", junpei.Id, enemy.Id, performerId: performer.Id));
         Check(e.State.Cards[enemy.Id].Zone == Zone.Dead, "Melee 4 destroyed the weaker enemy Personality");
     }
@@ -295,8 +296,9 @@ internal static class EmbersOfWarBatch2Tests
         var s2 = Table(Phase.Battle, 0);
         var makoto2 = Add(s2, Makoto, 0, Zone.Home);
         var target2 = Add(s2, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        Add(s2, "training-crane-samurai", 0, Zone.Battlefield, province: 0); // issue #1382: Home Battle waives Makoto's location, never presence
         var e2 = MatchEngine.FromTestState(s2);
-        Check(CanUse(e2, 0, "makoto-lock", makoto2.Id), "usable from home (Absent, Home Battle)");
+        Check(CanUse(e2, 0, "makoto-lock", makoto2.Id), "usable from home (Home Battle) with a unit at the battle");
         Accept(e2, Offer(e2, 0, "makoto-lock", makoto2.Id, target2.Id));
         Eq(e2.State.PendingEitherOr?.SpecId, EitherOrSpecs.MakotoPayOrDishonor);
         Eq(e2.State.PendingEitherOr?.DeciderPlayerId, 1, "the TARGET's controller decides, not Makoto's own controller");

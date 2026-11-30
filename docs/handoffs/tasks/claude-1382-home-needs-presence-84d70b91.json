@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Home Battle and 'even if [card] is home / not at the current battlefield' waive the card's location only, never presence (Comprehensive Rules, Rules of Presence and Location; ruling R-102). Yasuki Makoto, Moto Isul (both), Shinjo Junpei, Asahina Munefusa, Incite the Phantoms and Sudden Guardian were wired Absent and are now Home or SourceUnitMayBeAway; Kitsu Miro, Lao-she, Yasuki Palaces and the other move/create/bring-into-play actions stay free of presence. Two practice replays that used Makoto from another battlefield are retired.",
+  "validation": "New home-presence suite (fails on the old flags: all seven offered and accepted with no unit at the battle); six fixtures that pinned the old Absent reading updated (Isul, Junpei, Makoto, Munefusa gain presence and a no-presence refusal; Temple Grounds/rule-flag tests use Disgraceful Conduct as their Absent action); bash tools/check.sh --skip-client all passed; ReplayCheck and check_replays.py: 42 replays, every card and move legal.",
+  "remaining": "None; ready for review. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1382",
+  "branch": "claude/1382-home-needs-presence",
+  "updated": "2026-11-30T18:02:38.744927+00:00"
+}
