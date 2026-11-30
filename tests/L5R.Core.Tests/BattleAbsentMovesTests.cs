@@ -19,6 +19,7 @@ internal static class BattleAbsentMovesTests
             ("Move-to-battle: an action that moves a Personality HOME is not one -- it keeps the ordinary presence rule, and only a unit at the battlefield enables it", HomeMoveNeedsPresence),
             ("Move-to-battle: every marked real card is offered, enabled, to a player with no unit at the battlefield (the ones the old id list missed included)", RealCardsOfferedWithoutPresence),
             ("Conditional moves (Michi, Takasho, Rikyou): with no enemy unit at the battlefield when they resolve they do nothing instead of being refused, so closing a reaction window never fails (issue #967)", ConditionalMoveFizzles),
+            ("Issue #1378: Michi and Rikyou straighten only if they moved -- already at the battle the action is not offered, and if it resolves there (or the move is negated) nothing straightens", StraightenOnlyIfMoved),
             ("The Earth Flows: Defender only; the Attacker is shown disabled and rejected, and the attachment's wielder need not be at the battlefield", EarthFlowsDefenderOnly),
         ];
         runner.Run("battle-absent-moves", tests);
@@ -150,6 +151,34 @@ internal static class BattleAbsentMovesTests
             resolve.Invoke(e, [new GameCommand("useAbility", 0, e.Version, CardId: mover.Id, AbilityId: ability), false]);
             Eq(e.State.Cards[mover.Id].Zone, Zone.Home, $"{ability}: nothing moved");
             Check(e.State.Events.Any(ev => ev.Type == "abilityFizzled" && ev.CardId == mover.Id), $"{ability}: the fizzle is in the log");
+        }
+    }
+
+    // "If he would be opposed, move him to the current battlefield. If he moved, straighten his unit." (Mirumoto Michi; Togashi Rikyou reads the same.) The bot used Michi's action bowed
+    // at the battle he was already in, and he straightened without moving.
+    private static void StraightenOnlyIfMoved()
+    {
+        foreach (var ability in new[] { "michi-move", "rikyou-move" })
+        {
+            var definition = CardCatalog.Cards.Values.First(c => !c.ScenarioOnly && c.Abilities?.Contains(ability) == true).Id;
+            var s = Battle(0, priority: 0);
+            var mover = Add(s, definition, 0, Zone.Battlefield, bowed: true, province: 0);
+            Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            var e = MatchEngine.FromTestState(s);
+            Check(Offer(e, 0, ability, mover.Id) is not { Enabled: true }, $"{ability}: not offered while he is already at the current battlefield");
+            Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: mover.Id, AbilityId: ability));
+            Check(e.State.Cards[mover.Id].Bowed, $"{ability}: the refused command straightened nobody");
+            // Resolving there anyway (announced from elsewhere, then something else moved him in first) moves nothing, so nothing straightens.
+            var resolve = typeof(MatchEngine).GetMethod("ExecuteAbilityEffects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            resolve.Invoke(e, [new GameCommand("useAbility", 0, e.Version, CardId: mover.Id, AbilityId: ability), false]);
+            Check(e.State.Cards[mover.Id] is { Bowed: true, Zone: Zone.Battlefield }, $"{ability}: he did not move, so he stays bowed");
+            // From home he moves in and straightens (the printed case).
+            s = Battle(0, priority: 0);
+            mover = Add(s, definition, 0, Zone.Home, bowed: true);
+            Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            e = MatchEngine.FromTestState(s);
+            Accept(e, Offer(e, 0, ability, mover.Id)!.Command!);
+            Check(e.State.Cards[mover.Id] is { Bowed: false, Zone: Zone.Battlefield, ProvinceIndex: 0 }, $"{ability}: from home he moves in and straightens");
         }
     }
 
