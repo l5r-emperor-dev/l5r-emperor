@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Reactions that answer for affected cards (11 scenarios, 22 cards: moving, straightening, moved, destroyed Personality/Follower, bowed Personality/Ring, targeted Follower/card, dueling, performing) carry ActionOption.Focus: the affected cards first, a pane title such as 'Select a moving Personality', and a ready command per choice. Movers of a held action are found by resolving a copy with every Reaction declined, so every move-to-battle ability is covered. The client lists each such Reaction once, pre-selects the first affected card, shows the pane and marks the affected cards clickable on the table.",
+  "validation": "reaction-focus suite: 14 cases pass, incl. Request Authorization against 45 move-to-battle abilities (marked movers equal who really moves); action-option-input passes; bash tools/check.sh --skip-client: all passed; native tools/check-reaction-flow-ui.sh: all 7 modes passed incl. new focus-seat0 and reduced-focus-seat1 (Moving and Unmoving moves Mirumoto Yumaru among 5 decoys: Request Authorization listed once, Yumaru pre-selected, decoy click ignored, played on him). normal-seat0 failed once on its hover-preview timing step and passed on 3 reruns.",
+  "remaining": "Not hand-played in a live game. Bots do not read Focus. Within a scenario some cards are covered only by the scenario's representative case (Improper Papers, Earth's Strength, Height of Courage, Chukage, Cast Two Shadows, Feign Death, Quagmire, Itoku, Deception Revealed, O-Yoroi Troops).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1380",
+  "branch": "claude/1380-reaction-focus",
+  "updated": "2026-11-30T17:31:52.933697+00:00"
+}

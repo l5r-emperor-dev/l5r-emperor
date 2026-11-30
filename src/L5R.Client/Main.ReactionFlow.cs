@@ -120,9 +120,10 @@ public partial class Main
                     var actions = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
                     actions.AddThemeConstantOverride("separation", 7); row.AddChild(actions);
                     actions.AddChild(Palette.Wrapped(source.Definition.Name, 21, Palette.Gold));
-                    foreach (var option in group)
+                    // Issue #1380: a focused Reaction is one entry, however many cards Core lists it for; its pane asks which.
+                    foreach (var option in group.Where((o, i) => o.Focus is null || group.Take(i).All(p => p.Focus is null || p.Command?.AbilityId != o.Command?.AbilityId)))
                     {
-                        if (Placard(option) is var caption && caption != ReactionOptionLabel(option)) actions.AddChild(Palette.Wrapped(caption, 15, Palette.PaperDim)); // issue #1240: not twice when the button already says it
+                        if ((option.Focus is null ? Placard(option) : FlowLabel(option)) is var caption && caption != ReactionOptionLabel(option)) actions.AddChild(Palette.Wrapped(caption, 15, Palette.PaperDim)); // issue #1240: not twice when the button already says it
                         AddAction(actions, option);
                         if (!option.Enabled && option.Reason is { } reason)
                             actions.AddChild(Palette.Wrapped(reason, 14, Palette.PaperDim));
@@ -175,6 +176,7 @@ public partial class Main
         // "Use <card> · you" would read the same for gaining and losing.
         if (NamesItsPlayer(option)) return BattleActionText.WithoutIds(option.Label);
         var label = CommitActionLabel(option);
+        if (option.Focus is { } focus) return $"{label} · {focus.Role} {focus.CardType}"; // issue #1380: the card is chosen in its pane
         if (option.Command?.PerformerId is { } performer && performer != option.CardId && FindCard(performer)?.Definition?.Name is { } performerName)
             label += " · " + performerName;
         if (option.TargetIds is not { Length: > 0 } && option.Command?.TargetId is { } target && FindCard(target)?.Definition?.Name is { } targetName)
@@ -232,7 +234,7 @@ public partial class Main
     private void RenderReactionPerformers()
     {
         var performers = ReactionPerformerClicks();
-        if (performers.Count < 2) return;
+        if (performers.Count < 2 || DraftFocus is not null) return; // issue #1380: a focused Reaction's performers are its choices, in its own pane
         _inspector.AddChild(Palette.Text("Choose a performer", 17, Palette.Gold));
         var picker = NewChoiceList(DecisionCanSubmit);
         picker.Name = "ReactionPerformerPicker";
