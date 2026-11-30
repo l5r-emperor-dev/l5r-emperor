@@ -3071,11 +3071,7 @@ public sealed partial class MatchEngine
         if (BeginInfiltratorStraighten(player)) return;
         // A card with the choose-straighten effect lets its controller decide, per turn, whether to
         // straighten it instead of that being automatic or a fixed forced-skip condition.
-        if (EligibleForOptionalStraighten(player.Id).Length > 0)
-        {
-            _state.PendingChoice = new("declineStraighten", player.Id, null, "Choose which cards to leave bowed instead of straightening.");
-            return;
-        }
+        if (BeginOptionalStraighten(player)) return; // one card at a time, alphabetically (StraightenChoiceOrder.cs)
         FinishStraightening(player, []);
     }
     private string[] EligibleForOptionalStraighten(int playerId) => _state.Cards.Values.Where(c => c.OwnerId == playerId && (c.Bowed && c.Zone is Zone.Home or Zone.Stronghold or Zone.Attached
@@ -3085,9 +3081,11 @@ public sealed partial class MatchEngine
         var pending = _state.PendingChoice!;
         Require(command.Type == "declineStraighten" && command.PlayerId == pending.PlayerId, "Choose which cards to leave bowed instead of straightening.");
         var eligible = EligibleForOptionalStraighten(pending.PlayerId).ToHashSet(StringComparer.Ordinal);
-        var declined = (command.CardIds ?? []).Distinct(StringComparer.Ordinal).ToArray();
+        if (command.Choice is StraightenKeep or StraightenNow) { AnswerOptionalStraighten(pending, command, eligible); return; } // one card (StraightenChoiceOrder.cs)
+        // The one-command answer: the cards named are left bowed (with any already answered "leave bowed"), every other card straightens.
+        var declined = (command.CardIds ?? []).Concat(_state.StraightenKept ?? []).Distinct(StringComparer.Ordinal).ToArray();
         Require(declined.All(eligible.Contains), "Only cards with the choose-straighten ability can be left bowed here.");
-        _state.PendingChoice = null;
+        _state.PendingChoice = null; _state.StraightenAnswered = null; _state.StraightenKept = null;
         FinishStraightening(Player(pending.PlayerId), declined);
     }
     private void FinishStraightening(PlayerState player, string[] declinedIds)

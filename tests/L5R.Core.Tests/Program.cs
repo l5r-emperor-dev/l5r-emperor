@@ -50,6 +50,7 @@ var tests = new (string Name, Action Run)[]
     ("Turn start passes through Straighten then Events before Action", StraightenAndEventsPhaseOrder),
     ("Choose-straighten fixture lets its controller leave it bowed", ChooseStraightenDecline),
     ("Choose-straighten fixture straightens when not declined", ChooseStraightenDefault),
+    ("Remain-bowed choices are asked one card at a time, alphabetically; one answered out of order returns the choice to the first unanswered card", ChooseStraightenInOrder),
     ("Battle destroys province only on strictly greater margin", ProvinceThreshold),
     ("Tied armies destroy each other and gain one Honor per opposing card", BattleTie),
     ("Unbowed Follower wins a battle while its bowed Personality contributes zero", FollowerForce),
@@ -1828,6 +1829,32 @@ static void ChooseStraightenDefault()
     SkipToDynasty(e2); Accept(e2, Cmd(e2, "endDynasty"));
     Accept(e2, Cmd(e2, "declineStraighten", cards: []));
     Check(!e2.State.Cards[card.Id].Bowed, "Choosing to straighten everything should include the optional card");
+}
+static void ChooseStraightenInOrder()
+{
+    var e = MatchEngine.CreateEconomyScenario(); var s = e.State;
+    var training = Add(s, "training-choose-straighten-samurai", 1, Zone.Home, bowed: true); // "Training choose-straighten samurai"
+    var rentatsu = Add(s, "oracle-l5r-866", 1, Zone.Home, bowed: true); rentatsu.RentatsuHeld = true; // "Bayushi Rentatsu": first alphabetically
+    var e2 = MatchEngine.FromTestState(s);
+    SkipToDynasty(e2); Accept(e2, Cmd(e2, "endDynasty"));
+    RunUntilStraightenChoice(e2);
+    Equal(e2.State.PendingChoice?.CardId, rentatsu.Id); // the choice opens at Bayushi Rentatsu
+    var options = e2.QueryActions(1).Where(a => a.Type == "declineStraighten").ToArray();
+    Check(options.Length == 4 && options[0].CardId == rentatsu.Id && options[0].Command!.Choice == "straighten", "each card is offered Straighten and Leave bowed, the named card first, Straighten first");
+    // Answered out of order: the Training samurai is left bowed first; the choice returns to Rentatsu and the phase waits.
+    Accept(e2, options.Single(a => a.CardId == training.Id && a.Command!.Choice == "keep").Command!);
+    Equal(e2.State.Phase, Phase.Straighten); Equal(e2.State.PendingChoice?.CardId, rentatsu.Id);
+    Check(e2.QueryActions(1).Where(a => a.Type == "declineStraighten").All(a => a.CardId == rentatsu.Id), "only the unanswered card is still asked about");
+    Accept(e2, e2.QueryActions(1).Single(a => a.Type == "declineStraighten" && a.Command!.Choice == "straighten").Command!);
+    Check(e2.State.PendingChoice?.Type != "declineStraighten", "every card answered: the choice closes");
+    Check(e2.State.Cards[training.Id].Bowed, "the card answered Leave bowed stayed bowed");
+    Check(!e2.State.Cards[rentatsu.Id].Bowed, "the card answered Straighten straightened");
+}
+static void RunUntilStraightenChoice(MatchEngine e)
+{
+    // Rentatsu's own turn-begins Honor loss comes first: his controller chooses a player before the Straighten Phase's choice.
+    if (e.State.PendingChoice?.Type == "rentatsuLoss") Accept(e, e.QueryActions(e.State.PendingChoice.PlayerId).First(a => a.Type == "chooseRentatsuLoss").Command!);
+    Equal(e.State.Phase, Phase.Straighten); Check(e.State.PendingChoice?.Type == "declineStraighten");
 }
 static void ProvinceThreshold()
 {

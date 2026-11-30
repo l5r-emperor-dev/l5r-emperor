@@ -544,7 +544,7 @@ internal static class EmperorPersonalityBatch4Tests
         Eq(Honor(e, 0), honor0, "the other did not");
         // The Straighten Phase then offers to leave him bowed.
         Eq(e.State.PendingChoice?.Type, "declineStraighten", "his straightening may be negated");
-        var leave = e.QueryActions(0).Single(a => a.Type == "declineStraighten" && a.Command!.CardIds is { Length: 1 } ids && ids[0] == rentatsu.Id);
+        var leave = e.QueryActions(0).Single(a => a.Type == "declineStraighten" && a.CardId == rentatsu.Id && a.Command!.Choice == "keep");
         Accept(e, leave.Command!);
         Check(e.State.Cards[rentatsu.Id].Bowed && e.State.Cards[rentatsu.Id].RentatsuHeld, "he stayed bowed, and the hold goes on");
         // ...and the loss comes again with the next of his controller's turns; this time he is allowed to straighten.
@@ -552,7 +552,7 @@ internal static class EmperorPersonalityBatch4Tests
         RunUntil(e, () => e.State.PendingChoice?.Type == "rentatsuLoss");
         Accept(e, e.QueryActions(0).Single(a => a.Type == "chooseRentatsuLoss" && a.Command!.TargetPlayerId == 0).Command!);
         Eq(Honor(e, 0), honor0 - 2, "this time his own controller chose himself");
-        Accept(e, e.QueryActions(0).Single(a => a.Type == "declineStraighten" && a.Command!.CardIds is { Length: 0 }).Command!);
+        Accept(e, e.QueryActions(0).Single(a => a.Type == "declineStraighten" && a.CardId == rentatsu.Id && a.Command!.Choice == "straighten").Command!);
         Check(!e.State.Cards[rentatsu.Id].Bowed && !e.State.Cards[rentatsu.Id].RentatsuHeld, "he straightened, and his effect ended");
         var turnsTaken = e.State.Players[0].TurnsTaken;
         RunUntil(e, () => { Check(e.State.PendingChoice?.Type != "rentatsuLoss", "no further Honor loss: he no longer remains bowed"); return e.State.Players[0].TurnsTaken > turnsTaken && e.State.Phase == Phase.Action; });

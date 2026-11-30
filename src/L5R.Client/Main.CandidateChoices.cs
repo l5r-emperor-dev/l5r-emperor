@@ -66,6 +66,7 @@ public partial class Main
     {
         if (!GenericDecisionActive) return false;
         if (SelectBudgetCandidate(card)) return true; // Sleep (issue #667)
+        if (FocusStraightenChoice(card)) return true; // a remain-bowed card answered out of order (Main.StraightenChoice.cs)
         var matches = Actions.Where(a => a.Enabled && (a.DecisionCandidateIds?.Contains(card.Id) == true || a.Command?.TargetId == card.Id)).ToArray();
         if (matches.Length == 1) SelectCandidateOption(matches[0]);
         else if (matches.Length > 1) SetNotice("This card has more than one option. Choose its method in the tray.");

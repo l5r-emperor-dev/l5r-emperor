@@ -729,10 +729,7 @@ public sealed partial class MatchEngine
         }
         else if (_state.PendingChoice is { Type: "declineStraighten" })
         {
-            var optional = EligibleForOptionalStraighten(playerId);
-            Add("declineStraighten", "Straighten all eligible cards", Command("declineStraighten", cardIds: []), targets: optional);
-            foreach (var id in optional)
-                Add("declineStraighten", $"Leave {Definition(Card(id)).Name} bowed", Command("declineStraighten", cardIds: [id]), cardId: id);
+            result.AddRange(OptionalStraightenActions(playerId)); // one card at a time, alphabetically (StraightenChoiceOrder.cs)
         }
         else if (_state.PendingChoice is { Type: "forcedDiscard" })
         {
