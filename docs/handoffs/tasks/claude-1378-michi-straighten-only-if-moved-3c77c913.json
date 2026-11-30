@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Mirumoto Michi and Togashi Rikyou straighten only if they moved: already at the current battlefield the action is not offered, and if it resolves there (or the move is negated) nothing straightens. Two practice replays in which the bot used Michi at his own battle are retired.",
+  "validation": "New battle-absent-moves case (fails on old code: Michi was offered and straightened without moving); bash tools/check.sh --skip-client passed (all shards, ai stages); check_replays.py and ReplayCheck: 44 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1378",
+  "branch": "claude/1378-michi-straighten-only-if-moved",
+  "updated": "2026-11-30T16:33:32.893294+00:00"
+}

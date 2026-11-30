@@ -191,27 +191,6 @@
       "digest": false
     },
     {
-      "file": "practice-20261113-191822.json",
-      "sha256": "cd8b2622714d7aaac59406335effca5d05432085a1a24676cd1b221e04b06376",
-      "commands": 219,
-      "turns": 14,
-      "winner": 0,
-      "decks": [
-        {
-          "stronghold": "The Towers of the Yogo",
-          "cards": 88,
-          "fingerprint": "33deca3173c9"
-        },
-        {
-          "stronghold": "Monastery of New Thought",
-          "cards": 88,
-          "fingerprint": "d30c76bab139"
-        }
-      ],
-      "note": "",
-      "digest": false
-    },
-    {
       "file": "practice-20261113-221421.json",
       "sha256": "5957a2c6de7c69f40ccd2b0c1d946cb977d6e995b6c4a41caf4bd9d5b61e2f80",
       "commands": 190,
@@ -749,32 +728,6 @@
       "digest": true
     },
     {
-      "file": "practice-20261125-140112.json",
-      "sha256": "9fa6e05e85a512b78fb81544a88683f2f0afb41a5fa752aee946d3265301f425",
-      "commands": 341,
-      "turns": 15,
-      "winner": 0,
-      "decks": [
-        {
-          "stronghold": "Yasuki Palaces",
-          "cards": 84,
-          "fingerprint": "f9315058903e"
-        },
-        {
-          "stronghold": "Monastery of New Thought",
-          "cards": 88,
-          "fingerprint": "d30c76bab139"
-        }
-      ],
-      "note": "Mendon (Yasuki Palaces) forgot the Stronghold's ability in some battles where using it could have changed the outcome. A battle where he did not use Yasuki Palaces but could have is a player mistake, not evidence that holding it back is good play; the bot should not learn from it. Crab Control: Yoritomo Sachina is a useful card that has the Loyal keyword. A Loyal Personality not aligned with the player's clan cannot be recruited by that player, so a bot should discard such Personalities rather than hold them (Mendon, issue #1372).",
-      "practice": {
-        "yourDeck": "Crab Control",
-        "opponentDeck": "Dragon Destruction",
-        "botLevel": "Hard"
-      },
-      "digest": true
-    },
-    {
       "file": "practice-20261126-083205.json",
       "sha256": "817a0da42cebd1768fb439156299b8d470c03312eac4d05278a6c4293dea9b09",
       "commands": 292,
@@ -1123,6 +1076,16 @@
       "file": "practice-20261113-183409.json",
       "sha256": "283f7715ca79f6817bc8a89ce4fdd6728f8dd30863bacf7481f6f6afdeda0bfc",
       "reason": "command 108: the bot's purchase of Yoritomo Nakoshi is refused (the card is no longer in a province): played at 18:34 UTC on 2026-11-13, before #1233 (every recruit offers Clan discount and allegiance; Proclaim on your own turn) merged at 22:14 UTC; retired 2026-11-16 (#1262)"
+    },
+    {
+      "file": "practice-20261113-191822.json",
+      "sha256": "cd8b2622714d7aaac59406335effca5d05432085a1a24676cd1b221e04b06376",
+      "reason": "command 177: the bot used Mirumoto Michi's Battle action while he was already at the current battlefield and his unit straightened without moving; issue #1378 refuses it (he straightens only if he moved)"
+    },
+    {
+      "file": "practice-20261125-140112.json",
+      "sha256": "9fa6e05e85a512b78fb81544a88683f2f0afb41a5fa752aee946d3265301f425",
+      "reason": "command 230: the bot used Mirumoto Michi's Battle action while he was already at the current battlefield and his unit straightened without moving; issue #1378 refuses it (he straightens only if he moved)"
     }
   ]
 }

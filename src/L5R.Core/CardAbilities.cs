@@ -5790,6 +5790,10 @@ public sealed partial class MatchEngine
             // the destination must actually have enemy presence for the move to be legal at all.
             if (id == "trusting-instinct-move")
             { if (!(Army(1 - player.Id, _state.CurrentBattleProvince!.Value).Any())) return "Trusting Instinct only moves your Personality to a battlefield where he would be opposed."; }
+            // Mirumoto Michi / Togashi Rikyou (issue #1378): "move him to the current battlefield ... straighten his unit if he moved". Already there, he cannot move, so the action could do nothing:
+            // it is not offered (the bot used it bowed at his own battle, and he straightened). The "if opposed" test is RequireOpposedForConditionalMove's, at announcement.
+            if (id is "michi-move" or "rikyou-move" && AtBattle(source!))
+                return $"{Definition(source!).Name} is already at the current battlefield, so he cannot move there.";
             // Intervening Spirit: "if any enemy units are there" -- tested when the action is announced, so with nobody opposing it is not offered as playable
             // (it was offered and then refused on submit, issue #1312). Resolution tests it again and fizzles (issue #967's shape).
             if (id == "intervening-spirit-move")
@@ -9593,8 +9597,8 @@ public sealed partial class MatchEngine
             case "kouzei-bow": if (!StalwartNegatesBow(target!, player.Id)) target!.Bowed = true; break;
             case "michi-move":
                 if (!Army(1 - player.Id, _state.CurrentBattleProvince!.Value).Any()) { FizzleMove(player, source!); break; } // "if opposed": with no enemy unit left the action does nothing (issue #967)
-                MoveToBattlefield(source!, _state.CurrentBattleProvince!.Value);
-                StraightenUnit(source!);
+                // "If he moved, straighten his unit" (issue #1378): already being there, or a negated move, is no move.
+                if (!AtBattle(source!) && MoveToBattlefield(source!, _state.CurrentBattleProvince!.Value)) StraightenUnit(source!);
                 break;
             case "mitoshi-bow": if (!StalwartNegatesBow(target!, player.Id)) target!.Bowed = true; break;
             case "mitoshi-straighten": Straighten(target!); break;
@@ -9659,8 +9663,8 @@ public sealed partial class MatchEngine
             case "obote-boost": ApplyModifier(source!, source!.Id, id, "Force", FocusValueOf(target!)); break;
             case "rikyou-move":
                 if (!Army(1 - player.Id, _state.CurrentBattleProvince!.Value).Any()) { FizzleMove(player, source!); break; } // "if opposed": with no enemy unit left the action does nothing (issue #967)
-                MoveToBattlefield(source!, _state.CurrentBattleProvince!.Value);
-                StraightenUnit(source!);
+                // "If he moved, straighten his unit" (issue #1378): already being there, or a negated move, is no move.
+                if (!AtBattle(source!) && MoveToBattlefield(source!, _state.CurrentBattleProvince!.Value)) StraightenUnit(source!);
                 break;
             case "korimi-exp-bow": if (!StalwartNegatesBow(target!, player.Id)) target!.Bowed = true; break;
             case "korimi-exp2-draw": Draw(player); break;
