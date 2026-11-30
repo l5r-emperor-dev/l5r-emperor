@@ -11451,13 +11451,14 @@ static void BatchFMovementAndChoices()
 {
     // ---- Asahina Munefusa's Battle half: "Even if Munefusa is not at the current battlefield, target an
     // attacking Personality: Move him home. If he moved, gain 1 Honor."
-    static (MatchState S, CardInstance Mune, CardInstance Attacker) MuneBattle(bool muneAtHome = true)
+    static (MatchState S, CardInstance Mune, CardInstance Attacker) MuneBattle(bool muneAtHome = true, bool presence = true)
     {
         // Player 0 ATTACKS the (player 1) province; player 1 -- Munefusa's controller -- has NO unit at the
         // battlefield at all, and holds priority.
         var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0; s.PriorityPlayerId = 1;
         var mune = Add(s, "oracle-l5r-505", 1, muneAtHome ? Zone.Home : Zone.Battlefield, province: muneAtHome ? null : 0);
         var attacker = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+        if (presence && muneAtHome) Add(s, "training-lion-veteran", 1, Zone.Battlefield, province: 0); // issue #1382 (R-102): "even if Munefusa is not at the current battlefield" waives her location, never presence
         return (s, mune, attacker);
     }
     {
@@ -11465,9 +11466,15 @@ static void BatchFMovementAndChoices()
         var e = MatchEngine.FromTestState(s);
         var honor = e.State.Players[1].Honor;
         Accept(e, UseF(e, 1, "munefusa-move", mune.Id, attacker.Id));
-        Equal(e.State.Cards[attacker.Id].Zone, Zone.Home, "Moved home from a Munefusa who was not even at the battlefield, with no presence of her controller's there");
+        Equal(e.State.Cards[attacker.Id].Zone, Zone.Home, "Moved home from a Munefusa who was not even at the battlefield");
         Equal(e.State.Players[1].Honor, honor + 1, "If he moved, gain 1 Honor");
         Equal(e.State.Cards[mune.Id].Zone, Zone.Home, "Munefusa herself stays where she was");
+    }
+    {
+        // Issue #1382 (R-102): with no unit of her controller's at the battle she may not act.
+        var (s, mune, attacker) = MuneBattle(presence: false);
+        var e = MatchEngine.FromTestState(s);
+        Reject(e, UseF(e, 1, "munefusa-move", mune.Id, attacker.Id));
     }
     {
         // A negated move (Tamori Tamoko's window) is not "moved": no Honor.

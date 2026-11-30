@@ -624,32 +624,6 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-163751.json",
-      "sha256": "85a41cb0bbe165a98f9aa179edac6c93fe0fe9fb273a239534f4748dd584cbec",
-      "commands": 286,
-      "turns": 15,
-      "winner": 0,
-      "decks": [
-        {
-          "stronghold": "Yasuki Palaces",
-          "cards": 84,
-          "fingerprint": "f9315058903e"
-        },
-        {
-          "stronghold": "The Temple of Death",
-          "cards": 86,
-          "fingerprint": "e464baf79bed"
-        }
-      ],
-      "note": "Mendon (Yasuki Palaces) forgot the Stronghold's ability in some battles where using it could have changed the outcome. A battle where he did not use Yasuki Palaces but could have is a player mistake, not evidence that holding it back is good play; the bot should not learn from it. Crab Control: Yoritomo Sachina is a useful card that has the Loyal keyword. A Loyal Personality not aligned with the player's clan cannot be recruited by that player, so a bot should discard such Personalities rather than hold them (Mendon, issue #1372).",
-      "practice": {
-        "yourDeck": "Crab Control",
-        "opponentDeck": "Allan Unicorn",
-        "botLevel": "Hard"
-      },
-      "digest": true
-    },
-    {
       "file": "practice-20261124-171431.json",
       "sha256": "8332da889c86f333f10638eeb3dcf6e000d3e0e21e4c9ea2bee3d766e4297107",
       "commands": 440,
@@ -671,32 +645,6 @@
       "practice": {
         "yourDeck": "Crab Control",
         "opponentDeck": "Asahina Crane",
-        "botLevel": "Hard"
-      },
-      "digest": true
-    },
-    {
-      "file": "practice-20261125-101551.json",
-      "sha256": "9d40bb7253353259686944cd203e86d0c1308ec642c921644a76d69896f444ab",
-      "commands": 335,
-      "turns": 17,
-      "winner": 0,
-      "decks": [
-        {
-          "stronghold": "Yasuki Palaces",
-          "cards": 84,
-          "fingerprint": "f9315058903e"
-        },
-        {
-          "stronghold": "Pillars of Virtue",
-          "cards": 88,
-          "fingerprint": "ddae4dcf70e4"
-        }
-      ],
-      "note": "Mendon (Yasuki Palaces) forgot the Stronghold's ability in some battles where using it could have changed the outcome. A battle where he did not use Yasuki Palaces but could have is a player mistake, not evidence that holding it back is good play; the bot should not learn from it. Crab Control: Yoritomo Sachina is a useful card that has the Loyal keyword. A Loyal Personality not aligned with the player's clan cannot be recruited by that player, so a bot should discard such Personalities rather than hold them (Mendon, issue #1372).",
-      "practice": {
-        "yourDeck": "Crab Control",
-        "opponentDeck": "Dragon Enlightenment",
         "botLevel": "Hard"
       },
       "digest": true
@@ -1086,6 +1034,16 @@
       "file": "practice-20261125-140112.json",
       "sha256": "9fa6e05e85a512b78fb81544a88683f2f0afb41a5fa752aee946d3265301f425",
       "reason": "command 230: the bot used Mirumoto Michi's Battle action while he was already at the current battlefield and his unit straightened without moving; issue #1378 refuses it (he straightens only if he moved)"
+    },
+    {
+      "file": "practice-20261124-163751.json",
+      "sha256": "85a41cb0bbe165a98f9aa179edac6c93fe0fe9fb273a239534f4748dd584cbec",
+      "reason": "command 276: Yasuki Makoto's Home Battle action taken while she stood at another battlefield (neither home nor the current one); issue #1382 (R-102): a Home ability waives only her location when she is home, so it is refused"
+    },
+    {
+      "file": "practice-20261125-101551.json",
+      "sha256": "9d40bb7253353259686944cd203e86d0c1308ec642c921644a76d69896f444ab",
+      "reason": "command 122: Yasuki Makoto's Home Battle action taken while she stood at another battlefield (neither home nor the current one); issue #1382 (R-102): a Home ability waives only her location when she is home, so it is refused"
     }
   ]
 }

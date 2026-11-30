@@ -7,7 +7,7 @@ using static RegressionAssertions;
 // unlocks (Chagatai's Wrath, Lantern Oil, Temple Grounds, Shosuro Takazaki, Journey's End Siege, The Madness Spreads, An Empire of Madness, The False Path) are a later wave's.
 internal static class RuleFlagsTests
 {
-    private const string EndPhase = "test-p13-end-phase", BattleFlag = "test-p13-battle-flag", Incite = "incite-phantoms-bow";
+    private const string EndPhase = "test-p13-end-phase", BattleFlag = "test-p13-battle-flag", Incite = "disgraceful-conduct-bow"; // issue #1382: an Absent Battle action ("Even if you control no units at the current battlefield ... Bow it"); Incite the Phantoms needs presence
     private const string EngageHonor = "training-engage-honor-strategy", EngageAbility = "training-engage-gain-honor", TerrainCard = "training-terrain", LimitedDraw = "training-limited-draw";
 
     public static void Run(TestRunner runner) => runner.Run("rule-flags", new (string, Action)[]
@@ -238,7 +238,7 @@ internal static class RuleFlagsTests
 
     private static void NegateWithoutUnits()
     {
-        // Player 1 attacks with no unit at the battlefield: his Spirit Personality is at Home and takes Incite the Phantoms' Absent Battle action (bow the performer, bow the target); player 0 holds the
+        // Player 1 attacks with no unit at the battlefield: his Personality at Home takes Disgraceful Conduct's Absent Battle action (bow the target); player 0 holds the
         // battlefield. Player 0 owns the flag (Temple Grounds).
         (MatchEngine E, CardInstance Performer, CardInstance Target) Position(bool attackerHasUnit = false, bool ownerCavalry = false, bool flagged = true)
         {
@@ -253,11 +253,11 @@ internal static class RuleFlagsTests
             if (flagged) e.SetRuleFlag(RuleFlagKinds.NegateBattleActionWithoutUnits, RuleFlagScope.Battlefield, 0, "Temple Grounds", battlefield: 0);
             return (e, performer, defender);
         }
-        GameCommand Action(MatchEngine e, CardInstance performer, CardInstance target) => new("useAbility", 1, e.Version, CardId: performer.Id, AbilityId: Incite, PerformerId: performer.Id, TargetId: target.Id);
+        GameCommand Action(MatchEngine e, CardInstance performer, CardInstance target) => Batch336Support.Offer(e, 1, Incite, performer.Id, target.Id); // the offered command, with its Gold payment
 
         var (e, performer, target) = Position();
         Accept(e, Action(e, performer, target));
-        Check(e.State.Cards[performer.Id].Bowed, "its cost was paid (the performer is bowed)");
+        Check(e.State.Events.Any(x => x.Type == "abilityUsed" && x.CardId == performer.Id), "the action was taken");
         Check(!e.State.Cards[target.Id].Bowed, "its effect was negated: the target is not bowed");
         Check(e.State.Events.Any(x => x.Type == "actionNegated" && x.Message.Contains("Temple Grounds")), "the negation is logged with its source");
         Eq(e.State.PriorityPlayerId, 0, "and the action was taken: priority passed to the other player");
@@ -265,7 +265,7 @@ internal static class RuleFlagsTests
         // The flag's owner controls a Cavalry unit there: the action is not negated.
         var (cavalry, cavalryPerformer, cavalryTarget) = Position(ownerCavalry: true);
         Accept(cavalry, Action(cavalry, cavalryPerformer, cavalryTarget));
-        Check(cavalry.State.Cards[cavalryTarget.Id].Bowed && cavalry.State.Cards[cavalryPerformer.Id].Bowed, "unless the flag's owner controls a Cavalry unit there, the effect applies (and the cost is paid as ever)");
+        Check(cavalry.State.Cards[cavalryTarget.Id].Bowed, "unless the flag's owner controls a Cavalry unit there, the effect applies");
         // A player with a unit there is not "a player without units": untouched.
         var (armed, armedPerformer, armedTarget) = Position(attackerHasUnit: true);
         Accept(armed, Action(armed, armedPerformer, armedTarget));
