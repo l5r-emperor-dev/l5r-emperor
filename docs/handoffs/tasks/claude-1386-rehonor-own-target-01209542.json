@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-103's 'targeted' half (Mendon, issue #1386): a gain from an action that targeted the gaining player's own dishonorable Personality rehonors him instead. A performer and target in common: either or both rehonored, no gain. Doji Yoshitada choosing the other player to gain rehonors that player's dishonorable target; The Aerie's dishonorable winning target is rehonored. An action whose effect rehonors its target keeps its gain for that target. Bots never choose Yoshitada's opponent-gain.",
+  "validation": "action-rehonor 7 cases (adds a performer/target-in-common case: performer, target, both, neither); multi-target Yoshitada cases updated (opponent-gain rehonors the target, no Honor); AI yoshitada-choice: no level chooses opponent-gain, and the engine's rule on that choice; bash tools/check.sh --skip-client all passed; ReplayCheck and check_replays.py: 41 replays legal.",
+  "remaining": "Traits not covered. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1386",
+  "branch": "claude/1386-rehonor-own-target",
+  "updated": "2026-11-30T20:19:58.193464+00:00"
+}

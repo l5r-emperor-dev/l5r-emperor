@@ -118,7 +118,8 @@ internal static class MultiTargetTests
     // ---- Yoshitada ----------------------------------------------------------------------------------------------------------
     private static void YoshitadaBowsThenAsksOnlyIfDishonorable()
     {
-        foreach (var (choice, player, delta) in new[] { ("self-gain", 0, 2), ("opponent-gain", 1, 2), ("self-lose", 0, -2), ("opponent-lose", 1, -2) })
+        // Issue #1386 (R-103): "opponent-gain" is a gain from an action that targeted the opponent's dishonorable Personality: he is rehonored instead and the Honor is not gained.
+        foreach (var (choice, player, delta) in new[] { ("self-gain", 0, 2), ("opponent-gain", 1, 0), ("self-lose", 0, -2), ("opponent-lose", 1, -2) })
         {
             var r = Yoshi(dishonorable: true);
             var e = MatchEngine.FromTestState(r.S);
@@ -133,6 +134,7 @@ internal static class MultiTargetTests
             Check(!e.QueryActions(0).Any(a => a.Type == "useAbility" && a.Enabled), "the action waits: nothing else is offered");
             Answer(e, 0, choice);
             Eq(Honor(e, player), before[player] + delta, $"{choice}"); Eq(Honor(e, 1 - player), before[1 - player], "the other player's Honor is untouched");
+            Eq(e.State.Cards[r.Enemy.Id].Dishonorable, choice != "opponent-gain", $"{choice}: the target is rehonored only in place of his controller's gain");
             Check(e.State.PendingChoice is null && e.State.PendingEffectChoice is null, "the decision is closed");
             Check(e.State.Cards[r.Yoshitada.Id].AbilityUses.ContainsKey(YoshiAbility), "the action is spent");
             Eq(e.State.PriorityPlayerId, 1, "priority passed on, as after any action");
@@ -184,14 +186,14 @@ internal static class MultiTargetTests
 
     private static void YoshitadaRehonorRule()
     {
-        foreach (var (choice, honorDelta, rehonored) in new[] { ("self-gain", 0, true), ("self-lose", -2, false), ("opponent-gain", 0, false) })
+        foreach (var (choice, honorDelta, rehonored) in new[] { ("self-gain", 0, true), ("self-lose", -2, false), ("opponent-gain", 0, false) }) // opponent-gain: his target is rehonored instead (issue #1386)
         {
             var r = Yoshi(); r.Yoshitada.Dishonorable = true;
             var e = MatchEngine.FromTestState(r.S);
             var mine = Honor(e, 0); var theirs = Honor(e, 1);
             Accept(e, Yo(e, r, r.Enemy.Id)); Answer(e, 0, choice);
             Eq(Honor(e, 0), mine + honorDelta, $"{choice}: his controller's Honor");
-            Eq(Honor(e, 1), choice == "opponent-gain" ? theirs + 2 : theirs, $"{choice}: the other player's Honor");
+            Eq(Honor(e, 1), theirs, $"{choice}: the other player's Honor (an opponent-gain rehonors his dishonorable target instead)");
             Eq(!e.State.Cards[r.Yoshitada.Id].Dishonorable, rehonored, $"{choice}: whether he was rehonored instead");
         }
     }
