@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Windows equivalent of tools/prune-schedule.sh: on Git Bash the same install/uninstall/status commands drive tools/prune-schedule.ps1, which registers a Task Scheduler task 'L5R Emperor prune' running pythonw tools/prune.py --delete --quiet every Sunday at 03:30 (as soon as possible after a missed start, below-normal priority, 2 h limit, signed-in user, no stored password).",
+  "validation": "Windows desktop: 'bash tools/prune-schedule.sh status' reports 'Not installed.'; a temporary task with the same interpreter (pythonw 3.14), working directory, settings and principal, running a dry run instead of --delete, was started through Task Scheduler: result 0, report 16 items 4.43 GB (same as a manual dry run); the test task was then removed. The real task was NOT installed: the session's permission check blocked registering a weekly deleting task, so Mendon installs it with 'bash tools/prune-schedule.sh install'.",
+  "remaining": "Mendon runs 'bash tools/prune-schedule.sh install' once on his Windows PC.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1415",
+  "branch": "claude/1415-prune-schedule-windows",
+  "updated": "2026-12-01T16:24:27.052964+00:00"
+}
