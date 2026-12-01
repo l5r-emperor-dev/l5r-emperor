@@ -70,6 +70,7 @@ public partial class Main
                 }
                 GD.Print("DECISION_CHOOSER_PASS: " + _captureMode); GetTree().Quit(); return;
             }
+            if (_captureMode.IndexOf("-remain-", StringComparison.Ordinal) is var remain and >= 0) { await CaptureRemainBowed(_captureMode[(remain + 1)..]); GD.Print("DECISION_CHOOSER_PASS: " + _captureMode); GetTree().Quit(); return; }
             if (_captureMode.EndsWith("-rentatsu-loss", StringComparison.Ordinal)) { await CaptureRentatsuLoss(); GD.Print("DECISION_CHOOSER_PASS: " + _captureMode); GetTree().Quit(); return; }
             if (_captureMode.EndsWith("-straighten-order", StringComparison.Ordinal)) { await CaptureStraightenOrder(); GD.Print("DECISION_CHOOSER_PASS: " + _captureMode); GetTree().Quit(); return; }
             if (_captureMode.Contains("-otomo", StringComparison.Ordinal)) { await CaptureOtomoToken(); GD.Print("DECISION_CHOOSER_PASS: " + _captureMode); GetTree().Quit(); return; }

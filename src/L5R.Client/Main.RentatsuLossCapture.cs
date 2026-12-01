@@ -27,3 +27,31 @@ public partial class Main
         GD.Print("RENTATSU_LOSS_PASS");
     }
 }
+
+// Issue #1390 (Mendon: "make sure this works for other cards that may choose to remain bowed"): every other card that may remain bowed opens the same chooser. The sidebar shows
+// the card, the table marks it, both answers are offered, and "Leave ... bowed" keeps it bowed. Constructing the Self (a Spell, Straighten Phase), P'an Ku holding a Personality
+// (Straighten Phase) and P'an Ku straightened by an effect mid-turn (his own w827PanKuStraighten question). Bayushi Rentatsu's remain-bowed choice is straighten-order's.
+public partial class Main
+{
+    private async Task CaptureRemainBowed(string kind)
+    {
+        await PrepareDecisionReview(kind);
+        var expectedType = kind == "remain-panku-effect" ? "w827PanKuStraighten" : "declineStraighten";
+        DecisionRequire(View.PendingChoice?.Type == expectedType && View.PendingChoice.PlayerId == View.ViewerId, $"{kind}: the remain-bowed choice did not open ({View.PendingChoice?.Type})");
+        var cardId = StraightenFocusId ?? View.PendingChoice!.CardId!;
+        var card = FindCard(cardId)!; var name = card.Definition!.Name;
+        DecisionRequire(card.Bowed, $"{kind}: {name} should be bowed");
+        DecisionRequire(Labels(_inspector).Any(l => l.IsVisibleInTree() && l.Text == name), $"{kind}: the sidebar should name {name}");
+        DecisionRequire(TilesFor(cardId).Any(t => t.IsVisibleInTree() && t.Highlighted), $"{kind}: {name} should be marked on the table");
+        bool Shown(string text) => StabilizationButtons(_root).Any(b => b.IsVisibleInTree() && b.Text.TrimStart('✓', ' ').StartsWith(text, StringComparison.Ordinal));
+        DecisionRequire(Shown($"Straighten {name}") && Shown($"Leave {name} bowed"), $"{kind}: both answers should be offered");
+        await SupportCapture("-asked");
+        await SupportClick(StabilizationButton($"Leave {name} bowed")); await SupportClick(DecisionButton("Confirm choice")); await WaitDecisionPresentation();
+        DecisionRequire(View.PendingChoice?.Type != expectedType || View.PendingChoice.CardId != cardId, $"{kind}: the choice should close");
+        DecisionRequire(FindCard(cardId)?.Bowed == true, $"{kind}: {name} should stay bowed");
+        await SupportCapture("-left-bowed");
+        GD.Print($"REMAIN_BOWED_PASS: {kind} ({name})");
+    }
+
+    private static IEnumerable<Label> Labels(Node node) => node.GetChildren().SelectMany(c => c is Label l ? new[] { l }.Concat(Labels(c)) : Labels(c));
+}

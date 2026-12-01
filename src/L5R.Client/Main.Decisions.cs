@@ -71,9 +71,9 @@ public partial class Main
         if (pending is null && _chosen is { Command: { } asked } && !_reviewingAlternativeCost && !_alternativeCostConfirmed && !PerformerStepActive
             && !(asked.TargetId is null && options.Any(a => a.TargetIds is { Length: > 0 }))) _reviewingAlternativeCost = true;
         _guide.Visible = false;
-        var heading = Palette.Text(pending is null ? (_reviewingAlternativeCost || _alternativeCostConfirmed ? "HOW DO YOU PAY?" : PerformerStepActive ? "CHOOSE A PERFORMER" : "CHOOSE A TARGET") : own ? "YOUR CHOICE" : "OPPONENT’S CHOICE", 27, title: true);
-        if (!contextualDecline)
+        if (!contextualDecline) // the reaction window's own header names this decision; a heading built and never added would be leaked at exit
         {
+            var heading = Palette.Text(pending is null ? (_reviewingAlternativeCost || _alternativeCostConfirmed ? "HOW DO YOU PAY?" : PerformerStepActive ? "CHOOSE A PERFORMER" : "CHOOSE A TARGET") : own ? "YOUR CHOICE" : "OPPONENT’S CHOICE", 27, title: true);
             heading.HorizontalAlignment = HorizontalAlignment.Center; _sidebarHeader.AddChild(heading);
             _sidebarHeader.AddChild(new HSeparator());
         }
