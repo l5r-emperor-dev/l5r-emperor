@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 3 of the operational review (#1394): the client over a long session. Dialogs closed with Escape are freed (C1), so a Barred dialog closed with Escape no longer stops later ones (C2); every new match starts with its practice opponent (C3); the table's off-screen viewport stops rendering behind the menus (C4); a failed duel entrance frees its warm-up viewport (C6); online, an action the server never answers releases the table after 15 s with a notice, and the socket has keep-alive with a timeout (C8); a malformed server message ends the connection visibly (C9); the local view is built once per refresh and the Hard opponent builds its view and actions on its worker (C10). New perf scenarios (games, menu-behind) and a native long-session check.",
+  "validation": "Native check-long-session failed on main (3 of 3 Escape-closed dialogs left in the tree, the next barred dialog never shown, no bot after a seat switch) and passes; menu over an open match: 153 draw calls a frame before, 4 after (menu alone 3); memory over 5 games flat at ~1.6 GB and ~740 nodes before and after; transport tests 28/28 including C8 (stalled server) and C9 (fake server); native long-session, main-menu, practice-setup, duel-match, render-fault passed; bash tools/check.sh (full) passed.",
+  "remaining": "C5 open: one varied-deck game reached 775 MB texture memory, the run did not complete further games; C7 measured, not attributed; C6 and C10 by reading.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-long-session",
+  "updated": "2026-12-01T11:36:35.207401+00:00"
+}

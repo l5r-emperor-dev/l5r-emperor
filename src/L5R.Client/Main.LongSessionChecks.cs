@@ -19,6 +19,7 @@ public partial class Main
     {
         foreach (var arg in OS.GetCmdlineUserArgs()) if (arg.StartsWith("--perf-games=")) _perfGamesWanted = int.Parse(arg[13..], System.Globalization.CultureInfo.InvariantCulture);
         if (scenario == "games") PrintGameMemory(0);
+        if (scenario == "games" && OS.GetCmdlineUserArgs().Contains("--perf-varied")) { var d = PreloadedDecks.Embedded(); ResetMatchPresentation(); _session.StartCustomPractice(DeckFormat.Parse(d[^1].Text), DeckFormat.Parse(d[^2].Text)); _session.AllowIdleBattlePasses(); EnterTable(); }
     }
 
     private void PrintGameMemory(int games)
@@ -44,7 +45,16 @@ public partial class Main
             _perfGamesDone++;
             PrintGameMemory(_perfGamesDone);
             if (_perfGamesDone >= _perfGamesWanted) { GD.Print("PERF_GAMES_DONE"); GetTree().Quit(); return true; }
-            ShowMainMenu(); StartFromMenu(_perfGamesDone % 2); // a new game as a player starts one, through the menu
+            ShowMainMenu();
+            if (OS.GetCmdlineUserArgs().Contains("--perf-varied"))
+            {
+                // A different pair of shipped decks each game, so the card faces the table loads vary as they would over an evening of practice.
+                var decks = PreloadedDecks.Embedded();
+                var (a, b) = (decks[(2 * _perfGamesDone) % decks.Length], decks[(2 * _perfGamesDone + 1) % decks.Length]);
+                ResetMatchPresentation(); _session.StartCustomPractice(DeckFormat.Parse(a.Text), DeckFormat.Parse(b.Text)); _session.AllowIdleBattlePasses(); EnterTable();
+                GD.Print($"PERF_NOTE game {_perfGamesDone + 1}: {a.Name} v {b.Name}");
+            }
+            else StartFromMenu(_perfGamesDone % 2); // a new game as a player starts one, through the menu
             return true;
         }
         try
