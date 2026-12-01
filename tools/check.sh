@@ -43,6 +43,7 @@ run_python_tests() {
   "$l5r_python" -m unittest discover -s tools -p 'test_meshy.py'
   "$l5r_python" -m unittest discover -s tools -p 'test_bootstrap.py'
   "$l5r_python" -m unittest discover -s tools -p 'test_lint_comment_swallow.py'
+  "$l5r_python" -m unittest discover -s tools -p 'test_prune.py' # issue #1394: the pruning tool's safety rules
 }
 build_dotnet_project() {
   dotnet build "tests/$1/$1.csproj" --disable-build-servers -p:UseSharedCompilation=false -m:1 --nologo
