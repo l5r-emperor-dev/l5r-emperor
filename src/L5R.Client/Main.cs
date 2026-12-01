@@ -75,7 +75,8 @@ public partial class Main : Node
     private RoomSeat? _savedSeat;
     private string _savedServer = "http://localhost:5210";
     private string _profile = "default";
-    private string SeatPath => ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.json");
+    // Issue #1409: a check run (PreloadedDecks.CheckRoot set) keeps its online seat with its decks and settings, never in the player's saved seat.
+    private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.json") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.json");
     /// <summary>Where saved decks live -- plain files in DeckFormat.cs's text format (see #24),
     /// so they can be hand-edited or dropped into another player's local install.</summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };

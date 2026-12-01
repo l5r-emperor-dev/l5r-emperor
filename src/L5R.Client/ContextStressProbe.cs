@@ -45,6 +45,9 @@ public partial class ContextStressProbe : Node
             catch (Exception e) { Fail($"step {i} {action}: {(e is TargetInvocationException t ? t.InnerException : e)}"); }
             await Dwell(wait);
         }
+        // Issue #1409: on Mendon's Windows desktop this check overwrote his saved online seat (private-seat-default.json) with its own test room; a check run keeps its seat in check-runs.
+        var seat = (string)typeof(Main).GetProperty("SeatPath", Private)!.GetValue(_main)!;
+        Require(seat.Replace('\\', '/').Contains("/check-runs/", StringComparison.Ordinal), $"a check run saves its online seat in the player's data: {seat}");
         GD.Print(_failures == 0 ? $"CONTEXT_STRESS_PASS seed={seed} steps={steps} played={_played}" : $"CONTEXT_STRESS_FAIL seed={seed} failures={_failures}");
         GetTree().Quit(_failures == 0 ? 0 : 1);
     }
