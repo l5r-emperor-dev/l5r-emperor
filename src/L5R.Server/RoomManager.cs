@@ -190,7 +190,7 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
                 else
                 {
                     await connection.SendAsync(new CommandReply("commandResult", envelope.CommandId, true, true, previous.Version));
-                    await connection.SendAsync(CreateState(room, seat.PlayerId));
+                    await connection.SendAsync(CreateState(room, seat.PlayerId, connection));
                 }
                 return;
             }
@@ -199,7 +199,7 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
             {
                 logger.LogDebug("Rejected command from player {PlayerId} in room {RoomCode}: stale_version", seat.PlayerId, seat.RoomCode);
                 await RejectAsync(connection, envelope.CommandId, version, "stale_version", "The match changed; use the latest state before acting.");
-                await connection.SendAsync(CreateState(room, seat.PlayerId));
+                await connection.SendAsync(CreateState(room, seat.PlayerId, connection));
                 return;
             }
             if (room.Record.Seats.Length != 2)
@@ -259,18 +259,22 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
     private static Task RejectAsync(ClientConnection connection, string commandId, long version, string code, string message)
         => connection.SendAsync(new CommandReply("commandResult", commandId, false, false, version, new ServerError(code, message)));
 
-    private static StateMessage CreateState(Room room, int playerId)
+    private static StateMessage CreateState(Room room, int playerId, ClientConnection connection)
     {
         var view = room.Engine.GetView(playerId);
-        return new("state", room.Record.RoomCode, playerId, view.Version, view,
+        // Issue #1394 (E1): late in a long game the event log was most of every state message (377 KB of it per seat per command). A client that keeps the log is sent only
+        // the events after the ones this connection already has; a new connection (a reconnect) gets the whole log once.
+        var from = connection.EventDeltas && connection.EventsSent > 0 && connection.EventsSent <= view.Events.Length ? connection.EventsSent : 0;
+        connection.EventsSent = view.Events.Length;
+        return new("state", room.Record.RoomCode, playerId, view.Version, from == 0 ? view : view with { Events = view.Events[from..] },
             room.Engine.QueryActions(playerId).Select(AvailableAction.FromCore).ToArray(),
-            [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)]);
+            [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], EventsFrom: from);
     }
 
     // Issue #1394 (V4): one seat's state failing to build no longer stops the other seat's, and is answered with an error instead of escaping after a command was committed.
     private Task BroadcastLockedAsync(Room room) => Task.WhenAll(room.Connections.Select(pair =>
     {
-        try { return pair.Value.SendAsync(CreateState(room, pair.Key)); }
+        try { return pair.Value.SendAsync(CreateState(room, pair.Key, pair.Value)); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             logger.LogError(ex, "Could not build the state for player {PlayerId} in room {RoomCode}", pair.Key, room.Record.RoomCode);

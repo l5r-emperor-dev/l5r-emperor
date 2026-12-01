@@ -32,6 +32,7 @@ try
         ("Duel Demo isolates practice, serializes results and rejects stale commands", DemoSession),
         ("Leaving a private table disconnects without conceding, and the seat resumes", () => LeaveTable(url)),
         ("client create/join, typed actions, commands and authenticated actor", () => LivePlay(url)),
+        ("online states after the first carry only new events: the table's log equals the whole log a reconnect receives, for far fewer bytes (issue #1394, E1)", () => OnlineEventDeltas(url)),
         ("published match transmits Border Keep ability and restores it on reconnect", () => PublishedPlay(url)),
         ("client disconnect/resume and overlapping reconnects", () => Reconnect(url)),
         ("shown-card history arrives on both seats and survives live reconnect without exposing other deck cards", ShownHistoryReconnect),
@@ -318,6 +319,38 @@ static async Task LeaveTable(string url)
     online.LeavePrivateTable(); Check(!online.Online && online.Snapshot is null, "Private seat cleared");
     await online.Resume(url, seat); await WaitFor(() => online.Connected && online.Snapshot is not null && !online.Busy);
     Check(online.Snapshot!.View.WinnerId is null && online.Snapshot.View.Version == version, "Leaving did not concede or advance room");
+}
+
+static async Task OnlineEventDeltas(string url)
+{
+    // The same seeded-by-moves game twice, once asking for the whole log in every state (as before) and once for deltas; the host's bytes received are compared.
+    async Task<(long Bytes, string Events, MatchSession Host, RoomSeat Seat)> Play(bool full)
+    {
+        MatchSession.FullEventsForTests = full;
+        var host = new MatchSession(); var guest = new MatchSession();
+        await host.CreateOrJoin(url, null); await WaitFor(() => host.Snapshot is not null && !host.Busy);
+        await guest.CreateOrJoin(url, host.Seat!.RoomCode); await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
+        await WaitFor(() => host.Snapshot?.PlayersConnected?.All(v => v) == true && guest.Snapshot?.PlayersConnected?.All(v => v) == true);
+        for (var i = 0; i < 120 && host.Snapshot!.View.WinnerId is null; i++)
+        {
+            var actor = host.Snapshot.View.PriorityPlayerId == host.Seat!.PlayerId ? host : guest;
+            var version = actor.Snapshot!.View.Version;
+            var command = actor.Snapshot.Actions.FirstOrDefault(a => a.Enabled && a.Command is not null && a.Type != "concede")?.Command;
+            if (command is null) break;
+            await actor.Submit(command);
+            await WaitFor(() => host.Snapshot!.View.Version > version && guest.Snapshot!.View.Version > version && !actor.Busy);
+        }
+        MatchSession.FullEventsForTests = false;
+        guest.Dispose();
+        return (host.BytesReceived, JsonSerializer.Serialize(host.Snapshot!.View.Events), host, host.Seat!);
+    }
+    var (fullBytes, _, fullHost, _) = await Play(full: true); fullHost.Dispose();
+    var (deltaBytes, deltaEvents, deltaHost, seat) = await Play(full: false);
+    deltaHost.Dispose();
+    using var fresh = new MatchSession(); await fresh.Resume(url, seat); await WaitFor(() => fresh.Snapshot is not null && !fresh.Busy);
+    Check(JsonSerializer.Serialize(fresh.Snapshot!.View.Events) == deltaEvents, "The log built from deltas equals the whole log a reconnect receives.");
+    Console.WriteLine($"  host bytes received over the same game: whole log every state {fullBytes / 1024} KB, deltas {deltaBytes / 1024} KB");
+    Check(deltaBytes < fullBytes, $"Deltas should cut the bytes received ({deltaBytes} vs {fullBytes}); the saving grows with the game's length.");
 }
 
 static async Task LivePlay(string url)
