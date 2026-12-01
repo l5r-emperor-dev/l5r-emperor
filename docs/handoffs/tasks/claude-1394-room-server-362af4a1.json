@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 5 of the operational review (#1394): the room server. A room file that cannot be read is set aside as .bad instead of stopping start-up, and any replay failure skips only its room (V1); finished rooms (after a day) and rooms untouched for 30 days with nobody connected are removed from memory and disk, at start-up and hourly (V2); the Docker image copies the build settings and the card content Core embeds, and a new CI workflow builds and starts it (V3); an engine fault on a command is answered with internal_error and leaves the room and connection intact, and one seat's state failing no longer blocks the other (V4); WebSocket KeepAliveTimeout 30 s (V5); stale temp files swept at start (V7).",
+  "validation": "Server tests 13/13 with failing-first proofs for V1, V2, V4, V7; emulated Docker build context failed on content/deck-pool.json and now publishes, and the published server answers /health; zizmor and the workflow policy pass; bash tools/check.sh --skip-client passed. V6 measured (255 KB, 6.1 ms per command at 450 moves) and left.",
+  "remaining": "The image itself has not been built with Docker (none on this Mac); the new workflow is the first real build. V5's rate limit behind a proxy is left (needs the real proxy address).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-room-server",
+  "updated": "2026-12-01T10:27:56.250288+00:00"
+}

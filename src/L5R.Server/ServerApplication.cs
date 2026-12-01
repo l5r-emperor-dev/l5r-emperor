@@ -27,13 +27,24 @@ public static class ServerApplication
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
                     AutoReplenishment = true
                 }));
         });
 
         var app = builder.Build();
-        await app.Services.GetRequiredService<RoomManager>().LoadAsync();
+        var manager = app.Services.GetRequiredService<RoomManager>();
+        await manager.LoadAsync();
+        // Issue #1394 (V2): ended rooms are removed hourly, not only at start-up.
+        var sweep = new PeriodicTimer(TimeSpan.FromHours(1));
+        app.Lifetime.ApplicationStopping.Register(sweep.Dispose);
+        _ = Task.Run(async () =>
+        {
+            try { while (await sweep.WaitForNextTickAsync()) { try { await manager.SweepAsync(); } catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Room sweep failed"); } } }
+            catch (ObjectDisposedException) { }
+        });
         app.Use(async (context, next) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -45,12 +56,14 @@ public static class ServerApplication
                     new ServerError(exception.Code, exception.Message)), Protocol.Json);
             }
         });
-        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20), KeepAliveTimeout = TimeSpan.FromSeconds(30) }); // issue #1394 (V5): a peer that vanishes without closing is dropped after 30 s of silence, not when TCP gives up
         app.UseRateLimiter();
 
         app.MapGet("/health", () => Results.Json(new
         {
-            status = "ok", protocolVersion = Protocol.Version, contentVersion = Protocol.ContentVersion
+            status = "ok",
+            protocolVersion = Protocol.Version,
+            contentVersion = Protocol.ContentVersion
         }, Protocol.Json));
         app.MapPost("/rooms", async (RoomManager manager, string? scenario, CancellationToken cancellationToken)
             => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter"), Protocol.Json, statusCode: 201))
@@ -91,8 +104,8 @@ public static class ServerApplication
                 }
             }
 
+            attached = true; // issue #1394 (V4): set first, so a failed attach is still detached in the finally and never left listed as connected
             await manager.AttachAsync(seat, connection, context.RequestAborted);
-            attached = true;
             while (socket.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
             {
                 var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);

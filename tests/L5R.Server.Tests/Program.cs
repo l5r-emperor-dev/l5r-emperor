@@ -13,6 +13,9 @@ var cases = new (string Name, Func<Task> Test)[]
     ("concurrent commands serialize into exactly one accepted change", ConcurrentCommands),
     ("persistence failures leave gameplay unchanged", PersistenceRollback),
     ("a room saved under other content is skipped, left on disk, and does not stop the server or the current rooms (issue #611)", IncompatibleRoomSkipped),
+    ("a room file that cannot be read is set aside and does not stop the server; stale temporary files are swept (issue #1394, V1 V7)", UnreadableRoomSetAside),
+    ("an engine fault on a command is answered with an error, leaves the room unchanged and keeps the connection (issue #1394, V4)", EngineFaultAnswered),
+    ("finished rooms and rooms idle for weeks are removed from memory and disk; active ones stay (issue #1394, V2)", OldRoomsRemoved),
     ("reconnect replaces old connection and rejects malformed messages", ReconnectAndMalformedInput),
     ("every command field and every Gold quote cross the wire intact (issue #303)", GoldWire),
     ("a deck search survives a server restart: the journal recovers the shuffle exactly, and each seat sees only what it may (issue #312)", SearchAndShuffleSurviveRestart),
@@ -101,6 +104,84 @@ static async Task IncompatibleRoomSkipped()
         }
         Check(File.Exists(Path.Combine(storage, "ABCDEFGH.room.json")), "The incompatible room file stays on disk.");
         Check(File.Exists(Path.Combine(storage, "STUVWXYZ.room.json")), "So does the one that no longer replays.");
+    }
+    finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
+}
+
+static async Task UnreadableRoomSetAside()
+{
+    var storage = NewStorage();
+    try
+    {
+        static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+        var store = new RoomStore(storage);
+        await store.SaveAsync(new PersistedRoom(1, "GDDDRMMM", DateTimeOffset.UtcNow, [new SeatCredential(0, Hash("host"))], MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(1, "BADSEATS", DateTimeOffset.UtcNow, [new SeatCredential(0, "not-a-hash")], MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
+        File.WriteAllText(Path.Combine(storage, "TRUNCATE.room.json"), "{\"storageVersion\":1,\"roomCode\":\"TRUNC");
+        File.WriteAllText(Path.Combine(storage, "NEWFHELD.room.json"), File.ReadAllText(Path.Combine(storage, "GDDDRMMM.room.json")).Replace("GDDDRMMM", "NEWFHELD").Replace("{\"storageVersion\"", "{\"fieldFromANewerBuild\":1,\"storageVersion\""));
+        var stale = Path.Combine(storage, "GDDDRMMM.room.json." + Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(stale, "half"); File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        TestServer server;
+        try { server = await TestServer.StartAsync(storage); }
+        catch (Exception e) { throw new Exception("V1: one unreadable room file stopped the server from starting: " + e.GetType().Name + ": " + e.Message); }
+        await using (server)
+        {
+            Check((await server.Http.PostAsync("/rooms/GDDDRMMM/join", null)).IsSuccessStatusCode, "The readable room is recovered.");
+            Check(!(await server.Http.PostAsync("/rooms/BADSEATS/join", null)).IsSuccessStatusCode, "A room with invalid seats is not loaded.");
+        }
+        foreach (var code in new[] { "BADSEATS", "TRUNCATE", "NEWFHELD" })
+            Check(!File.Exists(Path.Combine(storage, code + ".room.json")) && File.Exists(Path.Combine(storage, code + ".room.json.bad")), $"{code} is set aside as .bad, kept for inspection and not read again.");
+        Check(!File.Exists(stale), "A stale temporary file from a cut-short write is swept (V7).");
+    }
+    finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
+}
+
+static async Task EngineFaultAnswered()
+{
+    await using var server = await TestServer.StartAsync();
+    var host = await server.CreateAsync(); var guest = await server.JoinAsync(host.RoomCode);
+    using var first = await server.ConnectAsync(host); var state = await ReadTypeAsync(first, "state");
+    using var second = await server.ConnectAsync(guest); await ReadTypeAsync(second, "state");
+    var socket = state.GetProperty("view").GetProperty("priorityPlayerId").GetInt32() == 0 ? first : second;
+    RoomManager.ExecuteFaultForTests = _ => new InvalidOperationException("engine fault");
+    JsonElement reply;
+    try
+    {
+        await SendAsync(socket, Envelope("pass", 0));
+        try { reply = await ReadTypeAsync(socket, "commandResult"); }
+        catch (Exception e) when (e is InvalidOperationException or WebSocketException or OperationCanceledException) { throw new Exception("V4: an engine fault on a command dropped the connection without a reply (" + e.Message + ")"); }
+    }
+    finally { RoomManager.ExecuteFaultForTests = null; }
+    Check(!reply.GetProperty("accepted").GetBoolean() && ErrorCode(reply) == "internal_error", "The player is told the server failed on the command.");
+    Check(socket.State == WebSocketState.Open, "The connection stays open.");
+    await SendAsync(socket, Envelope("pass", 0));
+    Check((await ReadTypeAsync(socket, "commandResult")).GetProperty("accepted").GetBoolean(), "The same move is accepted afterwards: the room was left unchanged.");
+}
+
+static async Task OldRoomsRemoved()
+{
+    var storage = NewStorage();
+    try
+    {
+        static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+        SeatCredential[] seats = [new(0, Hash("host")), new(1, Hash("guest"))];
+        var store = new RoomStore(storage);
+        await store.SaveAsync(new PersistedRoom(1, "ACTVEAAA", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(1, "HDLEBBBB", DateTimeOffset.UtcNow.AddDays(-60), seats, MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
+        File.SetLastWriteTimeUtc(Path.Combine(storage, "HDLEBBBB.room.json"), DateTime.UtcNow.AddDays(-45));
+        var finished = MatchEngine.CreateStarterMatch(5);
+        var concede = finished.QueryActions(finished.PriorityPlayerId).First(a => a.Type == "concede").Command!;
+        Check(finished.Execute(concede).Accepted && finished.WinnerId is not null, "The finished room's match has a winner.");
+        await store.SaveAsync(new PersistedRoom(1, "DXNECCCC", DateTimeOffset.UtcNow.AddDays(-3), seats, finished.ExportReplay(), []));
+        File.SetLastWriteTimeUtc(Path.Combine(storage, "DXNECCCC.room.json"), DateTime.UtcNow.AddDays(-2));
+        await using (var server = await TestServer.StartAsync(storage))
+        {
+            Check((await server.Http.PostAsync("/rooms/ACTVEAAA/join", null)).StatusCode == HttpStatusCode.Conflict, "An active room stays (its seats are full, not missing).");
+            var idle = (await server.Http.PostAsync("/rooms/HDLEBBBB/join", null)).StatusCode;
+            var done = (await server.Http.PostAsync("/rooms/DXNECCCC/join", null)).StatusCode;
+            if (idle != HttpStatusCode.NotFound || done != HttpStatusCode.NotFound) throw new Exception($"V2: a room idle for 45 days answered {(int)idle} and a room finished two days ago answered {(int)done}; both should be gone (404)");
+        }
+        Check(File.Exists(Path.Combine(storage, "ACTVEAAA.room.json")), "The active room's file stays.");
+        Check(!File.Exists(Path.Combine(storage, "HDLEBBBB.room.json")) && !File.Exists(Path.Combine(storage, "DXNECCCC.room.json")), "The idle and finished rooms' files are removed.");
     }
     finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
 }

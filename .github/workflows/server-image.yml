@@ -1,0 +1,52 @@
+name: Server image
+
+# Issue #1394 (V3): the room server's Docker image is the documented deployment, and it had stopped building without anyone noticing (the Dockerfile did not copy the card
+# content Core embeds). This builds the image and starts it whenever something it is built from changes.
+on:
+  pull_request:
+    paths:
+      - deploy/**
+      - src/L5R.Core/**
+      - src/L5R.Server/**
+      - content/deck-pool.json
+      - content/printed-text.json
+      - content/published/**
+      - Directory.Build.props
+      - Directory.Build.targets
+      - .dockerignore
+      - .github/workflows/server-image.yml
+  push:
+    branches: [main]
+    paths:
+      - deploy/**
+      - src/L5R.Server/**
+      - .github/workflows/server-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and start the server image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -f deploy/Dockerfile -t l5r-server:ci .
+      - name: Start it and ask for its health
+        run: |
+          docker run -d --name l5r-server -p 127.0.0.1:5210:8080 l5r-server:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5210/health; then echo; docker rm -f l5r-server; exit 0; fi
+            sleep 2
+          done
+          docker logs l5r-server
+          exit 1
