@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 6 of the operational review (#1394): bots and the arena. Each finished arena game is appended to <out>.games.jsonl at once; L5R_TOURN_RESUME=1 continues a stopped run; a game that ignores its cutoff is recorded as killed once every other game is done and the run writes its report and ends (B1). run_arm.sh removes an earlier result of the same name first and fails when none is written; batch, batch2 and par record a failed arm as failed instead of comparing a stale file; par.sh stops every process it started when stopped, reuses a baseline only for the same block and rules, and shares the cores among its jobs via L5R_TOURN_WORKERS (B2).",
+  "validation": "B1: with one hung game the old arena waited 4+ minutes and wrote nothing; now 33 of 34 games are reported and the hung one marked killed; a run killed after 25 s resumed from 15 games to a complete 34-game report. B2: the old batch.sh appended a full comparison (33 games, 63.6%) for an arm that had failed; now FAILED. Stopping the old par.sh left 4 of 4 processes running, the new one 0. B3: 68 Hard games two at a time, 1,638 searches: median 0.5 s, 90th percentile 1.2 s, max 4.9 s, none near the 10 s limit (not reproduced on this Mac; Hard unchanged). bash tools/check.sh --skip-client passed.",
+  "remaining": "B4 left (bot logs are per match and replaced each match). B3 not measured on a slower machine.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-arena-results",
+  "updated": "2026-12-01T10:53:41.338249+00:00"
+}
