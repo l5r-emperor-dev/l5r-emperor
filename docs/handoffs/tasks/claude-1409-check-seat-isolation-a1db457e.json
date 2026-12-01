@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A check run's saved online seat now goes to check-runs/<profile>/private-seat.json with its decks and settings. On Mendon's Windows desktop check-context-switch overwrote his private-seat-default.json with its own test room (#1404 moved decks, marker and settings but not the seat). The context stress probe now fails if Main's seat path is outside check-runs.",
+  "validation": "Windows desktop: probe (1 step) before the fix: CONTEXT_STRESS_FAIL 'a check run saves its online seat in the player's data: .../private-seat-default.json'; after: CONTEXT_STRESS_PASS. Full check-context-switch after the fix: 3 seeds pass in 382 s; seat written to check-runs/default/private-seat.json; the player's private-seat-default.json restored from backup beforehand and byte-identical afterwards.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1409",
+  "branch": "claude/1409-check-seat-isolation",
+  "updated": "2026-12-01T14:58:29.290197+00:00"
+}
