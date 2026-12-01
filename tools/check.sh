@@ -84,7 +84,9 @@ stage_pids=()
 # Issue #1394 (T3): stopping a full run (Ctrl-C, a closed terminal, a CI cancel) stops every stage it started and their children, instead of leaving up to
 # eight test processes running. Only this run's own process tree is touched.
 # A process that treats TERM as a request for a graceful shutdown (an ASP.NET host in the server tests) gets two seconds, then KILL.
-check_tree() { local p; for p in $(pgrep -P "$1" 2>/dev/null); do check_tree "$p"; done; echo "$1"; }
+# Issue #1409: Git Bash on Windows has no pgrep; its ps -ef lists every child (native dotnet and Godot processes too) with its parent, so the tree is found either way.
+children() { pgrep -P "$1" 2>/dev/null || ps -ef 2>/dev/null | awk -v p="$1" 'NR > 1 && $3 == p { print $2 }'; }
+check_tree() { local p; for p in $(children "$1"); do check_tree "$p"; done; echo "$1"; }
 check_stop() {
   trap - INT TERM HUP
   [ "${#stage_pids[@]}" -gt 0 ] || return 0 # stopped during the build: no stage has started (and Bash 3.2 rejects an empty array under set -u)

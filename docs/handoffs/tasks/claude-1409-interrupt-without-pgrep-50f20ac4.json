@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Interrupting check.sh or tools/bots/par.sh on Windows left their test and arena processes running: both found child processes with pgrep -P, which Git Bash does not have, so only the outer stage shells were signalled. A children() helper falls back to Git Bash's ps -ef (which lists native dotnet children with their parent).",
+  "validation": "Windows desktop, kill -INT to the script: check.sh --skip-client 14 processes still running 60 s later before the fix (orphans with parent 1, Core/AI test shards still testing); after the fix 32 -> 0 within 20 s. par.sh 1 2 base 1 v= : 3 of 7 left (L5R.AI.Tests.exe still playing) before; 7 -> 0 after. A real console Ctrl+C (GenerateConsoleCtrlEvent to check.sh's console) already left 0, since every console process receives it.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1409",
+  "branch": "claude/1409-interrupt-without-pgrep",
+  "updated": "2026-12-01T15:14:40.858301+00:00"
+}
