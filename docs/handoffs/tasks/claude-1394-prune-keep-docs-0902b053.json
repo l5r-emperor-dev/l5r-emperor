@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "prune.py keeps written documents (.md/.docx/.doc/.pdf/.rtf/.odt/.pages) in artifacts/, and keeps a whole worktree whose artifacts/ holds one. Found on the pre-deletion review: the dry run listed a hand-written tutorial script and a message in the main checkout's artifacts/.",
+  "validation": "test_prune.py 11/11; the two new tests fail with the rule disabled. Dry run on this Mac: 273 -> 271 items, only the two documents dropped.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-prune-keep-docs",
+  "updated": "2026-12-01T13:20:16.993859+00:00"
+}

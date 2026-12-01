@@ -12,7 +12,8 @@ What it removes, per worktree of this repository:
   build        bin/ and obj/ under src, tests and tools, in a worktree idle for --days.
   godot-cache  src/L5R.Client/.godot (Godot's import cache), in a worktree idle for --days.
   artifacts    entries of artifacts/ untouched for --days: captures, frames, check logs, probe fixtures. Never artifacts/bots (arena results),
-               artifacts/arena-archive, a launcher (*.app) or anything else named "Latest".
+               artifacts/arena-archive, a launcher (*.app), anything else named "Latest", or anything that is or holds
+               a written document (.md, .docx, .doc, .pdf, .rtf, .odt, .pages); a worktree whose artifacts/ holds one is kept whole.
   arena-logs   per-game arena logs (artifacts/bots/logs-*) untouched for --days. Results (.json, .md, .games.jsonl, summary.txt) are kept.
   art-packs    catalogue art packs in .cache/catalogue-art other than the one content/catalogue-art-pack.json pins, and stale download-* folders.
   installers   .tools/downloads archives once .tools/dotnet and .tools/godot are installed.
@@ -38,6 +39,20 @@ from pathlib import Path
 
 ARENA_RESULT_SUFFIXES = (".json", ".md", ".games.jsonl", ".args", ".out")
 KEEP_IN_ARTIFACTS = {"bots", "arena-archive", "prune"}
+# Written documents (notes, scripts, messages) are someone's work, not regenerable output, even when they sit in the ignored artifacts/ folder.
+DOCUMENTS = {".md", ".docx", ".doc", ".pdf", ".rtf", ".odt", ".pages"}
+
+
+def holds_document(path: Path) -> bool:
+    """Whether a path is, or contains, a written document; links are never followed."""
+    if path.is_symlink():
+        return False
+    if path.is_file():
+        return path.suffix.lower() in DOCUMENTS
+    for _root, _dirs, files in os.walk(path, followlinks=False):
+        if any(Path(f).suffix.lower() in DOCUMENTS for f in files):
+            return True
+    return False
 
 
 @dataclass
@@ -194,7 +209,7 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
     artifacts = wt.path / "artifacts"
     if artifacts.is_dir() and not artifacts.is_symlink():
         for entry in sorted(artifacts.iterdir()):
-            if entry.name in KEEP_IN_ARTIFACTS or entry.suffix == ".app" or "Latest" in entry.name:
+            if entry.name in KEEP_IN_ARTIFACTS or entry.suffix == ".app" or "Latest" in entry.name or holds_document(entry):
                 continue
             if newest_mtime(entry) < cutoff:
                 add("artifacts", entry, f"untouched for {days:g}+ days")
@@ -231,6 +246,9 @@ def removable_worktree(wt: Worktree, idle_days: float, now: float, busy: list[Pa
         return "it has uncommitted or untracked work"
     if git(wt.path, "merge-base", "--is-ancestor", "HEAD", "origin/main", check=False).returncode != 0:
         return "its branch is not merged into origin/main (or has unpushed commits)"
+    artifacts = wt.path / "artifacts"
+    if artifacts.is_dir() and not artifacts.is_symlink() and any(holds_document(e) for e in artifacts.iterdir() if e.name not in KEEP_IN_ARTIFACTS):
+        return "its artifacts/ folder holds a written document (.md, .docx, .pdf ...)"
     idle = (now - last_activity(wt.path)) / 86400
     if idle < idle_days:
         return f"active {idle:.0f} days ago"
