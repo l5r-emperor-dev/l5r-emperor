@@ -8,4 +8,5 @@
   <ItemGroup>
     <ProjectReference Include="../L5R.Core/L5R.Core.csproj" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="L5R.Server.Tests" /></ItemGroup>
 </Project>
