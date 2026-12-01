@@ -4,6 +4,7 @@ namespace L5R.Client;
 
 public partial class Main
 {
+    private SubViewport? _matchDuelWarmup; // issue #1394 (C6)
     private long _matchDuelGeneration = -1;
     private readonly MatchDuelFlow _matchDuelFlow = new();
     private MatchDuelHost? _matchDuel;
@@ -69,15 +70,15 @@ public partial class Main
             _matchDuelRoom = new SubViewport { Size = (Vector2I)size, OwnWorld3D = true, HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always }; AddChild(_matchDuelRoom);
             _table.Reparent(_matchDuelRoom, false); _root.Reparent(_matchDuelRoom, false); _table.SetProcess(false);
             _matchDuel = new MatchDuelHost { Session = _session, Preferences = _preferences };
-            var warmup = new SubViewport { Size = (Vector2I)size, HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always }; AddChild(warmup); warmup.AddChild(_matchDuel); if (TutorialActive) _matchDuel.Screen.SetGuidanceEnabled(false); // a lesson explains the duel itself
+            var warmup = _matchDuelWarmup = new SubViewport { Size = (Vector2I)size, HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always }; AddChild(warmup); warmup.AddChild(_matchDuel); if (TutorialActive) _matchDuel.Screen.SetGuidanceEnabled(false); // a lesson explains the duel itself
             _matchDuel.Present(snapshot); _matchDuel.Screen.SetEntranceCovered(lift);
             _matchDuel.Finished += () => _ = ReturnFromMatchDuel();
             _matchDuel.Reconnect += () => _ = ReconnectMatchDuel();
             _matchDuel.Leave += ConfirmLeaveMatchDuel;
             _matchDuel.SwitchSeat += () => { _autoOpponent = false; _session.SwitchPracticeSeat(); };
-            await Drawn(); await Drawn(); if (epoch != _matchDuelEpoch) { warmup.QueueFree(); return; }
+            await Drawn(); await Drawn(); if (epoch != _matchDuelEpoch) { warmup.QueueFree(); _matchDuelWarmup = null; return; }
             var destination = warmup.GetTexture().GetImage();
-            _matchDuel.Reparent(_matchDuelLayer, false); _matchDuelLayer.MoveChild(_matchDuel, 0); warmup.QueueFree();
+            _matchDuel.Reparent(_matchDuelLayer, false); _matchDuelLayer.MoveChild(_matchDuel, 0); warmup.QueueFree(); _matchDuelWarmup = null;
             var cards = lift ? publicCards.Select(c => new TableDuelTransition.Card(c, origins[c.Id], _matchDuel.Screen.EntranceQuad(c.Id))).ToArray() : [];
             _matchDuelTransition = new TableDuelTransition { ReducedMotion = !lift }; _matchDuelLayer.AddChild(_matchDuelTransition);
             _matchDuelTransition.Build(_matchDuelRoom.GetTexture(), full, destination, cards, size, record.Challenger.Definition!.Name, record.Challenged.Definition!.Name);
@@ -98,6 +99,8 @@ public partial class Main
         catch (Exception e)
         {
             GD.PushError($"Duel entrance: {e}");
+            if (_matchDuelWarmup is { } leftover && IsInstanceValid(leftover)) leftover.QueueFree(); // issue #1394 (C6): a viewport rendering every frame must not outlive a failed entrance
+            _matchDuelWarmup = null;
             // Keep the running match playable even if an optional visual resource failed to prepare.
             RestoreMatchTable(); DisposeMatchDuel(); SetNotice("The duel transition could not be prepared. Continue using the table's legal actions.");
             _matchDuelFlow.Complete(snapshot.View.LastDuel!.Id); Render();

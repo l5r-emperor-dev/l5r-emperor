@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using L5R.Client;
@@ -31,6 +34,8 @@ try
         ("custom Practice keeps selected seat, rejects invalid replacement and exports replay", CustomPlay),
         ("Duel Demo isolates practice, serializes results and rejects stale commands", DemoSession),
         ("Leaving a private table disconnects without conceding, and the seat resumes", () => LeaveTable(url)),
+        ("a malformed message from the server ends the connection visibly instead of leaving a dead table that looks connected (issue #1394, C9)", MalformedServerMessage),
+        ("an online action the server never answers does not lock the table for ever: the player is told and can act again (issue #1394, C8)", () => UnansweredAction(url)),
         ("client create/join, typed actions, commands and authenticated actor", () => LivePlay(url)),
         ("online states after the first carry only new events: the table's log equals the whole log a reconnect receives, for far fewer bytes (issue #1394, E1)", () => OnlineEventDeltas(url)),
         ("published match transmits Border Keep ability and restores it on reconnect", () => PublishedPlay(url)),
@@ -351,6 +356,55 @@ static async Task OnlineEventDeltas(string url)
     Check(JsonSerializer.Serialize(fresh.Snapshot!.View.Events) == deltaEvents, "The log built from deltas equals the whole log a reconnect receives.");
     Console.WriteLine($"  host bytes received over the same game: whole log every state {fullBytes / 1024} KB, deltas {deltaBytes / 1024} KB");
     Check(deltaBytes < fullBytes, $"Deltas should cut the bytes received ({deltaBytes} vs {fullBytes}); the saving grows with the game's length.");
+}
+
+static async Task MalformedServerMessage()
+{
+    // A stand-in server that accepts the seat, reads the hello and answers with a state message that has no view.
+    var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateSlimBuilder();
+    builder.WebHost.UseUrls("http://127.0.0.1:0"); builder.Logging.ClearProviders();
+    await using var fake = builder.Build();
+    fake.UseWebSockets();
+    fake.Map("/rooms/{code}/play", async (Microsoft.AspNetCore.Http.HttpContext context) =>
+    {
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var buffer = new byte[4096]; await socket.ReceiveAsync(buffer, CancellationToken.None);
+        await socket.SendAsync(System.Text.Encoding.UTF8.GetBytes("{\"type\":\"state\",\"roomCode\":\"ABCDEFGH\"}"), System.Net.WebSockets.WebSocketMessageType.Text, true, CancellationToken.None);
+        try { await Task.Delay(TimeSpan.FromSeconds(20), context.RequestAborted); } catch (OperationCanceledException) { }
+    });
+    await fake.StartAsync();
+    using var session = new MatchSession();
+    var notices = new ConcurrentQueue<string>(); session.Notice += notices.Enqueue;
+    await session.Resume(fake.Urls.Single(), new RoomSeat("ABCDEFGH", 0, "token", MatchEngine.ProtocolVersion, MatchEngine.ContentVersion));
+    await Task.Delay(1500);
+    if (session.Connected && notices.IsEmpty) throw new Exception("C9: after a state message without a view, the session still reports itself connected and the player was told nothing; nothing more will ever be received");
+    Check(!notices.IsEmpty, "The player is told the connection ended.");
+    await fake.StopAsync();
+}
+
+static async Task UnansweredAction(string url)
+{
+    using var host = new MatchSession();
+    using var guest = new MatchSession();
+    var notices = new ConcurrentQueue<string>();
+    host.Notice += notices.Enqueue; guest.Notice += notices.Enqueue;
+    await host.CreateOrJoin(url, null); await WaitFor(() => host.Snapshot is not null && !host.Busy);
+    await guest.CreateOrJoin(url, host.Seat!.RoomCode); await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
+    await WaitFor(() => host.Snapshot?.PlayersConnected?.All(v => v) == true && guest.Snapshot?.PlayersConnected?.All(v => v) == true);
+    var actor = host.Snapshot!.View.PriorityPlayerId == 0 ? host : guest;
+    var stall = new ManualResetEventSlim();
+    L5R.Server.RoomManager.ExecuteFaultForTests = _ => { stall.Wait(TimeSpan.FromSeconds(30)); return null; }; // the server takes the action and never answers
+    try
+    {
+        MatchSession.BusyTimeoutForTests = TimeSpan.FromSeconds(2);
+        await actor.Submit(actor.Snapshot!.Actions.First(a => a.Enabled && a.Command?.Type == "pass").Command!);
+        Check(actor.Busy, "Submitting locks the table while the action is in flight.");
+        var released = false;
+        for (var i = 0; i < 60 && !released; i++) { await Task.Delay(100); released = !actor.Busy; }
+        if (!released) throw new Exception("C8: with no answer from the server, the table stayed locked (Busy) after 6 s and the player was told nothing");
+        Check(notices.Any(n => n.Contains("not answered", StringComparison.OrdinalIgnoreCase)), "The player is told the server has not answered.");
+    }
+    finally { L5R.Server.RoomManager.ExecuteFaultForTests = null; MatchSession.BusyTimeoutForTests = null; stall.Set(); }
 }
 
 static async Task LivePlay(string url)

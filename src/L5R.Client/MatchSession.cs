@@ -28,6 +28,8 @@ public sealed partial class MatchSession : IDisposable
     public long BytesReceived { get; private set; }
     /// <summary>Tests only (issue #1394, E1): ask for the whole log in every state, as before, to measure the difference.</summary>
     internal static bool FullEventsForTests { get; set; }
+    /// <summary>Tests only (issue #1394, C8): a shorter wait for the server's answer.</summary>
+    internal static TimeSpan? BusyTimeoutForTests { get; set; }
     private CommandResult ExecuteLocal(GameCommand command) => LocalExecuteFault?.Invoke(command) is { } fault ? throw fault : _engine!.Execute(command);
     public SessionSnapshot? Snapshot { get; private set; }
     // Local lifecycle identity, never serialized or sent as a rules command.
@@ -202,7 +204,8 @@ public sealed partial class MatchSession : IDisposable
         // A lesson that sets up a new table partway (Keywords) hands the session a new engine; the table redraws as for a new match.
         if (_tutorial is not null && !ReferenceEquals(_engine, _tutorial.Engine)) { _engine = _tutorial.Engine; Generation++; MatchKey = Guid.NewGuid().ToString("N"); }
         if (_engine is null) return;
-        Snapshot = new(NamedView(_engine.GetView(_localSeat)), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), _engine.GetView(_localSeat).Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
+        var view = _engine.GetView(_localSeat); // issue #1394 (C10): built once (it was built twice, the second time only to read its scenario)
+        Snapshot = new(NamedView(view), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), view.Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
         AutosaveIfDue(); // issue #1394 (S1)
         Changed?.Invoke();
     }
@@ -308,9 +311,10 @@ public sealed partial class MatchSession : IDisposable
             if (_engine.Version == _stuckVersion) return false;
             if (_engine.Version != _refusedVersion) { _refusedVersion = -1; _refusals = 0; }
             if (_refusals >= 12) return PlayFallback(opponent, "could not find a move the rules accepted");
-            var copy = _engine.Clone(); var view = copy.GetView(opponent); var actions = copy.QueryActions(opponent);
-            _thinkingEngine = _engine; _thinkingVersion = view.Version; _thinkingGeneration = Generation;
-            _thinking = Task.Run(() => choose(view, actions, copy));
+            // Issue #1394 (C10): only the copy is taken on the table's thread; the opponent's view and actions are built from it on the worker, with the decision.
+            var copy = _engine.Clone();
+            _thinkingEngine = _engine; _thinkingVersion = copy.Version; _thinkingGeneration = Generation;
+            _thinking = Task.Run(() => choose(copy.GetView(opponent), copy.QueryActions(opponent), copy));
             _thinking.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously); // an abandoned decision's fault is not a crash
             return false;
         }
@@ -376,6 +380,18 @@ public sealed partial class MatchSession : IDisposable
         provinces = command.Provinces
     };
 
+    // Issue #1394 (C8): an action the server never answers (a connection that died without closing, a stalled server) no longer locks the table for ever. After a wait the table
+    // is released and the player told; a late answer still arrives and is applied as usual.
+    private long _submissions;
+    private async Task ReleaseIfUnanswered(ClientWebSocket? socket, long submission)
+    {
+        await Task.Delay(BusyTimeoutForTests ?? TimeSpan.FromSeconds(15));
+        if (!Busy || submission != _submissions || !ReferenceEquals(_socket, socket)) return;
+        Busy = false;
+        Notice?.Invoke("The server has not answered your last action. It may still arrive; if the table does not move, use Reconnect.");
+        Changed?.Invoke();
+    }
+
     public async Task Submit(GameCommand command)
     {
         if (Busy) return;
@@ -413,6 +429,7 @@ public sealed partial class MatchSession : IDisposable
         try
         {
             await Send(new { type = "command", commandId = Guid.NewGuid().ToString(), expectedVersion = command.ExpectedVersion, command = ToWire(command) });
+            _ = ReleaseIfUnanswered(commandSocket, ++_submissions);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or InvalidOperationException)
         {
@@ -464,6 +481,8 @@ public sealed partial class MatchSession : IDisposable
         var connection = new CancellationTokenSource();
         var token = connection.Token;
         var socket = new ClientWebSocket();
+        // Issue #1394 (C8): a ping every 20 s and a 30 s limit on the answer, so a connection that died without closing (Wi-Fi, a laptop asleep) is found instead of waited on.
+        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20); socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
         _connection = connection;
         _socket = socket;
         socket.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);
@@ -563,9 +582,17 @@ public sealed partial class MatchSession : IDisposable
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception e) when (e is WebSocketException or JsonException or InvalidOperationException)
+        // Issue #1394 (C9): any failure reading a message (not only the three expected kinds: a field missing from a message throws KeyNotFoundException) ends this connection visibly;
+        // before, the loop ended silently and the session went on reporting itself connected while nothing more could ever arrive.
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
-            if (!token.IsCancellationRequested && ReferenceEquals(_socket, socket)) Notice?.Invoke("Connection interrupted. Your seat is saved; use Reconnect to resume.");
+            if (!token.IsCancellationRequested && ReferenceEquals(_socket, socket))
+            {
+                // An unexpected kind is reported for the crash report, and the socket is aborted so the session no longer claims a connection nothing can arrive on; it stays a
+                // private table (Online), exactly as after a dropped connection, with Reconnect offered.
+                if (e is not (WebSocketException or JsonException or InvalidOperationException)) { Failure?.Invoke("online message", e); socket.Abort(); }
+                Notice?.Invoke("Connection interrupted. Your seat is saved; use Reconnect to resume.");
+            }
         }
         finally
         {
