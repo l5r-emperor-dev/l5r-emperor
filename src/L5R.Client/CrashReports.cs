@@ -55,6 +55,7 @@ public static partial class CrashReports
             Directory.CreateDirectory(Folder);
             var path = Path.Combine(Folder, CrashBundle.FileName(DateTimeOffset.UtcNow));
             File.WriteAllText(path, text);
+            foreach (var old in CrashBundle.Expired(Directory.GetFiles(Folder).Select(Path.GetFileName)!)) { try { File.Delete(Path.Combine(Folder, old!)); } catch (IOException) { } }
             return path;
         }
         catch { return null; }
