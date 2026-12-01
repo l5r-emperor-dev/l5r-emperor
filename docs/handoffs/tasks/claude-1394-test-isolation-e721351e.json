@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 7, part 2 of the operational review (#1394): capture, probe, review and perf runs keep their decks, shipped-deck marker and settings under user://check-runs/<profile> and a single cleared menu-capture profile, never the player's Documents deck folder, marker or a new settings file per run (T1); a capture that never finishes ends with exit 124 after L5R_CAPTURE_DEADLINE seconds (default 900) (T2).",
+  "validation": "T1 proven on Mendon's data folder (menu-capture files 13 -> 15 during the day's checks; the real marker rewritten by a check run at 11:16). After: check-main-menu, check-practice-setup, check-long-session passed natively and left 0 new capture files, the real marker untouched and the Documents decks unchanged. T2: a 3 s deadline ended a longer capture with exit 124 and CAPTURE_DEADLINE.",
+  "remaining": "The 15 existing menu-capture files in the player's data folder are left for Mendon to delete. An unknown decision capture kind passes without checking anything (new, not fixed here).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-test-isolation",
+  "updated": "2026-12-01T11:40:26.078717+00:00"
+}

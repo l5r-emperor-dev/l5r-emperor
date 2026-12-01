@@ -92,7 +92,6 @@ public partial class Main : Node
         _session.Failure += (where, error) => CrashReports.Write(new InvalidOperationException($"{where} failed; the match went on", error)); // issue #1394: written at the failure, with its position
         if (OS.GetCmdlineUserArgs().Contains("--write-crash-report")) { GD.Print("CRASH_REPORT: " + CrashReports.Write(new InvalidOperationException("crash report probe"))); SetProcess(false); SetProcessInput(false); SetProcessUnhandledInput(false); SetProcessUnhandledKeyInput(false); GetTree().Quit(); return; } // a check that the report can be written here
         GetWindow().MinSize = new Vector2I(1120, 700);
-        PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
         GetTree().TreeChanged += () => _tooltipsDirty = true;
         _session.Changed += () =>
         {
@@ -115,7 +114,18 @@ public partial class Main : Node
             if (arg.StartsWith("--perf=")) _perfScenario = arg[7..];
             if (arg.StartsWith("--profile=") && arg[10..].Length is > 0 and <= 32 && arg[10..].All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) _profile = arg[10..];
         }
-        if (OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal))) _session.AutosavePath = ProjectSettings.GlobalizePath(_profile == "default" ? "user://practice-autosave.json" : $"user://practice-autosave-{_profile}.json"); // issue #1394 (S1): only a normal launch (no argument but --profile) saves, so a capture, probe or perf run never writes into the player's data
+        // Issue #1394 (T1): a capture, probe, review or perf run (any argument but --profile) keeps its decks, its "decks offered" marker and its settings under user://check-runs/<profile>,
+        // never in the player's Documents deck folder or the player's own marker; only a normal launch seeds the real deck folder.
+        var normalLaunch = OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal));
+        if (!normalLaunch) PreloadedDecks.CheckRoot = ProjectSettings.GlobalizePath($"user://check-runs/{_profile}");
+        PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
+        // Issue #1394 (T2): a capture that never completes (a probe whose flag is never set) ends with a failure instead of holding its check for ever. L5R_CAPTURE_DEADLINE=<seconds>.
+        if (_capturePath is not null)
+        {
+            var deadline = double.TryParse(System.Environment.GetEnvironmentVariable("L5R_CAPTURE_DEADLINE"), System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds > 0 ? seconds : 900;
+            GetTree().CreateTimer(deadline, true, false, true).Timeout += () => { GD.PrintErr($"CAPTURE_DEADLINE: the capture did not finish within {deadline:0} s ({_captureMode})"); GetTree().Quit(124); };
+        }
+        if (normalLaunch) _session.AutosavePath = ProjectSettings.GlobalizePath(_profile == "default" ? "user://practice-autosave.json" : $"user://practice-autosave-{_profile}.json"); // issue #1394 (S1): only a normal launch (no argument but --profile) saves, so a capture, probe or perf run never writes into the player's data
         GetWindow().Mode = _captureMode.Contains("fullscreen", StringComparison.Ordinal) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
         if (_capturePath is not null) GetWindow().GrabFocus();
         if (_captureMode == "battle-reference" && _capturePath is not null)
