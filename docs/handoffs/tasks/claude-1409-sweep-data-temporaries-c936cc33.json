@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A normal launch sweeps stale temporary files (AtomicFile.StaleTemporaries: this program's pattern, over an hour old) from the data folder and user://replays. Before, the data folder was swept only when the collection opened and replays never, so a killed write's temporaries beside the practice save, settings or collection survived a relaunch.",
+  "validation": "Windows desktop sandbox (copy of the player data, L5R_DECKS_DIR pointed at a copy): stale temporaries planted beside practice-autosave.json, presentation-default.cfg, my-collection.json, in replays/ and in the deck folder, plus one fresh. One launch to the title before the fix: only the deck folder's was removed. After the fix: all stale ones removed, the fresh one kept. Client build 0 errors.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1409",
+  "branch": "claude/1409-sweep-data-temporaries",
+  "updated": "2026-12-01T15:39:49.011728+00:00"
+}

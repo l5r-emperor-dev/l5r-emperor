@@ -118,6 +118,12 @@ public partial class Main : Node
         var normalLaunch = OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal));
         if (!normalLaunch) PreloadedDecks.CheckRoot = ProjectSettings.GlobalizePath($"user://check-runs/{_profile}");
         PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
+        // Issue #1409: a write killed mid-way leaves its temporary file beside the practice save, the settings, the collection or a replay export. The deck folder is swept when it opens and
+        // the data folder only when the collection opens, so on Mendon's Windows desktop stale ones survived a relaunch; a normal launch sweeps both folders (only this program's, over an hour old).
+        if (normalLaunch)
+            foreach (var folder in new[] { "user://", "user://replays" })
+                try { foreach (var stale in L5R.Core.AtomicFile.StaleTemporaries(ProjectSettings.GlobalizePath(folder))) File.Delete(stale); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         // Issue #1394 (T2): a capture that never completes (a probe whose flag is never set) ends with a failure instead of holding its check for ever. L5R_CAPTURE_DEADLINE=<seconds>.
         if (_capturePath is not null)
         {
