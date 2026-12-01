@@ -33,9 +33,14 @@ public static class PreloadedDecks
     /// <summary>The folder of editable practice decks: Documents\L5R Emperor\Decks (or L5R_DECKS_DIR), visible to the player and usable by other tools. Decks kept in the old hidden user://decks folder are copied across once (never overwritten)
     /// and that folder is then renamed decks.migrated (issue #1394);
     /// when Documents cannot be written the old folder stays in use.</summary>
+    /// <summary>Issue #1394 (T1): set for a capture, probe, review or perf run; its deck folder and marker live here instead of the player's.</summary>
+    public static string? CheckRoot { get; set; }
+    private static string MarkerPath => CheckRoot is { } root ? System.IO.Path.Combine(root, "preloaded-decks.seen") : ProjectSettings.GlobalizePath("user://preloaded-decks.seen");
+
     public static string DeckDirectory()
     {
         if (_directory is not null) return _directory;
+        if (CheckRoot is { } checkRoot) { Directory.CreateDirectory(System.IO.Path.Combine(checkRoot, "decks")); return _directory = System.IO.Path.Combine(checkRoot, "decks"); }
         var legacy = ProjectSettings.GlobalizePath("user://decks");
         // L5R_DECKS_DIR puts the folder anywhere the player wants (a development checkout keeps it out of a synced Documents folder); nothing is copied into it.
         if (System.Environment.GetEnvironmentVariable("L5R_DECKS_DIR") is { Length: > 0 } custom)
@@ -75,7 +80,7 @@ public static class PreloadedDecks
     {
         try
         {
-            store.Preload(Shipped(), ProjectSettings.GlobalizePath("user://preloaded-decks.seen"), OriginallyShipped);
+            store.Preload(Shipped(), MarkerPath, OriginallyShipped);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { GD.PushWarning("Preloaded decks could not be written: " + e.Message); }
     }

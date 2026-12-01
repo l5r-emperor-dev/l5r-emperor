@@ -10,7 +10,10 @@ public partial class Main
     private bool MenuVisible => _titleMenu?.Visible == true;
     private void InitializeFrontend()
     {
-        _preferencesProfile = _capturePath is null ? _profile : "menu-capture-" + Guid.NewGuid().ToString("N")[..12];
+        // Issue #1394 (T1): one fixed capture profile, its files removed at the start of each capture so every run still begins from default settings, instead of a new
+        // menu-capture-<guid> file pair in the player's data folder for every run.
+        _preferencesProfile = _capturePath is null ? _profile : "menu-capture";
+        if (_capturePath is not null) foreach (var stale in new[] { $"user://presentation-{_preferencesProfile}.cfg", $"user://practice-selection-{_preferencesProfile}.cfg" }) { var path = ProjectSettings.GlobalizePath(stale); if (File.Exists(path)) File.Delete(path); }
         _preferences = new MenuPreferences(_preferencesProfile);
         // Screenshot fixtures stay independent of the user's settings.
         if (_capturePath is null) _preferences.Load();
