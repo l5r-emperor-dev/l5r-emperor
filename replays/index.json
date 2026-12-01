@@ -986,6 +986,136 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261129-232249.json",
+      "sha256": "35960df15ae086889efb9b8153f99261a3fd2846029fe4f00380d70a186f4b36",
+      "commands": 241,
+      "turns": 17,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261130-135218.json",
+      "sha256": "5fc33d54336e9e25029318084f7ac7128a53b8309f115c55d756ea85987c9de4",
+      "commands": 311,
+      "turns": 17,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 84,
+          "fingerprint": "b330186bc3a6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Classic Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261130-195909.json",
+      "sha256": "78f7729a8513be0148e3ae2881bd82f724bb2dcd38b949a101f96a025fa87a31",
+      "commands": 211,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261130-202944.json",
+      "sha256": "eeac2313573d246d2231700a8db39e802499d0bd7ffd4f632e214e2573958636",
+      "commands": 283,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261130-234345.json",
+      "sha256": "61416e4ebd0f16f566bfb162978cfbec7ce61779ded9bc45bb63383d3742f632",
+      "commands": 450,
+      "turns": 23,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
@@ -1023,6 +1153,16 @@
       "file": "practice-20261124-171431.json",
       "sha256": "8332da889c86f333f10638eeb3dcf6e000d3e0e21e4c9ea2bee3d766e4297107",
       "reason": "command 233: Yasuki Baiko's Favor action needs a dishonorable target, but issue #1384 (R-103) rehonors the bot's dishonorable Asahina Michiru and Asahina Nanae instead of the Crane Honor their Words of Consecration and Celestial Sword of the Crane gained earlier, so Nanae is honorable by then"
+    },
+    {
+      "file": "practice-20261130-171910.json",
+      "sha256": "04e835007ac8793b11f9a9c06756aa02083609852774dbc0f33ef67c5d113d07",
+      "reason": "Command 144 (useAbility, seat 1): the bot used Mirumoto Michi's Battle action while Michi was already at the current battlefield; refused since #1379 (merged 2026-11-30 16:52 UTC, issue #1378): 'Mirumoto Michi is already at the current battlefield, so he cannot move there.' The game was played on an earlier build. practice-20261130-172604.json was a byte-identical re-export of this game."
+    },
+    {
+      "file": "practice-20261130-175101.json",
+      "sha256": "a309e0b4af95efd331ca08835cd3503724127d61b782c1e09b0ad9b7a4c3aa04",
+      "reason": "Command 182 (orderSeppuku, seat 1): 'Only a Dishonorable Personality may perform Seppuku.' Since #1385 (merged 2026-11-30 18:44 UTC, issue #1384) a dishonorable performer's action Honor gain rehonors him instead, so the Personality was no longer dishonorable; the game replays legally at 37506043 and is refused from 5824bcf0."
     }
   ]
 }

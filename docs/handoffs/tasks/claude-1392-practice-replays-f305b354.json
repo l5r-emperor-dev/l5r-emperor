@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Uploaded 5 practice games from 29-30 Nov 2026 to replays/games (46 in corpus); retired 2 the current rules refuse (Michi already at the battle, #1379; Seppuku by a Personality now rehonored, #1385); a byte-identical re-export was not added twice.",
+  "validation": "check_replays.py: 46 files, all plain exports. ReplayCheck: 46 replays, every card and every move legal. Seppuku retirement bisected: legal at 37506043, refused at 5824bcf0 and dbf5a31a.",
+  "remaining": "None; notes for the new games can be added if Mendon gives them.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1392",
+  "branch": "claude/1392-practice-replays",
+  "updated": "2026-12-01T08:53:42.690376+00:00"
+}
