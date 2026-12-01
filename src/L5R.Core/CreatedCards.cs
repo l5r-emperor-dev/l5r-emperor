@@ -134,7 +134,11 @@ public sealed class CreatedCardResolutionException(CreatedCardSpec spec, string 
 /// <summary>Finds the Proxy scan (a published CardDefinition with CreatedOnly) that a "create a card" ability's spec describes.</summary>
 public static class CreatedCards
 {
-    private static readonly ConcurrentDictionary<CreatedCardSpec, CardDefinition> Resolved = new(ReferenceEqualityComparer.Instance);
+    // Issue #1394 (E5): keyed by what decides the scan, not by the spec object, so an ability that builds a fresh copy of its spec at each use (to set the count) finds it again
+    // instead of scanning the catalogue and adding an entry every time.
+    private static readonly ConcurrentDictionary<string, CardDefinition> Resolved = new(StringComparer.Ordinal);
+    private static string Key(CreatedCardSpec s) =>
+        $"{s.Type}|{s.Force}|{s.Chi}|{s.PersonalHonor}|{(s.Keywords is null ? "-" : string.Join(",", s.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal)))}|{s.AbilityText}|{s.ProxyId}";
 
     public static IEnumerable<CardDefinition> Scans => CardCatalog.Cards.Values.Where(c => c.CreatedOnly).OrderBy(c => c.Id, StringComparer.Ordinal);
 
@@ -144,7 +148,10 @@ public static class CreatedCards
 
     public static bool IsAttachment(CardType type) => type is CardType.Item or CardType.Follower or CardType.Spell;
 
-    public static CardDefinition Resolve(CreatedCardSpec spec) => spec.CopyOfTarget ? throw new InvalidOperationException("A created copy has no scan: it copies its target.") : Resolved.TryGetValue(spec, out var known) ? known : Resolved[spec] = Resolve(spec, Scans);
+    /// <summary>Tests only (issue #1394, E5): how many specs the cache holds.</summary>
+    internal static int CachedSpecs => Resolved.Count;
+
+    public static CardDefinition Resolve(CreatedCardSpec spec) => spec.CopyOfTarget ? throw new InvalidOperationException("A created copy has no scan: it copies its target.") : Resolved.TryGetValue(Key(spec), out var known) ? known : Resolved[Key(spec)] = Resolve(spec, Scans);
 
     internal static CardDefinition Resolve(CreatedCardSpec spec, IEnumerable<CardDefinition> scans)
     {

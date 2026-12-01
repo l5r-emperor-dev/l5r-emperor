@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Work package 4 of the operational review (#1394): the engine. A command is all or nothing again: the after-accepted sweeps and pass-all-battles now roll back with it on failure, and their events are in the result (E2). The state copy shares immutable records (GameEvent) instead of rebuilding them, so a late-game copy is 383 KB and 0.83 ms instead of 615 KB and 1.31 ms, flat across the game (E1, E4). Every exported replay carries its final digest and any replay failure is one ArgumentException (E3). The created-card cache is keyed by value (E5).",
+  "validation": "EngineFailureTests: failing-first proofs for E2, E3, E5; E7 test (three longest committed games, cloned after every command) passes, not reproduced; StateClonerTests 5/5 with the independence test taught the same immutability rule; baselines and after-figures from a benchmark on the longest committed game (450 commands); bash tools/check.sh --skip-client passed.",
+  "remaining": "E1's other half, the full event log sent in every view (377 KB per seat per command online), needs a client-server protocol change and is left for a separate PR. E6, E8, E9, E10, E11 measured or judged not worth changing.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-engine",
+  "updated": "2026-12-01T10:52:21.178295+00:00"
+}
