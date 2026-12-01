@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "prune-schedule.ps1 install failed: '$action' (the task action) is the same variable as the '$Action' parameter (PowerShell names ignore case), whose ValidateSet rejected the task action object. Renamed to $taskAction.",
+  "validation": "Windows desktop: Mendon's 'bash tools/prune-schedule.sh install' failed with 'MSFT_TaskExecAction is not a valid value for the Action variable'; the unfixed script reproduces it. The fixed script completed the install path and registered the task (an accidental registration from a scratch copy, pointing at the scratch folder; it never ran and was unregistered). Parse check 0 errors; status reports 'Not installed.'",
+  "remaining": "Mendon runs 'bash tools/prune-schedule.sh install' once.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1415",
+  "branch": "claude/1415-prune-schedule-variable",
+  "updated": "2026-12-01T16:37:18.945923+00:00"
+}
