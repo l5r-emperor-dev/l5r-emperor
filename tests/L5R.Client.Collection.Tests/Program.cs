@@ -142,15 +142,52 @@ try
     Check(BattleActionText.WithoutIds("Bow Hida Kisada (card-0123): bow him (created-0004)") == "Bow Hida Kisada: bow him", "card and created-card ids never show");
     Check(BattleActionText.TitleFirst("Reaction: Redirect · Akodo Toturi (card-0123)", ["Akodo Toturi"]) == "Akodo Toturi · Reaction: Redirect", "the card concerned leads the placard, without its id");
     Check(BattleActionText.TitleFirst("Open: Bow · Not A Card", ["Akodo Toturi"]) == "Open: Bow · Not A Card", "a trailing name that is not one of the option's cards is left alone");
+    // Issue #1394 (D4): backups cover sessions and imports, not the last few clicks. A session of many small edits must not push out the copy of the file as it was before the session,
+    // and an import keeps a copy of what it replaced.
+    {
+        var d4 = Path.Combine(dir, "d4", "my-collection.json"); Directory.CreateDirectory(Path.GetDirectoryName(d4)!);
+        var first = new MyCollectionStore(d4); first.Set("a", 1); // an earlier session
+        var session = new MyCollectionStore(d4);
+        for (var i = 0; i < MyCollectionStore.SnapshotsKept + 5; i++) { session.Set("b", 1 + i); Thread.Sleep(3); }
+        var kept = Directory.GetFiles(session.SnapshotDirectory, "my-collection-*.json").Select(File.ReadAllText).ToArray();
+        if (!kept.Any(t => t.Contains("\"a\":1") && !t.Contains("\"b\""))) throw new Exception("D4: after a session of " + (MyCollectionStore.SnapshotsKept + 5) + " edits, no backup holds the collection as it was before the session (" + kept.Length + " backups)");
+        Check(true, "a session of many edits keeps the copy from before the session (D4)");
+    }
+    // Issue #1394 (D6): the marker that lists the shipped decks already offered is rewritten at every open. If a crash leaves it empty, a shipped deck the player deleted must not come back.
+    {
+        var root6 = Path.Combine(dir, "d6"); var store6 = new L5R.Core.DeckFileStore(Path.Combine(root6, "decks")); var marker6 = Path.Combine(root6, "preloaded-decks.seen");
+        string[] originals = ["Crab Control", "Crane Dominance"]; (string, string)[] shipped = [("Crab Control", "Legality: Emperor"), ("Crane Dominance", "Legality: Emperor"), ("Later Lion", "Legality: Emperor")];
+        store6.Preload(shipped, marker6, originals);
+        store6.Delete(store6.PathFor("Later Lion")); // the player deletes a deck that shipped after the first version
+        File.WriteAllText(marker6, ""); // a write cut short
+        store6.Preload(shipped, marker6, originals);
+        if (File.Exists(store6.PathFor("Later Lion"))) throw new Exception("D6: after the marker was left empty, a shipped deck the player deleted came back");
+        Check(true, "an empty marker does not bring back a deleted shipped deck (D6)");
+        var stamp = File.GetLastWriteTimeUtc(marker6); Thread.Sleep(20); store6.Preload(shipped, marker6, originals);
+        Check(File.GetLastWriteTimeUtc(marker6) == stamp, "the marker is not rewritten when nothing changed (D6)");
+        Check(!Directory.GetFiles(root6, "*.tmp", SearchOption.AllDirectories).Any(), "no temporary file is left behind");
+    }
+    // Issue #1394 (D9): deleting a deck also deletes the troubleshooter's backup of it, and temporary files left by a killed write are swept once they are stale.
+    {
+        var store9 = new L5R.Core.DeckFileStore(Path.Combine(dir, "d9")); Directory.CreateDirectory(store9.DirectoryPath);
+        var deck9 = store9.PathFor("Repaired"); File.WriteAllText(deck9, "x"); File.WriteAllText(deck9 + ".bak", "old");
+        store9.Delete(deck9);
+        if (File.Exists(deck9 + ".bak")) throw new Exception("D9: deleting a deck left its .bak behind");
+        Check(true, "deleting a deck deletes its troubleshooter backup (D9)");
+        var stale = Path.Combine(store9.DirectoryPath, "Mine.txt." + Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(stale, "half"); File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        var fresh = Path.Combine(store9.DirectoryPath, "Mine.txt." + Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(fresh, "being written");
+        var other = Path.Combine(store9.DirectoryPath, "notes.tmp"); File.WriteAllText(other, "someone else's"); File.SetLastWriteTimeUtc(other, DateTime.UtcNow.AddHours(-2));
+        Check(L5R.Core.AtomicFile.StaleTemporaries(store9.DirectoryPath).SequenceEqual([stale]), "only a stale temporary file of an interrupted write is swept, never a fresh one or another program's (D9)");
+    }
     // ---- safeguards (issue #1194): nothing the file says is changed, mergedFile or hidden without a trace ----
     var safe = Path.Combine(dir, "safe", "my-collection.json");
     var keep = new MyCollectionStore(safe); keep.Names = cards; keep.Set("a", 3); keep.Set("b", 2);
     Check(File.Exists(keep.CsvMirrorPath) && File.ReadAllText(keep.CsvMirrorPath).Contains("\"a\",\"Twin\",\"3\""), "every save writes a readable CSV copy with card names");
     var mirror = keep.Preview(File.ReadAllText(keep.CsvMirrorPath), cards); Check(mirror.CanApply && mirror.Rows.Any(r => r.Id == "a" && r.Count == 3), "the CSV copy imports back unchanged");
-    for (var i = 0; i < MyCollectionStore.SnapshotsKept + 5; i++) { keep.Set("a", 10 + i); Thread.Sleep(3); }
+    for (var i = 0; i < MyCollectionStore.SnapshotsKept + 5; i++) { new MyCollectionStore(safe).Set("a", 10 + i); Thread.Sleep(3); } // one change in each of 15 sessions
     var shots = Directory.GetFiles(keep.SnapshotDirectory, "my-collection-*.json");
     Check(shots.Length == MyCollectionStore.SnapshotsKept, "only the newest " + MyCollectionStore.SnapshotsKept + " snapshots are kept: " + shots.Length);
-    Check(shots.Any(f => File.ReadAllText(f).Contains("\"a\":" + (10 + MyCollectionStore.SnapshotsKept + 3))), "a snapshot holds the file as it was before the latest change");
+    Check(shots.Any(f => File.ReadAllText(f).Contains("\"a\":" + (10 + MyCollectionStore.SnapshotsKept + 3))), "a snapshot holds the file as it was before the latest session's change");
     Check(File.ReadAllText(safe).Contains("WrittenBy"), "the file records the build that wrote it");
     // Two spellings of one printing are added together on load: that is reported, kept in a snapshot, and the file on disk is not rewritten by reading.
     var mergedFile = Path.Combine(dir, "merge", "my-collection.json"); Directory.CreateDirectory(Path.GetDirectoryName(mergedFile)!);
@@ -165,6 +202,51 @@ try
     Check(new MyCollectionStore(capped).LoadNotes.Any(n => n.Contains("capped at 99999")), "a count capped on load is reported");
     var oldFile = Path.Combine(dir, "v1", "my-collection.json"); Directory.CreateDirectory(Path.GetDirectoryName(oldFile)!);
     File.WriteAllText(oldFile, "{\"SchemaVersion\":1,\"Counts\":{\"a\":2}}"); Check(new MyCollectionStore(oldFile).Count("a") == 2, "a file with no WrittenBy still loads");
+    // Issue #1394 (D1, D2, D3): the old hidden deck folder is migrated once. A deck deleted afterwards stays deleted, an unreadable old deck does not stop the others, and a practice
+    // selection that remembers a file in the old folder uses the deck folder's copy of that deck instead.
+    {
+        var deckFailures = new List<string>(); void Soft(bool pass, string message) { if (pass) Check(true, message); else deckFailures.Add(message); }
+        var oldFolder = Path.Combine(dir, "user", "decks"); var target = Path.Combine(dir, "Documents", "L5R Emperor", "Decks");
+        Directory.CreateDirectory(oldFolder); Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Combine(oldFolder, "Spider Conquer.txt"), "old spider"); File.WriteAllText(Path.Combine(oldFolder, "Unicorn Maidens.txt"), "old unicorn");
+        try { DeckFolders.MigrateLegacy(oldFolder, target); } catch (Exception e) { deckFailures.Add("first migration threw: " + e.Message); }
+        Soft(File.Exists(Path.Combine(target, "Spider Conquer.txt")), "the first launch copies the old decks across");
+        File.Delete(Path.Combine(target, "Spider Conquer.txt")); // the player deletes it in the deck builder
+        try { DeckFolders.MigrateLegacy(oldFolder, target); } catch (Exception e) { deckFailures.Add("second migration threw: " + e.Message); }
+        Soft(!File.Exists(Path.Combine(target, "Spider Conquer.txt")), "a deck deleted after the migration stays deleted on the next launch (D1)");
+        Soft(Directory.GetFiles(Path.GetDirectoryName(oldFolder)!, "*.txt", SearchOption.AllDirectories).Any(f => f.EndsWith("Spider Conquer.txt")), "the old decks themselves are kept, not deleted");
+
+        // D2: a selection remembered before the migration points into the old folder; the deck builder edits the deck folder's copy.
+        File.WriteAllText(Path.Combine(target, "Unicorn Maidens.txt"), "edited unicorn");
+        var remembered = Path.Combine(oldFolder, "Unicorn Maidens.txt");
+        Soft(DeckFolders.ResolveRemembered(remembered, target) == Path.Combine(target, "Unicorn Maidens.txt"), "a remembered file in the old folder resolves to the deck folder's copy (D2)");
+        Soft(DeckFolders.ResolveRemembered(Path.Combine(dir, "elsewhere", "Gone.txt"), target) is null, "a remembered file with no copy in the deck folder is not used");
+
+        // Upgrading from a build that copied at every launch: the deck folder already exists, so what is missing from it was deleted and is not copied back; the old folder is still renamed.
+        var oldFolder3 = Path.Combine(dir, "user3", "decks"); var target3 = Path.Combine(dir, "Documents3"); Directory.CreateDirectory(oldFolder3); Directory.CreateDirectory(target3);
+        File.WriteAllText(Path.Combine(oldFolder3, "Deleted earlier.txt"), "x");
+        DeckFolders.MigrateLegacy(oldFolder3, target3, copy: false);
+        Soft(!File.Exists(Path.Combine(target3, "Deleted earlier.txt")) && !Directory.Exists(oldFolder3) && File.Exists(Path.Combine(oldFolder3 + DeckFolders.MigratedSuffix, "Deleted earlier.txt")), "an upgrade does not bring back a deck deleted earlier, and keeps it in the renamed folder");
+
+        // D10: the deck builder decides whether a deck is "local" (saved in place) by comparing folders; a store opened with a trailing separator must still count its own decks as local,
+        // and a deck named as people name things (an apostrophe, an ampersand) can be saved as well as opened.
+        var slashed = new L5R.Core.DeckFileStore(target + Path.DirectorySeparatorChar);
+        var own = Path.Combine(target, "Unicorn Maidens.txt");
+        Soft(DeckFolders.SameFolder(Path.GetDirectoryName(Path.GetFullPath(own)), slashed.DirectoryPath), "a deck in a store opened with a trailing separator is local (D10)");
+        foreach (var name in new[] { "Mendon's Deck", "Crab & Crane", "Lion (v2)" })
+        {
+            try { slashed.PathFor(name); Soft(true, $"a deck named \"{name}\" can be saved (D10)"); }
+            catch (ArgumentException) { Soft(false, $"a deck named \"{name}\" can be saved (D10)"); }
+        }
+
+        // D3: one old deck that cannot be copied does not stop the others.
+        var oldFolder2 = Path.Combine(dir, "user2", "decks"); var target2 = Path.Combine(dir, "Documents2"); Directory.CreateDirectory(oldFolder2); Directory.CreateDirectory(target2);
+        foreach (var name in new[] { "A deck", "B deck", "C deck" }) File.WriteAllText(Path.Combine(oldFolder2, name + ".txt"), name);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Path.Combine(oldFolder2, "B deck.txt"), UnixFileMode.None); // unreadable
+        try { DeckFolders.MigrateLegacy(oldFolder2, target2); } catch (Exception e) { deckFailures.Add("a migration with one bad deck threw: " + e.GetType().Name); }
+        Soft(File.Exists(Path.Combine(target2, "A deck.txt")) && File.Exists(Path.Combine(target2, "C deck.txt")), "every readable old deck is copied even when one cannot be (D3)");
+        if (deckFailures.Count > 0) throw new Exception("DECK FOLDERS: " + string.Join("; ", deckFailures));
+    }
     Console.WriteLine($"COLLECTION DATA PASS: {checks} assertions");
 }
-finally { Directory.Delete(dir, true); }
+finally { foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(f, UnixFileMode.UserRead | UnixFileMode.UserWrite); Directory.Delete(dir, true); }

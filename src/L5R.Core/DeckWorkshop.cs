@@ -144,8 +144,9 @@ public sealed class DeckFileStore(string directory)
     public string PathFor(string name)
     {
         var clean = name.Trim();
-        if (clean.Length is < 1 or > 80 || clean.Any(c => !char.IsLetterOrDigit(c) && c is not (' ' or '-' or '_' or '—')))
-            throw new ArgumentException("Use a deck name of 1–80 letters, numbers, spaces, dashes or underscores.");
+        // Issue #1394 (D10): apostrophes, ampersands, brackets, commas and exclamation marks are safe in a file name on every system, and people name decks with them.
+        if (clean.Length is < 1 or > 80 || clean.Any(c => !char.IsLetterOrDigit(c) && c is not (' ' or '-' or '_' or '—' or '\'' or '’' or '&' or '(' or ')' or ',' or '!')))
+            throw new ArgumentException("Use a deck name of 1–80 letters, numbers, spaces, dashes, underscores, apostrophes, ampersands, brackets, commas or exclamation marks.");
         if (new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" }.Contains(clean, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Choose another deck name; this one is reserved by Windows.");
         return Path.Combine(DirectoryPath, clean + ".txt");
@@ -161,6 +162,8 @@ public sealed class DeckFileStore(string directory)
         {
             var lines = File.ReadAllLines(markerPath);
             if (lines.Length > 0 && lines[0] == Header) foreach (var line in lines.Skip(1)) offered.Add(line);
+            // Issue #1394 (D6): an empty marker is a write that was cut short, not the first version's marker: every deck shipping now counts as offered, so none the player deleted comes back.
+            else if (lines.All(string.IsNullOrWhiteSpace)) foreach (var (name, _) in decks) offered.Add(name);
             else foreach (var name in originallyShipped ?? decks.Select(d => d.Name)) offered.Add(name);
         }
         Directory.CreateDirectory(DirectoryPath);
@@ -172,9 +175,16 @@ public sealed class DeckFileStore(string directory)
             if (File.Exists(target)) continue;
             File.WriteAllText(target, text); written++;
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(markerPath))!);
-        File.WriteAllLines(markerPath, new[] { Header }.Concat(offered.Order(StringComparer.OrdinalIgnoreCase)));
+        var marker = string.Join(Environment.NewLine, new[] { Header }.Concat(offered.Order(StringComparer.OrdinalIgnoreCase))) + Environment.NewLine;
+        if (!File.Exists(markerPath) || File.ReadAllText(markerPath) != marker) AtomicFile.WriteAllText(markerPath, marker); // issue #1394 (D6): written only when it changes, and never in place
         return written;
+    }
+    /// <summary>Issue #1394 (D9): removes temporary files a killed write left in this folder (only this program's, and only once stale). Returns how many.</summary>
+    public int SweepStaleTemporaries()
+    {
+        var swept = 0;
+        foreach (var file in AtomicFile.StaleTemporaries(DirectoryPath)) { try { File.Delete(file); swept++; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        return swept;
     }
     public static string Read(string path)
     {
@@ -189,17 +199,12 @@ public sealed class DeckFileStore(string directory)
         if (!string.Equals(Path.GetDirectoryName(full), DirectoryPath.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Only a saved deck in the deck folder can be deleted.");
         File.Delete(full);
+        if (File.Exists(full + ".bak")) File.Delete(full + ".bak"); // issue #1394 (D9): the troubleshooter's copy goes with its deck
     }
     public string Save(string name, Deck deck, bool overwrite = false)
     {
-        var target = PathFor(name); Directory.CreateDirectory(DirectoryPath);
-        var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temp, DeckFormat.Write(deck));
-            File.Move(temp, target, overwrite);
-        }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        var target = PathFor(name);
+        AtomicFile.WriteAllText(target, DeckFormat.Write(deck), overwrite); // issue #1394 (D6): now also flushed to disk before the rename
         return target;
     }
 }

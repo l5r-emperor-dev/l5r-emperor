@@ -30,7 +30,8 @@ public static class PreloadedDecks
         catch (Exception e) when (e is IOException or JsonException) { GD.PushWarning("Embedded decks could not be read: " + e.Message); return []; }
     }
 
-    /// <summary>The folder of editable practice decks: Documents\L5R Emperor\Decks (or L5R_DECKS_DIR), visible to the player and usable by other tools. Decks kept in the old hidden user://decks folder are copied across once (never overwritten);
+    /// <summary>The folder of editable practice decks: Documents\L5R Emperor\Decks (or L5R_DECKS_DIR), visible to the player and usable by other tools. Decks kept in the old hidden user://decks folder are copied across once (never overwritten)
+    /// and that folder is then renamed decks.migrated (issue #1394);
     /// when Documents cannot be written the old folder stays in use.</summary>
     public static string DeckDirectory()
     {
@@ -47,15 +48,15 @@ public static class PreloadedDecks
             var documents = OS.GetSystemDir(OS.SystemDir.Documents);
             if (string.IsNullOrEmpty(documents)) return _directory = legacy;
             var target = System.IO.Path.Combine(documents, "L5R Emperor", "Decks");
+            var existed = Directory.Exists(target);
             Directory.CreateDirectory(target);
-            if (Directory.Exists(legacy) && !string.Equals(System.IO.Path.GetFullPath(legacy), System.IO.Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
-                foreach (var old in Directory.GetFiles(legacy, "*.txt")) { var copy = System.IO.Path.Combine(target, System.IO.Path.GetFileName(old)); if (!File.Exists(copy)) File.Copy(old, copy); }
+            foreach (var problem in DeckFolders.MigrateLegacy(legacy, target, copy: !existed)) GD.PushWarning("An old deck could not be moved to the deck folder: " + problem); // issue #1394 (D1, D3)
             return _directory = target;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { GD.PushWarning("The Documents deck folder could not be used: " + e.Message); return _directory = legacy; }
     }
 
-    public static DeckFileStore OpenStore() { var store = new DeckFileStore(DeckDirectory()); Seed(store); return store; }
+    public static DeckFileStore OpenStore() { var store = new DeckFileStore(DeckDirectory()); store.SweepStaleTemporaries(); Seed(store); return store; } // issue #1394 (D9)
 
     /// <summary>The shipped decks whose .txt is missing or no longer matches the embedded original.</summary>
     public static string[] Restorable(DeckFileStore store) =>
@@ -66,7 +67,7 @@ public static class PreloadedDecks
     {
         var wanted = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase); var written = 0;
         Directory.CreateDirectory(store.DirectoryPath);
-        foreach (var (name, text) in Shipped()) if (wanted.Contains(name)) { File.WriteAllText(store.PathFor(name), text); written++; }
+        foreach (var (name, text) in Shipped()) if (wanted.Contains(name)) { AtomicFile.WriteAllText(store.PathFor(name), text); written++; } // issue #1394 (D6)
         return written;
     }
 

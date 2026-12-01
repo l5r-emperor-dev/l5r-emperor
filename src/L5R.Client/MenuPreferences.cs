@@ -42,7 +42,9 @@ public sealed class MenuPreferences
     }
     public Error Save()
     {
+        // Issue #1394 (D7): start from the file as it is, so a setting this build does not know (an older one, or one a newer build wrote) is kept rather than dropped.
         var config = new ConfigFile();
+        config.Load(Path);
         config.SetValue("duel", "guidance", DuelGuidance);
         config.SetValue("local", "display_name", CleanName(DisplayName));
         config.SetValue("display", "fullscreen", Fullscreen);
@@ -52,6 +54,14 @@ public sealed class MenuPreferences
         config.SetValue("display", "vsync", VSync);
         config.SetValue("display", "atmosphere", Atmosphere);
         config.SetValue("menu", "lantern_strength", LanternStrength);
-        return config.Save(Path);
+        return SaveAtomically(config, Path);
+    }
+
+    /// <summary>Issue #1394 (D6): ConfigFile.Save rewrites the file in place (tested: the file keeps its inode), so a crash mid-save can leave it truncated and every setting reset. This writes
+    /// the same text through a temporary file and a rename instead.</summary>
+    public static Error SaveAtomically(ConfigFile config, string path)
+    {
+        try { L5R.Core.AtomicFile.WriteAllText(ProjectSettings.GlobalizePath(path), config.EncodeToText()); return Error.Ok; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning($"Could not save {path}: {e.Message}"); return Error.FileCantWrite; }
     }
 }
