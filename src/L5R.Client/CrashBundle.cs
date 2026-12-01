@@ -11,7 +11,14 @@ public static class CrashBundle
 {
     public const int MaxErrorLines = 60, MaxEventLines = 25, MaxCharacters = 64 * 1024;
 
-    public static string FileName(DateTimeOffset when) => $"crash-{when.UtcDateTime:yyyyMMdd-HHmmss}.txt";
+    /// <summary>Issue #1394: reports kept in the folder; older ones are deleted when a new one is written.</summary>
+    public const int ReportsKept = 20;
+
+    public static string FileName(DateTimeOffset when) => $"crash-{when.UtcDateTime:yyyyMMdd-HHmmss-fff}.txt";
+
+    /// <summary>The report files to delete so the newest <see cref="ReportsKept"/> remain (names sort by time).</summary>
+    public static IEnumerable<string> Expired(IEnumerable<string> fileNames) =>
+        fileNames.Where(n => n.StartsWith("crash-", StringComparison.Ordinal) && n.EndsWith(".txt", StringComparison.Ordinal)).OrderByDescending(n => n, StringComparer.Ordinal).Skip(ReportsKept);
 
     public static string Compose(string contentVersion, string environment, Exception? exception, IEnumerable<string> recentErrors, string? position,
         IEnumerable<string>? viewerEvents, IEnumerable<string>? secrets = null, string? homeDirectory = null)

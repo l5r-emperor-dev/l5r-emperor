@@ -117,6 +117,7 @@ public static partial class TrainingOpponent
     /// <summary>Issue #1206: stops a decision that has run past the seat's deadline (BotContext.Deadline).</summary>
     internal static void CheckDeadline(BotContext memory)
     {
+        if (memory.Abandoned) throw new BotDeadlineException("the decision was abandoned");
         if (memory.Deadline is { } deadline && DateTime.UtcNow > deadline) throw new BotDeadlineException("a decision ran past the bot's deadline");
     }
 
@@ -293,7 +294,7 @@ public static partial class TrainingOpponent
         for (var n = 0; n < (throughNextAttack ? LongRolloutDecisions * horizon / 2 : RolloutDecisions); n++)
         {
             if (game.WinnerId is not null) break;
-            if (DateTime.UtcNow > deadline) throw new BotDeadlineException("a lookahead playout ran past its deadline");
+            if (x.Memory.Abandoned || DateTime.UtcNow > deadline) throw new BotDeadlineException("a lookahead playout ran past its deadline");
             if (++x.Memory.LookWork > budget && budget > 0) throw new BotDeadlineException("a lookahead search used up its work budget");
             if (throughNextAttack ? game.TurnNumber > turn + horizon || game.TurnNumber == turn + horizon && game.Phase >= Phase.Dynasty : game.TurnNumber != turn || !InAttack(game.Phase) && !(fromAction && game.Phase == Phase.Action)) break;
             var seat = game.PendingChoicePlayerId ?? game.PriorityPlayerId;

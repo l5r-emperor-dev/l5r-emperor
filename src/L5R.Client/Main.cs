@@ -87,6 +87,7 @@ public partial class Main : Node
     public override void _Ready()
     {
         CrashReports.Install(CrashContext); // issue #905: a local crash report for a runtime-level failure; nothing is sent
+        _session.Failure += (where, error) => CrashReports.Write(new InvalidOperationException($"{where} failed; the match went on", error)); // issue #1394: written at the failure, with its position
         if (OS.GetCmdlineUserArgs().Contains("--write-crash-report")) { GD.Print("CRASH_REPORT: " + CrashReports.Write(new InvalidOperationException("crash report probe"))); SetProcess(false); SetProcessInput(false); SetProcessUnhandledInput(false); SetProcessUnhandledKeyInput(false); GetTree().Quit(); return; } // a check that the report can be written here
         GetWindow().MinSize = new Vector2I(1120, 700);
         PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
@@ -199,7 +200,7 @@ public partial class Main : Node
                 _opponentClock = 0;
                 // Issue #642: the bot keeps one memory per match (what it has seen played, what the engine refused) and chooses again after a refusal.
                 var botLevel = _session.TutorialFreePlay ? BotLevel.Hard : _botLevel; // the Rings lesson plays out against the Hard opponent
-                if (_botMemory is null || _botMemoryKey != _session.MatchKey) { _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
+                if (_botMemory is null || _botMemoryKey != _session.MatchKey) { if (_botMemory is not null) _botMemory.Abandoned = true; _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
                 var botMemory = _botMemory;
                 if (botLevel.NeedsSampler()) // issue #1214: Hard decides in the background on a copy of the match and plays out its battles on redealt copies of that, so the table never freezes
                     _session.StepPracticeOpponentAsync((view, actions, copy) => ChooseHard(view, actions, copy, botMemory), (command, error, version) => botMemory.NoteRejection(version, command, error));
@@ -830,6 +831,11 @@ public partial class Main : Node
         _chosen = null; _playPrompt = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null;
         Highlight();
         try { await _session.Submit(command); }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Issue #1394: a discarded task would lose this; the player is told and the crash report gets it.
+            CrashReports.Write(e); SetNotice("That action failed because of an error in the game. A crash report was saved; you can carry on."); Render();
+        }
         finally { if (_submissionToken == token) _submissionInFlight = false; }
     }
 
