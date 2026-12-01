@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Bayushi Rentatsu's turn-begins Honor loss (rentatsuLoss) now opens in the decision chooser: Rentatsu is shown and marked on the table, 'Your opponent loses 2 Honor' is listed first and starts selected (Core's default, #1388). Any pending decision lists Core's default answer first. Every other card that may remain bowed (Constructing the Self, P'an Ku in the Straighten Phase and when an effect straightens him, Goju Asuka/Only a Shadow, the remain-bowed Straighten choice) was audited and already uses the chooser; native checks now cover each. Fixed the gameplay-controls native check's exit failure: the decision chooser built its heading Label and never added it inside a reaction window, leaking Labels, fonts and textures at exit.",
+  "validation": "check-decision-chooser: 18 modes pass, including new rentatsu-loss (1920x1080, 1280x800), remain-self, remain-panku-phase, remain-panku-effect; review-check still fails as on main (clipped review button). check-gameplay-controls passes with 0 leaks (failed on main 912c0549 with the same leaks). check-reaction-flow-ui passes. bash tools/check.sh --skip-client: all requested checks passed.",
+  "remaining": "decision review-check native mode still fails on main (pre-existing, not touched). Crippled Sensei's duel Focus Effect tray unchanged. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1390",
+  "branch": "claude/1390-rentatsu-default",
+  "updated": "2026-12-01T01:10:57.805440+00:00"
+}

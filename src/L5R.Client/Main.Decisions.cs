@@ -11,7 +11,7 @@ public partial class Main
     private bool _reviewingAlternativeCost;
     private bool _alternativeCostConfirmed;
     private bool GenericDecisionActive => View.WinnerId is null && !EventDecisionActive &&
-        (View.PendingChoice?.Type is "effectChoice" or "preservingHonor" or "rinShame" or "conqueror" or "declineStraighten" or "forcedDiscard" or "beforeBattleOrder" or "beforeBattleOptional" or "encircledOrder" or "encircledSelect" or "eventChoice" or "honorLossDecision" or "entryCostDecision" or "honorChangeReaction" or "killingGroundsSelect" or "infiltratorStraighten" or "budgetSelect"
+        (View.PendingChoice?.Type is "effectChoice" or "preservingHonor" or "rinShame" or "conqueror" or "declineStraighten" or "forcedDiscard" or "beforeBattleOrder" or "beforeBattleOptional" or "encircledOrder" or "encircledSelect" or "eventChoice" or "honorLossDecision" or "entryCostDecision" or "honorChangeReaction" or "killingGroundsSelect" or "infiltratorStraighten" or "budgetSelect" or "rentatsuLoss"
             || UnknownPendingDecision);
 
     // P25 (issue #723): a pending type the client has no screen of its own for (a feature registered it through EngineHooks.PendingActions) is presented as a generic decision: the engine's own options, one
@@ -64,14 +64,16 @@ public partial class Main
         var contextualDecline = pending is not null && HasContextualReactionDecline;
         var options = pending is null ? OneRowPerCost(AlternativeCosts(_chosen!)) : Actions.Where(a => a.Type is not ("concede" or "wait") && a.Type != "orderSeppuku" &&
             !(contextualDecline && a.Type == "declineReaction")).ToArray();
+        // Issue #1390: Core's default answer (ActionOption.Default, issue #1388) is listed first; the order of the rest is the engine's.
+        if (pending is not null) options = options.OrderBy(a => a.Default && a.Enabled ? 0 : 1).ToArray();
         if (StraightenFocusId is { } focus) options = options.Where(a => a.Type != "declineStraighten" || a.CardId == focus).ToArray(); // one card's choice at a time (Main.StraightenChoice.cs)
         // Issue #1202: a draft with a way to pay asks one thing at a time -- the performer, the target, then how to pay. Once the first two are answered the cost is the next question.
         if (pending is null && _chosen is { Command: { } asked } && !_reviewingAlternativeCost && !_alternativeCostConfirmed && !PerformerStepActive
             && !(asked.TargetId is null && options.Any(a => a.TargetIds is { Length: > 0 }))) _reviewingAlternativeCost = true;
         _guide.Visible = false;
-        var heading = Palette.Text(pending is null ? (_reviewingAlternativeCost || _alternativeCostConfirmed ? "HOW DO YOU PAY?" : PerformerStepActive ? "CHOOSE A PERFORMER" : "CHOOSE A TARGET") : own ? "YOUR CHOICE" : "OPPONENT’S CHOICE", 27, title: true);
-        if (!contextualDecline)
+        if (!contextualDecline) // the reaction window's own header names this decision; a heading built and never added would be leaked at exit
         {
+            var heading = Palette.Text(pending is null ? (_reviewingAlternativeCost || _alternativeCostConfirmed ? "HOW DO YOU PAY?" : PerformerStepActive ? "CHOOSE A PERFORMER" : "CHOOSE A TARGET") : own ? "YOUR CHOICE" : "OPPONENT’S CHOICE", 27, title: true);
             heading.HorizontalAlignment = HorizontalAlignment.Center; _sidebarHeader.AddChild(heading);
             _sidebarHeader.AddChild(new HSeparator());
         }
