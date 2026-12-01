@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 8 Windows practice replays from 2026-12-01 (all Hard, all won by Mendon); corpus 54 games. Skipped practice-20261130-172604.json, a byte-identical copy of retired 171910.",
+  "validation": "check_replays.py: 54 plain exports; ReplayCheck: 54 replays rebuilt, every card and every move legal; --decks tables in PR.",
+  "remaining": "Optional per-game notes from Mendon.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1418",
+  "branch": "claude/1418-practice-replays",
+  "updated": "2026-12-01T23:39:42.939951+00:00"
+}
