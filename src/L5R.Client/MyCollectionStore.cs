@@ -155,7 +155,8 @@ public sealed class MyCollectionStore
     {
         EnsureWritable();
         if (_counts.Count == next.Count && _counts.All(kv => next.GetValueOrDefault(kv.Key) == kv.Value)) return;
-        if (import || !_sessionSnapshotTaken) { Snapshot(); _sessionSnapshotTaken = true; } Write(_undoPath, _counts); Write(_path, next); _counts = next; _totals = Totals(next); LoadNotes = []; Revision++; WriteMirror(); Changed?.Invoke();
+        if (import || !_sessionSnapshotTaken) { Snapshot(); _sessionSnapshotTaken = true; }
+        Write(_undoPath, _counts); Write(_path, next); _counts = next; _totals = Totals(next); LoadNotes = []; Revision++; WriteMirror(); Changed?.Invoke();
     }
     /// <summary>Copies the file on disk into the backups folder (the newest <see cref="SnapshotsKept"/> stay) before it is replaced. A failure here never blocks a save.</summary>
     private void Snapshot()
