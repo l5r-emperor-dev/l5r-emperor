@@ -20,8 +20,9 @@ What it removes, per worktree of this repository:
 
 What it never removes:
   anything Git does not report as ignored (`git check-ignore`): tracked files and untracked work are never touched;
-  anything reached through a symbolic link, or outside the worktree being pruned;
-  anything in a worktree where a process is running or has its working directory;
+  anything reached through a symbolic link or junction, or outside the worktree being pruned;
+  anything in a worktree where a process is running or has its working directory (on Windows, where that cannot be seen, no worktree is removed and
+               no build output goes);
   anything at all when origin/main cannot be fetched (merged status cannot be evaluated).
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ DOCUMENTS = {".md", ".docx", ".doc", ".pdf", ".rtf", ".odt", ".pages"}
 
 def holds_document(path: Path) -> bool:
     """Whether a path is, or contains, a written document; links are never followed."""
-    if path.is_symlink():
+    if is_link(path):
         return False
     if path.is_file():
         return path.suffix.lower() in DOCUMENTS
@@ -76,7 +77,7 @@ def git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProces
 
 
 def size_of(path: Path) -> int:
-    if path.is_symlink():
+    if is_link(path):
         return 0
     if path.is_file():
         return path.stat().st_size
@@ -84,7 +85,7 @@ def size_of(path: Path) -> int:
     for root, dirs, files in os.walk(path, followlinks=False):
         for name in files:
             p = Path(root, name)
-            if not p.is_symlink():
+            if not is_link(p):
                 try:
                     total += p.stat().st_size
                 except OSError:
@@ -95,7 +96,7 @@ def size_of(path: Path) -> int:
 def newest_mtime(path: Path) -> float:
     """The newest modification time in a tree (the path itself when it is a file), never following links."""
     newest = path.lstat().st_mtime
-    if path.is_dir() and not path.is_symlink():
+    if path.is_dir() and not is_link(path):
         for root, dirs, files in os.walk(path, followlinks=False):
             for name in dirs + files:
                 try:
@@ -121,14 +122,26 @@ def list_worktrees(main: Path) -> list[Worktree]:
     return result
 
 
-def busy_paths() -> list[Path]:
-    """Working directories and command lines of running processes (lsof and ps), to find worktrees something is running in."""
+def is_link(path: Path) -> bool:
+    """A symbolic link, or on Windows a directory junction (issue #1409: docs/PITFALLS.md suggests junctions for sharing .tools/.cache there, and is_symlink() is False for one)."""
+    return path.is_symlink() or path.is_junction()
+
+
+# Issue #1409: what busy_paths() returns when this system cannot show which folders processes are working in (Windows has neither lsof nor `ps -axo`).
+UNSEEN = "running processes cannot be checked on this system"
+
+
+def busy_paths() -> list[Path] | None:
+    """Working directories and command lines of running processes (lsof and ps), to find worktrees something is running in; None when they cannot be seen,
+    and then every worktree counts as one something may be running in."""
+    if os.name == "nt":
+        return None
     paths: list[Path] = []
     try:
         out = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fn"], capture_output=True, text=True, timeout=60).stdout
         paths += [Path(line[1:]) for line in out.splitlines() if line.startswith("n/")]
     except (OSError, subprocess.TimeoutExpired):
-        pass
+        return None
     try:
         out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, timeout=30).stdout
         for line in out.splitlines():
@@ -157,7 +170,7 @@ def last_activity(wt: Path) -> float:
     """The latest sign of work in a worktree: its last commit, or anything written in artifacts/ or a project's obj/ (a build, a check, a run)."""
     times = [float(git(wt, "log", "-1", "--format=%ct", check=False).stdout.strip() or 0)]
     for candidate in [wt / "artifacts", *(wt / "src").glob("*/obj"), *(wt / "tests").glob("*/obj")]:
-        if candidate.exists() and not candidate.is_symlink():
+        if candidate.exists() and not is_link(candidate):
             times.append(candidate.lstat().st_mtime)
             if candidate.is_dir():
                 for child in candidate.iterdir():
@@ -170,7 +183,7 @@ def last_activity(wt: Path) -> float:
 
 def safe_target(wt: Worktree, path: Path) -> str | None:
     """Why a path must not be removed, or None when it may."""
-    if path.is_symlink():
+    if is_link(path):
         return "a symbolic link"
     if not inside(path, wt.path):
         return "outside the worktree"
@@ -185,7 +198,7 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
     cutoff = now - days * 86400
 
     def add(category: str, path: Path, reason: str) -> None:
-        if not path.exists() and not path.is_symlink():
+        if not path.exists() and not is_link(path):
             return
         why_not = safe_target(wt, path)
         if why_not:
@@ -196,7 +209,7 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
     if idle >= idle_days:
         for top in ("src", "tests", "tools"):
             base = wt.path / top
-            if base.is_dir() and not base.is_symlink():
+            if base.is_dir() and not is_link(base):
                 for root, dirs, _ in os.walk(base, followlinks=False):
                     for d in list(dirs):
                         if d in ("bin", "obj"):
@@ -207,20 +220,20 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
                             dirs.remove(d)
 
     artifacts = wt.path / "artifacts"
-    if artifacts.is_dir() and not artifacts.is_symlink():
+    if artifacts.is_dir() and not is_link(artifacts):
         for entry in sorted(artifacts.iterdir()):
             if entry.name in KEEP_IN_ARTIFACTS or entry.suffix == ".app" or "Latest" in entry.name or holds_document(entry):
                 continue
             if newest_mtime(entry) < cutoff:
                 add("artifacts", entry, f"untouched for {days:g}+ days")
         bots = artifacts / "bots"
-        if bots.is_dir() and not bots.is_symlink():
+        if bots.is_dir() and not is_link(bots):
             for entry in sorted(bots.iterdir()):
                 if entry.is_dir() and entry.name.startswith("logs-") and newest_mtime(entry) < cutoff:
                     add("arena-logs", entry, f"per-game arena logs untouched for {days:g}+ days (results kept)")
 
     art = wt.path / ".cache" / "catalogue-art"
-    if pinned_pack and art.is_dir() and not art.is_symlink() and not (wt.path / ".cache").is_symlink():
+    if pinned_pack and art.is_dir() and not is_link(art) and not is_link(wt.path / ".cache"):
         for entry in sorted(art.iterdir()):
             if entry.suffix == ".zip" and entry.stem != pinned_pack:
                 add("art-packs", entry, "an art pack version no longer pinned by content/catalogue-art-pack.json")
@@ -228,7 +241,7 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
                 add("art-packs", entry, "a download that never finished")
 
     tools = wt.path / ".tools"
-    if tools.is_dir() and not tools.is_symlink() and (tools / "dotnet").is_dir() and (tools / "godot").is_dir():
+    if tools.is_dir() and not is_link(tools) and (tools / "dotnet").is_dir() and (tools / "godot").is_dir():
         downloads = tools / "downloads"
         if downloads.is_dir():
             for entry in sorted(downloads.iterdir()):
@@ -236,18 +249,25 @@ def candidates(wt: Worktree, idle_days: float, days: float, pinned_pack: str | N
     return items
 
 
-def removable_worktree(wt: Worktree, idle_days: float, now: float, busy: list[Path]) -> str | None:
+def in_use(wt: Worktree, busy: list[Path] | None) -> str | None:
+    """Why something may be running in the worktree, or None when nothing is."""
+    if busy is None:
+        return UNSEEN
+    return "a process is running in it" if any(inside(b, wt.path) for b in busy) else None
+
+
+def removable_worktree(wt: Worktree, idle_days: float, now: float, busy: list[Path] | None) -> str | None:
     """Why the whole worktree must stay, or None when it may be removed."""
     if wt.main:
         return "the main checkout"
-    if any(inside(b, wt.path) for b in busy):
-        return "a process is running in it"
+    if why := in_use(wt, busy):
+        return why
     if git(wt.path, "status", "--porcelain=v1", "--untracked-files=normal", check=False).stdout.strip():
         return "it has uncommitted or untracked work"
     if git(wt.path, "merge-base", "--is-ancestor", "HEAD", "origin/main", check=False).returncode != 0:
         return "its branch is not merged into origin/main (or has unpushed commits)"
     artifacts = wt.path / "artifacts"
-    if artifacts.is_dir() and not artifacts.is_symlink() and any(holds_document(e) for e in artifacts.iterdir() if e.name not in KEEP_IN_ARTIFACTS):
+    if artifacts.is_dir() and not is_link(artifacts) and any(holds_document(e) for e in artifacts.iterdir() if e.name not in KEEP_IN_ARTIFACTS):
         return "its artifacts/ folder holds a written document (.md, .docx, .pdf ...)"
     idle = (now - last_activity(wt.path)) / 86400
     if idle < idle_days:
@@ -257,12 +277,12 @@ def removable_worktree(wt: Worktree, idle_days: float, now: float, busy: list[Pa
 
 def archive_arena_results(wt: Worktree, main: Path) -> int:
     bots = wt.path / "artifacts" / "bots"
-    if not bots.is_dir() or bots.is_symlink():
+    if not bots.is_dir() or is_link(bots):
         return 0
     target = main / "artifacts" / "arena-archive" / wt.path.name
     copied = 0
     for entry in bots.iterdir():
-        if entry.is_file() and not entry.is_symlink() and (entry.name == "summary.txt" or entry.name.endswith(ARENA_RESULT_SUFFIXES)) and entry.stat().st_size < 20 * 1024 * 1024:
+        if entry.is_file() and not is_link(entry) and (entry.name == "summary.txt" or entry.name.endswith(ARENA_RESULT_SUFFIXES)) and entry.stat().st_size < 20 * 1024 * 1024:
             target.mkdir(parents=True, exist_ok=True)
             shutil.copy2(entry, target / entry.name)
             copied += 1
@@ -270,20 +290,20 @@ def archive_arena_results(wt: Worktree, main: Path) -> int:
 
 
 def unlink_symlinks(root: Path) -> int:
-    """Unlinks every symbolic link inside a worktree (the link only, never what it points to), so removing the worktree cannot reach through one."""
+    """Unlinks every symbolic link or junction inside a worktree (the link only, never what it points to), so removing the worktree cannot reach through one."""
     count = 0
     for dirpath, dirs, files in os.walk(root, followlinks=False):
         for name in dirs + files:
             p = Path(dirpath, name)
-            if p.is_symlink():
+            if is_link(p):
                 p.unlink()
                 count += 1
-        dirs[:] = [d for d in dirs if not Path(dirpath, d).is_symlink()]
+        dirs[:] = [d for d in dirs if not is_link(Path(dirpath, d))]
     return count
 
 
 def remove(path: Path) -> None:
-    if path.is_symlink():
+    if is_link(path):
         raise RuntimeError(f"refusing to remove a symbolic link: {path}")
     if path.is_dir():
         shutil.rmtree(path)  # rmtree never follows symbolic links inside the tree
@@ -323,15 +343,15 @@ def main(argv: list[str] | None = None) -> int:
     for wt in worktrees:
         if not wt.path.is_dir():
             continue
-        if any(inside(b, wt.path) for b in busy) and not wt.main:
-            wt.notes.append("kept: a process is running in it")
+        if (why := in_use(wt, busy)) and not wt.main:
+            wt.notes.append(f"kept: {why}")
             continue
         why = removable_worktree(wt, args.idle_days, now, busy)
         if why is None:
             whole.append((wt, size_of(wt.path)))
             continue
         wt.notes.append(f"worktree kept: {why}")
-        if wt.main and any(inside(b, wt.path) for b in busy):
+        if wt.main and in_use(wt, busy):
             # The main checkout is usually in use; only its old artifacts, arena logs, art packs and installers are considered there, never its build output.
             plan += [i for i in candidates(wt, float("inf"), args.days, pinned, now) if i.category not in ("build", "godot-cache")]
         else:
@@ -360,8 +380,9 @@ def main(argv: list[str] | None = None) -> int:
             archived = archive_arena_results(wt, main_dir)
             links = unlink_symlinks(wt.path)
             result = git(main_dir, "worktree", "remove", str(wt.path), check=False)
-            ok = result.returncode == 0
-            note = f"worktree {wt.path}: {'removed' if ok else 'Git refused: ' + result.stderr.strip()}; {archived} arena result files archived, {links} links unlinked"
+            ok = result.returncode == 0 and not os.path.lexists(wt.path)  # issue #1409: Git can report success and leave the folder behind
+            refused = result.stderr.strip() or "the folder is still there"
+            note = f"worktree {wt.path}: {'removed' if ok else 'Git refused: ' + refused}; {archived} arena result files archived, {links} links unlinked"
             log.write(note + "\n")
             if not ok:
                 print("prune: " + note, file=sys.stderr)
