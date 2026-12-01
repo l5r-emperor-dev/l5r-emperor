@@ -73,7 +73,10 @@ ReplayFacts? Check(string name, byte[] bytes, out string? problem)
     for (var i = 0; i < replay.Commands.Length; i++)
     {
         var c = replay.Commands[i];
-        var result = game.Execute(c);
+        CommandResult result;
+        // Issue #1394 (T4): an engine fault on one replay is a finding about that replay, named, not the end of the whole check.
+        try { result = game.Execute(c); }
+        catch (Exception e) when (e is not OutOfMemoryException) { problem = $"command {i} ({c.Type}, seat {c.PlayerId}, version {c.ExpectedVersion}) made the engine fail: {e.GetType().Name}: {e.Message}"; break; }
         if (!result.Accepted) { problem = $"command {i} ({c.Type}, seat {c.PlayerId}, version {c.ExpectedVersion}) refused: {result.Error}"; break; } // the facts then describe the game as far as it replays
     }
     // issue #1266: an export that carries its final state's digest must reach it, so a game that diverges under today's rules while every command is still accepted is caught

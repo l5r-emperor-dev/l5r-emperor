@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 2 of the operational review (#1394): the player's files. The old hidden deck folder is migrated once and renamed decks.migrated, so deleted decks stay deleted (D1) and one unreadable deck no longer aborts it (D3); a remembered practice deck resolves to the deck folder's copy (D2); collection backups are per session and per import (D4); replay exports go to user://replays, written atomically and guarded (D5); decks, the shipped-deck marker, deck restore and both settings files are written through one atomic helper, and an emptied marker no longer revives deleted decks (D6); settings keep keys this build does not know (D7); a stale online seat is removed (D8); a deck's .bak goes with it and stale temporaries are swept (D9); folder comparison and deck names fixed (D10); dead user://Decks path removed (D11).",
+  "validation": "Collection tests (120 assertions) include failing-first proofs for D1, D2, D3, D4, D6, D9, D10; Godot ConfigFile.Save tested in place (same inode across saves); native check-practice-setup, check-deck-builder, check-main-menu passed; bash tools/check.sh (full) passed.",
+  "remaining": "D5 and D7 proven by reading only; D8 behaviour not exercised against a live server.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-player-files",
+  "updated": "2026-12-01T10:27:14.304296+00:00"
+}

@@ -17,6 +17,7 @@ using L5R.Core;
 //   L5R_TOURN_SEED_START=<k>        first seed index (default 0): a follow-up uses a fresh block, never a re-run of the same seeds.
 //   L5R_TOURN_PILOT=<a;b;c>         only games in which the challenger pilots one of these decks (for a hypothesis about specific decks; pre-register the list, and report the full pool too).
 //   L5R_TOURN_ONLY=<deckA|deckB|seed|challengerSeat> replays one game; L5R_TOURN_TRACE=1 prints what a seat was offered when the bot stalls.
+//   L5R_TOURN_LOG_ONLY=lost         with L5R_TOURN_LOG, logs only the games the challenger did not win (issue #1394; run_arm.sh's default). all, or unset, logs every game.
 //   L5R_TOURN_DECKS=<preloaded-decks.json> (default src/L5R.Client/Content/preloaded-decks.json).
 //   L5R_TOURN_OPP=<arm>             the opponent seat (default champion); L5R_TOURN_BUDGET=<minutes> the per-game cutoff (default 5).
 //   L5R_TOURN_SNAP=<dir>            each seat's ValueModel features at every new turn and phase, with whether it won (tools/bots/fit_value.py fits the value model from them).
@@ -84,6 +85,7 @@ internal static class BotTournament
 
     private static ActionOption[] Clone(ActionOption[] a) => JsonSerializer.Deserialize<ActionOption[]>(JsonSerializer.Serialize(a))!;
 
+    private static int _started;
     public static GameRecord Play(string name0, Deck deck0, string name1, Deck deck1, Func<BotContext>[] makers, int challengerSeat, ulong seed, TimeSpan budget)
     {
         var clock = Stopwatch.StartNew(); var refused = 0; var counts = new[] { new Dictionary<string, int>(), new Dictionary<string, int>() };
@@ -124,6 +126,8 @@ internal static class BotTournament
                 File.WriteAllLines(Path.Combine(snapDir, $"{seed}-c{challengerSeat}.csv"), snaps.Select(s => $"{(s.Seat == winner ? 1 : 0)},{s.Seat},{s.Turn},{s.Phase},{string.Join(",", s.Features.Select(v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)))}"));
             }
             if (log is null) return r;
+            // Issue #1394 (P1): L5R_TOURN_LOG_ONLY=lost writes a game's log only when the challenger did not win (the games a review looks at); run_arm.sh sets it unless told otherwise.
+            if (Environment.GetEnvironmentVariable("L5R_TOURN_LOG_ONLY") == "lost" && r.Winner == challengerSeat) return r;
             Directory.CreateDirectory(logDir!);
             var who = r.Winner is null ? "none" : r.Winner == challengerSeat ? "CHAL" : "CHAMP";
             File.WriteAllText(Path.Combine(logDir!, $"{who}-{name0}-vs-{name1}-{seed}-c{challengerSeat}.log".Replace(' ', '_').Replace('/', '_')),
@@ -138,6 +142,8 @@ internal static class BotTournament
                 + (memory[challengerSeat].HandLog is { Count: > 0 } hands ? "\n## challenger hand (family I in shadow)\n" + string.Join("\n", hands) : ""));
             return r;
         }
+        // Tests only (issue #1394, B1): L5R_TOURN_HANG=<n> makes the n-th game to start hang the way a loop that never checks the cutoff would.
+        if (Environment.GetEnvironmentVariable("L5R_TOURN_HANG") is { Length: > 0 } hang && int.TryParse(hang, out var hangAt) && Interlocked.Increment(ref _started) == hangAt) while (true) Thread.Sleep(200);
         for (var n = 0; n < 6000; n++)
         {
             try
@@ -281,29 +287,81 @@ internal static class BotTournament
         }
         var wall = Stopwatch.StartNew(); var results = new GameRecord[jobs.Count];
         var budget = TimeSpan.FromMinutes(double.TryParse(Environment.GetEnvironmentVariable("L5R_TOURN_BUDGET"), out var minutes) ? minutes : 5); // L5R_TOURN_BUDGET=<minutes>: the per-game cutoff; a slower bot (lookahead, issue #1206) needs more
+        // Issue #1394 (B1): each finished game is appended to <out>.games.jsonl at once, so a crash or a kill loses nothing finished. L5R_TOURN_RESUME=1 keeps that file and plays only the
+        // games it does not hold yet (same settings, same seeds); without it a run starts the file afresh.
+        string Key(int i) => $"{pairs[jobs[i].Pair].A.Name}|{pairs[jobs[i].Pair].B.Name}|{jobs[i].Seed}|{jobs[i].ChalSeat}";
+        var jsonl = outPath is null ? null : outPath + ".games.jsonl";
+        var resumed = 0;
+        if (jsonl is not null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(jsonl))!);
+            if (Environment.GetEnvironmentVariable("L5R_TOURN_RESUME") == "1" && File.Exists(jsonl))
+            {
+                var index = Enumerable.Range(0, jobs.Count).ToDictionary(Key);
+                foreach (var line in File.ReadLines(jsonl))
+                {
+                    GameRecord? done; try { done = JsonSerializer.Deserialize<GameRecord>(line); } catch (JsonException) { continue; } // a line cut short by a kill is played again
+                    if (done is not null && index.TryGetValue($"{done.Deck0}|{done.Deck1}|{done.Seed}|{done.ChallengerSeat}", out var at) && results[at] is null) { results[at] = done; resumed++; }
+                }
+                Console.WriteLine($"RESUMED {resumed} of {jobs.Count} games from {jsonl}");
+            }
+            else File.WriteAllText(jsonl, "");
+        }
+        var jsonlLock = new object();
+        void Record(int i, GameRecord game)
+        {
+            results[i] = game;
+            if (jsonl is null) return;
+            lock (jsonlLock) File.AppendAllText(jsonl, JsonSerializer.Serialize(game) + "\n");
+        }
+        var finished = 0;
+        void Finish()
+        {
+            wall.Stop();
+            var report = Summarise(results, jobs.Select(j => j.Pair).ToArray(), challenger, pairing, mode, seeds, pairs.Length, holdout, unplayable, wall.Elapsed, seedStart);
+            Console.WriteLine(report.Markdown);
+            if (outPath is not null)
+            {
+                File.WriteAllText(outPath + ".md", report.Markdown);
+                File.WriteAllText(outPath + ".json", JsonSerializer.Serialize(new { report.Summary, games = results }, new JsonSerializerOptions { WriteIndented = true }));
+            }
+        }
         // Issue #1206: a game that ignores the cutoff (a loop that never checks BotContext.Deadline) is named on stderr every minute, so a hang is found rather than waited out.
+        // Issue #1394 (B1): once every other game is finished, a game still stuck past its grace (L5R_TOURN_STUCK_MIN, default 2 minutes beyond the budget) is recorded as "killed" and the
+        // run writes its report and ends, instead of waiting for ever with nothing written.
+        var grace = TimeSpan.FromMinutes(double.TryParse(Environment.GetEnvironmentVariable("L5R_TOURN_STUCK_MIN"), System.Globalization.CultureInfo.InvariantCulture, out var g) ? g : 2);
         var running = new System.Collections.Concurrent.ConcurrentDictionary<int, Stopwatch>();
+        var finishing = 0;
         using var watchdog = new Timer(_ =>
         {
-            foreach (var (i, clock) in running) if (clock.Elapsed > budget + TimeSpan.FromMinutes(2)) Console.Error.WriteLine($"STUCK {pairs[jobs[i].Pair].A.Name}|{pairs[jobs[i].Pair].B.Name}|{jobs[i].Seed}|{jobs[i].ChalSeat} for {clock.Elapsed.TotalMinutes:0} min");
-        }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            var stuck = running.Where(r => r.Value.Elapsed > budget + grace).Select(r => r.Key).ToArray();
+            foreach (var i in stuck) Console.Error.WriteLine($"STUCK {Key(i)} for {running[i].Elapsed.TotalMinutes:0} min");
+            if (stuck.Length == 0 || Volatile.Read(ref finished) + stuck.Length < jobs.Count - resumed || Interlocked.Exchange(ref finishing, 1) == 1) return;
+            foreach (var i in stuck)
+            {
+                var j = jobs[i]; var p = pairs[j.Pair];
+                Record(i, new GameRecord(p.A.Name, p.B.Name, j.Seed, j.ChalSeat, null, "killed", 0, running[i].Elapsed.TotalSeconds, 0, "ignored its cutoff; abandoned by the watchdog", [0, 0], [0, 0], [0, 0], [new(), new()]));
+            }
+            Console.Error.WriteLine($"KILLED {stuck.Length} game(s) that ignored the cutoff; the report covers every other game.");
+            Finish();
+            Environment.Exit(0);
+        }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         // One game at a time per worker (no buffered ranges): a slow game no longer holds back the games queued behind it on the same worker.
-        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(Enumerable.Range(0, jobs.Count), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
-            new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, i =>
+        // Issue #1394 (B2): L5R_TOURN_WORKERS=<n> sets how many games run at once (default: every core but one), so runs started side by side can share the cores.
+        var workers = int.TryParse(Environment.GetEnvironmentVariable("L5R_TOURN_WORKERS"), out var w) && w > 0 ? w : Math.Max(1, Environment.ProcessorCount - 1);
+        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(Enumerable.Range(0, jobs.Count).Where(i => results[i] is null), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
+            new ParallelOptions { MaxDegreeOfParallelism = workers }, i =>
         {
             var j = jobs[i]; var p = pairs[j.Pair];
             running[i] = Stopwatch.StartNew();
-            results[i] = Play(p.A.Name, p.A.Deck, p.B.Name, p.B.Deck, seatMakers[j.ChalSeat], j.ChalSeat, j.Seed, budget);
+            var game = Play(p.A.Name, p.A.Deck, p.B.Name, p.B.Deck, seatMakers[j.ChalSeat], j.ChalSeat, j.Seed, budget);
+            if (Volatile.Read(ref finishing) == 1) return; // the watchdog is already writing the report
+            Record(i, game);
             running.TryRemove(i, out _);
+            Interlocked.Increment(ref finished);
         });
-        wall.Stop();
-        var report = Summarise(results, jobs.Select(j => j.Pair).ToArray(), challenger, pairing, mode, seeds, pairs.Length, holdout, unplayable, wall.Elapsed, seedStart);
-        Console.WriteLine(report.Markdown);
-        if (outPath is not null)
-        {
-            File.WriteAllText(outPath + ".md", report.Markdown);
-            File.WriteAllText(outPath + ".json", JsonSerializer.Serialize(new { report.Summary, games = results }, new JsonSerializerOptions { WriteIndented = true }));
-        }
+        if (Interlocked.Exchange(ref finishing, 1) == 1) { Thread.Sleep(Timeout.Infinite); } // the watchdog ends the process
+        Finish();
     }
 
     private static (string Markdown, object Summary) Summarise(GameRecord[] results, int[] pairIndex, string challenger, string pairing, string mode, int seeds, int pairCount, HashSet<string> holdout,

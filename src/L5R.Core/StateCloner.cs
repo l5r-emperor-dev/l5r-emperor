@@ -64,9 +64,16 @@ internal static class StateCloner
         return u.IsPrimitive || u.IsEnum || Leaves.Contains(u);
     }
 
+    // Issue #1394 (E1, E4): a sealed type whose every instance field is read-only and itself a leaf (a positional record of simple values, such as GameEvent) cannot change after it is
+    // built, so the copy shares it, exactly as if it had been rebuilt with the same values. The event log is most of a late-game state; it is now copied as references, not rebuilt.
+    private static bool IsImmutableOfLeaves(Type t) =>
+        t is { IsClass: true, IsSealed: true } && !t.IsArray && t.GetCustomAttribute<JsonConverterAttribute>() is null
+        && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is { Length: > 0 } fields && fields.All(f => f.IsInitOnly && IsLeaf(f.FieldType))
+        && t.GetProperties(BindingFlags.Instance | BindingFlags.Public).All(p => p.GetCustomAttribute<JsonIgnoreAttribute>() is null && p.GetIndexParameters().Length == 0);
+
     private static Node Create(Type type)
     {
-        if (IsLeaf(type)) return new LeafNode(type);
+        if (IsLeaf(type) || IsImmutableOfLeaves(type)) return new LeafNode(type);
         JsonTypeInfo info;
         try { info = Options.GetTypeInfo(type); }
         catch (Exception) { return new JsonNode(type); }

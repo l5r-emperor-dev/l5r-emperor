@@ -43,6 +43,7 @@ run_python_tests() {
   "$l5r_python" -m unittest discover -s tools -p 'test_meshy.py'
   "$l5r_python" -m unittest discover -s tools -p 'test_bootstrap.py'
   "$l5r_python" -m unittest discover -s tools -p 'test_lint_comment_swallow.py'
+  "$l5r_python" -m unittest discover -s tools -p 'test_prune.py' # issue #1394: the pruning tool's safety rules
 }
 build_dotnet_project() {
   dotnet build "tests/$1/$1.csproj" --disable-build-servers -p:UseSharedCompilation=false -m:1 --nologo
@@ -80,6 +81,23 @@ test_client() {
 # The inner subshell restores set -e (a function that stops at its first failing command), which `|| status=$?` would switch off.
 stage_names=()
 stage_pids=()
+# Issue #1394 (T3): stopping a full run (Ctrl-C, a closed terminal, a CI cancel) stops every stage it started and their children, instead of leaving up to
+# eight test processes running. Only this run's own process tree is touched.
+# A process that treats TERM as a request for a graceful shutdown (an ASP.NET host in the server tests) gets two seconds, then KILL.
+check_tree() { local p; for p in $(pgrep -P "$1" 2>/dev/null); do check_tree "$p"; done; echo "$1"; }
+check_stop() {
+  trap - INT TERM HUP
+  [ "${#stage_pids[@]}" -gt 0 ] || return 0 # stopped during the build: no stage has started (and Bash 3.2 rejects an empty array under set -u)
+  local pids=() p
+  for p in "${stage_pids[@]}"; do pids+=($(check_tree "$p")); done
+  [ "${#pids[@]}" -eq 0 ] && return
+  kill "${pids[@]}" 2>/dev/null || true
+  sleep 2
+  kill -9 "${pids[@]}" 2>/dev/null || true
+}
+trap 'check_stop; exit 130' INT
+trap 'check_stop; exit 143' TERM
+trap 'check_stop; exit 129' HUP
 start_stage() {
   local name="$1"; shift
   (

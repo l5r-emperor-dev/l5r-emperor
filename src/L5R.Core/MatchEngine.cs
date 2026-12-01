@@ -87,15 +87,25 @@ public sealed partial class MatchEngine
         return clone;
     }
 
-    public ReplayRecord ExportReplay() => new(ContentVersion, _scenario, _seed, _commands.Select(Copy).ToArray(), _customDecks?.Select(CustomPractice.CopyDeck).ToArray(), _state.IdleBattlePasses);
+    // Issue #1394 (E3): every export carries the digest of the position it reaches, so a replay or saved room that this build would replay to a different position is refused instead of
+    // resuming somewhere else without a word (the content version alone does not change with every rules change).
+    public ReplayRecord ExportReplay() => new(ContentVersion, _scenario, _seed, _commands.Select(Copy).ToArray(), _customDecks?.Select(CustomPractice.CopyDeck).ToArray(), _state.IdleBattlePasses, FinalDigest: Digest());
+
+    /// <summary>The match a replay records, played to its end. Any failure (another content version, a command the rules refuse, a different final position, or the engine failing part-way)
+    /// is an <see cref="ArgumentException"/> (issue #1394, E3: one documented failure type for every caller, the server's start-up and the practice autosave among them).</summary>
     public static MatchEngine Replay(ReplayRecord replay)
     {
-        var engine = Setup(replay);
-        foreach (var command in replay.Commands)
+        MatchEngine engine;
+        try
         {
-            var result = engine.Execute(command);
-            if (!result.Accepted) throw new ArgumentException($"Invalid replay command: {result.Error}");
+            engine = Setup(replay);
+            foreach (var command in replay.Commands)
+            {
+                var result = engine.Execute(command);
+                if (!result.Accepted) throw new ArgumentException($"Invalid replay command: {result.Error}");
+            }
         }
+        catch (Exception e) when (e is not (ArgumentException or OutOfMemoryException)) { throw new ArgumentException($"The replay could not be played on this build: {e.GetType().Name}: {e.Message}", e); }
         if (replay.FinalDigest is { } digest && digest != engine.Digest()) throw new ArgumentException("Replay ends in a different state than the one recorded.");
         return engine;
     }
@@ -226,12 +236,35 @@ public sealed partial class MatchEngine
         return engine;
     }
 
+    /// <summary>Tests only (issue #1394, E2): runs after the after-accepted sweeps, so a test can make that stage fail without a real faulty card.</summary>
+    internal static Action<MatchEngine>? AfterAcceptedFaultForTests { get; set; }
+
     public CommandResult Execute(GameCommand command)
     {
         var turnAtStart = _state.TurnNumber;
+        // Issue #1394 (E2): a command is all or nothing, including the work done after it is accepted (the after-accepted sweeps and "pass all battles", which can run further commands).
+        // ExecuteOne never changes the state it starts from, so that state is the snapshot to go back to if anything after acceptance fails.
+        var before = _state; var recorded = _commands.Count;
         var result = ExecuteOne(command);
-        if (result.Accepted) foreach (var sweep in EngineHooks.SweepsAfterAccepted.Items) sweep(this, turnAtStart);
-        return result.Accepted ? RunPassAllBattles(result) : result; // "Pass all battles" (issue #628, PassAllBattles.cs)
+        if (!result.Accepted) return result;
+        try
+        {
+            var swept = _state.Events.Count;
+            foreach (var sweep in EngineHooks.SweepsAfterAccepted.Items) sweep(this, turnAtStart);
+            AfterAcceptedFaultForTests?.Invoke(this);
+            if (_state.Events.Count > swept) result = result with { Events = [.. result.Events, .. _state.Events.Skip(swept)] }; // events of the sweeps belong to this command's result too
+            return RunPassAllBattles(result); // "Pass all battles" (issue #628, PassAllBattles.cs)
+        }
+        catch (RuleViolation error)
+        {
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            return Reject(error.Message);
+        }
+        catch
+        {
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            throw;
+        }
     }
 
     private CommandResult ExecuteOne(GameCommand command)

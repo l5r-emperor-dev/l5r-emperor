@@ -85,7 +85,12 @@ public partial class Main
     {
         if (_savedSeat is null) { SetNotice("No saved private seat on this device."); return false; }
         try { await _session.Resume(_savedServer, _savedSeat); _selected = null; _chosen = null; return true; }
-        catch (Exception e) { SetNotice(e.Message); return false; }
+        catch (Exception e)
+        {
+            // Issue #1394 (D8): a room the server no longer has cannot be rejoined; forget the seat so the menu stops offering it.
+            if (e.Message.Contains("404", StringComparison.Ordinal)) { var code = _savedSeat.RoomCode; ForgetSeat(); SetNotice($"Room {code} no longer exists on that server, so its saved seat was removed."); return false; }
+            SetNotice(e.Message); return false;
+        }
     }
 
     private void SaveSeat(RoomSeat seat, string server)
@@ -94,7 +99,7 @@ public partial class Main
         try
         {
             var path = SeatPath;
-            var temporary = path + ".tmp-" + Guid.NewGuid().ToString("N");
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp"; // the one temporary-file pattern, swept at start-up if a write was cut short (issue #1394, D9)
             var bytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new SavedConnection(server, seat), Json));
             // Create with owner-only access from the first write on Unix; tokens never enter a replay or log.
             var options = new FileStreamOptions { Mode = FileMode.Create, Access = System.IO.FileAccess.Write, Share = FileShare.None };
@@ -116,10 +121,26 @@ public partial class Main
             if (!File.Exists(path)) return;
             var saved = JsonSerializer.Deserialize<SavedConnection>(File.ReadAllText(path), Json);
             _savedSeat = saved?.Seat; _savedServer = saved?.Server ?? _savedServer;
+            // Issue #1394 (D8): a seat saved by another version of the game cannot rejoin its room (the server refuses other content); it is removed rather than offered.
+            if (_savedSeat is not null && (_savedSeat.ContentVersion != L5R.Core.MatchEngine.ContentVersion || _savedSeat.ProtocolVersion != L5R.Core.MatchEngine.ProtocolVersion)) ForgetSeat();
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { GD.PushWarning("The previous room seat could not be loaded."); }
     }
     private sealed record SavedConnection(string Server, RoomSeat Seat);
+
+    /// <summary>Issue #1394 (D8): removes the saved seat (its file holds the seat token), so a finished or vanished room is not offered for reconnecting.</summary>
+    private void ForgetSeat()
+    {
+        _savedSeat = null;
+        try { if (File.Exists(SeatPath)) File.Delete(SeatPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning("The saved room seat could not be removed: " + e.Message); }
+    }
+
+    /// <summary>Issue #1394 (D8): once the match in the saved seat's room has a winner, there is nothing to reconnect to.</summary>
+    private void ForgetFinishedSeat()
+    {
+        if (_savedSeat is { } seat && _session.Online && _session.Seat?.RoomCode == seat.RoomCode && _session.Snapshot?.View.WinnerId is not null) ForgetSeat();
+    }
 
     private AcceptDialog? _seatHandoff;
     private void SwitchSeat()
@@ -161,21 +182,18 @@ public partial class Main
         body.AddChild(SidebarSkin.Button("Cancel handoff", dialog.QueueFree));
     }
 
-    private void OpenDecksLocation()
-    {
-        Directory.CreateDirectory(DecksDirectory);
-        OS.ShellOpen(DecksDirectory);
-    }
 
     private void ExportReplay()
     {
         var replay = _session.ExportPracticeReplay();
         if (replay is null) { SetNotice("Practice replays can be exported from a local match."); return; }
-        var name = "practice-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + ".json";
-        var path = ProjectSettings.GlobalizePath("user://" + name);
-        File.WriteAllText(path, replay);
+        // Issue #1394 (D5): exports go to their own folder, are written whole or not at all, and a full disk or a permission problem is told to the player instead of failing silently.
+        var folder = ProjectSettings.GlobalizePath("user://replays");
+        var path = Path.Combine(folder, "practice-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".json");
+        try { L5R.Core.AtomicFile.WriteAllText(path, replay, overwrite: false); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetNotice("The replay could not be saved: " + e.Message); return; }
         SetNotice("Replay saved: " + path);
-        OS.ShellOpen(ProjectSettings.GlobalizePath("user://"));
+        OS.ShellOpen(folder);
     }
 
     private void ShowHistory()

@@ -144,7 +144,14 @@ internal static class StateClonerTests
         }
     }
 
-    private static bool Immutable(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal) || t == typeof(Guid) || t == typeof(DateTime) || t == typeof(TimeSpan);
+    private static bool Immutable(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal) || t == typeof(Guid) || t == typeof(DateTime) || t == typeof(TimeSpan)
+        || ImmutableRecordOfLeaves(t);
+
+    // Issue #1394: the cloner shares a sealed type whose every field is read-only and a leaf (GameEvent): nothing can change it after it is built, so sharing is not a shared mutable
+    // object. Read-only fields are skipped by the mutation walk too (reflection could write them; the game never does).
+    private static bool ImmutableRecordOfLeaves(Type t) => t is { IsClass: true, IsSealed: true } && !t.IsArray && t != typeof(string)
+        && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is { Length: > 0 } fields
+        && fields.All(f => f.IsInitOnly && (Nullable.GetUnderlyingType(f.FieldType) ?? f.FieldType) is var u && (u.IsPrimitive || u.IsEnum || u == typeof(string) || u == typeof(decimal) || u == typeof(Guid)));
 
     private static IEnumerable<FieldInfo> Fields(Type t)
     {

@@ -92,7 +92,7 @@ public partial class PracticeSetupScreen : Control
         var config = new ConfigFile();
         for (var i = 0; i < Choices.Length; i++) config.SetValue("practice", "slot" + i, Remembered(Choices[i]));
         config.SetValue("practice", "difficulty", Difficulty.ToString());
-        config.Save(SelectionFile);
+        MenuPreferences.SaveAtomically(config, SelectionFile); // issue #1394 (D6)
     }
     private void RestoreSelection()
     {
@@ -103,7 +103,7 @@ public partial class PracticeSetupScreen : Control
         {
             var value = config.GetValue("practice", "slot" + i, "").AsString();
             if (value.StartsWith("preset:", StringComparison.Ordinal) && value[7..] is "Crane" or "Lion") Choices[i] = Preset(value[7..]);
-            else if (value.StartsWith("path:", StringComparison.Ordinal) && System.IO.File.Exists(value[5..]) && Read(value[5..]) is { Deck: not null } restored) Choices[i] = restored;
+            else if (value.StartsWith("path:", StringComparison.Ordinal) && DeckFolders.ResolveRemembered(value[5..], _store.DirectoryPath) is { } file && Read(file) is { Deck: not null } restored) Choices[i] = restored;
         }
     }
     public void SetDifficulty(BotLevel level) { Difficulty = level; SaveSelection(); if (Page == "browser") BuildBrowser(); else ShowSetup(); }

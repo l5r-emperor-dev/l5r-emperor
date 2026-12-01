@@ -84,7 +84,7 @@ public partial class DeckBuilderScreen
             var text = DeckFileStore.Read(path); var incoming = NewDraft(); incoming.Load(text);
             var name = Path.GetFileNameWithoutExtension(path);
             Draft = incoming; _compare.Clear(); _building = true; _name.Text = name; _building = false;
-            var local = Path.GetDirectoryName(Path.GetFullPath(path)) == Store.DirectoryPath;
+            var local = DeckFolders.SameFolder(Path.GetDirectoryName(Path.GetFullPath(path)), Store.DirectoryPath); // issue #1394 (D10)
             _currentPath = local ? path : null; _savedFingerprint = local ? DeckFileStore.Fingerprint(path) : ""; _savedName = name; Dirty = !local;
             var stronghold = incoming.Cards.FirstOrDefault(c => c.SetupSlot == "Stronghold"); if (stronghold is not null) _setupClan = _byId[stronghold.Id].Clans.FirstOrDefault() ?? "Unaligned";
             EnterEditor(); return true;
