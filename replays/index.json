@@ -1116,6 +1116,214 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261201-091151.json",
+      "sha256": "9d4e2b5e79f3d9ae8b1517a747743e71a0f3a67e9fd3380b633be873d5532d2c",
+      "commands": 348,
+      "turns": 24,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crab Control",
+        "opponentDeck": "Allan Lion MCA",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-102402.json",
+      "sha256": "0ebef470ecae958a75559fe97c6e80e4221881e584badf9637bb92a1ce8ca21d",
+      "commands": 166,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Allan Lion MCA",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-112757.json",
+      "sha256": "e43b25768cb1e726e1972a4b90ac54449c158c60f7aa53e36b91a77532d5c235",
+      "commands": 223,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-113940.json",
+      "sha256": "bc5da0053ee6cc36c61d54ea597fbbb6210df5c768e69b011b5f3302801f9ea8",
+      "commands": 177,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Allan Lion MCA",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-125603.json",
+      "sha256": "798cf340d2ed2e8720b5222921b70350fd3dfd2b71fd7c4379fe8a0a37f7ec2b",
+      "commands": 197,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-130952.json",
+      "sha256": "d8394df7efd0ce9f031305475804c38a1a6e8b853aca42106c58548c1c22a145",
+      "commands": 176,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-133023.json",
+      "sha256": "6a03a7b9b1a12d630be6a376c1baddbc05d80b97cc6e1b1550994e279edfdcfb",
+      "commands": 155,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 84,
+          "fingerprint": "8f22a8d13ece"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261201-193516-344.json",
+      "sha256": "878f27dfc9cecab1dbe7f8e9fb9f109d1aa8c914ab14c7434210cb6563165786",
+      "commands": 142,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
