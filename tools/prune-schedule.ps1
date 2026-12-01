@@ -24,13 +24,13 @@ switch ($Action) {
         & $Python -c 'import sys; sys.exit(sys.version_info < (3, 12))'
         if ($LASTEXITCODE -ne 0) { throw "$Python is older than Python 3.12." }
         New-Item -ItemType Directory -Force (Join-Path $main 'artifacts\prune') | Out-Null
-        $action = New-ScheduledTaskAction -Execute $pythonw -Argument "`"$(Join-Path $main 'tools\prune.py')`" --delete --quiet" -WorkingDirectory $main
+        $taskAction = New-ScheduledTaskAction -Execute $pythonw -Argument "`"$(Join-Path $main 'tools\prune.py')`" --delete --quiet" -WorkingDirectory $main
         $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At '03:30'
         # A laptop is usually asleep at 03:30: like launchd, run as soon as possible after a missed start. Below-normal priority; never more than two hours.
         $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -Priority 7 -MultipleInstances IgnoreNew
         # Runs as the signed-in user, only while signed in, so no password is stored.
         $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
+        Register-ScheduledTask -TaskName $name -Action $taskAction -Trigger $trigger -Settings $settings -Principal $principal `
             -Description 'Weekly prune of what can be regenerated from the L5R Emperor worktrees (tools/prune.py --delete; issue #1415).' -Force | Out-Null
         "Installed: Task Scheduler task '$name' (weekly, Sunday 03:30; runs late if the PC was asleep)."
     }
