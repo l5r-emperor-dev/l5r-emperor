@@ -17,6 +17,7 @@ using L5R.Core;
 //   L5R_TOURN_SEED_START=<k>        first seed index (default 0): a follow-up uses a fresh block, never a re-run of the same seeds.
 //   L5R_TOURN_PILOT=<a;b;c>         only games in which the challenger pilots one of these decks (for a hypothesis about specific decks; pre-register the list, and report the full pool too).
 //   L5R_TOURN_ONLY=<deckA|deckB|seed|challengerSeat> replays one game; L5R_TOURN_TRACE=1 prints what a seat was offered when the bot stalls.
+//   L5R_TOURN_LOG_ONLY=lost         with L5R_TOURN_LOG, logs only the games the challenger did not win (issue #1394; run_arm.sh's default). all, or unset, logs every game.
 //   L5R_TOURN_DECKS=<preloaded-decks.json> (default src/L5R.Client/Content/preloaded-decks.json).
 //   L5R_TOURN_OPP=<arm>             the opponent seat (default champion); L5R_TOURN_BUDGET=<minutes> the per-game cutoff (default 5).
 //   L5R_TOURN_SNAP=<dir>            each seat's ValueModel features at every new turn and phase, with whether it won (tools/bots/fit_value.py fits the value model from them).
@@ -125,6 +126,8 @@ internal static class BotTournament
                 File.WriteAllLines(Path.Combine(snapDir, $"{seed}-c{challengerSeat}.csv"), snaps.Select(s => $"{(s.Seat == winner ? 1 : 0)},{s.Seat},{s.Turn},{s.Phase},{string.Join(",", s.Features.Select(v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)))}"));
             }
             if (log is null) return r;
+            // Issue #1394 (P1): L5R_TOURN_LOG_ONLY=lost writes a game's log only when the challenger did not win (the games a review looks at); run_arm.sh sets it unless told otherwise.
+            if (Environment.GetEnvironmentVariable("L5R_TOURN_LOG_ONLY") == "lost" && r.Winner == challengerSeat) return r;
             Directory.CreateDirectory(logDir!);
             var who = r.Winner is null ? "none" : r.Winner == challengerSeat ? "CHAL" : "CHAMP";
             File.WriteAllText(Path.Combine(logDir!, $"{who}-{name0}-vs-{name1}-{seed}-c{challengerSeat}.log".Replace(' ', '_').Replace('/', '_')),
