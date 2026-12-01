@@ -23,7 +23,9 @@ public static class Protocol
 public sealed record SeatReservation(string RoomCode, int PlayerId, string SeatToken,
     int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion);
 
-public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion);
+/// <param name="EventDeltas">Issue #1394 (E1): the client keeps the event log itself, so each state after the first carries only the events it has not been sent
+/// (<see cref="StateMessage.EventsFrom"/>). A client that does not ask gets the whole log in every state, as before.</param>
+public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false);
 
 public sealed record CommandEnvelope(string Type, string CommandId, long ExpectedVersion, WireGameCommand Command);
 
@@ -62,9 +64,11 @@ public sealed record AvailableAction(string Type, string Label, bool Enabled, st
 
 public sealed record ServerError(string Code, string Message);
 
+/// <param name="EventsFrom">Issue #1394 (E1): for a client that asked for event deltas, the number of events it already has; View.Events then holds only the events after them.
+/// 0: View.Events is the whole log.</param>
 public sealed record StateMessage(string Type, string RoomCode, int PlayerId, long Sequence,
     MatchView View, AvailableAction[] Actions, bool[] PlayersConnected,
-    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion);
+    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion, int EventsFrom = 0);
 
 public sealed record CommandReply(string Type, string CommandId, bool Accepted, bool Duplicate,
     long Sequence, ServerError? Error = null);

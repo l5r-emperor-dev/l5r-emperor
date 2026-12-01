@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Last part of E1 in the operational review (#1394): a client that asks in its hello (the game does) is sent, after its first state, only the events it does not have yet; the client appends them, and treats a gap as an interrupted connection so a reconnect brings the whole log. Tests and older clients that do not ask get the whole log, as before.",
+  "validation": "Transport test: the same 120-move online game received 8.9 MB with the whole log in every state and 5.8 MB with deltas, and the log built from deltas equals the whole log a reconnect receives; late in the longest committed game an online state is 198 KB instead of 377 KB; server tests 13/13; transport 29/29; native check-context-switch (real online games through the client) passed; bash tools/check.sh (full) passed.",
+  "remaining": "None; ready to merge after CI.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-event-deltas",
+  "updated": "2026-12-01T11:55:06.766941+00:00"
+}

@@ -22,6 +22,12 @@ public sealed partial class MatchSession : IDisposable
     public event Action<string, Exception>? Failure;
     /// <summary>Tests only (issue #1394): an exception to throw in place of executing a local command, so the failure path can be shown without a real engine fault.</summary>
     internal static Func<GameCommand, Exception?>? LocalExecuteFault { get; set; }
+    /// <summary>Issue #1394 (E1): the event log this online table holds; states after the first carry only what follows it.</summary>
+    private GameEvent[] _onlineEvents = [];
+    /// <summary>Bytes received from the server by this session (measurement).</summary>
+    public long BytesReceived { get; private set; }
+    /// <summary>Tests only (issue #1394, E1): ask for the whole log in every state, as before, to measure the difference.</summary>
+    internal static bool FullEventsForTests { get; set; }
     /// <summary>Tests only (issue #1394, C8): a shorter wait for the server's answer.</summary>
     internal static TimeSpan? BusyTimeoutForTests { get; set; }
     private CommandResult ExecuteLocal(GameCommand command) => LocalExecuteFault?.Invoke(command) is { } fault ? throw fault : _engine!.Execute(command);
@@ -489,7 +495,8 @@ public sealed partial class MatchSession : IDisposable
             timeout.CancelAfter(TimeSpan.FromSeconds(12));
             await socket.ConnectAsync(builder.Uri, timeout.Token);
             token.ThrowIfCancellationRequested();
-            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion }, socket, token);
+            _onlineEvents = [];
+            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests }, socket, token);
             _ = Receive(socket, token);
         }
         catch
@@ -529,7 +536,7 @@ public sealed partial class MatchSession : IDisposable
                 {
                     part = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
                     if (part.MessageType == WebSocketMessageType.Close) throw new WebSocketException("Closed by server.");
-                    message.Write(buffer, 0, part.Count);
+                    message.Write(buffer, 0, part.Count); BytesReceived += part.Count;
                     if (message.Length > 4 * 1024 * 1024) throw new InvalidOperationException("Server snapshot exceeds the supported size.");
                 } while (!part.EndOfMessage);
                 if (token.IsCancellationRequested || !ReferenceEquals(_socket, socket)) return;
@@ -539,6 +546,15 @@ public sealed partial class MatchSession : IDisposable
                 {
                     case "state":
                         var view = body.GetProperty("view").Deserialize<MatchView>(Json)!;
+                        // Issue #1394 (E1): after the first state, the server sends only the events after those this connection already holds; a gap means something was lost,
+                        // so the connection is treated as interrupted and a reconnect brings the whole log again.
+                        var eventsFrom = body.TryGetProperty("eventsFrom", out var from) && from.ValueKind == JsonValueKind.Number ? from.GetInt32() : 0;
+                        if (eventsFrom > 0)
+                        {
+                            if (eventsFrom != _onlineEvents.Length) throw new InvalidOperationException($"The server sent events from {eventsFrom}, but this table holds {_onlineEvents.Length}.");
+                            view = view with { Events = [.. _onlineEvents, .. view.Events] };
+                        }
+                        _onlineEvents = view.Events;
                         var actions = body.GetProperty("actions").Deserialize<ActionOption[]>(Json)!;
                         // Network action templates deliberately omit actor/version. Bind from our authenticated view.
                         actions = actions.Select(a => a with { Command = a.Command is null ? null : a.Command with { PlayerId = view.ViewerId, ExpectedVersion = view.Version } }).ToArray();

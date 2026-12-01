@@ -102,6 +102,7 @@ public static class ServerApplication
                         "Send a hello with the server protocolVersion and contentVersion before playing.")));
                     return;
                 }
+                connection.EventDeltas = hello.EventDeltas;
             }
 
             attached = true; // issue #1394 (V4): set first, so a failed attach is still detached in the finally and never left listed as connected

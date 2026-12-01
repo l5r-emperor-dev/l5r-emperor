@@ -8,6 +8,10 @@ public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposab
     private readonly SemaphoreSlim sendGate = new(1, 1);
     public int PlayerId { get; } = playerId;
     public WebSocket Socket { get; } = socket;
+    /// <summary>Issue #1394 (E1): this client asked for event deltas in its hello.</summary>
+    public bool EventDeltas { get; set; }
+    /// <summary>How many events of the log this connection has been sent; changed only under its room's gate.</summary>
+    public int EventsSent { get; set; }
 
     public async Task SendAsync<T>(T message)
     {
