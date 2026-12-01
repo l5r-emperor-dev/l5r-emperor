@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 8 of the operational review (#1394): tools/prune.py removes what can be regenerated from the worktrees on this machine (merged, clean, idle worktrees with their arena results archived first; build output and Godot caches of idle worktrees; old captures; per-game arena logs; superseded art packs; installed tools' archives), dry run by default, never touching anything Git does not report as ignored, anything through a link or outside its worktree, or a worktree with a running process, and doing nothing when origin/main cannot be fetched. tools/prune-schedule.sh installs a weekly launchd run.",
+  "validation": "tools/test_prune.py: 9 safety cases on throwaway repositories, each rule's case shown to fail when the rule is removed (Git's own refusal is a second layer); passes under Python 3.13 and macOS's 3.9; added to check.sh's Python stage (bash tools/check.sh --part py passed). Dry run on this Mac: 273 items, 125.15 GB, 19 whole worktrees (110 GB).",
+  "remaining": "No deletion has been run and the schedule is not installed: both wait for Mendon's review of the dry-run list. Per-game arena logs are to be made opt-in after #1400 merges.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-prune",
+  "updated": "2026-12-01T11:05:09.546871+00:00"
+}
