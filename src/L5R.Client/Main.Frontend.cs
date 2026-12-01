@@ -27,13 +27,15 @@ public partial class Main
             DeckBuilder = () => DeckBuilderDialog.Show(this),
             Resume = EnterTable,
             CanResume = () => _session.Snapshot is not null,
+            CanResumeSaved = () => _session.Snapshot is null && _session.HasSavedPractice,
+            ResumeSaved = ResumeSavedPractice,
             IsOnline = () => _session.Online,
             PreferencesChanged = () => ApplyPreferences(true)
         };
         layer.AddChild(_titleMenu);
         InitializeTurnBloom();
         GetTree().AutoAcceptQuit = false;
-        GetWindow().CloseRequested += () => { if (MatchDuelOpen) { Confirm("Quit the game?", "Exit L5R? Private room seats remain resumable; local Practice is not saved.", () => GetTree().Quit()); return; } if (PracticeVisible) { Confirm("Quit the game?", "Unsaved deck edits and Practice progress will be lost.", () => GetTree().Quit()); return; } ShowMainMenu(); _titleMenu.ShowQuit(); };
+        GetWindow().CloseRequested += () => { if (MatchDuelOpen) { Confirm("Quit the game?", "Exit L5R? Private room seats remain resumable, and Practice is saved: Play → Resume saved Practice.", () => GetTree().Quit()); return; } if (PracticeVisible) { Confirm("Quit the game?", "Unsaved deck edits will be lost. Practice is saved: Play → Resume saved Practice.", () => GetTree().Quit()); return; } ShowMainMenu(); _titleMenu.ShowQuit(); };
         if (_capturePath is null || _captureMode.StartsWith("menu", StringComparison.Ordinal)) ShowMainMenu();
         else _titleMenu.Hide();
     }
@@ -87,7 +89,18 @@ public partial class Main
     private void StartFromMenu(int seat)
     {
         ResetMatchPresentation();
+        _session.OpponentLevel = _botLevel.ToString(); // issue #1394: saved with the match
         _session.StartPractice(false, true, seat); _session.AllowIdleBattlePasses(); EnterTable();
+    }
+    /// <summary>Issue #1394 (S1): continues the practice saved by an earlier session, against the same opponent; a save that cannot be continued is explained and set aside.</summary>
+    private void ResumeSavedPractice()
+    {
+        ResetMatchPresentation();
+        if (_session.ResumeSavedPractice() is { } problem) { SetNotice(problem); _titleMenu?.ShowPlay(); _titleMenu?.Notify(problem); return; }
+        _botLevel = L5R.AI.BotLevels.Parse(_session.SavedOpponentLevel);
+        if (_botMemory is not null) _botMemory.Abandoned = true;
+        _botMemory = null; _autoOpponent = true;
+        _table.PrefetchWarRoom(); EnterTable();
     }
     /// <summary>Forgets what the table was showing or meant to do for the previous match, including a duel kept for Resume, before a new match is shown (issue #1103).</summary>
     private void ResetMatchPresentation()

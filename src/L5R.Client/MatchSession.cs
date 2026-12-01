@@ -59,7 +59,7 @@ public sealed partial class MatchSession : IDisposable
         MatchKey = Guid.NewGuid().ToString("N");
         _localSeat = published ? seat : _engine.ActivePlayerId;
         _practiceNameSeat = _localSeat;
-        RefreshLocal();
+        BeginAutosave(); RefreshLocal();
     }
 
     /// <summary>Demo hosts own their own MatchSession; this never replaces the main practice session.</summary>
@@ -67,7 +67,7 @@ public sealed partial class MatchSession : IDisposable
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
         if (seat is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(seat));
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _engine = MatchEngine.CreateDuelDemo(scenario, seed);
         _preparedReview = false;
         _localSeat = _practiceNameSeat = seat;
@@ -87,7 +87,7 @@ public sealed partial class MatchSession : IDisposable
     public void LeavePrivateTable()
     {
         if (!Online) return;
-        Generation++; Disconnect(); Seat = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
+        Generation++; Disconnect(); StopAutosave(); Seat = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
     }
 
     /// <summary>Scripted UI verification only (issue #303): a real engine state built to put one kind of Gold cost
@@ -95,7 +95,7 @@ public sealed partial class MatchSession : IDisposable
     public void StartShowcase(string kind)
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _engine = MatchEngine.CreateGoldPaymentShowcase(kind);
         _preparedReview = false;
         MatchKey = Guid.NewGuid().ToString("N");
@@ -114,7 +114,7 @@ public sealed partial class MatchSession : IDisposable
     public void StartTutorial(string? lessonId = null)
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _tutorial = lessonId is null ? TutorialRunner.Start() : TutorialRunner.Start(lessonId); _engine = _tutorial.Engine; _preparedReview = true;
         MatchKey = Guid.NewGuid().ToString("N"); _localSeat = _practiceNameSeat = TutorialRunner.Seat;
         RefreshLocal();
@@ -141,7 +141,7 @@ public sealed partial class MatchSession : IDisposable
     {
         ArgumentNullException.ThrowIfNull(engine);
         if (seat is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(seat));
-        Generation++; Disconnect(); _engine = engine; _preparedReview = true; BattleValuesReview = battleValues;
+        Generation++; Disconnect(); StopAutosave(); _engine = engine; _preparedReview = true; BattleValuesReview = battleValues;
         MatchKey = Guid.NewGuid().ToString("N"); _localSeat = _practiceNameSeat = seat;
         RefreshLocal();
     }
@@ -170,7 +170,7 @@ public sealed partial class MatchSession : IDisposable
         var engine = MatchEngine.CreateCustomMatch(seed, yourDeck, opponentDeck);
         // A new match: the table drops what it queued or kept (an unfinished duel) for the last one (issue #1103).
         Generation++; Disconnect(); _engine = engine; _preparedReview = false; MatchKey = Guid.NewGuid().ToString("N"); _localSeat = 0; _practiceNameSeat = 0;
-        _practiceLabels = labels is null ? null : new(PlainLabel(labels.YourDeck), PlainLabel(labels.OpponentDeck), PlainLabel(labels.BotLevel)); RefreshLocal();
+        _practiceLabels = labels is null ? null : new(PlainLabel(labels.YourDeck), PlainLabel(labels.OpponentDeck), PlainLabel(labels.BotLevel)); BeginAutosave(); RefreshLocal();
     }
 
     private PracticeLabels? _practiceLabels;
@@ -197,6 +197,7 @@ public sealed partial class MatchSession : IDisposable
         if (_tutorial is not null && !ReferenceEquals(_engine, _tutorial.Engine)) { _engine = _tutorial.Engine; Generation++; MatchKey = Guid.NewGuid().ToString("N"); }
         if (_engine is null) return;
         Snapshot = new(NamedView(_engine.GetView(_localSeat)), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), _engine.GetView(_localSeat).Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
+        AutosaveIfDue(); // issue #1394 (S1)
         Changed?.Invoke();
     }
 
@@ -447,7 +448,7 @@ public sealed partial class MatchSession : IDisposable
 
     private async Task Connect(Uri server, RoomSeat seat)
     {
-        if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) Generation++;
+        if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) { Generation++; StopAutosave(); }
         Disconnect();
         _engine = null;
         _preparedReview = false;
@@ -572,5 +573,5 @@ public sealed partial class MatchSession : IDisposable
     }
 
     // Pending asynchronous sends may still release this managed semaphore after Disconnect.
-    public void Dispose() => Disconnect();
+    public void Dispose() { FlushAutosave(); Disconnect(); }
 }
