@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "prune-schedule.sh status reported a loaded job as 'Not installed' (grep -q + pipefail SIGPIPE); now asks launchctl for the label directly.",
+  "validation": "With the job installed on this Mac: before 'Not installed.', after 'Loaded: ...'; an unknown label exits non-zero (113). Job verified with launchctl print and a dry run of prune.py under /usr/bin/python3 3.9.6 with launchd's bare PATH.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-prune-status",
+  "updated": "2026-12-01T13:32:25.463309+00:00"
+}

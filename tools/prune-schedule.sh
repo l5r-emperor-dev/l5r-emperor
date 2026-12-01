@@ -36,7 +36,8 @@ PLIST
     rm -f "$plist"
     echo "Uninstalled." ;;
   status)
-    if launchctl list | grep -q "$label"; then echo "Loaded: $plist"; else echo "Not installed."; fi
+    # `launchctl list <label>` rather than a pipe into grep -q: under pipefail, grep exiting early made launchctl die of SIGPIPE and a loaded job read as "Not installed"
+    if launchctl list "$label" >/dev/null 2>&1; then echo "Loaded: $plist"; else echo "Not installed."; fi
     tail -n 12 "$main/artifacts/prune/launchd.log" 2>/dev/null || true ;;
   *) echo "Usage: bash tools/prune-schedule.sh install|uninstall|status" >&2; exit 2 ;;
 esac
