@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 1, part 2 of the operational review (#1394): an ordinary practice match is saved after every move (written off the table's thread, temp file then rename) and can be resumed from Play -> Resume saved Practice after a crash or a quit; a finished match removes its save and a save this build cannot continue is set aside with a plain reason (S1). A failure while the table is drawn, inside a state update or any Godot callback, now writes a crash report, tells the player and redraws the table (S4).",
+  "validation": "Native: tools/check-render-fault.sh failed on unfixed code (19 tiles -> 0, no crash report, no notice, in both an update and a callback) and passes now; tools/check-autosave.sh kills its own Godot process mid-match and the relaunched game resumes at the same digest, move and seat. Transport test PracticeAutosaveTests passes. Save cost measured on the longest committed replay (450 moves): 0.14 ms to build on the table thread, 5.2 ms to write; resume 1.9 s. bash tools/check.sh (full) passed.",
+  "remaining": "The Play -> Resume saved Practice menu entry itself was not clicked natively (the check calls its handler). Work package 1 then complete.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-autosave",
+  "updated": "2026-12-01T10:05:28.722613+00:00"
+}

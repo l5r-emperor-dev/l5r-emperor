@@ -24,6 +24,7 @@ public partial class Main
             _bowVersion = View.Version; _bowChangedAt = Time.GetTicksMsec();
         }
         Palette.Clear(_board); Palette.Clear(_hand); Palette.Clear(_unitDetail); _tiles.Clear(); _provinceButtons.Clear(); _laneSummaries.Clear(); _homeReminders.Clear();
+        InjectedRenderFault(); // tests only (issue #1394): RenderFaultsPending is 0 outside tools/check-render-fault.sh
         // A removed unit must not leave its inspection tray holding camera input.
         _expandedUnits.RemoveWhere(id => !View.Players.SelectMany(p => p.Home.Concat(p.Army)).Any(c => c.Id == id && c.AttachedTo is null));
         _matSections.Emphasize(null, hover: true);
