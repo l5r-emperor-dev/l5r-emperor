@@ -17,6 +17,12 @@ public sealed partial class MatchSession : IDisposable
     public event Action? Changed;
     public event Action<string>? Notice;
     public event Action<RoomSeat, string>? SeatCreated;
+    /// <summary>Issue #1394: something failed that the player should not have met (a bot or engine exception). The host writes a crash report with it at once; the session has already told the player
+    /// through <see cref="Notice"/> and kept the match going.</summary>
+    public event Action<string, Exception>? Failure;
+    /// <summary>Tests only (issue #1394): an exception to throw in place of executing a local command, so the failure path can be shown without a real engine fault.</summary>
+    internal static Func<GameCommand, Exception?>? LocalExecuteFault { get; set; }
+    private CommandResult ExecuteLocal(GameCommand command) => LocalExecuteFault?.Invoke(command) is { } fault ? throw fault : _engine!.Execute(command);
     public SessionSnapshot? Snapshot { get; private set; }
     // Local lifecycle identity, never serialized or sent as a rules command.
     public long Generation { get; private set; }
@@ -53,7 +59,7 @@ public sealed partial class MatchSession : IDisposable
         MatchKey = Guid.NewGuid().ToString("N");
         _localSeat = published ? seat : _engine.ActivePlayerId;
         _practiceNameSeat = _localSeat;
-        RefreshLocal();
+        BeginAutosave(); RefreshLocal();
     }
 
     /// <summary>Demo hosts own their own MatchSession; this never replaces the main practice session.</summary>
@@ -61,7 +67,7 @@ public sealed partial class MatchSession : IDisposable
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
         if (seat is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(seat));
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _engine = MatchEngine.CreateDuelDemo(scenario, seed);
         _preparedReview = false;
         _localSeat = _practiceNameSeat = seat;
@@ -81,7 +87,7 @@ public sealed partial class MatchSession : IDisposable
     public void LeavePrivateTable()
     {
         if (!Online) return;
-        Generation++; Disconnect(); Seat = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
+        Generation++; Disconnect(); StopAutosave(); Seat = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
     }
 
     /// <summary>Scripted UI verification only (issue #303): a real engine state built to put one kind of Gold cost
@@ -89,7 +95,7 @@ public sealed partial class MatchSession : IDisposable
     public void StartShowcase(string kind)
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _engine = MatchEngine.CreateGoldPaymentShowcase(kind);
         _preparedReview = false;
         MatchKey = Guid.NewGuid().ToString("N");
@@ -108,7 +114,7 @@ public sealed partial class MatchSession : IDisposable
     public void StartTutorial(string? lessonId = null)
     {
         _practiceLabels = null; // issue #1266: labels belong to the custom practice they were given with
-        Generation++; Disconnect();
+        Generation++; Disconnect(); StopAutosave();
         _tutorial = lessonId is null ? TutorialRunner.Start() : TutorialRunner.Start(lessonId); _engine = _tutorial.Engine; _preparedReview = true;
         MatchKey = Guid.NewGuid().ToString("N"); _localSeat = _practiceNameSeat = TutorialRunner.Seat;
         RefreshLocal();
@@ -135,7 +141,7 @@ public sealed partial class MatchSession : IDisposable
     {
         ArgumentNullException.ThrowIfNull(engine);
         if (seat is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(seat));
-        Generation++; Disconnect(); _engine = engine; _preparedReview = true; BattleValuesReview = battleValues;
+        Generation++; Disconnect(); StopAutosave(); _engine = engine; _preparedReview = true; BattleValuesReview = battleValues;
         MatchKey = Guid.NewGuid().ToString("N"); _localSeat = _practiceNameSeat = seat;
         RefreshLocal();
     }
@@ -164,7 +170,7 @@ public sealed partial class MatchSession : IDisposable
         var engine = MatchEngine.CreateCustomMatch(seed, yourDeck, opponentDeck);
         // A new match: the table drops what it queued or kept (an unfinished duel) for the last one (issue #1103).
         Generation++; Disconnect(); _engine = engine; _preparedReview = false; MatchKey = Guid.NewGuid().ToString("N"); _localSeat = 0; _practiceNameSeat = 0;
-        _practiceLabels = labels is null ? null : new(PlainLabel(labels.YourDeck), PlainLabel(labels.OpponentDeck), PlainLabel(labels.BotLevel)); RefreshLocal();
+        _practiceLabels = labels is null ? null : new(PlainLabel(labels.YourDeck), PlainLabel(labels.OpponentDeck), PlainLabel(labels.BotLevel)); BeginAutosave(); RefreshLocal();
     }
 
     private PracticeLabels? _practiceLabels;
@@ -191,6 +197,7 @@ public sealed partial class MatchSession : IDisposable
         if (_tutorial is not null && !ReferenceEquals(_engine, _tutorial.Engine)) { _engine = _tutorial.Engine; Generation++; MatchKey = Guid.NewGuid().ToString("N"); }
         if (_engine is null) return;
         Snapshot = new(NamedView(_engine.GetView(_localSeat)), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), _engine.GetView(_localSeat).Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
+        AutosaveIfDue(); // issue #1394 (S1)
         Changed?.Invoke();
     }
 
@@ -203,19 +210,64 @@ public sealed partial class MatchSession : IDisposable
     public bool StepPracticeOpponent(Func<MatchView, ActionOption[], GameCommand?> choose, Action<GameCommand, string?, long>? refused = null)
     {
         if (_engine is null || _tutorial is { FreePlay: false } || Online || _engine.WinnerId is not null || _engine.PriorityPlayerId == _localSeat) return false;
+        if (_engine.Version == _stuckVersion) return false;
         var opponent = 1 - _localSeat;
         for (var attempt = 0; attempt < 12; attempt++)
         {
             var view = _engine.GetView(opponent);
-            var command = choose(view, _engine.QueryActions(opponent));
-            if (command is null) return false;
-            var result = _engine.Execute(command);
+            GameCommand? command;
+            try { command = choose(view, _engine.QueryActions(opponent)); }
+            catch (Exception e) when (e is not OutOfMemoryException) { return Stalled(opponent, e); }
+            if (command is null) return Stalled(opponent, null);
+            CommandResult result;
+            try { result = ExecuteLocal(command); }
+            catch (Exception e) when (e is not OutOfMemoryException) { return Stalled(opponent, e); }
             if (result.Accepted) { RefreshLocal(); return true; }
             // A card that stops the practice opponent is not the player's to read about: its refusal is never worded as a "barred" notice, so the player never gets a dialog for the bot.
             if (refused is null) { Notice?.Invoke(BarNotice.TryParse(result.Error) is { } bar ? $"The practice opponent was stopped by {bar.Source}." : result.Error ?? "The practice opponent could not act."); RefreshLocal(); return false; }
             refused(command, result.Error, view.Version);
         }
-        Notice?.Invoke("The practice opponent could not act.");
+        return PlayFallback(opponent, "could not find a move the rules accepted");
+    }
+
+    // Issue #1394: a practice opponent that fails at one position (its decision throws, it finds no move, the engine throws on its move) is retried a few times, then plays the simplest legal move
+    // so the match goes on. Each failure is reported once per position (Failure, for the crash report); the player is told what happened.
+    private const int StallsBeforeFallback = 3;
+    private long _stallVersion = -1, _reportedVersion = -1, _stuckVersion = -1;
+    private int _stalls;
+
+    private bool Stalled(int opponent, Exception? error)
+    {
+        if (_engine!.Version != _stallVersion) { _stallVersion = _engine.Version; _stalls = 0; }
+        if (error is not null) Report("practice opponent", error);
+        return ++_stalls >= StallsBeforeFallback && PlayFallback(opponent, error is null ? "could not find a move" : "ran into an error");
+    }
+
+    private void Report(string where, Exception error)
+    {
+        if (_engine?.Version is { } version && version == _reportedVersion) return;
+        _reportedVersion = _engine?.Version ?? -1;
+        Failure?.Invoke(where, error);
+    }
+
+    /// <summary>The opponent's simplest legal move: a pass or a decline first, then any other move the engine accepts; never a concession.</summary>
+    private bool PlayFallback(int opponent, string why)
+    {
+        _stalls = 0; _refusals = 0;
+        static int Simplest(ActionOption a) => a.Type.StartsWith("pass", StringComparison.Ordinal) || a.Type.StartsWith("decline", StringComparison.Ordinal) ? 0 : 1;
+        foreach (var option in _engine!.QueryActions(opponent).Where(a => a.Enabled && a.Command is not null && a.Type is not ("concede" or "wait")).OrderBy(Simplest))
+        {
+            CommandResult result;
+            try { result = ExecuteLocal(option.Command!); }
+            catch (Exception e) when (e is not OutOfMemoryException) { Report("practice opponent fallback", e); continue; }
+            if (!result.Accepted) continue;
+            Notice?.Invoke($"The practice opponent {why}, so it played a simple move instead: {option.Label}.");
+            RefreshLocal();
+            return true;
+        }
+        // Nothing the opponent may do is accepted: stop asking at this position rather than spinning, and say so.
+        _stuckVersion = _engine.Version;
+        Notice?.Invoke("The practice opponent cannot move from here. Export a practice replay from the menu so this position can be looked at.");
         RefreshLocal();
         return false;
     }
@@ -224,32 +276,46 @@ public sealed partial class MatchSession : IDisposable
     // used only if nothing has happened at the table meanwhile; otherwise it is dropped and the opponent decides again.
     private Task<GameCommand?>? _thinking;
     private MatchEngine? _thinkingEngine;
-    private long _thinkingVersion, _refusedVersion = -1;
+    private long _thinkingVersion, _thinkingGeneration, _refusedVersion = -1;
     private int _refusals;
 
-    /// <summary>True while a background decision of the practice opponent is running.</summary>
-    public bool OpponentThinking => _thinking is { IsCompleted: false };
+    /// <summary>True while a background decision of the practice opponent is running for the current match and the opponent holds priority.</summary>
+    public bool OpponentThinking => _thinking is { IsCompleted: false } && _thinkingGeneration == Generation && _engine?.PriorityPlayerId != _localSeat;
 
     /// <summary>One move of a slow practice opponent. Call it every frame: the first call starts a decision on a copy of the match (<paramref name="choose"/> gets that copy's view, actions and the copy
     /// itself, which it may sample from, and runs on another thread); a later call, once the decision is ready and the match is unchanged, plays it. Refusals go to <paramref name="refused"/> and the opponent
-    /// chooses again, up to a dozen times at one position, as in <see cref="StepPracticeOpponent"/>. Returns true when a move was played.</summary>
+    /// chooses again, up to a dozen times at one position, as in <see cref="StepPracticeOpponent"/>; a decision that throws or finds no move is retried a few times (issue #1394). After either limit the
+    /// opponent plays its simplest legal move. A decision still running for an earlier match is dropped (issue #1394: the new match does not wait for it; the caller cancels the bot that was making it).
+    /// Returns true when a move was played.</summary>
     public bool StepPracticeOpponentAsync(Func<MatchView, ActionOption[], MatchEngine, GameCommand?> choose, Action<GameCommand, string?, long> refused)
     {
-        if (_engine is null || _tutorial is { FreePlay: false } || Online || _engine.WinnerId is not null || _engine.PriorityPlayerId == _localSeat) { _thinking = null; return false; }
+        if (_thinking is not null && _thinkingGeneration != Generation) _thinking = null;
+        if (_engine is null || _tutorial is { FreePlay: false } || Online || _engine.WinnerId is not null || _engine.PriorityPlayerId == _localSeat)
+        {
+            // A decision still running for this match is kept (and dropped once it finishes, its position gone), so two decisions never share one bot's memory.
+            if (_thinking is { IsCompleted: true }) _thinking = null;
+            return false;
+        }
         var opponent = 1 - _localSeat;
         if (_thinking is null)
         {
+            if (_engine.Version == _stuckVersion) return false;
             if (_engine.Version != _refusedVersion) { _refusedVersion = -1; _refusals = 0; }
-            if (_refusals >= 12) { Notice?.Invoke("The practice opponent could not act."); _refusals = 0; return false; }
+            if (_refusals >= 12) return PlayFallback(opponent, "could not find a move the rules accepted");
             var copy = _engine.Clone(); var view = copy.GetView(opponent); var actions = copy.QueryActions(opponent);
-            _thinkingEngine = _engine; _thinkingVersion = view.Version;
+            _thinkingEngine = _engine; _thinkingVersion = view.Version; _thinkingGeneration = Generation;
             _thinking = Task.Run(() => choose(view, actions, copy));
+            _thinking.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously); // an abandoned decision's fault is not a crash
             return false;
         }
         if (!_thinking.IsCompleted) return false;
         var task = _thinking; _thinking = null;
-        if (task.IsFaulted || !ReferenceEquals(_thinkingEngine, _engine) || _engine.Version != _thinkingVersion || task.Result is not { } command) return false;
-        var result = _engine.Execute(command);
+        if (!ReferenceEquals(_thinkingEngine, _engine) || _engine.Version != _thinkingVersion) { _ = task.Exception; return false; }
+        if (task.IsFaulted) return Stalled(opponent, task.Exception!.GetBaseException());
+        if (task.IsCanceled || task.Result is not { } command) return Stalled(opponent, null);
+        CommandResult result;
+        try { result = ExecuteLocal(command); }
+        catch (Exception e) when (e is not OutOfMemoryException) { return Stalled(opponent, e); }
         if (result.Accepted) { _refusals = 0; RefreshLocal(); return true; }
         if (_engine.Version != _refusedVersion) { _refusedVersion = _engine.Version; _refusals = 0; }
         _refusals++;
@@ -316,7 +382,16 @@ public sealed partial class MatchSession : IDisposable
         }
         if (_engine is not null && !Online)
         {
-            var result = _engine.Execute(command);
+            CommandResult result;
+            try { result = ExecuteLocal(command); }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                // Issue #1394: the engine rolled the command back; the player is told, the crash report gets the exception, and the match carries on from where it was.
+                Report("command " + command.Type, e);
+                Notice?.Invoke("That action failed because of an error in the game, and nothing changed. A crash report was saved; you can carry on.");
+                RefreshLocal();
+                return;
+            }
             if (!result.Accepted) Notice?.Invoke(result.Error ?? "That action is unavailable.");
             RefreshLocal();
             return;
@@ -373,7 +448,7 @@ public sealed partial class MatchSession : IDisposable
 
     private async Task Connect(Uri server, RoomSeat seat)
     {
-        if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) Generation++;
+        if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) { Generation++; StopAutosave(); }
         Disconnect();
         _engine = null;
         _preparedReview = false;
@@ -498,5 +573,5 @@ public sealed partial class MatchSession : IDisposable
     }
 
     // Pending asynchronous sends may still release this managed semaphore after Disconnect.
-    public void Dispose() => Disconnect();
+    public void Dispose() { FlushAutosave(); Disconnect(); }
 }

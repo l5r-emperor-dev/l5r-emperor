@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 1, part 1 of the operational review (#1394): a practice match survives a bot that throws or finds no move (S2, S3: reported once, retried, then the simplest legal move is played and the player told), a command the engine throws on (S5: reported, nothing changes, the match carries on), and a new match no longer waits for the old match's bot search, which is now cancelled (S7). Crash reports are written at the failure, named to the millisecond and capped at the newest 20 (S6).",
+  "validation": "New transport test MatchFailureTests failed on main with 15 listed failures (S2, S3, S5, S7) and passes now; CrashBundleTests covers naming and pruning; bash tools/check.sh (full, client stage included) passed. No native play test of the fallback.",
+  "remaining": "S1 (autosave) and S4 (render failures) follow in the next PR of work package 1.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-match-survives",
+  "updated": "2026-12-01T09:54:36.142225+00:00"
+}

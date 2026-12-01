@@ -36,12 +36,13 @@ public partial class Main
                 try
                 {
                     // Core validates before the active session is disconnected.
-                    _session.StartCustomPractice(your, opponent, new(screen.Choices[0].Name, screen.Choices[1].Name, screen.Difficulty.ToString())); _session.AllowIdleBattlePasses(); _botLevel = screen.Difficulty; _botMemory = null;
+                    _session.OpponentLevel = screen.Difficulty.ToString(); // issue #1394: saved with the match
+                    _session.StartCustomPractice(your, opponent, new(screen.Choices[0].Name, screen.Choices[1].Name, screen.Difficulty.ToString())); _session.AllowIdleBattlePasses(); _botLevel = screen.Difficulty; if (_botMemory is not null) _botMemory.Abandoned = true; _botMemory = null;
                     ResetMatchPresentation(); _autoOpponent = true; ClosePracticeSetup(); EnterTable();
                 }
                 catch (ArgumentException e) { var (dialog, body) = Dialog("Deck needs attention", 660, 380); body.AddChild(Palette.Wrapped(e.Message, 22)); }
             }
-            if (_session.Online || _session.Snapshot is not null)
+            if (_session.Online || _session.Snapshot is not null || _session.HasSavedPractice)
                 Confirm("Start a new Practice?", _session.Online ? "Leave your private table and start Practice? This disconnects your seat; it does not concede." : "Replace the current Practice? Export a replay first if you want to keep it.", Begin);
             else Begin();
         };

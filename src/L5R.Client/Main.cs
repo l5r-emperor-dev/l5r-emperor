@@ -86,6 +86,9 @@ public partial class Main : Node
     public override void _Ready()
     {
         CrashReports.Install(CrashContext); // issue #905: a local crash report for a runtime-level failure; nothing is sent
+        CrashReports.UncaughtInCallback += RecoverTable; // issue #1394 (S4)
+        _session.Failure += (where, error) => _session.FlushAutosave();
+        _session.Failure += (where, error) => CrashReports.Write(new InvalidOperationException($"{where} failed; the match went on", error)); // issue #1394: written at the failure, with its position
         if (OS.GetCmdlineUserArgs().Contains("--write-crash-report")) { GD.Print("CRASH_REPORT: " + CrashReports.Write(new InvalidOperationException("crash report probe"))); SetProcess(false); SetProcessInput(false); SetProcessUnhandledInput(false); SetProcessUnhandledKeyInput(false); GetTree().Quit(); return; } // a check that the report can be written here
         GetWindow().MinSize = new Vector2I(1120, 700);
         PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
@@ -111,6 +114,7 @@ public partial class Main : Node
             if (arg.StartsWith("--perf=")) _perfScenario = arg[7..];
             if (arg.StartsWith("--profile=") && arg[10..].Length is > 0 and <= 32 && arg[10..].All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) _profile = arg[10..];
         }
+        if (OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal))) _session.AutosavePath = ProjectSettings.GlobalizePath(_profile == "default" ? "user://practice-autosave.json" : $"user://practice-autosave-{_profile}.json"); // issue #1394 (S1): only a normal launch (no argument but --profile) saves, so a capture, probe or perf run never writes into the player's data
         GetWindow().Mode = _captureMode.Contains("fullscreen", StringComparison.Ordinal) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
         if (_capturePath is not null) GetWindow().GrabFocus();
         if (_captureMode == "battle-reference" && _capturePath is not null)
@@ -170,7 +174,11 @@ public partial class Main : Node
 
     public override void _Process(double delta)
     {
-        while (_uiQueue.TryDequeue(out var update)) update();
+        while (_uiQueue.TryDequeue(out var update))
+        {
+            try { update(); }
+            catch (Exception e) when (e is not OutOfMemoryException) { CrashReports.Write(e); RecoverTable(); } // issue #1394 (S4): a failed update no longer leaves a half-drawn table
+        }
         if (_perfScenario is not null) ProcessPerf(delta);
         if (_transitionReview) { try { ProcessTransitionReview(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
         if (_captureMode.StartsWith("menu", StringComparison.Ordinal) && _capturePath is not null) { try { ProcessMenuCapture(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
@@ -199,7 +207,7 @@ public partial class Main : Node
                 _opponentClock = 0;
                 // Issue #642: the bot keeps one memory per match (what it has seen played, what the engine refused) and chooses again after a refusal.
                 var botLevel = _session.TutorialFreePlay ? BotLevel.Hard : _botLevel; // the Rings lesson plays out against the Hard opponent
-                if (_botMemory is null || _botMemoryKey != _session.MatchKey) { _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
+                if (_botMemory is null || _botMemoryKey != _session.MatchKey) { if (_botMemory is not null) _botMemory.Abandoned = true; _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
                 var botMemory = _botMemory;
                 if (botLevel.NeedsSampler()) // issue #1214: Hard decides in the background on a copy of the match and plays out its battles on redealt copies of that, so the table never freezes
                     _session.StepPracticeOpponentAsync((view, actions, copy) => ChooseHard(view, actions, copy, botMemory), (command, error, version) => botMemory.NoteRejection(version, command, error));
@@ -211,6 +219,8 @@ public partial class Main : Node
             // nothing for them to weigh — unlike the opponent's move above, it needs no "thinking" pause.
             _session.StepPracticeReaction();
         }
+        if (_capturePath is not null && _captureMode.StartsWith("published-autosave", StringComparison.Ordinal)) { ProcessAutosaveCapture(delta); return; } // issue #1394
+        if (_capturePath is not null && _captureMode.StartsWith("published-render-fault", StringComparison.Ordinal)) { ProcessRenderFaultCapture(delta); return; } // issue #1394
         if (_capturePath is not null && _captureMode.StartsWith("published-decisions", StringComparison.Ordinal)) { ProcessDecisionCapture(delta); return; }
         if (_capturePath is not null && _captureMode.StartsWith("published-reaction-flow", StringComparison.Ordinal)) { ProcessReactionFlowCapture(delta); return; }
         if (_capturePath is not null && _captureMode.StartsWith("published-shown", StringComparison.Ordinal)) { ProcessShownCapture(delta); return; }
@@ -830,6 +840,11 @@ public partial class Main : Node
         _chosen = null; _playPrompt = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null;
         Highlight();
         try { await _session.Submit(command); }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Issue #1394: a discarded task would lose this; the player is told and the crash report gets it.
+            CrashReports.Write(e); SetNotice("That action failed because of an error in the game. A crash report was saved; you can carry on."); Render();
+        }
         finally { if (_submissionToken == token) _submissionInFlight = false; }
     }
 
@@ -839,6 +854,20 @@ public partial class Main : Node
     private static int Production(CardView card, PlayerView owner) => card.GoldProduced ?? 0;
     private CardView? FindCard(string id) => (View.ResolutionArea ?? []).Select(e => e.Card).Concat(View.Players.SelectMany(p => p.Home.Concat(p.Army).Concat(p.Hand).Concat(p.Discard).Concat(p.RemovedFromGame).Concat(p.EventsInPlay ?? []).Concat(p.Celestials ?? []).Concat(p.Provinces.SelectMany(ProvincePresentation.Cards)).Append(p.Stronghold))).FirstOrDefault(c => c.Id == id);
     private static string HumanPhase(Phase phase) => phase switch { Phase.AttackDeclaration => "Declare an attack", Phase.InfantryDeclaration => "Assign attackers", Phase.DefenseAssignment => "Assign defenders", Phase.BattleSelection => "Choose a battlefield", Phase.DynastyDiscard => "Dynasty · discard", _ => phase.ToString() };
+    private bool _recoveringTable;
+    private ulong _failedRecoveryAt;
+    /// <summary>Issue #1394 (S4): after a failure while the table was being drawn (a report has been written), tell the player and draw the table again from the current position. A redraw that itself
+    /// fails is not retried in a loop: never from inside a redraw, and not again for a second after a redraw failed.</summary>
+    private void RecoverTable()
+    {
+        _session.FlushAutosave();
+        SetNotice("Something went wrong drawing the table. A crash report was saved and the table was redrawn; you can carry on.");
+        if (_recoveringTable || _failedRecoveryAt > 0 && Time.GetTicksMsec() - _failedRecoveryAt < 1000 || _session.Snapshot is null || MenuVisible) return;
+        _recoveringTable = true;
+        try { Render(); _failedRecoveryAt = 0; }
+        catch (Exception e) when (e is not OutOfMemoryException) { _failedRecoveryAt = Time.GetTicksMsec(); CrashReports.Write(e); }
+        finally { _recoveringTable = false; }
+    }
     private void SetNotice(string message) { _matchDuel?.Notify(message); _notice.Text = message; _notice.TooltipText = message; if (MenuVisible) _titleMenu!.Notify(message); }
     public override void _ExitTree() => _session.Dispose();
 }

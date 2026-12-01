@@ -242,6 +242,9 @@ public sealed class BotContext
     /// <summary>Issue #1206: past this moment the bot abandons the decision it is making and throws <see cref="BotDeadlineException"/> (the arena's per-game cutoff, and a search's own time limit
     /// inside its playouts). Null: no limit.</summary>
     public DateTime? Deadline { get; set; }
+    /// <summary>Issue #1394: set from another thread when the decision this memory is making is no longer wanted (the player started a new match); the bot stops at its next deadline check.</summary>
+    public bool Abandoned { get => Volatile.Read(ref _abandoned); set => Volatile.Write(ref _abandoned, value); }
+    private bool _abandoned;
     /// <summary>Issue #1206: the wall time, in milliseconds, of each lookahead search this seat made: the thinking a player waits for.</summary>
     public List<double> ThinkMs { get; } = [];
     /// <summary>Issue #1206 (lkB): the playout decisions the current search has made, against its work budget.</summary>

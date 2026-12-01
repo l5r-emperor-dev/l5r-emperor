@@ -10,6 +10,9 @@ public partial class TitleMenu : Control
     public Action<int> StartMatch = _ => { };
     public Action PrivateMatch = () => { }, Library = () => { }, DeckBuilder = () => { }, Resume = () => { }, PreferencesChanged = () => { };
     public Func<bool> CanResume = () => false;
+    /// <summary>Issue #1394 (S1): a practice saved by an earlier session can be resumed (no match is open now).</summary>
+    public Func<bool> CanResumeSaved = () => false;
+    public Action ResumeSaved = () => { };
     public Func<bool> IsOnline = () => false;
     public MenuPreferences Preferences = null!;
     public string Page { get; private set; } = "main";
@@ -128,6 +131,7 @@ public partial class TitleMenu : Control
             button.FocusNeighborBottom = buttons[(i + 1) % buttons.Length].GetPath();
         }
         if (CanResume()) _message.Text = IsOnline() ? "Your private table continues online. Play → Return to table." : "Your practice is paused. Play → Return to table.";
+        else if (CanResumeSaved()) _message.Text = "Your last Practice was saved. Play → Resume saved Practice.";
         FocusFirst();
     }
     private void SelectEntry(int index)
@@ -140,6 +144,7 @@ public partial class TitleMenu : Control
     {
         Clear("play");
         if (CanResume()) Entry("Return to table", Resume, 44);
+        else if (CanResumeSaved()) Entry("Resume saved Practice", ResumeSaved, 40);
         Entry("Practice", PracticeSetup);
         Entry("Tutorial", ShowTutorialTracks, 43);
         Entry("Back", ShowMain, 43);
@@ -207,9 +212,9 @@ public partial class TitleMenu : Control
     }
     private void Begin(int seat)
     {
-        if (!CanResume()) { ShowName(seat); return; }
+        if (!CanResume() && !CanResumeSaved()) { ShowName(seat); return; }
         Clear("replace");
-        Entries.AddChild(Palette.Wrapped(IsOnline() ? "Leave your private table and start a new practice? This disconnects your seat; it does not concede." : "Replace the current practice? Unsaved progress will be lost.", 25));
+        Entries.AddChild(Palette.Wrapped(IsOnline() ? "Leave your private table and start a new practice? This disconnects your seat; it does not concede." : "Start a new practice? It replaces your saved Practice.", 25));
         Entry("Start new practice", () => ShowName(seat), 39);
         Entry("Back", ShowPlay, 43); FocusFirst();
     }
