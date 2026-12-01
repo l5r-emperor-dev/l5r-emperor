@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
 
@@ -30,8 +31,28 @@ def age(path: Path) -> None:
         os.utime(path, (OLD, OLD))
 
 
+def link(target: Path, at: Path) -> None:
+    """Links a worktree's shared cache as people do. Windows creates symbolic links only for administrators or with Developer Mode (WinError 1314), so there
+    the link is a directory junction, which docs/PITFALLS.md suggests for sharing .tools/.cache (issue #1409)."""
+    try:
+        os.symlink(target, at, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        import _winapi
+        _winapi.CreateJunction(str(target), str(at))
+
+
+def is_link(path: Path) -> bool:
+    return path.is_symlink() or path.is_junction()
+
+
 class PruneSafety(unittest.TestCase):
     def setUp(self):
+        # Nothing is running in these throwaway worktrees; the test of unseen processes restores the real detection.
+        self.processes = mock.patch.object(prune, "busy_paths", return_value=[])
+        self.processes.start()
+        self.addCleanup(mock.patch.stopall)
         self.tmp = Path(tempfile.mkdtemp(prefix="prune-test-"))
         old_date = {"GIT_AUTHOR_DATE": "2026-09-01T00:00:00", "GIT_COMMITTER_DATE": "2026-09-01T00:00:00",
                     "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -65,7 +86,7 @@ class PruneSafety(unittest.TestCase):
             (path / "src" / "App" / "new.cs").write_text("// unmerged")
             run(path, "git", "add", "-A", env=self.env)
             run(path, "git", "commit", "-qm", "unmerged work", env=self.env)
-        os.symlink(self.main / ".cache", path / ".cache")
+        link(self.main / ".cache", path / ".cache")
         bots = path / "artifacts" / "bots"
         (bots / "logs-arm").mkdir(parents=True)
         (bots / "logs-arm" / "game.log").write_text("log")
@@ -100,6 +121,23 @@ class PruneSafety(unittest.TestCase):
         self.assertTrue((self.main / ".cache" / "catalogue-art" / "pinned.zip").exists(), "the linked shared cache is not reached through the link")
         self.assertTrue((self.main / "artifacts" / "prune" / "prune.log").exists(), "what was removed is logged")
 
+    def test_every_worktree_is_kept_whole_when_running_processes_cannot_be_seen(self):
+        # Issue #1409: Windows has neither lsof nor `ps -axo`, so a Git Bash or a game running in a merged, idle worktree went unseen and the worktree was listed for removal.
+        self.processes.stop()
+        wt = self.worktree("done")
+        real_run = subprocess.run
+
+        def without_process_tools(cmd, *args, **kwargs):
+            if cmd and cmd[0] in ("lsof", "ps"):
+                raise FileNotFoundError(cmd[0])
+            return real_run(cmd, *args, **kwargs)
+
+        with mock.patch.object(prune.subprocess, "run", without_process_tools):
+            report = self.prune("--delete")
+        self.assertTrue(wt.exists(), "a worktree something may be running in is not removed")
+        self.assertTrue((wt / "src" / "App" / "bin" / "App.dll").exists(), "nor is its build output")
+        self.assertIn("running processes cannot be checked on this system", report)
+
     def test_dirty_worktree_is_kept(self):
         wt = self.worktree("dirty")
         (wt / "src" / "App" / "a.cs").write_text("// edited, not committed")
@@ -127,7 +165,7 @@ class PruneSafety(unittest.TestCase):
     def test_symlinked_cache_is_never_followed(self):
         wt = self.worktree("linked", merged=False)
         self.prune("--delete")
-        self.assertTrue((wt / ".cache").is_symlink(), "the link itself is left in a kept worktree")
+        self.assertTrue(is_link(wt / ".cache"), "the link itself is left in a kept worktree")
         self.assertTrue((self.main / ".cache" / "catalogue-art" / "pinned.zip").exists())
 
     def test_tracked_file_in_an_ignored_folder_is_never_removed(self):

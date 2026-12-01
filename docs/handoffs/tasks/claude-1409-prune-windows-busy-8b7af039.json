@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "prune.py on Windows: no lsof or ps -axo, so a shell or game running in a merged, idle worktree went unseen and the worktree was listed for removal; now every worktree counts as busy where processes cannot be seen. Junctions (PITFALLS' way to share .tools/.cache on Windows) are treated as links everywhere: a removed worktree left its folder and junction behind while the tool reported it removed; removal now unlinks junctions and checks the folder is gone. test_prune.py ran 9 errors on a Windows PC without symlink privilege; it now uses a junction there.",
+  "validation": "Native proof on Mendon's Windows desktop: Git Bash started in a merged probe worktree, prune dry run listed it 'would remove worktree 4886 MB'; after the fix 'kept: running processes cannot be checked on this system'. test_prune.py: 12 tests OK on Windows with the fix; without it 2 fail (the new unseen-process test and the merged-worktree test, whose folder was left behind). Junction probe: git worktree remove unlinks a junction without following it (dummy target intact).",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1409",
+  "branch": "claude/1409-prune-windows-busy",
+  "updated": "2026-12-01T14:24:22.118004+00:00"
+}
