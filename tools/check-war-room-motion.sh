@@ -28,6 +28,7 @@ for view in "$@"; do
     test -s "$output/$view.png"
     count=$(find "$frame_dir" -name 'frame-*.png' | wc -l | tr -d ' ')
     test "$count" = "$frames"
+    rm -r -- "$frame_dir" # issue #1394 (T4): the frames are evidence only while a check fails; a passing run no longer leaves ~100 MB of them behind
     "$encoder" -hide_banner -loglevel error -y -framerate 24 -i "$frame_dir/frame-%04d.png" \
         -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -movflags +faststart "$output/$view.mp4"
     echo "PASS: $view; motion, exact freeze, resume and $frames complete native frames."

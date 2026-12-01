@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Work package 7, part 1 of the operational review (#1394): stopping tools/check.sh stops every stage process it started (TERM, then KILL after 2 s for hosts that shut down gracefully) (T3); ReplayCheck names a replay the engine fails on instead of dying; the context-switch check lets the server pick a free port and reads it from the server's log, and stops its own game as well as the server; the war-room check deletes its frames after a pass (T4). T5 measured and left.",
+  "validation": "T3: stopping check.sh mid-run left 24 of 24 processes running; now 0 of 25 (the survivor before the KILL step was the server tests' ASP.NET host); the stop is safe under macOS's Bash 3.2 with no stage started. ReplayCheck passes over the 46 committed replays; check-context-switch passed natively. T5: the art-pack hash takes 0.5-1.2 s a launch here.",
+  "remaining": "T1 and T2 (client) follow after work package 3 merges. The war-room check cannot run on this Mac (no ffmpeg), so its change is by reading.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-tooling",
+  "updated": "2026-12-01T11:22:03.968716+00:00"
+}
