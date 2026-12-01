@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Fix the war-room motion check deleting its frames before ffmpeg encodes them (regression from #1402, T4): remove the frame folder after the video is written.",
+  "validation": "bash -n passes; stand-in encoder shows the old order fails on missing frames and the new order encodes then removes them. Native run not possible here (no ffmpeg on this Mac).",
+  "remaining": "A native war-room motion run on a machine with ffmpeg.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1394",
+  "branch": "claude/1394-war-room-order",
+  "updated": "2026-12-01T13:00:50.089135+00:00"
+}
