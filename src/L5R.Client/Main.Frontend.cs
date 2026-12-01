@@ -63,6 +63,7 @@ public partial class Main
         if (_titleMenu is null) return;
         _cameraDragging = false; HideTableTooltip(); ReleaseTableFocus();
         _root.Hide(); _table.Hide(); _table.SetProcess(false); _coachPanel?.Hide();
+        _tableSurface.Canvas.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; // issue #1394 (C4): the hidden table is not drawn behind the menus
         _titleMenu.Show(); _titleMenu.ShowMain();
         _opponentClock = 0;
     }
@@ -83,6 +84,7 @@ public partial class Main
         if (_session.Snapshot is null) return;
         _enteringPrivate = false;
         _titleMenu?.Hide(); _root.Show(); _table.Show(); _table.SetProcess(true);
+        if (!MatchDuelOpen) _tableSurface.Canvas.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; // issue #1394 (C4); a match duel manages it itself
         GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         _opponentClock = 0; Render();
     }
@@ -111,5 +113,6 @@ public partial class Main
         _enteringPrivate = false; _tableLayoutSeen = false; _cameraFitted = true;
         _selected = null; _selectedHomeReminder = null; _chosen = null; _expandedUnits.Clear(); _sources.Clear(); _assignments.Clear(); _assignmentUnit = null;
         _autoProclaimCardId = null;
+        _autoOpponent = true; // issue #1394 (C3): "Switch seat" in a duel hands the bot's seat to a person for that match only; every new match starts with its practice opponent
     }
 }

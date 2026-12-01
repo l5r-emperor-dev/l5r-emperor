@@ -21,6 +21,7 @@ public partial class Main
         if (!OS.GetCmdlineUserArgs().Contains("--perf-vsync")) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
         if (scenario != "menu") { _session.StartPractice(false, true, 1); EnterTable(); }
+        StartPerfExtras(scenario); // issue #1394
         _perfCpu = Process.GetCurrentProcess().TotalProcessorTime; _perfWall = Stopwatch.GetTimestamp(); _perfAlloc = GC.GetTotalAllocatedBytes();
         for (var g = 0; g < 3; g++) _perfGc[g] = GC.CollectionCount(g);
         GD.Print($"PERF_START scenario={scenario} renderer={RenderingServer.GetCurrentRenderingMethod()} adapter={RenderingServer.GetVideoAdapterName()}");
@@ -98,7 +99,8 @@ public partial class Main
         _perfClock += delta; _perfFrames.Add(delta * 1000);
         if (_perfShot is not null) ProcessPerfShot();
         if (_perfDraws) { ProcessPerfDraws(); return; }
-        if (_perfScenario == "play" && _session.Snapshot is not null && View.WinnerId is null && (_perfStep += delta) > .15)
+        if (ProcessPerfExtras()) { /* issue #1394: the games scenario plays a move a frame */ }
+        else if (_perfScenario == "play" && _session.Snapshot is not null && View.WinnerId is null && (_perfStep += delta) > .15)
         {
             _perfStep = 0;
             try

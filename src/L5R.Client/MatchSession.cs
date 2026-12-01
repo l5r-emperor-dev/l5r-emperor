@@ -196,7 +196,8 @@ public sealed partial class MatchSession : IDisposable
         // A lesson that sets up a new table partway (Keywords) hands the session a new engine; the table redraws as for a new match.
         if (_tutorial is not null && !ReferenceEquals(_engine, _tutorial.Engine)) { _engine = _tutorial.Engine; Generation++; MatchKey = Guid.NewGuid().ToString("N"); }
         if (_engine is null) return;
-        Snapshot = new(NamedView(_engine.GetView(_localSeat)), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), _engine.GetView(_localSeat).Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
+        var view = _engine.GetView(_localSeat); // issue #1394 (C10): built once (it was built twice, the second time only to read its scenario)
+        Snapshot = new(NamedView(view), _tutorial?.Actions() ?? _engine.QueryActions(_localSeat), view.Scenario.StartsWith("duel-demo/", StringComparison.Ordinal) ? "Duel Demo" : _tutorial is not null ? "Tutorial" : "Practice");
         AutosaveIfDue(); // issue #1394 (S1)
         Changed?.Invoke();
     }
@@ -302,9 +303,10 @@ public sealed partial class MatchSession : IDisposable
             if (_engine.Version == _stuckVersion) return false;
             if (_engine.Version != _refusedVersion) { _refusedVersion = -1; _refusals = 0; }
             if (_refusals >= 12) return PlayFallback(opponent, "could not find a move the rules accepted");
-            var copy = _engine.Clone(); var view = copy.GetView(opponent); var actions = copy.QueryActions(opponent);
-            _thinkingEngine = _engine; _thinkingVersion = view.Version; _thinkingGeneration = Generation;
-            _thinking = Task.Run(() => choose(view, actions, copy));
+            // Issue #1394 (C10): only the copy is taken on the table's thread; the opponent's view and actions are built from it on the worker, with the decision.
+            var copy = _engine.Clone();
+            _thinkingEngine = _engine; _thinkingVersion = copy.Version; _thinkingGeneration = Generation;
+            _thinking = Task.Run(() => choose(copy.GetView(opponent), copy.QueryActions(opponent), copy));
             _thinking.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously); // an abandoned decision's fault is not a crash
             return false;
         }

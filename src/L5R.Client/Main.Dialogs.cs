@@ -12,7 +12,7 @@ public partial class Main
         var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 14); dialog.AddChild(body);
         dialog.GetOkButton().Text = "Close";
         dialog.GetOkButton().CustomMinimumSize = new Vector2(140, 48);
-        dialog.CloseRequested += dialog.QueueFree; dialog.Confirmed += dialog.QueueFree;
+        dialog.CloseRequested += dialog.QueueFree; dialog.Confirmed += dialog.QueueFree; dialog.Canceled += dialog.QueueFree; // issue #1394 (C1, C2): Escape cancels; it must free the dialog too
         PresentDialog(dialog, width, height); return (dialog, body);
     }
 
