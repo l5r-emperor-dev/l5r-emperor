@@ -203,7 +203,7 @@ public partial class PracticeSetupScreen : Control
         var texture = _scans.Get(card.Printings.FirstOrDefault()); if (texture is null) return;
         var dialog = new AcceptDialog { Title = card.Name, Theme = SidebarSkin.Theme() }; AddChild(dialog);
         dialog.AddChild(new TextureRect { Texture = texture, CustomMinimumSize = new Vector2(350, 480), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
-        dialog.Confirmed += dialog.QueueFree; dialog.CloseRequested += dialog.QueueFree; dialog.GetOkButton().Text = "Close";
+        dialog.Confirmed += dialog.QueueFree; dialog.CloseRequested += dialog.QueueFree; dialog.Canceled += dialog.QueueFree; dialog.GetOkButton().Text = "Close"; // issue #1394 (C1)
         dialog.PopupCentered(new Vector2I(380, 550));
     }
     private void Import()

@@ -219,6 +219,7 @@ public partial class Main : Node
             // nothing for them to weigh — unlike the opponent's move above, it needs no "thinking" pause.
             _session.StepPracticeReaction();
         }
+        if (_capturePath is not null && _captureMode.StartsWith("published-long-session", StringComparison.Ordinal)) { ProcessLongSessionCapture(delta); return; } // issue #1394
         if (_capturePath is not null && _captureMode.StartsWith("published-autosave", StringComparison.Ordinal)) { ProcessAutosaveCapture(delta); return; } // issue #1394
         if (_capturePath is not null && _captureMode.StartsWith("published-render-fault", StringComparison.Ordinal)) { ProcessRenderFaultCapture(delta); return; } // issue #1394
         if (_capturePath is not null && _captureMode.StartsWith("published-decisions", StringComparison.Ordinal)) { ProcessDecisionCapture(delta); return; }
