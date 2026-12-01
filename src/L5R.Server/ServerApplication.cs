@@ -27,7 +27,9 @@ public static class ServerApplication
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
                     AutoReplenishment = true
                 }));
         });
@@ -59,7 +61,9 @@ public static class ServerApplication
 
         app.MapGet("/health", () => Results.Json(new
         {
-            status = "ok", protocolVersion = Protocol.Version, contentVersion = Protocol.ContentVersion
+            status = "ok",
+            protocolVersion = Protocol.Version,
+            contentVersion = Protocol.ContentVersion
         }, Protocol.Json));
         app.MapPost("/rooms", async (RoomManager manager, string? scenario, CancellationToken cancellationToken)
             => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter"), Protocol.Json, statusCode: 201))
