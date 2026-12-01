@@ -47,8 +47,10 @@ public sealed class MyCollectionStore
 {
     public const int MaximumCount = 99999;
     private sealed record FileData(int SchemaVersion, Dictionary<string, int> Counts, string? WrittenBy = null);
-    /// <summary>Kept next to the collection: this many dated copies of the file as it was before a change.</summary>
+    /// <summary>Kept next to the collection: this many dated copies of the file as it was before a session's first change, an import or an undo (issue #1394: not one per click, which
+    /// let a single session of small edits push out every copy older than a few seconds).</summary>
     public const int SnapshotsKept = 10;
+    private bool _sessionSnapshotTaken;
     /// <summary>Recorded in the file as the build that last wrote it (the client assembly version).</summary>
     public static string WriterVersion = typeof(MyCollectionStore).Assembly.GetName().Version?.ToString() ?? "";
     private readonly string _path, _undoPath;
@@ -70,6 +72,9 @@ public sealed class MyCollectionStore
     public event Action? Changed;
     public MyCollectionStore(string path)
     {
+        // Issue #1394 (D9): temporary files a killed write left beside the collection (and the other files of this folder written the same way) are swept once stale.
+        try { foreach (var stale in L5R.Core.AtomicFile.StaleTemporaries(Path.GetDirectoryName(Path.GetFullPath(path))!)) File.Delete(stale); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         _path = path; _undoPath = path + ".previous";
         try
         {
@@ -118,6 +123,7 @@ public sealed class MyCollectionStore
     {
         EnsureWritable();
         if (!CanUndo) return;
+        Snapshot();
         var previous = Read(_undoPath).Counts; Write(_path, previous); _counts = previous; _totals = Totals(previous);
         File.Delete(_undoPath); Revision++; Changed?.Invoke();
     }
@@ -142,14 +148,14 @@ public sealed class MyCollectionStore
             if (rewritten.Add(row.Id!)) next.Remove(row.Id!);
             if (row.Count == 0) next.Remove(row.Bucket!); else next[row.Bucket!] = row.Count;
         }
-        Commit(next);
+        Commit(next, import: true);
     }
     private void EnsureWritable() { if (LoadError.Length > 0) throw new IOException(LoadError); }
-    private void Commit(Dictionary<string, int> next)
+    private void Commit(Dictionary<string, int> next, bool import = false)
     {
         EnsureWritable();
         if (_counts.Count == next.Count && _counts.All(kv => next.GetValueOrDefault(kv.Key) == kv.Value)) return;
-        Snapshot(); Write(_undoPath, _counts); Write(_path, next); _counts = next; _totals = Totals(next); LoadNotes = []; Revision++; WriteMirror(); Changed?.Invoke();
+        if (import || !_sessionSnapshotTaken) { Snapshot(); _sessionSnapshotTaken = true; } Write(_undoPath, _counts); Write(_path, next); _counts = next; _totals = Totals(next); LoadNotes = []; Revision++; WriteMirror(); Changed?.Invoke();
     }
     /// <summary>Copies the file on disk into the backups folder (the newest <see cref="SnapshotsKept"/> stay) before it is replaced. A failure here never blocks a save.</summary>
     private void Snapshot()

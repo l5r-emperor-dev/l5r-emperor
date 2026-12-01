@@ -62,7 +62,7 @@ public partial class DeckBuilderScreen
         try
         {
             var draft = NewDraft(); draft.Load(fixedText);
-            var local = Path.GetDirectoryName(Path.GetFullPath(path)) == Store.DirectoryPath;
+            var local = DeckFolders.SameFolder(Path.GetDirectoryName(Path.GetFullPath(path)), Store.DirectoryPath); // issue #1394 (D10)
             string target;
             if (local) { File.Copy(path, path + ".bak", true); target = Store.Save(name, draft.ToDeck(), true); }
             else
