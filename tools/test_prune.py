@@ -146,6 +146,26 @@ class PruneSafety(unittest.TestCase):
         self.assertTrue((art / "pinned.zip").exists())
         self.assertFalse((art / "oldpack.zip").exists())
 
+    def test_written_documents_in_artifacts_are_kept(self):
+        art = self.main / "artifacts"
+        (art / "notes").mkdir(parents=True)
+        (art / "lesson-script.docx").write_text("a script someone wrote")
+        (art / "notes" / "message.md").write_text("a message someone wrote")
+        (art / "old-captures").mkdir()
+        (art / "old-captures" / "frame.png").write_text("png")
+        age(art)
+        self.prune("--delete")
+        self.assertTrue((art / "lesson-script.docx").exists(), "a document is kept")
+        self.assertTrue((art / "notes" / "message.md").exists(), "a folder holding a document is kept")
+        self.assertFalse((art / "old-captures").exists(), "old generated output still goes")
+
+    def test_worktree_whose_artifacts_hold_a_document_is_kept(self):
+        wt = self.worktree("withnotes")
+        (wt / "artifacts" / "draft.md").write_text("notes")
+        age(wt / "artifacts")
+        self.prune("--delete")
+        self.assertTrue((wt / "artifacts" / "draft.md").exists())
+
     def test_nothing_happens_when_origin_cannot_be_fetched(self):
         wt = self.worktree("done")
         run(self.main, "git", "remote", "set-url", "origin", str(self.tmp / "missing.git"))
