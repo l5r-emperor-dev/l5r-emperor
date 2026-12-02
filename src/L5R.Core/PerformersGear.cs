@@ -57,7 +57,7 @@ public sealed partial class MatchEngine
         if (category != PerformersGearAbilities.EnemyLowerForceNoAttachments) return false;
         // "An enemy card ... with no attachments": a Follower, or a Personality without attachments; lower than the wielder's own Force.
         var type = Definition(target).Type;
-        return target.OwnerId != player.Id && (type == CardType.Follower && target.Zone == Zone.Attached || type == CardType.Personality && InPlay(target) && !HasAttachments(target))
+        return target.OwnerId != player.Id && IsUnitCardWithoutAttachments(target) // issue #1426: an attached Follower, Item or Spell, or a Personality without attachments
             && source is not null && WielderOf(source) is { } wielder && CardForce(target) < CardForce(wielder);
     }
 

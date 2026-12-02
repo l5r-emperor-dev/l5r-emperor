@@ -167,7 +167,7 @@ public sealed partial class MatchEngine
             case WlStratTornAbilities.SacrificeVictim:
                 {
                     if (!InPlay(target) || SlotCards(command, "follower").FirstOrDefault() is not { } follower || target.Id == follower.Id) return false;
-                    var ok = Definition(target).Type == CardType.Follower && target.Zone == Zone.Attached || personality && !HasAttachments(target);
+                    var ok = Definition(target).Type == CardType.Follower && target.Zone == Zone.Attached || personality && !HasAttachments(target); // printed: "a Follower, or Personality without attachments" (Tactical Sacrifice names its two kinds; issue #1426 audit)
                     return ok && CardGoldCost(target) <= 2 * CardGoldCost(follower);
                 }
             case WlStratTornAbilities.EnemySensei:

@@ -318,7 +318,7 @@ public sealed partial class MatchEngine
             // Hida Yamadera: an enemy Personality or Follower whose Force is lower than Yamadera's (a card with Force; a Terrain is not an enemy card).
             EmperorP5Abilities.EnemyUnitCardLowerForceThanSelf => !own && (type == CardType.Personality || type == CardType.Follower && card.Zone == Zone.Attached) && source is not null && CardForce(card) < CardForce(source),
             // Headbutt: "an enemy card without attachments and with equal or lower Force" than the performing Berserker (enemy-card-without-attachments' reading).
-            EmperorP5Abilities.EnemyCardLtePerformerNoAttachments => !own && (type == CardType.Follower || type == CardType.Personality && !HasAttachments(card))
+            EmperorP5Abilities.EnemyCardLtePerformerNoAttachments => !own && IsUnitCardWithoutAttachments(card) // issue #1426: an attached Item or Spell too
                 && command.PerformerId is { } performerId && _state.Cards.TryGetValue(performerId, out var performer) && CardForce(card) <= CardForce(performer),
             // Disrupting Communication: any card in an enemy unit (the Personality or an attachment).
             EmperorP5Abilities.EnemyUnitCard => !own && (type == CardType.Personality || card.Zone == Zone.Attached),

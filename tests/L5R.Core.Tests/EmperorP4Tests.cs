@@ -39,7 +39,7 @@ internal static partial class EmperorP4Tests
         ("Tsuruchi Nobukatsu: a Ranged 4 Attack that destroys its target lets him straighten a bowed Holding (or none); one that destroys nothing asks nothing", NobukatsuFollowUp),
         ("Games of Will: bows an enemy card with lower Gold Cost than the performer; an equal Gold Cost is not a target", GamesOfWillBow),
         ("Games of Will: negates current and new Force penalties and other players' contribution negations on the performer; his own player's negation still holds", GamesOfWillNegate),
-        ("Pillar Tattoo: +3F to the Tattooed Monk; if he is Earth an enemy card without attachments may be bowed; otherwise nothing is asked", PillarTattooBoost),
+        ("Pillar Tattoo: +3F to the Tattooed Monk; if he is Earth an enemy card without attachments (an attached Item too) may be bowed; otherwise nothing is asked", PillarTattooBoost),
         ("Preceding Reputation: every card without attachments in the target's unit bows; a target with as many keywords is refused", PrecedingReputationBow),
         ("Too Much for Mortals: the acting player bows the target or destroys one of his attachments; with no attachment he is bowed at once", TooMuchForMortals_),
         ("Yojimbo Assemble: Force below the Yojimbo's Force plus the highest Shugenja/Courtier Chi -- bowed, and destroyed without attachments; bowed only with one; equal Force is refused", YojimboAssembleBow),
@@ -302,15 +302,16 @@ internal static partial class EmperorP4Tests
         GiveKeyword(monk, "Tattooed"); GiveKeyword(monk, "Monk"); GiveKeyword(monk, "Earth");
         var bare = Add(s, Samurai, 0, Zone.Battlefield, province: 0);
         var equipped = Add(s, Scout, 0, Zone.Battlefield, province: 0);
-        Add(s, "training-item", 0, Zone.Attached, parent: equipped.Id);
+        var item = Add(s, "training-item", 0, Zone.Attached, province: 0, parent: equipped.Id);
         var card = Add(s, PillarTattoo, 1, Zone.Hand);
         var e = MatchEngine.FromTestState(s);
         Accept(e, Use(e, 1, EmperorP4Abilities.PillarTattoo, card.Id, performerId: monk.Id));
         Eq(e.CardForceForTest(monk.Id), 6, "+3F");
         var choices = ChoiceIds(e, 1);
-        Check(choices.Contains($"bow-{bare.Id}") && !choices.Contains($"bow-{equipped.Id}") && choices.Contains("none"), "only cards without attachments: " + string.Join(",", choices));
-        Choose(e, 1, $"bow-{bare.Id}");
-        Check(C(e, bare).Bowed, "bowed");
+        // Issue #1426 (Mendon): an attachment has no attachments, so the Item is "an enemy card without attachments"; its Personality is not.
+        Check(choices.Contains($"bow-{bare.Id}") && choices.Contains($"bow-{item.Id}") && !choices.Contains($"bow-{equipped.Id}") && choices.Contains("none"), "every card without attachments, the attached Item too: " + string.Join(",", choices));
+        Choose(e, 1, $"bow-{item.Id}");
+        Check(C(e, item).Bowed && !C(e, equipped).Bowed, "the Item bowed, not its Personality");
         // Not Earth: +3F only.
         var t = Table();
         var monk2 = Add(t, Samurai, 1, Zone.Battlefield, province: 0);
