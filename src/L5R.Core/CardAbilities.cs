@@ -7807,8 +7807,14 @@ public sealed partial class MatchEngine
                 _state.PriorityPlayerId = target.OwnerId; _state.ConsecutivePasses = 0;
                 _state.PausedForChoice = new()
                 {
-                    Command = command, PlayerId = player.Id, Negated = _state.NegatedEffects.ToList(), ConsumedGrant = consumedGrant, PlayedFromDiscard = playedFromDiscard,
-                    OpponentHonorBefore = opponentHonorBeforeBattleAction, BowedBefore = bowedBeforeAction.ToList(), PreExistingGrants = preExistingGrants.ToList()
+                    Command = command,
+                    PlayerId = player.Id,
+                    Negated = _state.NegatedEffects.ToList(),
+                    ConsumedGrant = consumedGrant,
+                    PlayedFromDiscard = playedFromDiscard,
+                    OpponentHonorBefore = opponentHonorBeforeBattleAction,
+                    BowedBefore = bowedBeforeAction.ToList(),
+                    PreExistingGrants = preExistingGrants.ToList()
                 };
                 return; // The action does not finish until the opponent answers (ResolveShinden completes it).
             case "air-straighten": case "paid-straighten": case "training-keyword-conditional-straighten": case "immovable-object-straighten": case "training-stain-straighten": Straighten(target!); break;
