@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Rings enter play clearly (Mendon). Core: RingEntry names how an action puts a Ring into play (own text: every Ring's printed entry and Usohara; another card: Starting on the Path, Togashi's Guidance, the search into play) and CardView.RingByOwnText says whether a Ring in play last entered by its own text. Client: a Ring playable by its own text is shown with \"Place 'Ring X' into play using its own text?\" Yes/No once a turn (No keeps it playable; selecting it asks again); an action putting a Ring into play by another card's text is shown first with the Enlightenment warning, Proceed/Cancel; a Ring that entered that way unasked is shown afterwards with Proceed alone.",
+  "validation": "L5R.Core.Tests wl-rings 11/11 (new EntryClassification); check.sh --skip-client passed; check.sh --client-only passed; new check-ring-entry-ui.sh RING_ENTRY_PASS (False Ring of Fire Yes/No, No keeps it playable, select asks again, Yes plays it; Starting on the Path Proceed/Cancel, Cancel backs out, Proceed plays it; unasked entry shown with Proceed alone); check-direct-play-ui.sh and check-variant-steps-ui.sh pass; dotnet format verify clean.",
+  "remaining": "Mendon's hands-on check in a real match. The other-text warning before a Ring searched into play is wired through the same Submit path but its native check drives Starting on the Path only (the search is covered by the Core classification test).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1424",
+  "branch": "claude/1424-ring-entry",
+  "updated": "2026-12-02T11:45:50.418816+00:00"
+}

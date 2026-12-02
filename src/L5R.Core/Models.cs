@@ -1496,7 +1496,9 @@ public sealed record CardView(string Id, CardDefinition? Definition, int OwnerId
     string[]? RemovedPrintedKeywords = null,
     // Issue #1364: keywords this face-up card in play has right now from a live rule (a keyword rule, a static rule, an attached Item, a Celestial), neither printed
     // nor in GrantedKeywords, so the client can mark them like any other grant. Public: derived from public cards. Null when none.
-    string[]? LiveKeywords = null);
+    string[]? LiveKeywords = null,
+    // Issue #1424: for a Ring in play, whether it last entered play by its own text (and so counts towards an Enlightenment victory); null for any other card. Public: the entry was announced.
+    bool? RingByOwnText = null);
 /// <summary>What Dark Experiments does to the province it marks (permanent) and to each Holding that enters play from it; the board marker shows these values.</summary>
 public static class DarkExperimentsMark
 {

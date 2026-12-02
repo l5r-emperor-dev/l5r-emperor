@@ -68,7 +68,7 @@ public sealed partial class MatchEngine
     internal const string ChukageFollowTarget = "followups-own-personality-moved-by-last-action";
     /// <summary>The PendingSearch.Origin of an "After this card enters play: search ..." trait's search.</summary>
     internal const string EntrySearchOrigin = "entry";
-    private const string DestinationPlay = "play";
+    private const string DestinationPlay = RingEntry.SearchIntoPlay; // issue #1424: the client asks before this entry
     private const string DestinationHand = "hand";
 
     // ---- "After this card enters play": the mandatory traits (ApplyMandatoryEntryEffects' hook) ----
