@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ring of Water's battlefield move now asks who performs before the destination (movement actions take the choosing flow's performer step first), so a Personality at home can be chosen, by row or table click, to come to the battle (Rule of Location exception). Pillar Tattoo's and Too Much for Mortals' listed answers name the card they act on (EffectOption.CardId -> DecisionCandidateIds), so the choice shows card faces and an enemy attachment can be clicked on the table. Mendon's running game was started before #1427 merged, which is why Pillar Tattoo still offered no attachment there.",
+  "validation": "Replayed Mendon's autosave (287 commands) on main: engine offers the Celestial Sword at the Pillar Tattoo choice and Ring of Water's battlefield move for Personalities at home. tools/check-direct-play-ui.sh DIRECT_PLAY_PASS with two new cases (Ring of Water: performer step lists the home Personality, table click picks him, he moves to the battle, Ring discarded; Pillar Tattoo: Sword clicked on the table, confirmed, bowed). check-movement-ui.sh MOVEMENT_PASS (normal, reduced). check-cancel-audit-ui.sh CANCEL_AUDIT_PASS. bash tools/check.sh --skip-client: all passed. bare-card-targets 4/4, emperor-p4 39/39.",
+  "remaining": "None; ready for review. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1428",
+  "branch": "claude/1428-ring-water-performer",
+  "updated": "2026-12-02T15:07:30.063404+00:00"
+}

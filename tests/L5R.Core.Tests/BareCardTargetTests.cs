@@ -55,6 +55,9 @@ internal static class BareCardTargetTests
         var choices = e.QueryActions(1).Where(a => a.Type == "chooseEffect").Select(a => a.Command!.Choice!).ToArray();
         Check(enemy.Bare_.All(id => choices.Contains("bow-" + id)) && !choices.Contains("bow-" + enemy.Equipped.Id), "every card without attachments may be bowed: " + string.Join(",", choices));
         Check(!enemy.AtHome.Any(id => choices.Contains("bow-" + id)), "presence: nothing at home may be bowed: " + string.Join(",", choices));
+        // Issue #1428: each answer names the card it bows, so a client can take a click on that card on the table (the attached Spell included).
+        Check(e.QueryActions(1).Where(a => a.Type == "chooseEffect" && a.Command!.Choice!.StartsWith("bow-", StringComparison.Ordinal))
+            .All(a => a.DecisionCandidateIds is [var id] && a.Command!.Choice == "bow-" + id), "each bow answer names its card");
         Accept(e, new GameCommand("chooseEffect", 1, e.Version, Choice: "bow-" + enemy.Spell.Id));
         Check(e.State.Cards[enemy.Spell.Id].Bowed && !e.State.Cards[enemy.Equipped.Id].Bowed, "the Spell bowed, not its Personality");
     }

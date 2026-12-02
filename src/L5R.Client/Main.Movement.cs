@@ -6,7 +6,9 @@ namespace L5R.Client;
 public partial class Main
 {
     private readonly Dictionary<string, Vector2> _movementPlacements = [];
-    private bool MovementActive => View.WinnerId is null && _chosen is { Type: "useAbility", Movement: not null, Command: not null }
+    // Issue #1428 (Mendon, Ring of Water): an action that moves its performer asks who performs first (the choosing flow's performer step); the destination, its ghosts and arrows wait for him.
+    private bool MovementActive => MovementDrafted && !PerformerStepActive;
+    private bool MovementDrafted => View.WinnerId is null && _chosen is { Type: "useAbility", Movement: not null, Command: not null }
         && _chosen.Command.PlayerId == View.ViewerId && _chosen.Command.ExpectedVersion == View.Version;
     private bool MovementDestination(int owner, int province) => MovementActive && _chosen!.Movement!.DefenderId == owner && _chosen.Provinces?.Contains(province) == true;
     private string[] MovementMoverIds() => !MovementActive ? [] : _chosen!.Movement!.FixedMoverIds
@@ -45,6 +47,8 @@ public partial class Main
     }
     private bool RenderMovement()
     {
+        if (MovementDrafted && PerformerStepActive && !PresentationBusy)
+        { _guide.Visible = false; _sidebarHeader.AddChild(Palette.Text("CHOOSE A PERFORMER", 23, title: true)); RenderPerformerStep(); return true; }
         if (!MovementActive || PresentationBusy) return false;
         var action = _chosen!; var command = action.Command!; var movement = action.Movement!;
         _guide.Visible = false;
@@ -89,6 +93,7 @@ public partial class Main
             _decisionActions.AddChild(SidebarSkin.Button("Cancel movement", CancelChoice)); return true;
         }
         var (required, ready) = RenderGoldPanel(action);
+        AddFlowBack(action); // back to the performer question when there was one (issue #1428)
         AddConfirm("Confirm movement", required, ready, () => command with { SourceIds = required > 0 ? _sources.ToArray() : [] }, "Cancel movement",
             action.Enabled && DecisionCanSubmit && command.Province is { } chosen && action.Provinces?.Contains(chosen) == true
             && (action.TargetIds is not { Length: > 0 } || command.TargetId is not null)); // issue #581: no default target, so the player picks one first

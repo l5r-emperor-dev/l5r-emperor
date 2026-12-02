@@ -261,7 +261,7 @@ public sealed partial class MatchEngine
                     // Issue #1426 (Mendon): "an enemy card without attachments" is any card of an enemy unit that has none: a Personality without attachments, or an attached Follower, Item or Spell.
                     var candidates = _state.Cards.Values.Where(c => c.OwnerId != player.Id && InPlay(c) && AtBattle(c) && IsUnitCardWithoutAttachments(c)).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
                     if (candidates.Length == 0) return false;
-                    var options = candidates.Select(c => new EffectOption($"bow-{c.Id}", $"Bow {Definition(c).Name} ({c.Id})", [P4BowEffect + c.Id]))
+                    var options = candidates.Select(c => new EffectOption($"bow-{c.Id}", $"Bow {Definition(c).Name} ({c.Id})", [P4BowEffect + c.Id], c.Id))
                         .Append(new EffectOption("none", "Bow nothing", [])).ToArray();
                     SpendHandPlayedCard(player, source);
                     return BeginP4ListedChoice(command, player.Id, options, $"{name}: {Definition(monk).Name} is Earth -- you may target and bow an enemy card without attachments.",
@@ -276,8 +276,8 @@ public sealed partial class MatchEngine
                 {
                     if (target is null || !InPlay(target)) return false;
                     var attachments = Attachments(target.Id).Where(InPlay).OrderBy(a => a.Id, StringComparer.Ordinal).ToArray();
-                    var options = new[] { new EffectOption("bow", $"Bow {Definition(target).Name}", [P4BowEffect + target.Id]) }
-                        .Concat(attachments.Select(a => new EffectOption($"destroy-{a.Id}", $"Destroy {Definition(a).Name} ({a.Id})", [P4DestroyEffect + a.Id]))).ToArray();
+                    var options = new[] { new EffectOption("bow", $"Bow {Definition(target).Name}", [P4BowEffect + target.Id], target.Id) }
+                        .Concat(attachments.Select(a => new EffectOption($"destroy-{a.Id}", $"Destroy {Definition(a).Name} ({a.Id})", [P4DestroyEffect + a.Id], a.Id))).ToArray();
                     SpendHandPlayedCard(player, source);
                     return BeginP4ListedChoice(command, player.Id, options, $"{name}: bow {Definition(target).Name} or destroy one of his attachments.",
                         consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
