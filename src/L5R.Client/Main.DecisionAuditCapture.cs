@@ -77,6 +77,8 @@ public partial class Main
                         {
                             var where = $"{Path.GetFileName(file)} v{engine.Version} seat {decider}";
                             var how = await AnswerOnScreen(engine, decider);
+                            if (how is null && ExpectsDuelScreen) how = IsolateDuel; // a duel position that failed here: its own process decides
+                    if (how == IsolateDuel) how = null; // a corpus position cannot be loaded alone; its duel must open here
                             audited[DecisionKey(pending, offered)] = how ?? "NOT ANSWERABLE";
                             GD.Print($"DECISION_AUDIT_PROGRESS {DecisionKey(pending, offered)} :: {how ?? "NOT ANSWERABLE"}");
                             if (how is null)
@@ -95,7 +97,7 @@ public partial class Main
             // The decisions the core tests reach (tests/L5R.Core.Tests/DecisionFixtures.cs): the rarer types the corpus has not played.
             var fixtures = OS.GetEnvironment("L5R_DECISION_FIXTURES");
             if ((only.Length == 0 || OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE").Length > 0) && fixtures.Length > 0 && Directory.Exists(fixtures))
-                foreach (var file in Directory.GetFiles(fixtures, "*.json").Where(f => OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE") is not { Length: > 0 } one || Path.GetFileName(f) == one).OrderBy(f => f, StringComparer.Ordinal))
+                foreach (var file in Directory.GetFiles(fixtures, "*.json").Where(f => OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE") is not { Length: > 0 } one || one.Split(",").Contains(Path.GetFileName(f))).OrderBy(f => f, StringComparer.Ordinal))
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
                     var key = doc.RootElement.GetProperty("key").GetString()!;
@@ -113,6 +115,12 @@ public partial class Main
                     string? how;
                     try { how = await AnswerOnScreen(engine, decider); }
                     catch (Exception e) { how = null; GD.Print($"DECISION_AUDIT_PROGRESS {key} raised {e.GetType().Name}: {e.Message}"); }
+                    if (how is null && ExpectsDuelScreen) how = IsolateDuel; // a duel position that failed here: its own process decides
+                    if (how == IsolateDuel)
+                    {
+                        if (OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE").Length > 0) how = null; // already in its own process: the arena should have opened
+                        else { audited[key] = "audited in its own process"; GD.Print($"DECISION_AUDIT_ISOLATE {Path.GetFileName(file)}"); continue; }
+                    }
                     audited[key] = how ?? "NOT ANSWERABLE";
                     GD.Print($"DECISION_AUDIT_PROGRESS {key} :: {how ?? "NOT ANSWERABLE"} (test fixture {Path.GetFileName(file)})");
                     if (how is null && PendingType(state).StartsWith("training-", StringComparison.Ordinal)) { audited[key] = "skipped: a synthetic decision only the test assembly registers"; continue; }
@@ -130,6 +138,11 @@ public partial class Main
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
     }
+
+    // The client's own rule for the duel arena (RouteMatchDuel): a duel past acceptance and its pre-duel Reactions, or one whose record is still open.
+    private bool ExpectsDuelScreen => (View.PendingDuel is not null || View.LastDuel is { Complete: false }) && View.PendingDuel?.Stage is not ("AwaitingAccept" or "Reaction");
+
+    private const string IsolateDuel = "ISOLATE";
 
     private static bool Verbose => OS.GetEnvironment("L5R_DECISION_AUDIT_VERBOSE").Length > 0;
 
@@ -149,13 +162,15 @@ public partial class Main
         {
             foreach (var open in GetTree().Root.FindChildren("*", "AcceptDialog", true, false).OfType<AcceptDialog>().Where(IsInstanceValid).ToArray()) open.QueueFree(); // a dialog an earlier attempt opened
             _ringDialog = null; _ringCancel = null;
-            if (MatchDuelOpen) { RestoreMatchTable(); DisposeMatchDuel(); } // a duel an earlier position opened (Main.Frontend.cs does the same when leaving a match)
+            _eventDiscardId = null; _eventSelectionVersion = -1; _decisionSelection = null; _decisionVersion = -1; // selections kept for a match version: a reload keeps the version
             await EventFrames(2); await LoadSupportFixture(position.Clone(), seat); await SettleAudit();
+            // A duel an earlier position opened stays only while this position is that duel (Main.Frontend.cs closes it the same way when leaving a match).
+            if (MatchDuelOpen && (!ExpectsDuelScreen || View.LastDuel?.Id != _matchDuelId)) { RestoreMatchTable(); DisposeMatchDuel(); await EventFrames(6); await SettleAudit(); }
             // A screen that arrives by transition (the duel's), past its cinematic and the brief input cooldown after it.
             for (var wait = 0; wait < 600; wait += 10)
             {
                 if (AuditButtons().FirstOrDefault(b => b.Text.Trim() == "Skip") is { } skip) skip.EmitSignal(BaseButton.SignalName.Pressed);
-                else if (AuditRoutes().Count > 0) break;
+                else if (AuditRoutes().Count > 0 && (!ExpectsDuelScreen || MatchDuelOpen && !_matchDuelPreparing && _matchDuel is not null)) break;
                 await EventFrames(10); await SettleAudit();
             }
             return View.Version;
@@ -164,7 +179,9 @@ public partial class Main
         {
             // An inspection dialog an earlier press opened (a card face) would stack under the next: closed first. A Ring dialog is part of the answer and stays.
             foreach (var open in GetTree().Root.FindChildren("*", "AcceptDialog", true, false).OfType<AcceptDialog>().Where(d => IsInstanceValid(d) && d.Visible && !ReferenceEquals(d, _ringDialog)).ToArray()) open.QueueFree();
-            await EventFrames(2); act(); await EventFrames(6); await SettleAudit();
+            await EventFrames(2);
+            try { act(); } catch (ObjectDisposedException) { } // a control an earlier step freed (a closed dialog's button): this route goes nowhere
+            await EventFrames(6); await SettleAudit();
         }
         async Task<bool> ConfirmChain(long version)
         {
@@ -177,23 +194,30 @@ public partial class Main
             }
             return View.Version != version;
         }
-        var start = await Fresh();
-        var first = AuditRoutes().Count;
-        if (Verbose) GD.Print($"DECISION_AUDIT_ROUTES busy={PresentationBusy}/{_session.Busy} pending={View.PendingChoice?.Type} priority={View.PriorityPlayerId} viewer={View.ViewerId}: {string.Join(" | ", AuditRoutes().Select(r => r.Name))}");
-        for (var i = 0; i < Math.Min(first, 12); i++)
+        await Fresh();
+        // The duel arena is entered by the client's duel flow (MatchDuelFlow), which follows one match: after other positions' duels in this process it may not open. Such a position is
+        // audited again in a process of its own (tools/check-decision-audit-ui.sh), where it opens as in play.
+        if (ExpectsDuelScreen && !(MatchDuelOpen && _matchDuel is not null)) return IsolateDuel;
+        // Each control is named from the first look and found again by name on every fresh copy: a reload may draw them in a different order.
+        var names = AuditRoutes().Select(r => r.Name).Distinct().Take(12).ToArray();
+        if (Verbose) GD.Print($"DECISION_AUDIT_ROUTES busy={PresentationBusy}/{_session.Busy} pending={View.PendingChoice?.Type} priority={View.PriorityPlayerId} viewer={View.ViewerId}: {string.Join(" | ", names)}");
+        (string Name, Action Act)? Find(string name) => AuditRoutes().FirstOrDefault(r => r.Name == name) is { Name: not null } r ? r : null;
+        foreach (var name in names)
         {
-            var version = await Fresh(); var routes = AuditRoutes(); if (i >= routes.Count) break;
-            await Do(routes[i].Act);
-            if (Verbose) GD.Print($"DECISION_AUDIT_TRY {routes[i].Name} -> version {View.Version} (was {version}); pending {View.PendingChoice?.Type}; buttons now: {string.Join(" | ", AuditButtons().Select(AuditLabel).Take(12))}");
-            if (View.Version != version || await ConfirmChain(version)) return routes[i].Name;
-            var second = AuditRoutes().Count;
-            for (var j = 0; j < Math.Min(second, 6); j++)
+            var version = await Fresh();
+            if (Find(name) is not { } route) continue;
+            await Do(route.Act);
+            if (Verbose) GD.Print($"DECISION_AUDIT_TRY {name} -> version {View.Version} (was {version}); pending {View.PendingChoice?.Type}; now: {string.Join(" | ", AuditRoutes().Select(r => r.Name).Take(10))}; disabled: {string.Join(" | ", GetTree().Root.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && b.Disabled && b.Text.Length > 0).Select(b => b.Text).Take(6))}");
+            if (View.Version != version || await ConfirmChain(version)) return name;
+            var seconds = AuditRoutes().Select(r => r.Name).Distinct().Where(n => n != name).Take(6).ToArray();
+            foreach (var second in seconds)
             {
-                version = await Fresh(); var again = AuditRoutes(); if (i >= again.Count) break;
-                await Do(again[i].Act); if (View.Version != version) return again[i].Name;
-                var next = AuditRoutes(); if (j >= next.Count) break;
-                await Do(next[j].Act);
-                if (View.Version != version || await ConfirmChain(version)) return again[i].Name + " then " + next[j].Name;
+                version = await Fresh();
+                if (Find(name) is not { } again) break;
+                await Do(again.Act); if (View.Version != version) return name;
+                if (Find(second) is not { } next) continue;
+                await Do(next.Act);
+                if (View.Version != version || await ConfirmChain(version)) return name + " then " + second;
             }
         }
         return null;
