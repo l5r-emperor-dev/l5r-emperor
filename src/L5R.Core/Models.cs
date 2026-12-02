@@ -1260,6 +1260,9 @@ public sealed partial class MatchState
     // Moksha Patam (oracle-l5r-10121, issue #453 batch 5): "After an action resolves, if a player gained Honor from its effects" -- set by GainHonor on any
     // gain, reset when an action begins (RunAbilityEffects) and read once when it is truly done (FinishActionEffectTracking, ApplyMokshaPatamTokens).
     public bool CurrentActionHonorGained { get; set; }
+    // Issue #1436 (Mendon, Shinden Asahina): an action paused on one of the dedicated choices that predate PendingEffectChoice ("shinden"). The answer resolves as that action's effect (its
+    // performer and targets for the rehonor substitution) and then completes it (after-action traits such as Moksha Patam's token, Reactions), as an effect choice does.
+    public PendingEffectChoice? PausedForChoice { get; set; }
     // The Shadow's Embrace pass (issue #476), batch 1 (ShadowsEmbraceBatch1.cs); each record expires by comparison with the turn (or battle) number.
     // Bayushi Misaki: "Before this phase ends, straighten him. Before this turn ends, if the Personality was not assigned to attack this turn, dishonor him ..."
     public List<MisakiWatch> MisakiWatches { get; set; } = [];

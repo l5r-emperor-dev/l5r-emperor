@@ -78,6 +78,9 @@ ReplayFacts? Check(string name, byte[] bytes, out string? problem)
         try { result = game.Execute(c); }
         catch (Exception e) when (e is not OutOfMemoryException) { problem = $"command {i} ({c.Type}, seat {c.PlayerId}, version {c.ExpectedVersion}) made the engine fail: {e.GetType().Name}: {e.Message}"; break; }
         if (!result.Accepted) { problem = $"command {i} ({c.Type}, seat {c.PlayerId}, version {c.ExpectedVersion}) refused: {result.Error}"; break; } // the facts then describe the game as far as it replays
+        // Issue #1436 (Mendon, Moksha Patam): Honor an action's effects gained is read when that action is done. With no decision open, nothing may be left unread: an action that ended
+        // another way (Shinden Asahina's answer did) skipped its after-action traits and Reactions.
+        if (game.State is { CurrentActionHonorGained: true, PendingChoice: null, PendingAttack: null, PendingDuel: null }) { problem = $"command {i} ({c.Type}, seat {c.PlayerId}) ended an action whose Honor gain was never seen by its after-action traits (Moksha Patam)"; break; }
     }
     // issue #1266: an export that carries its final state's digest must reach it, so a game that diverges under today's rules while every command is still accepted is caught
     if (problem is null && replay.FinalDigest is { } digest && digest != game.Digest()) problem = $"every command is accepted but the game ends in a different state than recorded ({digest} recorded, {game.Digest()} replayed)";
