@@ -1324,6 +1324,214 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261202-092207-954.json",
+      "sha256": "3c3a37c831c57271e0cc6b1d61835a84d811a93abe7d33c8bff5ccbd9e1dee9a",
+      "commands": 183,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-100442-335.json",
+      "sha256": "b31ec719efb4b9032b885448f34ca6cc794f467ac5a42554a585ad37efb13f81",
+      "commands": 192,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-103052-962.json",
+      "sha256": "dd506759ab15a2e2fb68088acb85633b56c68cf8b589ba170a59ccbd04de01fe",
+      "commands": 258,
+      "turns": 17,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-103836-204.json",
+      "sha256": "24c5fb3da541309ba962ac23d8c6bf34a99951d8c309e443f01180d6c1509a6e",
+      "commands": 126,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-110930-255.json",
+      "sha256": "2fb6715b21103a9803619f4ae580d900c1879ac5ffe8264c1249130cdacc2769",
+      "commands": 142,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Enlightenment",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-124446-576.json",
+      "sha256": "c67f6206b7d65aa49004e90f811674f0890bc59649b976bd386c52de5ba26571",
+      "commands": 280,
+      "turns": 16,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Enlightenment",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-141242-734.json",
+      "sha256": "dd10a812b1e81026fe06613d2300a8a19e36006f42da0778e78598afbee9df80",
+      "commands": 158,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Enlightenment",
+        "opponentDeck": "Asahina Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261202-144515-621.json",
+      "sha256": "88ac4096c4a0177b777879dc3c85ad6f6072c94e9fc6436f8d49605a72dcae2c",
+      "commands": 323,
+      "turns": 18,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Enlightenment",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
