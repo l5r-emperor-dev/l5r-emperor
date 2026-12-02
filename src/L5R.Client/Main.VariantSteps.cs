@@ -142,5 +142,27 @@ public partial class Main
             if (available.Contains(ability) || !listed.Add("off:" + ability + ":" + option.Reason)) continue; // a disabled variant of a play that is available, or of one already listed
             AddAction(container, option);
         }
+        AddPerformedPlayerAbilities(container, card);
+    }
+
+    /// <summary>
+    /// Issue #1420 (Mendon): in a battle, a selected Personality also lists the player's own abilities Core offers with him as the performer -- Tactical Advantage for a Tactician who has not
+    /// taken a Tactical action this turn -- one entry per ability. A click starts that play with him already the performer, so the draft goes straight to its target (the card to discard).
+    /// Core decides who may perform: a Tactician whose Tactical action is spent is offered nothing, and gets no entry.
+    /// </summary>
+    private void AddPerformedPlayerAbilities(VBoxContainer container, CardView card)
+    {
+        if (View.Phase != Phase.Battle || card.OwnerId != View.ViewerId || card.Definition?.Type != CardType.Personality || View.PendingChoice is not null) return;
+        var plays = Actions.Where(a => a.Enabled && a.Type == "useAbility" && a.CardId is null && a.AlternativeCost is null && a.Command is { AbilityId: not null } c && c.PerformerId == card.Id
+            && AbilityCatalog.All.TryGetValue(c.AbilityId!, out var ability) && ability.PlayerAbility).GroupBy(a => a.Command!.AbilityId!);
+        foreach (var play in plays)
+        {
+            var option = play.First();
+            var text = FlowLabel(option); var colon = text.IndexOf(": ", StringComparison.Ordinal);
+            var button = SidebarSkin.Button(colon > 0 ? text[..colon] : text, () => { _performerPicked = true; Choose(option); }); // the ability's name ("Tactical Advantage"); its text is the tooltip
+            button.TooltipText = text; button.Disabled = !DecisionCanSubmit;
+            button.SetMeta("performed_ability", play.Key); LinkToTable(button, ActionCards(option));
+            container.AddChild(button);
+        }
     }
 }
