@@ -142,7 +142,43 @@ public partial class Main
             SupportRequire(FindCard(genshin.Id)?.Zone == Zone.Battlefield && View.Events.TakeLast(8).Any(e => e.Message.Contains("paid 5 Gold", StringComparison.Ordinal)),
                 "At Any Cost recruited Genshin for 5 Gold: " + string.Join(" | ", View.Events.TakeLast(8).Select(e => e.Message)));
 
-            GD.Print("VARIANT_STEPS_PASS: Governor's Court asks the performer, then how to pay (each way once, nothing pre-selected, Back); Stolen Merchandise lists two plays (Gold rows by production, highest first; ability rows by their text) and asks the Holding, then which ability; At Any Cost asks the dead Samurai, then the Clan discount or allegiance, each with its price.");
+            // 4. Issue #1420: in a battle, a selected Tactician lists Tactical Advantage; the click starts it with him as the performer (no performer question, though two Tacticians could) and asks
+            // the card to discard; a Tactician who has taken his Tactical action this turn lists nothing, while the other still does.
+            CardInstance first = null!, second = null!, focus = null!;
+            void Tacticians(MatchState s)
+            {
+                BattleSetup(s);
+                first = SupportFixtureCard(s, "training-tactician", 0, Zone.Battlefield, 0);
+                second = SupportFixtureCard(s, "training-tactician", 0, Zone.Battlefield, 0);
+                focus = SupportFixtureCard(s, "training-focus-strategy", 0, Zone.Hand);
+                SupportFixtureCard(s, "training-focus-strategy", 0, Zone.Hand);
+            }
+            Button[] Advantage() => RowsWith("performed_ability").Where(b => b.GetMeta("performed_ability").AsString() == "tactical-advantage").ToArray();
+            await LoadDirectPlay(Tacticians);
+            var force = FindCard(first.Id)!.Force;
+            SelectCard(FindCard(first.Id)!); await EventFrames(4);
+            SupportRequire(Advantage().Length == 1 && Advantage()[0].Text == "Tactical Advantage", "A selected Tactician lists Tactical Advantage once: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+            await SupportCapture("-6-tactician");
+            await SupportClick(Advantage()[0]); await EventFrames(4);
+            SupportRequire(_chosen?.Command is { AbilityId: "tactical-advantage" } drafted && drafted.PerformerId == first.Id && !PerformerStepActive, $"The click starts Tactical Advantage with the selected Tactician performing, performer={_chosen?.Command?.PerformerId}");
+            SupportRequire(StabilizationText(_inspector).Contains("CHOOSE A TARGET") && _chosen!.TargetIds?.Contains(focus.Id) == true, "Then the card to discard: " + StabilizationText(_inspector));
+            await SupportCapture("-7-tactical-advantage");
+            ChooseTarget(focus.Id); await EventFrames(3);
+            await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.Name == "CommitAction")); await WaitDecisionPresentation(); await EventFrames(6);
+            SupportRequire(_chosen is null && FindCard(first.Id)!.Force == force + 3 && FindCard(focus.Id)?.Zone != Zone.Hand, $"Tactical Advantage gave the Tactician +3 Force (Focus 3): {force} -> {FindCard(first.Id)!.Force}");
+
+            await LoadDirectPlay(Tacticians, play: engine =>
+            {
+                ReactionCaptureAccept(engine, new("useAbility", 0, engine.Version, TargetId: focus.Id, AbilityId: "tactical-advantage", PerformerId: first.Id));
+                ReactionCaptureAccept(engine, new("pass", 1, engine.Version));
+            });
+            SupportRequire(View.PriorityPlayerId == 0, "The battle is back to the Tacticians' player");
+            SelectCard(FindCard(first.Id)!); await EventFrames(4);
+            SupportRequire(Advantage().Length == 0, "A Tactician who has taken his Tactical action lists no Tactical Advantage: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+            SelectCard(FindCard(second.Id)!); await EventFrames(4);
+            SupportRequire(Advantage().Length == 1, "The other Tactician still lists it");
+
+            GD.Print("VARIANT_STEPS_PASS: Governor's Court asks the performer, then how to pay (each way once, nothing pre-selected, Back); Stolen Merchandise lists two plays (Gold rows by production, highest first; ability rows by their text) and asks the Holding, then which ability; At Any Cost asks the dead Samurai, then the Clan discount or allegiance, each with its price; a selected Tactician in battle lists Tactical Advantage, performs it from that entry, and lists nothing once his Tactical action is spent.");
             GetTree().Quit(0);
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }

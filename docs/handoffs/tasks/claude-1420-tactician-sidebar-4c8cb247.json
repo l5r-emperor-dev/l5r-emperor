@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "In a battle, a selected Personality lists the player abilities Core offers with him as performer (Tactical Advantage for a Tactician who has not taken his Tactical action), one entry each; the click drafts the play with that performer, skipping the performer step, and asks the discard. Legality stays in Core.",
+  "validation": "dotnet build L5R.Client: 0 errors; check-variant-steps-ui.sh: VARIANT_STEPS_PASS with a new Tactician case (entry listed, click drafts with performer set, discard gives +3 Force, spent Tactician lists nothing, other still does); check-direct-play-ui.sh: DIRECT_PLAY_PASS; check.sh --client-only: passed; dotnet format verify: clean.",
+  "remaining": "Mendon's hands-on check in a real match.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1420",
+  "branch": "claude/1420-tactician-sidebar",
+  "updated": "2026-12-02T09:18:42.753216+00:00"
+}

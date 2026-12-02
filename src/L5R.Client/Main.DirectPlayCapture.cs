@@ -16,13 +16,14 @@ public partial class Main
 
     private IEnumerable<Button> ActionTextBlocks() => _inspector.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => b.HasMeta("action_text_block"));
 
-    private async Task LoadDirectPlay(Action<MatchState> build, int seat = 0)
+    private async Task LoadDirectPlay(Action<MatchState> build, int seat = 0, Action<MatchEngine>? play = null)
     {
         var state = MatchEngine.CreatePublishedTestMatch(42).State;
         foreach (var p in state.Players) { foreach (var id in p.Hand) state.Cards.Remove(id); p.Hand.Clear(); p.TurnsTaken = 2; }
         state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null;
         build(state);
         var engine = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
+        play?.Invoke(engine); // commands taken before the table is shown (an action already used this turn)
         await LoadSupportFixture(engine, seat);
     }
 
