@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Moksha Patam's token now sees every action's Honor gain: Shinden Asahina's answer resolves as its paused action (PausedForChoice) and completes it, so its dishonorable performing Shugenja is rehonored instead of the gain (Comprehensive Rules) and after-action traits run; Proclaim (a Reaction) applies the token; an Either/Or opened by an action or Reaction applies it when it ends (a trait's Either/Or, The Shadow Court's, does not); the token is applied before the after-action Reaction windows, which returned early (Akodo Uehara). GainHonor marks only gains from an action's effects. ReplayCheck fails any replay that ends an action with its Honor gain unread.",
+  "validation": "honor-action-traits 6/6 (Shinden both seats, dishonorable performer, bow; Proclaim; Governor's Court decider and Remember Your Ancestors Either/Or with and without a dishonorable performer); 3 of them fail on main. ReplayCheck with the new invariant: 62 replays legal, final states verified (before the fixes: 59 Proclaim, 10 Either/Or and 1 after-action-window leaks). bash tools/check.sh --skip-client: all passed.",
+  "remaining": "None; ready for review. The Either/Or and decider routes already rehonored correctly; no change there. Other dedicated choices (Preserving Honor, Rin's shame, Rikate) also end their action without after-action traits but gain no Honor; not changed.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1436",
+  "branch": "claude/1436-shinden-honor-moksha",
+  "updated": "2026-12-02T17:39:37.270028+00:00"
+}

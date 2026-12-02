@@ -7805,7 +7805,12 @@ public sealed partial class MatchEngine
                 _state.PendingChoice = new("shinden", target!.OwnerId, target.Id,
                     $"{Definition(target).Name} ({target.Id}): bow and prevent straightening for this turn, or let {player.Name} gain 1 Honor.", player.Id);
                 _state.PriorityPlayerId = target.OwnerId; _state.ConsecutivePasses = 0;
-                return; // The action does not finish until the opponent answers.
+                _state.PausedForChoice = new()
+                {
+                    Command = command, PlayerId = player.Id, Negated = _state.NegatedEffects.ToList(), ConsumedGrant = consumedGrant, PlayedFromDiscard = playedFromDiscard,
+                    OpponentHonorBefore = opponentHonorBeforeBattleAction, BowedBefore = bowedBeforeAction.ToList(), PreExistingGrants = preExistingGrants.ToList()
+                };
+                return; // The action does not finish until the opponent answers (ResolveShinden completes it).
             case "air-straighten": case "paid-straighten": case "training-keyword-conditional-straighten": case "immovable-object-straighten": case "training-stain-straighten": Straighten(target!); break;
             case "paid-bow": case "unorthodox-attack": case "chokehold": case "immovable-object-bow": case "naga-remnants-bow": case "training-disgrace-bow": case "disgraceful-conduct-bow": case "water-bo-bow": case "tsuji-bow": if (!StalwartNegatesBow(target!, player.Id)) target!.Bowed = true; break;
             case "disgraceful-conduct-bow-unit":
@@ -10788,6 +10793,9 @@ public sealed partial class MatchEngine
         // Togashi Hizumi / Tamori Ruya (issue #216): a chance to react to this action having just bowed a
         // Personality, before handing priority back the ordinary way. A Reaction is an action too, so its own
         // resolution is checked like any other's; the window it was played in is suspended behind these.
+        // Issue #1436 (Mendon): Moksha Patam's token is a trait of "after an action resolves" -- before any Reaction to that moment, so before the after-action windows below, which return
+        // early and never reach FinishActionEffectTracking (Akodo Uehara's Honor gain was lost behind the bow-Reaction window).
+        ApplyMokshaPatamTokens();
         if (OpenBowReactionWindow(player.Id, bowedBeforeAction, closesTo)) return;
         // Stormless Fury (issue #276 follow-up): a chance to react to a Battle action having just
         // resolved with an identifiable performer (only a Battle-timed ability qualifies).
@@ -10909,9 +10917,23 @@ public sealed partial class MatchEngine
             card.Bowed = true; card.StraightenBlockedTurn = _state.TurnNumber;
             Emit("shindenAccepted", $"{Definition(card).Name} bowed and cannot straighten this turn.", card.OwnerId, card.Id);
         }
-        else GainHonor(pending.ActingPlayerId!.Value, 1, "Shinden Asahina");
+        else
+        {
+            // Issue #1436: the Honor is the paused action's effect -- its dishonorable performing Shugenja is rehonored instead (Comprehensive Rules, rehonoring) and Moksha Patam sees the gain.
+            var runningBefore = _runningCommand;
+            if (_state.PausedForChoice is { } action) { _runningCommand = action.Command; _state.NegatedEffects = action.Negated.ToList(); }
+            try { GainHonor(pending.ActingPlayerId!.Value, 1, "Shinden Asahina"); }
+            finally { _runningCommand = runningBefore; _state.NegatedEffects.Clear(); }
+        }
         _state.PendingChoice = null;
-        NextAction(pending.ActingPlayerId!.Value);
+        if (_state.PausedForChoice is { } paused)
+        {
+            _state.PausedForChoice = null;
+            CompleteAbilityResolution(paused.Command, AbilityCatalog.All[paused.Command.AbilityId!], paused.ConsumedGrant, paused.PlayedFromDiscard, paused.OpponentHonorBefore,
+                paused.BowedBefore.ToHashSet(StringComparer.Ordinal), paused.PreExistingGrants);
+            return;
+        }
+        NextAction(pending.ActingPlayerId!.Value); // a match saved while the choice was open, before #1436
     }
 
     // Preserving Honor (oracle-l5r-6060, issue #295): the targeted Personality's own controller
