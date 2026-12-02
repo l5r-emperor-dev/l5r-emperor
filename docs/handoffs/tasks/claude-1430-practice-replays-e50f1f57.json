@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "8 practice games of 2026-12-02 added to replays/games (corpus 62). upload-replays skill (Claude and Codex copies) now points at the client's export folder user://replays (#1394). On Mendon's request his 55 older exports were moved from the user data folder into replays (backup kept locally).",
+  "validation": "check_replays.py: only the expected not-in-index findings before indexing, clean after; ReplayCheck --write-index then plain run: 62 replays, every card and every move legal, final states verified.",
+  "remaining": "None; ready for review. Notes per game not yet given by Mendon.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1430",
+  "branch": "claude/1430-practice-replays",
+  "updated": "2026-12-02T15:11:05.287722+00:00"
+}
