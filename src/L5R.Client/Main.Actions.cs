@@ -8,6 +8,7 @@ public partial class Main
     private void RenderInspector()
     {
         RenderInspectorBody();
+        QueueRingCheck(); // issue #1424: a Ring that can now enter play by its own text is asked about (Main.RingEntry.cs)
         // A hand card's other actions stay one click away from any draft of its play (targets, attack targets, slots, movement), not only from the card.
         if (_chosen is { Type: "equip" or "playStrategy" or "useAbility", CardId: { } playedId } chosen && View.PendingChoice is null && IsOwnHandCard(playedId) && FindCard(playedId) is { } playedCard)
             AddPlayAlternatives(_inspector, playedCard, PlayKey(chosen));

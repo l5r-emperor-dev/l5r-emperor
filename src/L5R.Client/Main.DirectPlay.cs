@@ -54,6 +54,7 @@ public partial class Main
         _playPrompt = null;
         if (!IsOwnPlayableCard(card.Id) || card.ActionLocked || View.PendingChoice is not null || View.WinnerId is not null || View.PriorityPlayerId != View.ViewerId || _chosen is not null) return;
         if (AssumedPlay(PlayChoices(card)) is not { } choice) return;
+        if (RingDialogsOn && OwnTextRing(choice.Option) is { } ring && !NeedsFurtherInput(choice)) { AskOwnTextRing(choice.Option, ring); return; } // issue #1424
         // An action that still needs a performer, target or payment goes straight to choosing them on the table; only an action with nothing left to choose asks to be confirmed (that press is its final Confirm).
         if (NeedsFurtherInput(choice)) StartPlay(choice); else _playPrompt = (card.Id, choice.Key);
     }
@@ -75,6 +76,8 @@ public partial class Main
     private void BeginPlayPrompt(ActionOption option)
     {
         if (option.CardId is null || _session.Busy || PresentationBusy) return;
+        if (RingDialogsOn && OwnTextRing(option) is { } ownRing && FindCard(option.CardId) is { } ringCard && PlayChoices(ringCard).FirstOrDefault(c => c.Key == PlayKey(option)) is { } ringChoice && !NeedsFurtherInput(ringChoice))
+        { _playPrompt = null; AskOwnTextRing(option, ownRing); return; } // issue #1424
         if (FindCard(option.CardId) is { } card && PlayChoices(card).FirstOrDefault(c => c.Key == PlayKey(option)) is { } choice && NeedsFurtherInput(choice))
         { _playPrompt = null; StartPlay(choice); return; }
         _playPrompt = (option.CardId, PlayKey(option));

@@ -30,6 +30,7 @@ internal static class WlRingsTests
         ("Published shape: Witness the Untold (spell-wave-57) and Fudo's Assurances (celestial-wave-29) print their scans' stats, keywords, text and abilities and ship art and provenance", PublishedShape),
         ("Provenance: a Ring put into play by its own text (Ring of the Void's recruit, False Ring of Fire's Open) is recorded as own text, with the Ring as its source", OwnTextEntries),
         ("Provenance: Togashi's Guidance, Starting on the Path and the entry searches of Celestial Sword of the Dragon and Asako Chukage record another card's effect, naming the card", OtherCardEntries),
+        ("Issue #1424: RingEntry names each entry path as the record it leaves (own text: every Ring's recruit and Usohara; another card: Starting on the Path, Togashi's Guidance, the search into play), and the Ring's public view says whether it counts", EntryClassification),
         ("Provenance: the record is overwritten at every entry, so a Ring that re-enters by its own text counts again", ReentryOverwrites),
         ("Brotherhood Schism / Losing the Way: an entry search may not put a second Ring into play this turn, but may still take it into the hand", SchismScenario),
         ("Enlightenment: five Rings count only while each last entered play by its own text; a Ring another card put into play, or a False Ring, does not", EnlightenmentScenario),
@@ -93,6 +94,41 @@ internal static class WlRingsTests
         var ue = MatchEngine.FromTestState(u);
         Reject(ue, Use(ue, 0, WlSpellsRingsAbilities.FalseFireRecruit, cold.Id));
         Check(Entry(ue, cold.Id) is null, "nothing recorded for a refused recruit");
+    }
+
+    private static bool? ViewByOwnText(MatchEngine e, string ringId) => e.GetView(0).Players.SelectMany(p => p.Home).Single(c => c.Id == ringId).RingByOwnText;
+
+    private static void EntryClassification()
+    {
+        foreach (var id in new[] { "ring-of-air-recruit", "ring-of-water-recruit", "ring-of-earth-recruit", "ring-of-fire-recruit", "ring-of-void-recruit", "false-ring-of-air-recruit", "false-ring-of-earth-recruit",
+                     "false-ring-of-water-recruit", WlSpellsRingsAbilities.FalseFireRecruit, Wave739Abilities.UsoharaRing })
+            Check(RingEntry.OwnTextAbilities.Contains(id) && !RingEntry.OtherTextAbilities.Contains(id), id + " is an entry by the Ring's own text");
+        Check(RingEntry.OtherTextAbilities.SetEquals([EmperorP5Abilities.StartingPathRing, "togashis-guidance-ring-play"]), "the entries by another card's text");
+        Check(RingEntry.OwnTextAbilities.All(id => AbilityCatalog.All.ContainsKey(id)), "every own-text entry is a catalogued ability");
+        // Own text: Ring of the Void's recruit.
+        var s = Table(Phase.Action, 0);
+        var ring = Add(s, RingOfVoid, 0, Zone.Hand);
+        var e = Batch336Support.GrantVoid(MatchEngine.FromTestState(s), 0, ring.Id);
+        var own = Use(e, 0, "ring-of-void-recruit", ring.Id);
+        Check(RingEntry.ByOwnText(own) && !RingEntry.NotByOwnText(own), "the recruit is an entry by its own text");
+        Accept(e, own);
+        Eq(ViewByOwnText(e, ring.Id), true, "the Ring in play shows it counts");
+        // Another card's text: Togashi's Guidance and Starting on the Path.
+        var t = TogashiRig(out var togashi, out var togashiRing);
+        var guidance = Offer(t, 0, "togashis-guidance-ring-play", togashi.Id, togashiRing.Id);
+        Check(RingEntry.NotByOwnText(guidance) && !RingEntry.ByOwnText(guidance), "Togashi's Guidance is an entry by another card's text");
+        Accept(t, guidance);
+        Eq(ViewByOwnText(t, togashiRing.Id), false, "the Ring in play shows it does not count");
+        var p = Published(Table(Phase.Action, 0));
+        var pathRing = Add(p, RingOfAir, 0, Zone.Hand);
+        var path = Add(p, StartingPath, 0, Zone.EventInPlay); path.ExpiresAtTurnsTaken = p.Players[0].TurnsTaken + 2;
+        var pe = MatchEngine.FromTestState(p);
+        Check(RingEntry.NotByOwnText(StartingPathOffer(pe, pathRing)), "Starting on the Path is an entry by another card's text");
+        // The search into play, and not the search into the hand.
+        var (sword, swordRing) = SwordSearch(out _);
+        Eq(ViewByOwnText(sword, swordRing), false, "a Ring searched into play does not count");
+        Check(RingEntry.NotByOwnText(new GameCommand("chooseSearchDestination", 0, 1, Choice: "play")) && !RingEntry.NotByOwnText(new GameCommand("chooseSearchDestination", 0, 1, Choice: "hand")), "only the search into play");
+        Check(e.GetView(0).Players.SelectMany(pl => pl.Home).Where(c => c.Definition?.Type != CardType.Ring).All(c => c.RingByOwnText is null), "only a Ring carries it");
     }
 
     // Player abilities (Starting on the Path's granted action) are enabled only with a published Stronghold (the economy fixture's are scenario-only).
