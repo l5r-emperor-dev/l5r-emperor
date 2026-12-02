@@ -206,12 +206,16 @@ public partial class DuelScreen : Control
             SubmitButton("Replace from deck", Legal.FirstOrDefault(a => a.Command!.CardId == _selectedFocus && a.Command.Choice == "deck" && _selectedFocus is not null)?.Command);
             SubmitButton("Keep focused cards", Legal.FirstOrDefault(a => a.Command!.CardId is null)?.Command);
         }
-        else if (stage == "OrderingEffects" && view.PriorityPlayerId == view.ViewerId)
+        else if (stage == "OrderingEffects" && view.PriorityPlayerId == view.ViewerId && Legal.Any(a => a.Type == "orderDuelFocusEffects")) // issue #1438: only while the engine asks for the order
         {
             Button("Arrange Focus Effects…", ShowOrder);
         }
         else foreach (var option in Legal.Where(a => a.Type is "acceptDuel" or "declineDuel" or "bowToRefuseDuel" or "declineReaction" or "useAbility" or "overconfidentDraw"))
             if (view.LastDuel is not null) SubmitButton(option.Label, option.Command);
+        // Issue #1438: a decision of this player's that none of the controls above answers (Kokujin's "destroy one of your Personalities to take control of the loser") is listed with the
+        // engine's own answers, so the duel never waits on a choice it cannot show.
+        if (_actions.GetChildCount() == 0 && view.PendingChoice is { } other && other.PlayerId == view.ViewerId && view.PriorityPlayerId == view.ViewerId)
+            foreach (var option in Legal.Where(a => a.Enabled && a.Command is not null && a.Type is not ("concede" or "wait"))) SubmitButton(option.Label, option.Command);
         if (_selectedInspection is { } selected && _tiles.TryGetValue(selected, out var tile)) Button(inspectionParent is null ? "Inspect selected card" : "Inspect", () => Inspect(tile.Card), inspectionParent);
     }
     private string Status()

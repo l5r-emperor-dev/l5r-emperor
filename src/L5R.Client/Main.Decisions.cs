@@ -15,6 +15,9 @@ public partial class Main
             or "searchDestination" // issue #1434: a found Ring into play or into the hand had no screen and hung the game
             || UnknownPendingDecision);
 
+    // Issue #1438: only types with a screen of their own belong here. The decision audit (tools/check-decision-audit-ui.sh) found Offering Reverence, Daigotsu Miki's Dark Virtue,
+    // Blessings' top card, a search's recruit payment, Star-Crossed Lovers, Tested Land and a search's destination listed with no screen behind them, so the player was left with nothing
+    // to answer; they are generic decisions now.
     // P25 (issue #723): a pending type the client has no screen of its own for (a feature registered it through EngineHooks.PendingActions) is presented as a generic decision: the engine's own options, one
     // selected, then confirmed. The set below is every type that existed before P25; each keeps the screen it already had, so a new decision kind needs no edit here.
     private static readonly HashSet<string> KnownPendingTypes = new(StringComparer.Ordinal)
@@ -23,9 +26,9 @@ public partial class Main
         "beforeActionReaction", "beforeBattleOptional", "beforeBattleOrder", "beforeBattleReaction", "bowReaction", "brashDraw", "budgetSelect", "conqueror", "copyAbility", "copyKeyword", "deciderChoice", "declineStraighten",
         "discardHand", "duelReaction", "duelWonReaction", "effectChoice", "eitherOr", "encircledOrder", "encircledSelect", "engageReaction", "entryCostDecision", "entryReaction", "eventChoice", "focusEffectChoice",
         "forcedDiscard", "harshChoices", "honorChangeReaction", "honorLossDecision", "infiltratorStraighten", "killingGroundsSelect", "lookArrange", "lookDeck", "moveReaction", "nikutaiReaction", "nitoshiHold",
-        "offeringReverence", "opponentPayment", "overconfidentDraw", "p3AroruMove", "p3BeforeEventReaction", "p3DarkVirtueDiscard", "p3EntryReaction", "p3MikiDarkVirtue", "p5BlessingsTop", "preservingHonor", "proclaim",
-        "proclaimNegateReaction", "provinceCardChoice", "provinceOrder", "rentatsuLoss", "rikateDetach", "rinShame", "searchDeck", "searchDestination", "searchDiscard", "searchRecruitPay", "searchRegionProvince", "searchSelect",
-        "sequencedTarget", "shinden", "starCrossedLovers", "testedLandProvince", "turnBeginsChoice", "twistOfFateReaction", "unimpeachableNameReaction", "yourClanNeedsYouProvince"
+        "opponentPayment", "overconfidentDraw", "p3AroruMove", "p3BeforeEventReaction", "p3DarkVirtueDiscard", "p3EntryReaction", "preservingHonor", "proclaim",
+        "proclaimNegateReaction", "provinceCardChoice", "provinceOrder", "rentatsuLoss", "rikateDetach", "rinShame", "searchDeck", "searchDiscard", "searchRegionProvince", "searchSelect",
+        "sequencedTarget", "shinden", "turnBeginsChoice", "twistOfFateReaction", "unimpeachableNameReaction", "yourClanNeedsYouProvince"
     };
     private bool UnknownPendingDecision => View.PendingChoice is { } pending && !KnownPendingTypes.Contains(pending.Type) &&
         (pending.PlayerId != View.ViewerId || Actions.Any(a => a.Type is not ("concede" or "wait" or "orderSeppuku")));
