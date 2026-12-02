@@ -459,7 +459,7 @@
           "fingerprint": "641886035dc1"
         }
       ],
-      "note": "Went long because Mendon was playing for an Enlightenment victory. A player may make sub-optimal moves while chasing Enlightenment; the bot should not copy them.",
+      "note": "Went long because Mendon was playing for an Enlightenment victory. A player may make sub-optimal moves while chasing Enlightenment; the bot should not copy them. Played before #1427 and #1429: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, and Ring of Water could not move a Personality from home to the battle. Mendon's Dragon Enlightenment lines were limited by those bugs; the bot should not learn from them that those plays were unavailable or not worth making.",
       "practice": {
         "yourDeck": "Dragon Enlightenment",
         "opponentDeck": "Classic Lion",
@@ -1057,7 +1057,7 @@
           "fingerprint": "ddae4dcf70e4"
         }
       ],
-      "note": "",
+      "note": "Played before #1427: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, which limited the bot's Dragon Enlightenment deck; do not learn that bowing an attachment was unavailable.",
       "practice": {
         "yourDeck": "Crab Control",
         "opponentDeck": "Dragon Enlightenment",
@@ -1447,7 +1447,7 @@
           "fingerprint": "e464baf79bed"
         }
       ],
-      "note": "",
+      "note": "Played before #1427 and #1429: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, and Ring of Water could not move a Personality from home to the battle. Mendon's Dragon Enlightenment lines were limited by those bugs; the bot should not learn from them that those plays were unavailable or not worth making.",
       "practice": {
         "yourDeck": "Dragon Enlightenment",
         "opponentDeck": "Allan Unicorn",
@@ -1473,7 +1473,7 @@
           "fingerprint": "d30c76bab139"
         }
       ],
-      "note": "",
+      "note": "Played before #1427 and #1429: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, and Ring of Water could not move a Personality from home to the battle. Mendon's Dragon Enlightenment lines were limited by those bugs; the bot should not learn from them that those plays were unavailable or not worth making.",
       "practice": {
         "yourDeck": "Dragon Enlightenment",
         "opponentDeck": "Dragon Destruction",
@@ -1499,7 +1499,7 @@
           "fingerprint": "659e5a17e1a4"
         }
       ],
-      "note": "",
+      "note": "Played before #1427 and #1429: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, and Ring of Water could not move a Personality from home to the battle. Mendon's Dragon Enlightenment lines were limited by those bugs; the bot should not learn from them that those plays were unavailable or not worth making.",
       "practice": {
         "yourDeck": "Dragon Enlightenment",
         "opponentDeck": "Asahina Crane",
@@ -1525,7 +1525,7 @@
           "fingerprint": "fff03f9d737e"
         }
       ],
-      "note": "",
+      "note": "Played before #1427 and #1429: Pillar Tattoo could not target an enemy attached Item, Spell or Follower, and Ring of Water could not move a Personality from home to the battle. Mendon's Dragon Enlightenment lines were limited by those bugs; the bot should not learn from them that those plays were unavailable or not worth making.",
       "practice": {
         "yourDeck": "Dragon Enlightenment",
         "opponentDeck": "Scottish Lion Deck",

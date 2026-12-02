@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Notes on the six Dragon Enlightenment replays (Mendon): Pillar Tattoo could not target enemy attachments and Ring of Water could not move a Personality from home to the battle before #1427/#1429, so the bot should not learn from those limited lines. The bot-played game gets the Pillar Tattoo part only (Ring of Water was a client-only fault).",
+  "validation": "check_replays.py: 62 replay file(s), all plain exports. ReplayCheck: 62 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1432",
+  "branch": "claude/1432-dragon-replay-notes",
+  "updated": "2026-12-02T16:17:25.397186+00:00"
+}
