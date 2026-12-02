@@ -45,6 +45,7 @@ public partial class Main
             var costs = StabilizationButtons(_inspector).Where(b => b.Text is "Bow the Courtier" or "Bow this card").ToArray();
             SupportRequire(costs.Length == 2, "Each way to pay is listed once: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
             SupportRequire(DecisionButton("Confirm choice").Disabled, "Nothing is chosen for the player");
+            SupportRequire(StabilizationButtons(_decisionActions).Any(b => b.IsVisibleInTree() && b.Text == "Cancel action"), "Issue #1422: the cost question offers Cancel action: " + string.Join(" | ", StabilizationButtons(_decisionActions).Select(b => b.Text)));
             await SupportCapture("-2-cost");
             // Back returns to the performer question; a different performer and the other way to pay.
             await SupportClick(DecisionButton("Back to performer")); await EventFrames(4);

@@ -10,7 +10,7 @@ public partial class Main
     private bool RenderBattleFlow()
     {
         if (View.WinnerId is not null || !BattleTracker.InBattle(View.Phase) && _resolutionMessage is null && !PresentationBusy) return false;
-        if (!PresentationBusy && (_selected is not null || _chosen is not null ||
+        if (!PresentationBusy && (_selected is not null || _chosen is not null || _playPrompt is not null || // issue #1422: an open "Play this card?" keeps its Confirm and Cancel
             _selectedHomeReminder is not null && View.PendingChoice is null)) return false;
         _guide.Visible = false;
         _sidebarHeader.AddChild(new BattleTracker

@@ -168,7 +168,7 @@ public partial class Main
             confirm.Disabled |= !ready;
         }
         _decisionActions.AddChild(confirm);
-        if (pending is null) AddCostBack();
+        if (pending is null) { AddCostBack(); _decisionActions.AddChild(SidebarSkin.Button("Cancel action", CancelChoice)); } // issue #1422: a drafted action can be backed out of at its cost question too
         else if (_decisionSelection is not null) _decisionActions.AddChild(SidebarSkin.Button("Clear selection", () => { _decisionSelection = null; RenderInspector(); Highlight(); }));
         if (!DecisionReviewMode || !DecisionCanSubmit)
             _decisionActions.AddChild(Palette.Wrapped(DecisionCanSubmit ? "Select one option, then confirm." : "Your choice is paused until the connection is ready.", 14, Palette.PaperDim));
