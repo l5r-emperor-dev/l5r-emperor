@@ -78,7 +78,7 @@ public partial class Main
                             var where = $"{Path.GetFileName(file)} v{engine.Version} seat {decider}";
                             var how = await AnswerOnScreen(engine, decider);
                             if (how is null && ExpectsDuelScreen) how = IsolateDuel; // a duel position that failed here: its own process decides
-                    if (how == IsolateDuel) how = null; // a corpus position cannot be loaded alone; its duel must open here
+                            if (how == IsolateDuel) how = null; // a corpus position cannot be loaded alone; its duel must open here
                             audited[DecisionKey(pending, offered)] = how ?? "NOT ANSWERABLE";
                             GD.Print($"DECISION_AUDIT_PROGRESS {DecisionKey(pending, offered)} :: {how ?? "NOT ANSWERABLE"}");
                             if (how is null)

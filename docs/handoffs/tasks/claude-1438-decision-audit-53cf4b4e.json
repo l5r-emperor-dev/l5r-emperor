@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Decision audit (tools/check-decision-audit-ui.sh): every distinct decision of the replay corpus and every decision the core tests reach (DecisionFixtures, L5R_DECISION_FIXTURES) is loaded from the deciding seat and must be answered through on-screen controls. Found and fixed 8 hangs: Ring search destination (#1434), Daigotsu Miki, Offering Reverence, Blessings' top card, a search's recruit payment, Star-Crossed Lovers, Tested Land (removed from KnownPendingTypes: generic decisions now), and Kokujin's choice in the duel (the duel screen's order button only while the order is asked; a fallback lists the engine's answers for any other decision of the player's).",
+  "validation": "check-decision-audit-ui.sh: 117 distinct decisions, 0 findings, 0 errors, DECISION_AUDIT_PASS (one duel fixture passed in its own process). check.sh --skip-client: all passed. check-ring-entry-ui.sh and check-direct-play-ui.sh pass. Format check clean.",
+  "remaining": "None; ready for review. The audit is native and about 45 minutes, so it is not in CI (like the cancel audit). Four test fixtures are skipped because they use test-registered content. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1438",
+  "branch": "claude/1438-decision-audit",
+  "updated": "2026-12-02T21:26:06.250048+00:00"
+}
