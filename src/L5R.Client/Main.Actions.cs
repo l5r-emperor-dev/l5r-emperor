@@ -529,6 +529,8 @@ public partial class Main
             else if (_chosen is null && View.PendingChoice is null && option.Type is "equip" or "playStrategy" or "useAbility" && IsOwnHandCard(option.CardId) && option.Command is not null) BeginPlayPrompt(option); // a reaction window's options are already a deliberate pick
             else if (option.Type is "purchase" or "recruitReserve" or "equip" or "playStrategy" or "attack" or "assignDefense" or "discardHand" or "useAbility" or "chooseOpponentPayment") Choose(option);
             else if (option.Type == "discardProvince") ConfirmDiscardProvince(option);
+            else if (option.Type == "orderSeppuku" && option.Command is { } seppuku) // issue #1422: an order that cannot be undone is confirmed, and can be cancelled
+                Confirm("Order Seppuku?", Placard(option) + "\n\nThis cannot be undone.", () => _ = Submit(seppuku));
             else if (option.Type == "endDynasty" && option.Command is { } endCommand && NeedsEndDynastyConfirmation())
                 Confirm("End your Dynasty phase?", "You have not bought or discarded anything from your provinces this turn. End your Dynasty phase anyway?", () => _ = Submit(endCommand));
             else if (option.Command is { } command) _ = Submit(command);

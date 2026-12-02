@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Kakita Nara's play (and every action with a second way to pay) had no Cancel at its cost question; added. Battle Strategies with nothing to choose lost their Play/Cancel prompt under the battle panel when no card was selected; fixed. Order Seppuku now asks first. New native audit tools/check-cancel-audit-ui.sh opens every distinct action in the replay corpus and requires Cancel at each step, a final Confirm and a clean Cancel; record in docs/audits/cancel-action-audit.md.",
+  "validation": "check-cancel-audit-ui.sh: 387 distinct actions from 54 replays, 0 findings (37 before the fixes), Order Seppuku asked and cancelled cleanly; check-direct-play-ui.sh: DIRECT_PLAY_PASS with a Kakita Nara Use/Cancel case; check-variant-steps-ui.sh: VARIANT_STEPS_PASS with Cancel asserted at the cost question; check.sh --client-only passed; dotnet format verify clean.",
+  "remaining": "The audit covers actions the corpus has played (387), not every catalogue ability; it is a manual native check (about 9 minutes), not in CI. Mendon's hands-on check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1422",
+  "branch": "claude/1422-nara-cancel",
+  "updated": "2026-12-02T11:09:05.489471+00:00"
+}

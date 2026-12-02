@@ -67,6 +67,18 @@ public partial class Main
             ActionTextBlocks().ElementAt(1).EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(2);
             SupportRequire(_chosen is { Type: "useAbility" } && _chosen.Command!.AbilityId != first, "The second action's text should begin the second action");
 
+            // 2b. Issue #1422 (Mendon): Kakita Nara's one usable ability (Political Open: discard the Imperial Favor) starts when her card is clicked; the draft offers Cancel action, and Cancel
+            // backs out without discarding the Favor.
+            await LoadDirectPlay(s => { s.Phase = Phase.Action; s.FavorPlayerId = 0; SupportFixtureCard(s, 4206, 0, Zone.Home); });
+            var nara = FindCardByName("Kakita Nara")!;
+            await SupportClick(_tiles.Single(t => t.Card.Id == nara.Id)); await EventFrames(4);
+            SupportRequire(_chosen?.Command?.AbilityId == "p5-nara-provinces", "Clicking Kakita Nara starts her ability: " + _chosen?.Command?.AbilityId);
+            var naraCancel = StabilizationButtons(_decisionActions).SingleOrDefault(b => b.IsVisibleInTree() && b.Text == "Cancel action");
+            SupportRequire(naraCancel is not null && StabilizationButtons(_decisionActions).Any(b => b.Name == "CommitAction"), "Kakita Nara's draft offers Use and Cancel action: " + string.Join(" | ", StabilizationButtons(_decisionActions).Select(b => b.Text)));
+            await SupportCapture("-nara");
+            await SupportClick(naraCancel!); await EventFrames(3);
+            SupportRequire(_chosen is null && View.FavorPlayerId == 0, "Cancel backs out of Kakita Nara's ability and she keeps the Imperial Favor");
+
             // 3. Only one of the card's two actions is legal (no unbowed Kensai): assume it, no choice of action.
             await LoadDirectPlay(s => { BattleSetup(s); SupportFixtureCard(s, 5112, 0, Zone.Battlefield, 0, bowed: true); SupportFixtureCard(s, 5423, 0, Zone.Hand); });
             var moving = View.Players[0].Hand.Single();
@@ -194,7 +206,7 @@ public partial class Main
                 "Kitsuki Yoyugi's corrected text is shown: " + StabilizationText(_inspector));
             await SupportCapture("-printed-text-corrected");
 
-            GD.Print("DIRECT_PLAY_PASS:confirm-first for an automatic action only, two-action text selection that begins the action, assumed single legal action begun at once, click-to-choose performer, Wall of Honor played and performed (bowed) by table clicks with its mode asked last, a player chosen by clicking a stronghold or plaque and a card that names the player, blood-red Declare Attack, end-of-match main menu, card text only when corrected.");
+            GD.Print("DIRECT_PLAY_PASS:confirm-first for an automatic action only, two-action text selection that begins the action, assumed single legal action begun at once, click-to-choose performer, Wall of Honor played and performed (bowed) by table clicks with its mode asked last, a player chosen by clicking a stronghold or plaque and a card that names the player, blood-red Declare Attack, Kakita Nara's ability offering Cancel action, end-of-match main menu, card text only when corrected.");
             GetTree().Quit(0);
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
