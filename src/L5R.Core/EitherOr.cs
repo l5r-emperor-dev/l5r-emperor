@@ -459,6 +459,11 @@ public sealed partial class MatchEngine
     {
         _state.PendingEitherOr = null;
         if (p.SpecId == EitherOrSpecs.SacrificeOfPawns && _state.PendingSearch is not null) return; // Sacrifice of Pawns (issue #492, group C): the refusal opened a search, which finishes the action.
+        // Issue #1436 (Mendon, Moksha Patam): "After an action resolves, if a player gained Honor from its effects". An Either/Or an action or a Reaction opened ends that action here, so
+        // its Honor (Remember Your Ancestors' gain, or one made before the choice, as My Enemy's Mercy's) is read now; one a trait opened after an action (The Shadow Court's) is no
+        // action's effect, and that action's own gain was read before the trait.
+        if (p.Origin == "after-action") _state.CurrentActionHonorGained = false;
+        else if (p.SpecId != EitherOrSpecs.GenshiShame) ApplyMokshaPatamTokens(); // Kakita Genshi's Iaijutsu action finishes with its duel (FinishGenshi)
         if (RegisteredFinishEitherOr(p)) return;
         if (p.SpecId == EitherOrSpecs.GenshiShame && p.Origin == "action") { FinishGenshi(p); return; } // Kakita Genshi (issue #477 batch 4): the whole Iaijutsu action finishes together.
         if (p.Origin == "window")

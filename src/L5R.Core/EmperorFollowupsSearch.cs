@@ -133,9 +133,9 @@ public sealed partial class MatchEngine
     {
         var ring = Card(search.SelectedCardId);
         yield return new("chooseSearchDestination", $"Put {Definition(ring).Name} into play (it will not count towards an Enlightenment Victory)", RingMayEnterPlay(Player(playerId)), RingMayEnterPlay(Player(playerId)) ? null : "Brotherhood Schism: you already put a Ring into play this turn.",
-            RingMayEnterPlay(Player(playerId)) ? new GameCommand("chooseSearchDestination", playerId, _state.Version, Choice: DestinationPlay) : null, ring.Id);
+            RingMayEnterPlay(Player(playerId)) ? new GameCommand("chooseSearchDestination", playerId, _state.Version, Choice: DestinationPlay) : null, ring.Id, DecisionCandidateIds: [ring.Id]);
         yield return new("chooseSearchDestination", $"Put {Definition(ring).Name} into your hand", true, null,
-            new GameCommand("chooseSearchDestination", playerId, _state.Version, Choice: DestinationHand), ring.Id);
+            new GameCommand("chooseSearchDestination", playerId, _state.Version, Choice: DestinationHand), ring.Id, DecisionCandidateIds: [ring.Id]); // issue #1434: the shown Ring's face in the choice
     }
 
     // The Ring entry path (Togashi's Guidance's): the Ring leaves the searched place, enters play at home face up, and carries the Enlightenment exclusion while it remains in play.

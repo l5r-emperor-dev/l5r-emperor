@@ -3601,7 +3601,7 @@ public sealed partial class MatchEngine
         amount = TfStrategiesBHonorLoss(playerId, amount, reason, source); // Mercantile Conflict (TfStrategiesB.cs): "the next two Honor losses from your cards are increased by 1 each".
         var player = Player(playerId); player.Honor += amount;
         if (amount < 0) RecordHonorLoss(playerId); // An Insult Answered (issue #453, batch 2): the action that cost this player Honor.
-        if (amount > 0) _state.CurrentActionHonorGained = true; // Moksha Patam (issue #453 batch 5): read when the action in progress is done.
+        if (amount > 0 && !_rulebookHonorChange && CurrentActionFacts(out _, out _)) _state.CurrentActionHonorGained = true; // Moksha Patam (issue #453 batch 5): read when the action in progress is done; issue #1436: only a gain from an action's effects
         NoteBattleResolutionHonor(playerId, amount, reason); // On (The Shadow's Embrace pass, issue #476 batch 6).
         if (player.Honor <= -20) player.DishonorLossPending = true;
         Emit("honorChanged", $"{player.Name}: {amount:+#;-#;0} Honor ({reason}).", playerId, Amount: amount);
