@@ -130,10 +130,12 @@ internal static class PromoEmperorItemsTests
 
     // ---- attach restrictions -----------------------------------------------------------------------------------------------------------------------------------------------
 
-    private static (MatchEngine Engine, CardInstance Card, CardInstance Host) HandRig(string def, params string[] hostKeywords)
+    private static (MatchEngine Engine, CardInstance Card, CardInstance Host) HandRig(string def, params string[] hostKeywords) => HandRigOn(Crane, def, hostKeywords);
+
+    private static (MatchEngine Engine, CardInstance Card, CardInstance Host) HandRigOn(string hostDef, string def, params string[] hostKeywords)
     {
         var s = Table(Phase.Action, 0);
-        var host = Kw(Add(s, Crane, 0, Zone.Home), hostKeywords); var card = Add(s, def, 0, Zone.Hand);
+        var host = Kw(Add(s, hostDef, 0, Zone.Home), hostKeywords); var card = Add(s, def, 0, Zone.Hand);
         return (MatchEngine.FromTestState(s), card, host);
     }
 
@@ -145,7 +147,7 @@ internal static class PromoEmperorItemsTests
             var (e1, c1, h1) = HandRig(def, clan); Accept(e1, Equip(e1, 0, c1, h1, gold));
             var (e2, c2, h2) = HandRig(def, "Naga"); Accept(e2, Equip(e2, 0, c2, h2, gold));
             Eq(e2.State.Cards[c2.Id].Zone, Zone.Attached, def + " attached to a Naga");
-            var (e3, c3, h3) = HandRig(def, "Dragon Clan"); Reject(e3, Equip(e3, 0, c3, h3, gold));
+            var (e3, c3, h3) = HandRigOn(clan == "Crane Clan" ? Lion : Crane, def, "Dragon Clan"); Reject(e3, Equip(e3, 0, c3, h3, gold)); // issue #1434: the Crane host's own alignment is Crane Clan, so the Crane Item is refused on the Lion host
             Check(!e3.QueryActions(0).Any(a => a.Type == "equip" && a.Enabled && a.CardId == c3.Id && (a.TargetIds?.Contains(h3.Id) ?? false)), def + ": a Personality of another Clan is not offered");
         }
         // "Attaches to a Ruby Champion ignoring costs": no Gold is paid, no source is bowed, and only that Champion qualifies.

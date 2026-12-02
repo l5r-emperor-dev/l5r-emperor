@@ -87,7 +87,43 @@ public partial class Main
             told.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(6);
             SupportRequire(!RingDialogOpen, "Proceed closes it");
 
-            GD.Print("RING_ENTRY_PASS: own text asked when playable (Yes / No; No keeps it playable and selecting asks again; Yes plays it); another card's text warned first (Proceed / Cancel; Cancel backs out) or shown afterwards with Proceed alone.");
+            // 4. Issue #1434 (Mendon's game hung here): Celestial Sword of the Dragon's search finds Ring of Water; its destination is a choice on screen. Into play warns first (Cancel keeps the
+            //    choice open), then into the hand finishes the search.
+            CardInstance sword = null!, kasuru = null!, water = null!;
+            await LoadDirectPlay(s =>
+            {
+                s.Phase = Phase.Action;
+                sword = SupportFixtureCard(s, 10112, 0, Zone.Hand);                // Celestial Sword of the Dragon
+                kasuru = SupportFixtureCard(s, 9821, 0, Zone.Home);                // Togashi Kasuru: "Dragon Clan" printed, held as his Clan
+                water = SupportFixtureCard(s, 6339, 0, Zone.FateDiscard);          // Ring of Water
+                for (var i = 0; i < 3; i++) SupportFixtureCard(s, 2867, 0, Zone.Home); // Gold Mines to pay for the Sword
+            });
+            var equip = Actions.FirstOrDefault(a => a.Enabled && a.Type == "equip" && a.CardId == sword.Id && a.TargetIds?.Contains(kasuru.Id) == true);
+            SupportRequire(equip is not null, "The Sword should be equippable on Kasuru: " + string.Join(" | ", Actions.Where(a => a.CardId == sword.Id).Select(a => $"{a.Type}/{a.Enabled}/{a.Reason}/[{string.Join(",", a.TargetIds ?? [])}]")));
+            await _session.Submit(equip!.Command! with { TargetId = kasuru.Id }); await WaitDecisionPresentation(); await EventFrames(6);
+            for (var i = 0; i < 6 && View.PendingChoice?.Type != "searchDestination"; i++)
+            {
+                var step = Actions.FirstOrDefault(a => a.Enabled && a.Type == "selectSearchCard" && a.Command?.Choice == "oracle-l5r-6339") ?? Actions.FirstOrDefault(a => a.Enabled && a.Type is "declineReaction" or "passSearch");
+                if (step is null) break;
+                await _session.Submit(step.Command!); await WaitDecisionPresentation(); await EventFrames(6);
+            }
+            Render(); await EventFrames(6);
+            SupportRequire(View.PendingChoice?.Type == "searchDestination" && GenericDecisionActive, "The Sword's search should wait for the Ring's destination: " + View.PendingChoice?.Type);
+            var destinations = StabilizationButtons(_candidateTray!).Where(b => b.HasMeta("candidate_key")).ToArray();
+            SupportRequire(destinations.Length == 2 && StabilizationButtons(_decisionActions).Any(b => b.Text == "Confirm choice"), "Into play and into the hand should be on screen with Confirm choice: " + string.Join(" | ", destinations.Select(b => b.Text)));
+            await SupportCapture("-4-destination");
+            await SupportClick(destinations.Single(b => b.GetMeta("candidate_key").AsString() == "play")); await EventFrames(3);
+            await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.Text == "Confirm choice")); await EventFrames(4);
+            var playWarned = await WaitRingDialog("Ring of Water into play from the Sword's search");
+            SupportRequire(RingQuestion(playWarned) == OtherTextNotice && RingCancel(playWarned)?.Text == "Cancel", "Into play warns with Proceed / Cancel");
+            RingCancel(playWarned)!.EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(6); Render(); await EventFrames(6);
+            SupportRequire(View.PendingChoice?.Type == "searchDestination" && FindCard(water.Id)?.Zone != Zone.Home, "Cancel keeps the destination open");
+            destinations = StabilizationButtons(_candidateTray!).Where(b => b.HasMeta("candidate_key")).ToArray();
+            await SupportClick(destinations.Single(b => b.GetMeta("candidate_key").AsString() == "hand")); await EventFrames(3);
+            await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.Text == "Confirm choice")); await WaitDecisionPresentation(); await EventFrames(8);
+            SupportRequire(FindCard(water.Id)?.Zone == Zone.Hand && View.PendingChoice is null && !RingDialogOpen, "Into the hand finishes the search: " + FindCard(water.Id)?.Zone + " / " + View.PendingChoice?.Type);
+
+            GD.Print("RING_ENTRY_PASS: a Ring found by a search is put into play or the hand from its own screen (Mendon's hang, #1434); own text asked when playable (Yes / No; No keeps it playable and selecting asks again; Yes plays it); another card's text warned first (Proceed / Cancel; Cancel backs out) or shown afterwards with Proceed alone.");
             GetTree().Quit(0);
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
