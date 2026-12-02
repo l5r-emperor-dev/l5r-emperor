@@ -238,6 +238,8 @@ public sealed partial class MatchEngine
 
     /// <summary>Tests only (issue #1394, E2): runs after the after-accepted sweeps, so a test can make that stage fail without a real faulty card.</summary>
     internal static Action<MatchEngine>? AfterAcceptedFaultForTests { get; set; }
+    // Issue #1438: the decision audit's fixture capture (L5R.Core.Tests, L5R_DECISION_FIXTURES) sees every position a test reaches after an accepted command. Null outside that run.
+    internal static Action<MatchEngine>? AfterCommandForTests { get; set; }
 
     public CommandResult Execute(GameCommand command)
     {
@@ -253,7 +255,9 @@ public sealed partial class MatchEngine
             foreach (var sweep in EngineHooks.SweepsAfterAccepted.Items) sweep(this, turnAtStart);
             AfterAcceptedFaultForTests?.Invoke(this);
             if (_state.Events.Count > swept) result = result with { Events = [.. result.Events, .. _state.Events.Skip(swept)] }; // events of the sweeps belong to this command's result too
-            return RunPassAllBattles(result); // "Pass all battles" (issue #628, PassAllBattles.cs)
+            var finished = RunPassAllBattles(result); // "Pass all battles" (issue #628, PassAllBattles.cs)
+            AfterCommandForTests?.Invoke(this);
+            return finished;
         }
         catch (RuleViolation error)
         {

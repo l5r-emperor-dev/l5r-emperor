@@ -245,6 +245,7 @@ public partial class Main : Node
         if (_capturePath is not null && _captureMode.StartsWith("published-action-lock", StringComparison.Ordinal)) { ProcessActionLockCapture(delta); return; }
         if (_capturePath is not null && _captureMode.StartsWith("published-direct-play", StringComparison.Ordinal)) { ProcessDirectPlayCapture(delta); return; }
         if (_capturePath is not null && _captureMode.StartsWith("published-cancel-audit", StringComparison.Ordinal)) { ProcessCancelAuditCapture(delta); return; } // issue #1422
+        if (_capturePath is not null && _captureMode.StartsWith("published-decision-audit", StringComparison.Ordinal)) { ProcessDecisionAuditCapture(delta); return; } // issue #1438
         if (_capturePath is not null && _captureMode.StartsWith("published-ring-entry", StringComparison.Ordinal)) { ProcessRingEntryCapture(delta); return; } // issue #1424
         if (_capturePath is not null && _captureMode.StartsWith("published-variant-steps", StringComparison.Ordinal)) { ProcessVariantStepsCapture(delta); return; } // issue #1202
         if (_capturePath is not null && _captureMode.StartsWith("published-table-menu", StringComparison.Ordinal)) { ProcessTableMenuCapture(delta); return; }

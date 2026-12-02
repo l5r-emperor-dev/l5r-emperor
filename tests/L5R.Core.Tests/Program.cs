@@ -248,6 +248,7 @@ var tests = new (string Name, Action Run)[]
 };
 var runner = new TestRunner(args);
 if (!runner.Valid) return 2;
+DecisionFixtures.Install(); // issue #1438: only with L5R_DECISION_FIXTURES set
 runner.Run("core", tests);
 foreach (var suite in typeof(PublishedTests).Assembly.GetTypes().Where(t => t.IsAbstract && t.IsSealed && t.Name.EndsWith("Tests", StringComparison.Ordinal)).OrderBy(t => t.Name, StringComparer.Ordinal))
 {
