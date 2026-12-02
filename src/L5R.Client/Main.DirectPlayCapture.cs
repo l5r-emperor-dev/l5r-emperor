@@ -206,7 +206,10 @@ public partial class Main
                 "Kitsuki Yoyugi's corrected text is shown: " + StabilizationText(_inspector));
             await SupportCapture("-printed-text-corrected");
 
-            GD.Print("DIRECT_PLAY_PASS:confirm-first for an automatic action only, two-action text selection that begins the action, assumed single legal action begun at once, click-to-choose performer, Wall of Honor played and performed (bowed) by table clicks with its mode asked last, a player chosen by clicking a stronghold or plaque and a card that names the player, blood-red Declare Attack, Kakita Nara's ability offering Cancel action, end-of-match main menu, card text only when corrected.");
+            await CheckRingOfWaterPerformer();
+            await CheckPillarTattooAttachment();
+
+            GD.Print("DIRECT_PLAY_PASS:Ring of Water asks for its performer first and takes one from home to the battle, Pillar Tattoo bows an enemy attachment clicked on the table, confirm-first for an automatic action only, two-action text selection that begins the action, assumed single legal action begun at once, click-to-choose performer, Wall of Honor played and performed (bowed) by table clicks with its mode asked last, a player chosen by clicking a stronghold or plaque and a card that names the player, blood-red Declare Attack, Kakita Nara's ability offering Cancel action, end-of-match main menu, card text only when corrected.");
             GetTree().Quit(0);
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
