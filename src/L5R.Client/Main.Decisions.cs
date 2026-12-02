@@ -12,6 +12,7 @@ public partial class Main
     private bool _alternativeCostConfirmed;
     private bool GenericDecisionActive => View.WinnerId is null && !EventDecisionActive &&
         (View.PendingChoice?.Type is "effectChoice" or "preservingHonor" or "rinShame" or "conqueror" or "declineStraighten" or "forcedDiscard" or "beforeBattleOrder" or "beforeBattleOptional" or "encircledOrder" or "encircledSelect" or "eventChoice" or "honorLossDecision" or "entryCostDecision" or "honorChangeReaction" or "killingGroundsSelect" or "infiltratorStraighten" or "budgetSelect" or "rentatsuLoss"
+            or "searchDestination" // issue #1434: a found Ring into play or into the hand had no screen and hung the game
             || UnknownPendingDecision);
 
     // P25 (issue #723): a pending type the client has no screen of its own for (a feature registered it through EngineHooks.PendingActions) is presented as a generic decision: the engine's own options, one

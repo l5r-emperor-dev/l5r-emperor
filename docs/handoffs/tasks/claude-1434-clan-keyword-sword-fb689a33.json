@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Personality's Clan alignment is its 'X Clan' keyword (Keyword(): aligned Personality, removed alignments excluded, gained ones counted). 20 playable Personalities printed their Clan keyword but held it only as Clan (Togashi Kasuru, Togashi Tsukagi, Hida Kurabi, Soshi Kodanshi ...), so Celestial Swords and every 'X Clan Personality' test missed them. The Ring search destination (searchDestination) had no client screen and hung Mendon's game: it is now a generic decision with the Ring's face (DecisionCandidateIds), and into play keeps the Ring-entry warning.",
+  "validation": "celestial-sword-attach 4/4 (every Celestial Sword x every Personality of its Clan, refusals Chiisai/Matsu Sango/Natsumi/Longtooth, other Clans, granted and removed Clan keywords, search destination). promo-emperor-items 25/25 after a fixture fix (a Crane-aligned host is Crane Clan). check.sh --skip-client: only that failure before the fix. ReplayCheck 62 legal. check-ring-entry-ui.sh RING_ENTRY_PASS with the Sword's search case (play warned, Cancel keeps it open, hand finishes).",
+  "remaining": "None; ready for review. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1434",
+  "branch": "claude/1434-clan-keyword-sword",
+  "updated": "2026-12-02T17:05:28.855092+00:00"
+}
