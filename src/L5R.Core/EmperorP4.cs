@@ -258,8 +258,8 @@ public sealed partial class MatchEngine
                     var monk = Card(command.PerformerId!);
                     ApplyModifier(monk, source!.Id, id, "Force", 3);
                     if (!InPlay(monk) || !Keyword(monk, "Earth")) return false;
-                    var candidates = _state.Cards.Values.Where(c => c.OwnerId != player.Id && InPlay(c) && AtBattle(c)
-                        && (Definition(c).Type == CardType.Follower || Definition(c).Type == CardType.Personality && !HasAttachments(c))).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
+                    // Issue #1426 (Mendon): "an enemy card without attachments" is any card of an enemy unit that has none: a Personality without attachments, or an attached Follower, Item or Spell.
+                    var candidates = _state.Cards.Values.Where(c => c.OwnerId != player.Id && InPlay(c) && AtBattle(c) && IsUnitCardWithoutAttachments(c)).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
                     if (candidates.Length == 0) return false;
                     var options = candidates.Select(c => new EffectOption($"bow-{c.Id}", $"Bow {Definition(c).Name} ({c.Id})", [P4BowEffect + c.Id]))
                         .Append(new EffectOption("none", "Bow nothing", [])).ToArray();

@@ -138,7 +138,7 @@ public sealed partial class MatchEngine
     private bool EnemyBareCardWhoseUnitHasLowerForce(CardInstance target, CardInstance source, int playerId)
     {
         var type = Definition(target).Type;
-        if (target.OwnerId == playerId || !(type == CardType.Follower && target.Zone == Zone.Attached || type == CardType.Personality && !HasAttachments(target))) return false;
+        if (target.OwnerId == playerId || !IsUnitCardWithoutAttachments(target)) return false; // issue #1426: an attached Item or Spell too
         return UnitTotalForce(Card(UnitHostId(target))) < UnitTotalForce(Card(UnitHostId(source)));
     }
 

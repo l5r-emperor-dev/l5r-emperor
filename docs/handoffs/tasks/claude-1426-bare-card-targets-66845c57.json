@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-104 (Mendon): 'a card without attachments' includes attached Followers, Items and Spells. Pillar Tattoo and ten more target rules (Elite Sentry, Thunderous Legion, Rage of the Spirits, Headbutt, Kaiu House Guard, Wyrmbone, Toritaka Chokichi, Kuni Renyu, Ikoma Tsukasa, Fires of Turmoil, the Berserker lower-Force target) accepted only Followers and bare Personalities; they now use IsUnitCardWithoutAttachments. Presence unchanged: targets must be at the current battlefield.",
+  "validation": "bare-card-targets 4/4 (Pillar Tattoo, Elite Sentry, Fires of Turmoil offer the attached Follower/Item/Spell and bare Personality at the battlefield, nothing at home; source scan for the narrow reading); emperor-p4/PillarTattooBoost updated and passing; replays: 4874 battle positions, every attachment at its host's battlefield; check.sh --skip-client passed; ReplayCheck 54 replays legal; dotnet format verify clean.",
+  "remaining": "Hands-on check in a match. 'Bow a target enemy card' on enemy-force (Unorthodox Attack, Brothers of the Great Lake) still offers only Personalities and Followers; not 'without attachments', so outside this issue -- noted for Mendon.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1426",
+  "branch": "claude/1426-bare-card-targets",
+  "updated": "2026-12-02T12:59:35.386339+00:00"
+}

@@ -145,7 +145,7 @@ public sealed partial class MatchEngine
             // "a target enemy card with Shadowlands or without attachments": a card of a unit with the Shadowlands keyword, or a Follower or a Personality with no attachment
             // (the engine's reading of "a card without attachments": enemy-card-without-attachments).
             CreatedProxies677Abilities.EnemyShadowlandsOrUnattached => !own && (type is CardType.Personality or CardType.Follower or CardType.Item or CardType.Spell && Keyword(target, "Shadowlands")
-                || type == CardType.Follower || type == CardType.Personality && !HasAttachments(target)),
+                || IsUnitCardWithoutAttachments(target)), // issue #1426: an attached Item or Spell too
             _ => false
         };
     }

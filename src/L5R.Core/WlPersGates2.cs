@@ -67,7 +67,7 @@ public sealed partial class MatchEngine
                     if (personality && (HasClanAffiliation(target, "Spider") || Keyword(target, "Spider Clan"))) return true;
                     // "If Chokichi has a Follower": read when the action is chosen, as a condition of this second target.
                     var hasFollower = source is not null && Attachments(source.Id).Any(a => Definition(a).Type == CardType.Follower);
-                    return hasFollower && !own && (Definition(target).Type == CardType.Follower || personality && !HasAttachments(target));
+                    return hasFollower && !own && IsUnitCardWithoutAttachments(target); // issue #1426: an attached Item or Spell too
                 }
             default:
                 return false;
