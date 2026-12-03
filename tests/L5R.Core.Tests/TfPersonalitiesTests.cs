@@ -67,13 +67,13 @@ internal static class TfPersonalitiesTests
         Check(new HashSet<string>(listed).SetEquals(AllIds) && listed.Length == 15, "personality-wave-121's manifest is exactly its fifteen cards");
         foreach (var id in AllIds) Check(File.Exists(Path.Combine(RepoRoot(), "src/L5R.Client/Content/Published", id + ".jpg")), $"{id} ships art");
 
-        // (id, Clan, Force, Chi, PH, Gold, Honor Requirement, keywords as printed (clan keyword excluded), text, abilities, effect) read off each scan.
+        // (id, Clan, Force, Chi, PH, Gold, Honor Requirement, keywords as printed after the Clan keyword, text, abilities, effect) read off each scan; the printed Clan keyword is checked too (#1440).
         void Is(string id, string name, string clan, int force, int chi, int ph, int gold, int? hr, string[] keywords, string text, string[] abilities, string effect, int? entryLoss = null)
         {
             var c = CardCatalog.Get(id);
             Check(c.Type == CardType.Personality && c.Name == name && c.Clan == clan, $"{name}: identity ({c.Name}, {c.Clan})");
             Check(c.Force == force && c.Chi == chi && c.PersonalHonor == ph && c.GoldCost == gold && c.HonorRequirement == hr, $"{name}: stats {c.Force}/{c.Chi}/{c.PersonalHonor} cost {c.GoldCost} HR {c.HonorRequirement}");
-            Check(new HashSet<string>(c.Keywords ?? []).SetEquals(keywords), $"{name}: keywords {string.Join(",", c.Keywords ?? [])}");
+            Check(new HashSet<string>(c.Keywords ?? []).SetEquals(keywords.Append(clan + " Clan")), $"{name}: keywords {string.Join(",", c.Keywords ?? [])}");
             Eq(c.Text, text, $"{name}: printed text");
             Check((c.Abilities ?? []).SequenceEqual(abilities), $"{name}: abilities {string.Join(",", c.Abilities ?? [])}");
             Eq(c.Effect, effect, $"{name}: effect");

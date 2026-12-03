@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 
+from clan_keywords import with_clan_keywords
 from import_sources import digest, key, write_json, write_reference
 
 EMPEROR_LABEL = "Age of Conquest (Emperor)"
@@ -65,7 +66,8 @@ def normalize_card(raw: dict, require_membership: bool = True) -> dict:
         raise ValueError(f"Card {raw.get('cardid')} lacks requested Emperor membership")
     oracle_id = int(raw["cardid"])
     titles = values(raw, "title")
-    keywords = values(raw, "keywords")
+    # Oracle leaves some Personalities' printed "X Clan" keyword out of the list (issue #1440); the import adds it back.
+    keywords = with_clan_keywords(values(raw, "type"), values(raw, "clan"), values(raw, "keywords"))
     experience, notation = version_from_keywords(keywords)
     display = name_corrections().get(f"oracle-l5r-{oracle_id}") or (titles[0] if titles else "Untitled")
     if notation == "experienced":
