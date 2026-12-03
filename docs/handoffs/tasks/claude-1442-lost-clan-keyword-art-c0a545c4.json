@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Losing a Clan alignment already removes the printed 'X Clan' keyword in every engine path (RemoveClanAlignments, RemoveClanAlignment, temporary RemoveKeywordsAndClans). The gap was the card art: 20 of the 21 Personalities fixed in #1440 had no keyword box in ability-regions.json, so the client could not cover the lost Clan keyword. The boxes and paper colours were added with the new build.py --cards option, which rebuilds only the named cards.",
+  "validation": "bash tools/check.sh --skip-client: all stages passed. New ability-region-coverage cases: all 726 printed Clan keywords have a box; each of the 21 cards loses the keyword with its alignment, becomes Unaligned, both seats see it in RemovedPrintedKeywords, and the art has a box to cover it. Both cases fail on the previous regions file. Only the 20 new kw/kc entries changed; every other box was reproduced identically. Covers were checked visually on a rendered sheet of all 21 keyword lines. Not hand-played in the client.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1442",
+  "branch": "claude/1442-lost-clan-keyword-art",
+  "updated": "2026-12-03T17:41:06.114892+00:00"
+}

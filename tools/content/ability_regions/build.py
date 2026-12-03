@@ -308,11 +308,19 @@ def sheets(cards: list[dict], regions: dict, count: int) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sheet", type=int, default=0, help="render this many 12-card review sheets")
+    parser.add_argument("--cards", nargs="+", metavar="ID", help="rebuild only these card ids; every other card keeps its boxes as they are in the JSON")
     args = parser.parse_args()
     cards = list_cards()
+    regions: dict[str, dict] = {}
+    if args.cards:
+        # Issue #1442: correcting a few cards (a printed keyword added to their data, say) needs neither OCR of every scan nor any other card's box to move.
+        unknown = set(args.cards) - {c["id"] for c in cards}
+        if unknown:
+            sys.exit(f"not in the region card list: {', '.join(sorted(unknown))}")
+        cards = [c for c in cards if c["id"] in args.cards]
+        regions = json.loads(OUT.read_text(encoding="utf-8"))["cards"]
     ocr = read_ocr(cards)
     overrides = json.loads((HERE / "overrides.json").read_text(encoding="utf-8"))["cards"]
-    regions: dict[str, dict] = {}
     unresolved: list[str] = []
     keywords_unread: list[str] = []
     for card in cards:
@@ -336,7 +344,7 @@ def main() -> int:
         sheets(cards, regions, args.sheet)
     wanted = sum(len(c.get("keywords") or []) for c in cards)
     print(f"{len(regions)} cards, {sum(len(r['a']) for r in regions.values())} ability boxes, {sum('t' in r for r in regions.values())} Tactician boxes, "
-          f"{sum(len(r.get('kw', {})) for r in regions.values())} of {wanted} printed keywords -> {OUT.relative_to(ROOT)}")
+          f"{sum(len(regions[Path(c['art']).name].get('kw', {})) for c in cards)} of {wanted} printed keywords placed on the {len(cards)} cards read -> {OUT.relative_to(ROOT)}")
     (WORK / "keywords-unread.txt").write_text("".join(k + chr(10) for k in keywords_unread), encoding="utf-8")
     for line in unresolved:
         print("UNRESOLVED " + line)

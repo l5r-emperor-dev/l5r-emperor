@@ -142,7 +142,56 @@ internal static class AbilityRegionCoverageTests
 {
     public static void Run(TestRunner runner) => runner.Run("ability-region-coverage", [
         ("Every marked printed ability and printed Tactician has a box in ability-regions.json", EveryAbilityHasABox),
+        ("Issue #1442: every printed Clan keyword has a box, so a Personality that loses its Clan alignment is not still shown with it", EveryClanKeywordHasABox),
+        ("Issue #1442: the 21 Personalities given their Clan keyword in #1440 lose it with their alignment, and the client is told and can cover it", ClanKeywordGoesWithTheAlignment),
     ]);
+
+    private static System.Text.Json.JsonElement Regions()
+    {
+        var path = Path.Combine(Batch336Support.RepoRoot(), "src", "L5R.Client", "Content", "ability-regions.json");
+        return System.Text.Json.JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("cards");
+    }
+
+    private static bool HasKeywordBox(System.Text.Json.JsonElement cards, CardDefinition card, string keyword) =>
+        card.ArtworkKey is { } art && cards.TryGetProperty(art[(art.LastIndexOf('/') + 1)..], out var entry)
+        && entry.TryGetProperty("kw", out var boxes) && boxes.TryGetProperty(keyword, out _);
+
+    // The OCR may miss an ordinary keyword (that card just keeps showing it), but a Clan keyword is lost by whole effects (Discovering a Conspiracy, Red Crane Dojo).
+    private static void EveryClanKeywordHasABox()
+    {
+        var cards = Regions();
+        var missing = AbilityRegionCards.Rows().Where(row => row.Card.Type == CardType.Personality)
+            .SelectMany(row => (row.Card.Keywords ?? []).Where(k => k.EndsWith(" Clan", StringComparison.Ordinal) && !HasKeywordBox(cards, row.Card, k))
+                .Select(k => $"{row.Card.Name} ({row.Card.Id}): {k}")).ToList();
+        Batch336Support.Check(missing.Count == 0, "Clan keywords without a box; run python tools/content/ability_regions/build.py --cards <ids>:\n" + string.Join("\n", missing.Take(20)));
+    }
+
+    private static readonly string[] ClanKeywordAddedIn1440 = [
+        "oracle-l5r-10861", "oracle-l5r-10581", "oracle-l5r-10869", "oracle-l5r-1736", "oracle-l5r-10660", "oracle-l5r-10575", "oracle-l5r-10832",
+        "oracle-l5r-10862", "oracle-l5r-10242", "oracle-l5r-10835", "oracle-l5r-10576", "oracle-l5r-10663", "oracle-l5r-5290", "oracle-l5r-10887",
+        "oracle-l5r-10865", "oracle-l5r-10082", "oracle-l5r-10633", "oracle-l5r-9821", "oracle-l5r-8591", "oracle-l5r-10621", "oracle-l5r-10890"];
+
+    private static void ClanKeywordGoesWithTheAlignment()
+    {
+        var cards = Regions();
+        foreach (var id in ClanKeywordAddedIn1440)
+        {
+            var def = CardCatalog.Get(id);
+            var clanKeyword = $"{def.Clan} Clan";
+            var s = Batch336Support.Table(Phase.Action, 0);
+            var card = Batch336Support.Add(s, id, 0, Zone.Home);
+            var e = MatchEngine.FromTestState(s);
+            Batch336Support.Check(e.HasKeyword(card.Id, clanKeyword) && !e.HasKeyword(card.Id, "Unaligned"), $"{def.Name}: {clanKeyword} before");
+            e.RemoveClanAlignmentsForTest(card.Id);
+            Batch336Support.Check(!e.HasKeyword(card.Id, clanKeyword) && e.HasKeyword(card.Id, "Unaligned"), $"{def.Name}: loses {clanKeyword} with the alignment");
+            foreach (var seat in new[] { 0, 1 })
+            {
+                var view = e.GetView(seat).Players.SelectMany(p => p.Home).First(c => c.Id == card.Id);
+                Batch336Support.Check(view.RemovedPrintedKeywords?.Contains(clanKeyword) == true, $"{def.Name}: seat {seat} is told {clanKeyword} is gone");
+            }
+            Batch336Support.Check(HasKeywordBox(cards, def, clanKeyword), $"{def.Name}: the art has a box to cover {clanKeyword}");
+        }
+    }
 
     private static void EveryAbilityHasABox()
     {
