@@ -5,7 +5,10 @@
 ```
 python tools/content/ability_regions/build.py            # rebuild the JSON (fails on any card it cannot place)
 python tools/content/ability_regions/build.py --sheet 100  # also write 12-card review sheets to artifacts/ability-regions
+python tools/content/ability_regions/build.py --cards oracle-l5r-10242 oracle-l5r-9821  # rebuild only these cards; every other card keeps its boxes
 ```
+
+Use `--cards` after a card's printed keywords or text change in the data. For example, the 21 Personalities given their Clan keyword in #1440 got their boxes this way in #1442. It reads only those scans and leaves the rest of the file untouched.
 
 - The card list comes from `dotnet run --project tools/AbilityRegions` (`AbilityRegionCards` in L5R.Core, the same selection the engine view uses).
 - Text positions come from the Windows OCR engine (`ocr.ps1`, no install), cached in `artifacts/ability-regions/ocr.jsonl`. On a Mac, add boxes to `overrides.json` by hand.
