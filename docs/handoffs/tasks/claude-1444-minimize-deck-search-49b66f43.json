@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The private deck search panel can be minimized. A '−' button in its title row, the same control as the Shown cards panel (now shared as DeckSearchPanel.MinimizeControl), hides the panel so the board can be read and the camera moved. The sidebar then shows 'The search is minimized', the draft selection, and a primary 'Return to search ▴' button that brings the same panel back with its selection, filter and scroll intact. A new search stage (deck chosen, list opened) opens the panel again. Nothing is submitted by minimizing.",
+  "validation": "bash tools/check-deck-search-ui.sh: normal 1920x1080 and reduced 1280x800 passed, with a new minimize step. It checks that minimizing hides the panel, shows the sidebar, keeps the version, names the draft and offers Return to search, and that restoring brings back the same panel with its selection and scroll. Screenshots reviewed: normal-minimized, normal-ineligible, reduced-gallery. bash tools/check-shown-cards.sh: both modes passed after the minimize button was shared. bash tools/check.sh --client-only passed. Not hand-played by Mendon.",
+  "remaining": "Mendon to try it in a real game.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1444",
+  "branch": "claude/1444-minimize-deck-search",
+  "updated": "2026-12-03T18:21:17.337062+00:00"
+}

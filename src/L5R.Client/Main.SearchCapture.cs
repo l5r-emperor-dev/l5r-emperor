@@ -71,6 +71,22 @@ public partial class Main
         catch (Exception e) { SetNotice("The demo has changed. Restart a scenario to prepare it again."); GD.PushWarning(e.ToString()); }
         finally { _searchReviewBusy = false; foreach (var b in _searchReviewButtons) if (IsInstanceValid(b)) b.Disabled = false; }
     }
+    // Issue #1444: minimizing hides the panel (the board can be read and the camera moved), keeps the draft, and the sidebar brings the same panel back.
+    private async Task CaptureSearchMinimize(SearchEntryView picked)
+    {
+        var panel = _searchPanel!; var version = View.Version; var scroll = panel.GalleryScroll.ScrollVertical;
+        SupportRequire(GetViewport().GetVisibleRect().Encloses(panel.MinimizeButton.GetGlobalRect()), "The minimize button leaves the window");
+        await SupportClick(panel.MinimizeButton); await EventFrames(8);
+        SupportRequire(_searchPanel == panel && !SearchPanelOpen && _inspectorPanel.Visible, "Minimizing must hide the panel and show the sidebar (CameraBlocked reads SearchPanelOpen)");
+        SupportRequire(View.Version == version && View.PendingSearch?.Stage == SearchStage.Select, "Minimizing must not submit or change the decision");
+        SupportRequire(StabilizationText(_inspector).Contains("Selected: " + picked.Definition.Name), "The minimized sidebar must name the draft: " + StabilizationText(_inspector));
+        var restore = StabilizationButtons(_decisionActions).Single(b => b.Text.StartsWith("Return to search", StringComparison.Ordinal));
+        await SupportCapture("-minimized");
+        await SupportClick(restore); await EventFrames(8);
+        SupportRequire(_searchPanel == panel && SearchPanelOpen && panel.Selection?.Command?.Choice == picked.DefinitionId && panel.GalleryScroll.ScrollVertical == scroll,
+            "Restoring must bring back the same panel with its selection and scroll");
+        SupportRequire(StabilizationButtons(_decisionActions).All(b => !b.Text.StartsWith("Return to search", StringComparison.Ordinal)), "The restore button must go with the minimized state");
+    }
     private async Task PickSearchDeck(string deck)
     {
         var version = View.Version;
@@ -167,6 +183,7 @@ public partial class Main
             var eligible = _searchPanel.Cards.First(c => c.Entry.Eligible); eligible.Button.GrabFocus(); await EventFrames(6);
             SupportRequire(StabilizationText(_searchPanel.Preview).Contains(eligible.Entry.Definition.Name), "Keyboard inspection failed");
             await SupportClick(eligible.Button);
+            await CaptureSearchMinimize(eligible.Entry);
             typeof(MatchSession).GetProperty(nameof(MatchSession.Busy))!.SetValue(_session, true); Render(); await EventFrames(8);
             SupportRequire(_searchPanel!.ConfirmButton.Disabled && _searchPanel.Selection is null, "Busy session retained a submittable stale selection"); await SupportCapture("-paused");
             typeof(MatchSession).GetProperty(nameof(MatchSession.Busy))!.SetValue(_session, false); Render(); await EventFrames(8);
