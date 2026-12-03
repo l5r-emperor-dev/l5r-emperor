@@ -19,6 +19,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10861.jpg",
       "Keywords": [
+        "Phoenix Clan",
         "Expendable",
         "Earth",
         "Inquisitor",
@@ -46,6 +47,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10581.jpg",
       "Keywords": [
+        "Scorpion Clan",
         "Conqueror",
         "Bitter Lies",
         "Samurai"
@@ -71,6 +73,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10869.jpg",
       "Keywords": [
+        "Scorpion Clan",
         "Magistrate",
         "Samurai"
       ],
@@ -97,6 +100,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10660.jpg",
       "Keywords": [
+        "Spider Clan",
         "Destined",
         "Fallen",
         "Paragon",
@@ -127,6 +131,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10575.jpg",
       "Keywords": [
+        "Crab Clan",
         "Cavalry",
         "Samurai"
       ],
@@ -151,6 +156,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10862.jpg",
       "Keywords": [
+        "Phoenix Clan",
         "Reserve",
         "Fire",
         "Shugenja"
@@ -178,6 +184,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10242.jpg",
       "Keywords": [
+        "Phoenix Clan",
         "Earth",
         "Shugenja",
         "Soul of Isawa Mariko"
@@ -203,6 +210,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10835.jpg",
       "Keywords": [
+        "Crab Clan",
         "Samurai",
         "Siege"
       ],
@@ -229,6 +237,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10576.jpg",
       "Keywords": [
+        "Crane Clan",
         "Duelist",
         "Samurai"
       ],
@@ -253,6 +262,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10663.jpg",
       "Keywords": [
+        "Spider Clan",
         "Kensai",
         "Monk"
       ],
@@ -279,6 +289,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-5290.jpg",
       "Keywords": [
+        "Mantis Clan",
         "Naval",
         "Shugenja",
         "Soul of Moshi Yuriko",
@@ -307,6 +318,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10887.jpg",
       "Keywords": [
+        "Unicorn Clan",
         "Commander",
         "Samurai"
       ],
@@ -333,6 +345,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10082.jpg",
       "Keywords": [
+        "Scorpion Clan",
         "Ninja"
       ],
       "Focus": 0,
@@ -356,6 +369,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10621.jpg",
       "Keywords": [
+        "Crab Clan",
         "Destined",
         "Samurai",
         "Scout"
@@ -383,6 +397,7 @@
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10890.jpg",
       "Keywords": [
+        "Unicorn Clan",
         "Cavalry",
         "Destined",
         "Reserve",

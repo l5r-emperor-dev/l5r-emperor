@@ -3963,10 +3963,6 @@ public sealed partial class MatchEngine
             return false;
         if (ConsultKeywordRules(card, keyword) is { } ruled) return ruled == KeywordRuleResult.Granted; // P10 (KeywordRules695.cs): keyword rules, gain blocks, element replacements, granted Clan alignments
         if (printedOrGranted) return true;
-        // Issue #1434 (Mendon): a Personality's Clan alignment is its "X Clan" keyword. Twenty playable Personalities (Togashi Kasuru, Togashi Tsukagi, Hida Kurabi, Soshi Kodanshi ...) print it but
-        // carry it only as their Clan, so "Will only attach to a Dragon Clan Personality" and every other "X Clan Personality" test missed them. Alignments removed (Discovering a Conspiracy) are
-        // excluded by ClanAlignments and the removed keyword above; alignments gained (KeywordRules695) count.
-        if (keyword.EndsWith(" Clan", StringComparison.Ordinal) && Definition(card).Type == CardType.Personality && HasClanAffiliation(card, keyword[..^5])) return true;
         if (keyword == "Naval" && PromoEmperorNaval(card)) return true; // Suitengu's Blessing (issue #653): Naval while the Celestial remains in play
         if (WlItemsMiscKeywordGranted(card, keyword)) return true; // Hachiman's Prowess (issue #674, WlItemsMiscCelestials.cs): Elite while the Celestial remains in play
         // Isawa Kojiro's Naval, Moto Jun-Ni's and Hida Watari's unit Cavalry, and Tamori Yayu's Cavalry are keyword rules now (KeywordRules695Legacy.cs), read by the consult above.

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "21 Personalities lacked their printed Clan keyword in the card data (Oracle omits it; Shiba Heirai's read 'Phoenix'). Data corrected in the catalogues, deck pool, client library and engine definitions; the Oracle import now adds an aligned Personality's Clan keyword itself (tools/content/clan_keywords.py); the #1434 engine workaround that put '+ Phoenix Clan' on Isawa Nairuko is removed.",
+  "validation": "Scans of Nairuko, Daigotsu Kendo, Soshi Kodanshi, Togashi Kasuru print the Clan keyword. New tools/content/test_clan_keywords.py (4 tests) passes; before the fix its scan found 104 records. bash tools/check.sh --skip-client: all stages pass except core-1 on TfPersonalities PublishedShape (pinned old keyword list), updated; core shard 1/3 rerun 1595/1595. Celestial Sword clan tests pass without the workaround.",
+  "remaining": "None; ready for review. Per-printing keywords_override lists are left as Oracle recorded them (nothing reads them).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1440",
+  "branch": "claude/1440-clan-keywords",
+  "updated": "2026-12-03T13:47:29.326192+00:00"
+}
