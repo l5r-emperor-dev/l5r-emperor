@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 9 practice games added to replays/games (2026-12-02 to 2026-12-03; Mendon's Crane Favors / Kyuden Otomo against 9 bot decks at Hard, all won by Mendon). 1 retired: practice-20261130-172604.json, command 144 refused (Mirumoto Michi already at the battlefield). Main from before its export refuses it too, so it was most likely played on an older local build. Corpus: 71 games. At Mendon's request, the 9 retired replays in his local replays folder were deleted after byte-checked backups were made.",
+  "validation": "python tools/replays/check_replays.py: 71 replay files, all plain exports. tools/ReplayCheck: 71 replays, every card and every move legal. The retirement was confirmed by replaying the game on main at fea7ba6e (before the export) and at 6607eb8b (#1383): both refuse command 144.",
+  "remaining": "Notes for the new games: none given yet.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1446",
+  "branch": "claude/1446-practice-replays",
+  "updated": "2026-12-03T19:24:28.913101+00:00"
+}

@@ -1532,6 +1532,240 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261202-165937-457.json",
+      "sha256": "c72ff1362a4f919d08b65f0ceab4c7bf12fff3e0d7e4025de560411990368bb2",
+      "commands": 223,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 84,
+          "fingerprint": "b330186bc3a6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Classic Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-092741-853.json",
+      "sha256": "459b9547b645f848f0c258ded6e3851e281c32f0bdc1bf4313a079ddffbcacb1",
+      "commands": 193,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-094850-297.json",
+      "sha256": "c802df07c0369eb0f12e75fe96e942745f8779df6db7422c15a561c492afdb91",
+      "commands": 205,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-122057-375.json",
+      "sha256": "4d71e429498326ee30095047c6ee8fbb7f0d5684cf94c6a06369108bdd986a5e",
+      "commands": 180,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-140958-050.json",
+      "sha256": "791b66f273901449ff140ab6802f5252c1ff279b07540e224510a7dcf4692f89",
+      "commands": 179,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-143600-080.json",
+      "sha256": "4c2fc51cb439981305b14f89696d7eb88f7387de7eecbc625fa1c775afb26dc0",
+      "commands": 209,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-183052-387.json",
+      "sha256": "39993fc514dae5039372dbeca2cd31ffb329a83df41ea97752c1c835a6edbc02",
+      "commands": 220,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-185450-684.json",
+      "sha256": "dffc5bb6356e4061cd028400c7d51b0207d10739d1d25fa94dcaac3a65d7b7be",
+      "commands": 340,
+      "turns": 19,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-191602-940.json",
+      "sha256": "1d5813ab9f80d7e829cfecf11aefb47c2efe72b648c5aba836f64a4c960ce1f5",
+      "commands": 297,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Favors",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
@@ -1579,6 +1813,11 @@
       "file": "practice-20261130-175101.json",
       "sha256": "a309e0b4af95efd331ca08835cd3503724127d61b782c1e09b0ad9b7a4c3aa04",
       "reason": "Command 182 (orderSeppuku, seat 1): 'Only a Dishonorable Personality may perform Seppuku.' Since #1385 (merged 2026-11-30 18:44 UTC, issue #1384) a dishonorable performer's action Honor gain rehonors him instead, so the Personality was no longer dishonorable; the game replays legally at 37506043 and is refused from 5824bcf0."
+    },
+    {
+      "file": "practice-20261130-172604.json",
+      "sha256": "04e835007ac8793b11f9a9c06756aa02083609852774dbc0f33ef67c5d113d07",
+      "reason": "Command 144 (useAbility, seat 1, version 147) is refused: \"Mirumoto Michi is already at the current battlefield, so he cannot move there.\" Main at fea7ba6e (2026-11-30 16:52 UTC, before this 17:26 UTC export) refuses it too, so no later rules change caused it. The game was most likely played on an older local build. Crab Control v Dragon Destruction (Hard), unfinished at turn 11."
     }
   ]
 }
