@@ -24,6 +24,27 @@ public sealed partial class DeckSearchPanel : PanelContainer
     private int _viewer;
     private string? _inspectedId;
     public Action<ActionOption>? Confirmed;
+    /// <summary>Issue #1444: the player asked to hide the panel and look at the board. The host hides it without rebuilding it, so the draft survives.</summary>
+    public Action? MinimizeRequested;
+    public Button MinimizeButton { get; private set; } = null!;
+    /// <summary>The card names of the draft (one card, or the set picked so far), for the sidebar while the panel is minimized; null when nothing is picked or Pass is chosen.</summary>
+    public string? DraftNames
+    {
+        get
+        {
+            if (_selected?.Type == "passSearch") return null;
+            IEnumerable<string> ids = _multi ? _picks : _selected?.Command?.Choice is { } choice ? new[] { choice } : [];
+            var names = ids.Select(id => (_search.Entries ?? []).FirstOrDefault(e => e.DefinitionId == id)?.Definition.Name).OfType<string>().ToArray();
+            return names.Length == 0 ? null : string.Join(", ", names);
+        }
+    }
+    /// <summary>The Shown cards panel's minimize button ("−" on a raised sidebar surface), shared so every minimizable panel reads the same.</summary>
+    public static Button MinimizeControl(string tooltip, Action pressed)
+    {
+        var button = SidebarSkin.Button("−", pressed); button.CustomMinimumSize = new(44, 44); button.AccessibilityName = button.TooltipText = tooltip; button.AddThemeFontSizeOverride("font_size", 26);
+        foreach (var state in new[] { "normal", "hover", "pressed" }) { var style = SidebarSkin.Surface(true); style.ContentMarginLeft = style.ContentMarginRight = 4; style.ContentMarginTop = style.ContentMarginBottom = 4; button.AddThemeStyleboxOverride(state, style); }
+        return button;
+    }
     public ActionOption? Selection => _selected;
     public LineEdit Filter => _filter;
     public ScrollContainer GalleryScroll => _scroll;
@@ -45,7 +66,12 @@ public sealed partial class DeckSearchPanel : PanelContainer
         if (_gallery.GetParent() is { } gp) gp.RemoveChild(_gallery);
         if (_preview.GetParent() is { } pp) pp.RemoveChild(_preview);
         Palette.Clear(_gallery); Palette.Clear(_preview); Palette.Clear(_body);
-        var title = Palette.Text(search.Place is null ? "SEARCH YOUR DECK" : "SEARCH YOUR " + search.Place.ToUpperInvariant(), 30, title: true); title.HorizontalAlignment = HorizontalAlignment.Center; _body.AddChild(title);
+        // Issue #1444: the title row carries the Shown cards panel's own "−" minimize button; a matching blank at the left keeps the title centred.
+        var heading = new HBoxContainer(); _body.AddChild(heading);
+        heading.AddChild(new Control { CustomMinimumSize = new(44, 44), MouseFilter = MouseFilterEnum.Ignore });
+        var title = Palette.Text(search.Place is null ? "SEARCH YOUR DECK" : "SEARCH YOUR " + search.Place.ToUpperInvariant(), 30, title: true);
+        title.HorizontalAlignment = HorizontalAlignment.Center; title.SizeFlagsHorizontal = SizeFlags.ExpandFill; heading.AddChild(title);
+        MinimizeButton = MinimizeControl("Minimize the search to view the board", () => MinimizeRequested?.Invoke()); heading.AddChild(MinimizeButton);
         var subtitle = Palette.Wrapped(search.SourceName + (search.Deck is null ? "" : " · " + PlaceName(search)), 21);
         subtitle.HorizontalAlignment = HorizontalAlignment.Center; _body.AddChild(subtitle);
         var privateNote = Palette.Text("Only you can see this list.", 16, Palette.Gold); privateNote.HorizontalAlignment = HorizontalAlignment.Center; _body.AddChild(privateNote);

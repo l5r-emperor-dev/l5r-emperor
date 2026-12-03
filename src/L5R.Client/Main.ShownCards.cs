@@ -35,9 +35,7 @@ public partial class Main
         var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 12); _shownPanel.AddChild(body);
         var heading = new HBoxContainer(); body.AddChild(heading);
         var title = Palette.Text("SHOWN CARDS", 27, title: true); title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; heading.AddChild(title);
-        var close = SidebarSkin.Button("−", () => ToggleShownCards(false)); close.CustomMinimumSize = new(44, 44); close.AccessibilityName = close.TooltipText = "Minimize shown cards"; close.AddThemeFontSizeOverride("font_size", 26);
-        foreach (var state in new[] { "normal", "hover", "pressed" }) { var style = SidebarSkin.Surface(true); style.ContentMarginLeft = style.ContentMarginRight = 4; style.ContentMarginTop = style.ContentMarginBottom = 4; close.AddThemeStyleboxOverride(state, style); }
-        heading.AddChild(close);
+        heading.AddChild(DeckSearchPanel.MinimizeControl("Minimize shown cards", () => ToggleShownCards(false)));
         _shownSubtitle = Palette.Wrapped("Revealed by your opponent", 17, Palette.PaperDim); body.AddChild(_shownSubtitle); body.AddChild(new HSeparator());
         _shownScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; body.AddChild(_shownScroll);
         _shownList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }; _shownList.AddThemeConstantOverride("separation", 12); _shownScroll.AddChild(_shownList);

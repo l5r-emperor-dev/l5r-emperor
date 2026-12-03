@@ -10,6 +10,10 @@ public partial class Main
     private string? _searchFeedbackMatch;
     private int _searchFeedbackViewer = -1, _searchFeedbackSequence;
     private bool SearchPanelOpen => _searchPanel?.IsVisibleInTree() == true;
+    // Issue #1444: the player hid the panel to look at the board. Remembered for one search stage (a new stage -- the deck chosen, the list opened -- opens it again);
+    // the panel itself is only hidden, so its selection, filter and scroll survive.
+    private bool _searchMinimized;
+    private string? _searchStageKey;
     private bool SearchDecisionActive => View.WinnerId is null && View.PendingChoice?.Type is "searchDeck" or "searchSelect" or "searchRegionProvince" or "searchDiscard";
 
     private void ClearSearchPanel()
@@ -25,6 +29,13 @@ public partial class Main
         if (_searchPanel is null) return;
         var width = Math.Min(1520, _layoutWidth - 80);
         _searchPanel.Position = new((_layoutWidth - width) / 2, 168); _searchPanel.Size = new(width, 744);
+    }
+    private void SetSearchMinimized(bool minimized)
+    {
+        if (_searchPanel is null || _searchMinimized == minimized) return;
+        _searchMinimized = minimized; HideTableTooltip(); HideShownPreview(); ReleaseTableFocus();
+        Render();
+        if (!minimized && IsInstanceValid(_searchPanel)) _searchPanel.MinimizeButton.GrabFocus();
     }
     private bool RenderSearchDecision()
     {
@@ -55,6 +66,8 @@ public partial class Main
         }
         if (search.Stage is SearchStage.ChooseDeck or SearchStage.Select)
         {
+            var stageKey = $"{_session.MatchKey}/{View.ViewerId}/{search.SourceCardId}/{search.Stage}";
+            if (_searchStageKey != stageKey) { _searchStageKey = stageKey; _searchMinimized = false; }
             var key = $"{_session.MatchKey}/{View.ViewerId}/{View.Version}/{DecisionCanSubmit}";
             if (_searchViewKey != key)
             {
@@ -62,6 +75,7 @@ public partial class Main
                 _searchPanel = new DeckSearchPanel { ZIndex = 90 }; _root.AddChild(_searchPanel); FitSearchPanel();
                 _searchPanel.MinimumSizeChanged += () => { if (_searchPanel is { } panel) panel.SetDeferred(Control.PropertyName.Size, new Vector2(Math.Min(1520, _layoutWidth - 80), 744)); };
                 _searchPanel.Populate(search, Actions, View.ViewerId, DecisionCanSubmit, FindCard(search.SourceCardId)); _searchViewKey = key;
+                _searchPanel.MinimizeRequested += () => SetSearchMinimized(true);
                 _searchPanel.Confirmed += action =>
                 {
                     // P20: a set of cards is a draft the panel builds from the engine's default "selectSearchCards" action, so it is not itself in Actions.
@@ -69,9 +83,14 @@ public partial class Main
                     _ = Submit(action.Command);
                 };
             }
+            _searchPanel!.Visible = !_searchMinimized;
             _sidebarHeader.AddChild(Palette.Text("PRIVATE SEARCH", 27, title: true));
             _inspector.AddChild(Palette.Wrapped(search.SourceName, 23));
-            _inspector.AddChild(Palette.Wrapped("Choose in the search panel.", 19, Palette.PaperDim));
+            if (!_searchMinimized) { _inspector.AddChild(Palette.Wrapped("Choose in the search panel.", 19, Palette.PaperDim)); return true; }
+            _inspector.AddChild(Palette.Wrapped("The search is minimized. Look over the board; your search waits until you return.", 19, Palette.PaperDim));
+            if (_searchPanel.DraftNames is { } draft) _inspector.AddChild(Palette.Wrapped("Selected: " + draft, 17, Palette.Gold));
+            var restore = SidebarSkin.Button("Return to search  ▴", () => SetSearchMinimized(false), true);
+            restore.CustomMinimumSize = new(0, 56); restore.AccessibilityName = restore.TooltipText = "Open the search panel again"; _decisionActions.AddChild(restore);
             return true;
         }
         ClearSearchPanel();
