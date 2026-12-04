@@ -20,6 +20,8 @@ Agents follow the repository skill `upload-replays` (`.claude/skills/upload-repl
 1. **Plain files** (`tools/replays/check_replays.py`, Python, no build, seconds): strict UTF-8 JSON with no duplicate keys or non-standard numbers, bounded size and nesting, exactly the export's fields and types, strings in a narrow character set (no paths, addresses or links), plain non-executable Git files, and an index entry with a matching SHA-256 for every file.
 2. **Legal games** (`tools/ReplayCheck`, the engine itself): each game is set up from its seed and both decks, with deck legality checked as practice checks it, and every command is executed; a refused command fails the check with its number and the engine's reason. The facts must match the index.
 
+A game whose every command is still accepted but whose end state is now represented differently (issue #1449: a lasting Event is discarded and a reminder carries its effect) keeps its file: `--write-index --reverify "REASON"` records, in its index entry, the export's digest, the digest the engine now reaches and the reason, and the check accepts exactly that pair. Use it only when a deliberate engine change explains the difference; anything else is still a finding.
+
 Only games the current rules accept are kept. The checks also run when the engine (`src/L5R.Core`) changes: if a rules fix makes a recorded game illegal, the same change retires it (remove the file from `games/`, add it to `retired` with the reason; its last commit keeps it). A change to the replays alone does not run the desktop test matrix.
 
 The repository is public: replays hold card names, choices and seeds only. Stage 1 refuses any string that looks like a path, an e-mail address or a link.

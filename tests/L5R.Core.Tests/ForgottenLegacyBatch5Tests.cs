@@ -154,7 +154,7 @@ internal static class ForgottenLegacyBatch5Tests
         Eq(e.State.Cards[spirits.Id].Zone, Zone.EventInPlay, "revealed, it waits in play");
         Check(e.State.Players[1].Provinces.Select(p => p.Strength).SequenceEqual(before), "no strength yet: the owner's next turn has not begun");
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == s.Players[1].TurnsTaken + 2);
-        Eq(e.State.Cards[spirits.Id].Zone, Zone.DynastyDiscard, "its effect happened and it was discarded");
+        Eq(e.State.Cards[spirits.Id].Zone, Zone.RemovedFromGame, "its effect happened and it was discarded (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
         foreach (var province in e.State.Players[1].Provinces.Where(p => !p.Destroyed))
             Eq(province.Strength, before[province.Index] + 2, $"province {province.Index + 1} permanently +2");
         // Permanent: still there a turn later.

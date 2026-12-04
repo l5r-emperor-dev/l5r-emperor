@@ -44,7 +44,7 @@ internal static partial class EmperorRemainingFTests
         Eq(Loss(s5, t5, v5), 1, "without the Event, no extra loss");
         // Ends as its owner's Events Phase three turns from now begins.
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == e.State.Cards[bounty.Id].ExpiresAtEventsPhaseTurnsTaken);
-        Check(e.State.Cards[bounty.Id].Zone == Zone.DynastyDiscard, "discarded as his Events Phase three turns on began");
+        Check(e.State.Cards[bounty.Id].Zone == Zone.RemovedFromGame, "discarded as his Events Phase three turns on began (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
     }
 
     // ---- Alter History ----------------------------------------------------------------------------------------------------------------------------------------

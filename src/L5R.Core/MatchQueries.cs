@@ -54,7 +54,7 @@ public sealed partial class MatchEngine
                 // Current Dynasty/Fate deck sizes are hidden information (EE-STATE-014): no seat's projection carries them, not even the deck owner's.
                 owned.Where(c => c.Zone is Zone.DynastyDiscard or Zone.FateDiscard or Zone.Dead).Select(c => ViewCard(c)).ToArray(),
                 player.ProclaimUsedTurn == _state.TurnNumber, player.DishonorLossPending,
-                owned.Where(c => c.Zone == Zone.RemovedFromGame).Select((c, i) => c.FaceUp || c.OwnerId == playerId ? ViewCard(c) : HiddenRemovedView(c, i)).ToArray(), // issue #821: a face-down card removed from the game stays hidden from the other player
+                owned.Where(c => c.Zone == Zone.RemovedFromGame && !c.EffectReminder).Select((c, i) => c.FaceUp || c.OwnerId == playerId ? ViewCard(c) : HiddenRemovedView(c, i)).ToArray(), // issue #821: a face-down card removed from the game stays hidden from the other player
                 DeadCount(player.Id),
                 // Counts are public; identities are private unless already publicly focused from
                 // discard or revealed by Strike. Anonymous backs need no stable hidden card IDs.

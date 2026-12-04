@@ -22,7 +22,7 @@ internal static class CommandSweepTests
     private static void OrderPinned()
     {
         Same(MatchEngine.SweepOrderForTest("before"), "SpellCopies");
-        Same(MatchEngine.SweepOrderForTest("after"), "ReturnCardsToOwners", "SpellCopies", "Wave827", "Wave829", "Wave835", "CreatedCardsInPiles");
+        Same(MatchEngine.SweepOrderForTest("after"), "ReturnCardsToOwners", "SpellCopies", "Wave827", "Wave829", "Wave835", "CreatedCardsInPiles", "EventReminders");
         Same(MatchEngine.SweepOrderForTest("accepted"), "Fortifications", "ZoneHistory", "Facts");
     }
 

@@ -67,7 +67,15 @@ internal static partial class EmperorRemainingFTests
     private static void CherryBlossomTests()
     {
         var e = Reveal(CherryBlossomFestival, out var cherry);
-        Eq(e.State.Cards[cherry.Id].Zone, Zone.EventInPlay, "it stays in play");
+        Eq(e.State.Cards[cherry.Id].Zone, Zone.EventInPlay, "its effect stays in play");
+        // Issue #1449 (Mendon): the card is discarded even though its effect lasts; what stays at its owner's Home is the effect's reminder, which every view shows as one.
+        var discarded = e.State.Cards.Values.Single(c => c.DefinitionId == CherryBlossomFestival && c.Zone == Zone.DynastyDiscard);
+        Check(e.State.Cards[cherry.Id].EffectReminder && !discarded.EffectReminder && discarded.OwnerId == 1 && discarded.FaceUp, "the reminder stays, the card is in its owner's discard pile");
+        foreach (var viewer in new[] { 0, 1 })
+        {
+            var owner = e.GetView(viewer).Players[1];
+            Check(owner.Discard.Count(c => c.Definition?.Id == CherryBlossomFestival) == 1 && owner.EventsInPlay!.Single().Id == cherry.Id, $"player {viewer} sees the card in the discard pile and the reminder at Home");
+        }
         Eq(e.State.Cards[cherry.Id].ExpiresAtEventsPhaseTurnsTaken, e.State.Players[1].TurnsTaken + 1, "until its owner's next Events Phase");
         // No Reactions: a Proclaim (a universal Reaction) is refused for everyone while it is in play, and offered without it.
         MatchEngine Proclaimable(bool cherryInPlay)
@@ -101,7 +109,10 @@ internal static partial class EmperorRemainingFTests
         RunUntil(e, () => e.State.ActivePlayerId == 0 && e.State.Phase == Phase.Action);
         Eq(e.State.Cards[cherry.Id].Zone, Zone.EventInPlay, "still in play through the other player's turn");
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == e.State.Cards[cherry.Id].ExpiresAtEventsPhaseTurnsTaken);
-        Check(e.State.Cards[cherry.Id].Zone == Zone.DynastyDiscard, "discarded as his next Events Phase began");
+        Check(e.State.Cards[cherry.Id].Zone == Zone.RemovedFromGame && discarded.Zone == Zone.DynastyDiscard, "the effect ended as his next Events Phase began; the card stays discarded");
+        var after = e.GetView(0).Players[1];
+        Check(after.EventsInPlay!.Length == 0 && after.RemovedFromGame.All(c => c.Id != cherry.Id) && after.Discard.Count(c => c.Definition?.Id == CherryBlossomFestival) == 1,
+            "the reminder is gone from every view; the card is in the discard pile once");
     }
 
     // ---- Disgrace ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -131,6 +142,6 @@ internal static partial class EmperorRemainingFTests
         Check(e3.QueryActions(1).Any(o => o.Type == "useAbility" && o.Enabled && o.Command?.AbilityId == "tsujiken-exp-dishonor" && (o.TargetIds?.Contains(own3.Id) ?? false)), "its owner is not barred");
         // It ends when its owner's Events Phase two turns from now begins.
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == e.State.Cards[disgrace.Id].ExpiresAtEventsPhaseTurnsTaken);
-        Check(e.State.Cards[disgrace.Id].Zone == Zone.DynastyDiscard, "discarded as his Events Phase two turns on began");
+        Check(e.State.Cards[disgrace.Id].Zone == Zone.RemovedFromGame, "discarded as his Events Phase two turns on began (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
     }
 }

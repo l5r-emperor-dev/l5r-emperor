@@ -21,7 +21,7 @@ internal static partial class EmperorRemainingFTests
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == card.ExpiresAtTurnsTaken);
         Eq(e.State.Players[1].Provinces[3].Strength, strength + 3, "the province permanently has +3 strength");
         Check(Honor(e, 1) >= honor + 3, "and its owner gained 3 Honor");
-        Eq(e.State.Cards[boast.Id].Zone, Zone.DynastyDiscard, "the Event is over");
+        Eq(e.State.Cards[boast.Id].Zone, Zone.RemovedFromGame, "the Event is over (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
 
         // Not armed: no other player controls a Personality.
         var e2 = Reveal(BoastfulProclamation, out var boast2, s => { foreach (var c in s.Cards.Values.Where(c => c.OwnerId == 0 && c.Zone is Zone.Home or Zone.Battlefield && CardCatalog.Get(c.DefinitionId).Type == CardType.Personality).ToArray()) s.Cards.Remove(c.Id); });
@@ -88,7 +88,7 @@ internal static partial class EmperorRemainingFTests
         Eq(ea.State.Cards[other.Id].ProvinceIndex, open[0], "another Personality may");
         // It lasts until its owner's next turn begins, and then the naming is gone.
         RunUntil(e, () => e.State.ActivePlayerId == 1 && e.State.Phase == Phase.Action && e.State.Players[1].TurnsTaken == e.State.Cards[arrival.Id].ExpiresAtTurnsTaken);
-        Eq(e.State.Cards[arrival.Id].Zone, Zone.DynastyDiscard, "over as his next turn began");
+        Eq(e.State.Cards[arrival.Id].Zone, Zone.RemovedFromGame, "over as his next turn began (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
         Check(!e.State.EventTargets.ContainsKey(arrival.Id), "and forgotten");
         // One of its owner's own Personalities: he may still attack the other player (an attack on "you" is what is barred).
         var s2 = Table(Phase.InfantryDeclaration, 1); s2.PriorityPlayerId = 1;
