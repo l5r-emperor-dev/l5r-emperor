@@ -86,6 +86,14 @@ public partial class Main
             SelectCard(moving); await EventFrames(4);
             SupportRequire(legal.Length == 1 && _playPrompt is not null && ActionTextBlocks().Count() == 0, $"With one legal action ({legal.Length}) it should be assumed");
             SupportRequire(PromptedChoice()!.Option.Command!.AbilityId == "moving-unmoving-approach", "The legal first action should be the one assumed (nothing else to choose, so the prompt is its final Confirm)");
+            // 3b. Issue #1471 (Mendon): two Kensai could perform both actions, so neither action's row names one of them (it read "Mirumoto Gobashi · ..." with Shikei and Michi able too).
+            await LoadDirectPlay(s => { BattleSetup(s); SupportFixtureCard(s, 5112, 0, Zone.Battlefield, 0); SupportFixtureCard(s, 5087, 0, Zone.Battlefield, 0); SupportFixtureCard(s, 5423, 0, Zone.Hand); });
+            var twoKensai = View.Players[0].Hand.Single();
+            var performers = Actions.Where(a => a.Enabled && a.CardId == twoKensai.Id).Select(a => a.Command?.PerformerId).Distinct().ToArray();
+            SelectCard(twoKensai); await EventFrames(4);
+            var rows = ActionTextBlocks().Select(b => b.Text).ToArray();
+            SupportRequire(rows.Length == 2 && rows.All(r => !r.Contains("Mirumoto Katagi", StringComparison.Ordinal) && !r.Contains("Mirumoto Gobashi", StringComparison.Ordinal) && r.Contains("Kensai", StringComparison.Ordinal)),
+                $"With two possible performers ({performers.Length}), no action row names one: " + string.Join(" | ", rows));
             // 4. Issue #793: a Strategy that any of several Personalities may perform (Spirit of the Berserker) is performed by clicking a highlighted Personality on the table.
             await LoadDirectPlay(s => { s.Phase = Phase.Action; SupportFixtureCard(s, 229, 0, Zone.Home); SupportFixtureCard(s, 3636, 0, Zone.Home); SupportFixtureCard(s, 7420, 0, Zone.Hand); });
             var spirit = View.Players[0].Hand.Single();
