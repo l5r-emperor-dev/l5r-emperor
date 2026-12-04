@@ -9,8 +9,9 @@ internal sealed class TestRunner
     private readonly int shardIndex, shardCount = 1;
     private readonly List<(double Seconds, string Label)> timings = [];
     private readonly List<string> failures = [];
-    private readonly string[] slow = LoadSlowCases();
-    private int selected, failed, lightPosition, heavyPosition;
+    private readonly (string Text, double Seconds)[] slow = LoadSlowCases();
+    private double[] heavyLoad = [];
+    private int selected, failed, lightPosition;
     public bool Valid { get; } = true;
 
     public TestRunner(string[] args)
@@ -52,12 +53,16 @@ internal sealed class TestRunner
             if (method.Contains("g__")) method = method.Split("g__")[1].Split('|')[0];
             var label = method.Contains('<') ? $"{suite}/{name}" : $"{suite}/{method}: {name}";
             if (filters.Count > 0 && !filters.Any(f => label.Contains(f, StringComparison.OrdinalIgnoreCase))) continue;
-            // Deal the cases of this run among the shards: the known-slow ones (slow-cases.txt) among themselves in a snake order
-            // (0,1,1,0,0,1 ...), everything else round-robin, both in registration order. Every shard of one build sees the same order,
-            // so the slices partition the run exactly, and the heavy cases cannot all land in one shard.
-            var heavy = slow.Any(s => label.Contains(s, StringComparison.OrdinalIgnoreCase));
-            var dealt = heavy ? heavyPosition++ : lightPosition++;
-            var owner = heavy && (dealt / shardCount) % 2 == 1 ? shardCount - 1 - dealt % shardCount : dealt % shardCount;
+            // Deal the cases of this run among the shards. A known-slow case (slow-cases.txt, with its measured seconds) goes to the shard
+            // whose slow cases so far add up to the least time (the lowest-numbered on a tie); everything else is dealt round-robin. Both in
+            // registration order, and every shard of one build sees the same order and the same file, so the slices partition the run
+            // exactly, and the heavy cases are spread by how long they take, not by how many there are (issue #1458: dealt by count, one
+            // shard of four drew 280 s of them and the others about 100 s).
+            if (heavyLoad.Length != shardCount) heavyLoad = new double[shardCount];
+            var weight = slow.FirstOrDefault(c => label.Contains(c.Text, StringComparison.OrdinalIgnoreCase)).Seconds;
+            int owner;
+            if (weight > 0) { owner = Array.IndexOf(heavyLoad, heavyLoad.Min()); heavyLoad[owner] += weight; }
+            else owner = lightPosition++ % shardCount;
             if (owner != shardIndex) continue;
             selected++; count++;
             if (list) { Console.WriteLine(label); continue; }
@@ -92,11 +97,18 @@ internal sealed class TestRunner
         try { File.AppendAllText(summary, "```\n" + string.Join('\n', lines) + "\n```\n"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
-    // slow-cases.txt is copied beside the test assembly; without it every case is simply dealt round-robin.
-    private static string[] LoadSlowCases()
+    // slow-cases.txt is copied beside the test assembly; without it every case is simply dealt round-robin. A line is "SECONDS TEXT" (TEXT a
+    // case-insensitive substring of the case label; the first matching line is the case's weight) or just TEXT, which weighs 5 seconds.
+    private static (string, double)[] LoadSlowCases()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "slow-cases.txt");
-        return File.Exists(path) ? File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToArray() : [];
+        if (!File.Exists(path)) return [];
+        return File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).Select(l =>
+        {
+            var space = l.IndexOf(' ');
+            return space > 0 && double.TryParse(l[..space], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds > 0
+                ? (l[(space + 1)..].Trim(), seconds) : (l, 5.0);
+        }).ToArray();
     }
 
     private static string Trim(string label) => label.Length > 140 ? label[..140] + "..." : label;

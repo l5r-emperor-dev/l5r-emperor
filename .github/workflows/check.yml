@@ -17,6 +17,14 @@ concurrency:
   group: desktop-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Issue #905: a hung or crashed test run says where. The runner prints a RUN line before each case (the last one in a timed-out log is the case that hung), and a crash
+  # of the .NET process writes a dump that the last step keeps.
+  L5R_TEST_TRACE: '1'
+  DOTNET_DbgEnableMiniDump: '1'
+  DOTNET_DbgMiniDumpType: '2'
+  DOTNET_DbgMiniDumpName: ${{ github.workspace }}/artifacts/dumps/crash-%p.dmp
+
 jobs:
   route-mac:
     name: route-mac
@@ -24,7 +32,9 @@ jobs:
     # hit the 25-minute limit and the newer one ended in the last 24 hours, the row runs on Mendon's backup Mac instead; after 24 hours
     # without a new Studio timeout it tries the Studio again. Repository variable MAC_RUNNER (studio or m5) overrides the choice.
     # A timeout is a cancelled job that ran at least 24 minutes; shorter cancels (a newer push) are skipped. Any API error keeps the Studio.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Issue #1458: not on a push to main. Each merge's run held the only Mac for ~6 minutes and made pull requests' Mac jobs wait (a tenth of them 5 minutes or
+    # more, the worst 13); the pull request has already run the Mac job on the merge result, and the Windows jobs still run on main.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -75,8 +85,7 @@ jobs:
           echo "macos-local runs on: $pick" | tee -a "$GITHUB_STEP_SUMMARY"
   verify:
     name: verify (${{ matrix.os }})
-    needs: route-mac
-    # Only this repository’s own branches (never a fork’s) may execute on the personal Mac.
+    # Only this repository’s own branches (never a fork’s), as before the Mac job became its own job (verify-mac, below).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
@@ -88,17 +97,9 @@ jobs:
         # from the test runner's --shard I/N and are exact partitions of one build's cases.
         # The rules jobs skip what only the Godot client reads (1 GB of client art, assets/ui, the .import/.uid sidecars): about a quarter
         # fewer files and ~1.3 GB less to fetch, verified by running every part in such a checkout (issue #798). The client job needs all of it.
-        # The Mac runner keeps one job with every check, and macOS coverage is deliberate. It takes one job at a time, so that job
-        # runs its stages side by side inside tools/check.sh instead of as more matrix jobs (issue #805). Its checkout cleans the
-        # workspace (git clean -ffdx), so every run still bootstraps the tools, builds and does the whole Godot import.
-        # Issue #1303: Alfredo's Studio is the Mac runner; the route-mac job moves the row to Mendon's backup Mac (mendon-mac-m5) after two
-        # Studio timeouts in a row, with its time limit and full-history checkout (see route-mac and docs/SELF_HOSTED_RUNNER.md).
+        # Issue #1458: each Core and AI job runs its half as finer slices side by side (Core --split 4: shards 1-4 or 5-8 of 8; AI --split 2), since one test
+        # process used one of the runner's cores. The Mac job is verify-mac, below.
         include:
-          - os: macos-local
-            runner: ${{ fromJSON(needs.route-mac.outputs.runner) }}
-            args: ''
-            timeout: ${{ fromJSON(needs.route-mac.outputs.timeout) }}
-            sparse: ''
           - os: windows-2022-quick
             runner: [windows-2022]
             args: --part quick
@@ -127,7 +128,7 @@ jobs:
               !*.uid
           - os: windows-2022-core-1
             runner: [windows-2022]
-            args: --part core --shard 1/2
+            args: --part core --shard 1/2 --split 4
             timeout: 20
             sparse: |
               /*
@@ -140,7 +141,7 @@ jobs:
               !*.uid
           - os: windows-2022-core-2
             runner: [windows-2022]
-            args: --part core --shard 2/2
+            args: --part core --shard 2/2 --split 4
             timeout: 20
             sparse: |
               /*
@@ -153,7 +154,7 @@ jobs:
               !*.uid
           - os: windows-2022-ai-1
             runner: [windows-2022]
-            args: --part ai --shard 1/2
+            args: --part ai --shard 1/2 --split 2
             timeout: 20
             sparse: |
               /*
@@ -166,7 +167,7 @@ jobs:
               !*.uid
           - os: windows-2022-ai-2
             runner: [windows-2022]
-            args: --part ai --shard 2/2
+            args: --part ai --shard 2/2 --split 2
             timeout: 20
             sparse: |
               /*
@@ -188,13 +189,6 @@ jobs:
               !/assets/table/
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
-    env:
-      # Issue #905: a hung or crashed test run says where. The runner prints a RUN line before each case (the last one in a timed-out log is the case that hung), and a crash
-      # of the .NET process writes a dump that the last step keeps.
-      L5R_TEST_TRACE: '1'
-      DOTNET_DbgEnableMiniDump: '1'
-      DOTNET_DbgMiniDumpType: '2'
-      DOTNET_DbgMiniDumpName: ${{ github.workspace }}/artifacts/dumps/crash-%p.dmp
     defaults:
       run:
         shell: bash
@@ -205,8 +199,7 @@ jobs:
           # Windows runners start from an empty disk: skip ~2.2 GB of screenshots, videos and table source art that no check reads.
           sparse-checkout: ${{ matrix.sparse }}
           sparse-checkout-cone-mode: false
-          # Full history (depth 0) only on the backup Mac; see route-mac. The output is the string '0', which is truthy here.
-          fetch-depth: ${{ matrix.os == 'macos-local' && needs.route-mac.outputs.depth || 1 }}
+          fetch-depth: 1
       - name: Fetch main's tip for the diff-scoped comment-swallow lint
         # A single branch tip, not fetch-depth 0: this checkout is intentionally
         # shallow/sparse for slow, fresh-disk Windows runners, and full history
@@ -219,20 +212,10 @@ jobs:
         if: ${{ !startsWith(matrix.args, '--part core') && !startsWith(matrix.args, '--part ai') && matrix.args != '--part registration' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        # A full-history checkout (the backup Mac) fetches main whole, so a later fetch stays incremental.
-        run: |
-          depth=--depth=1; [ "$(git rev-parse --is-shallow-repository)" = true ] || depth=
-          git fetch --no-tags $depth "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" +refs/heads/main:refs/remotes/origin/main
+        run: git fetch --no-tags --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" +refs/heads/main:refs/remotes/origin/main
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: runner.os == 'Windows'
         with:
           python-version: '3.12'
-      - name: Prepare local Python environment
-        if: runner.os == 'macOS'
-        run: |
-          python3 -c "import sys; assert sys.version_info >= (3, 12), 'Python 3.12+ required'"
-          python3 -m venv "$RUNNER_TEMP/l5r-python"
-          echo "$RUNNER_TEMP/l5r-python/bin" >> "$GITHUB_PATH"
       - name: Install content image validation dependency
         # Issue #1458: Pillow and openpyxl are read only by the Python content tools (tools/content), which the Core, AI and client jobs never run.
         if: ${{ !startsWith(matrix.args, '--part core') && !startsWith(matrix.args, '--part ai') && matrix.args != '--client-only' }}
@@ -248,12 +231,12 @@ jobs:
           key: godot-import-${{ runner.os }}-${{ hashFiles('tools/bootstrap.py', 'src/L5R.Client/project.godot') }}-${{ github.sha }}
           restore-keys: |
             godot-import-${{ runner.os }}-${{ hashFiles('tools/bootstrap.py', 'src/L5R.Client/project.godot') }}-
-      - name: ${{ matrix.args == '--client-only' && 'Native client build, Godot import and smoke run' || (matrix.args == '' && 'Every check, including the native client (Mac)' || format('Checks {0}', matrix.args)) }}
+      - name: ${{ matrix.args == '--client-only' && 'Native client build, Godot import and smoke run' || format('Checks {0}', matrix.args) }}
         env:
           CHECK_ARGS: ${{ matrix.args }}
         run: bash tools/check.sh $CHECK_ARGS  # unquoted on purpose: a matrix value like '--part core --shard 1/2' is several arguments
       - name: Keep the Godot logs of a failed run
-        if: failure() && (matrix.args == '' || matrix.args == '--client-only')
+        if: failure() && matrix.args == '--client-only'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: godot-logs-${{ matrix.os }}
@@ -265,6 +248,63 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crash-dumps-${{ matrix.os }}
+          path: artifacts/dumps/*.dmp
+          if-no-files-found: ignore
+          retention-days: 3
+
+  verify-mac:
+    # The Mac runner keeps one job with every check, and macOS coverage is deliberate. It takes one job at a time, so that job
+    # runs its stages side by side inside tools/check.sh instead of as more jobs (issue #805). Its checkout cleans the
+    # workspace (git clean -ffdx), so every run still bootstraps the tools, builds and does the whole Godot import.
+    # Issue #1303: Alfredo's Studio is the Mac runner; the route-mac job moves this job to Mendon's backup Mac (mendon-mac-m5) after two
+    # Studio timeouts in a row, with its time limit and full-history checkout (see route-mac and docs/SELF_HOSTED_RUNNER.md).
+    # It has the name it had as a matrix row: route-mac finds past Studio timeouts by it. Pull requests and manual runs only (see route-mac).
+    name: verify (macos-local)
+    needs: route-mac
+    # Only this repository’s own branches (never a fork’s) may execute on the personal Mac.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ${{ fromJSON(needs.route-mac.outputs.runner) }}
+    timeout-minutes: ${{ fromJSON(needs.route-mac.outputs.timeout) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history (depth 0) only on the backup Mac; see route-mac.
+          fetch-depth: ${{ needs.route-mac.outputs.depth }}
+      - name: Fetch main's tip for the diff-scoped comment-swallow lint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A full-history checkout (the backup Mac) fetches main whole, so a later fetch stays incremental.
+        run: |
+          depth=--depth=1; [ "$(git rev-parse --is-shallow-repository)" = true ] || depth=
+          git fetch --no-tags $depth "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" +refs/heads/main:refs/remotes/origin/main
+      - name: Prepare local Python environment
+        run: |
+          python3 -c "import sys; assert sys.version_info >= (3, 12), 'Python 3.12+ required'"
+          python3 -m venv "$RUNNER_TEMP/l5r-python"
+          echo "$RUNNER_TEMP/l5r-python/bin" >> "$GITHUB_PATH"
+      - name: Install content image validation dependency
+        run: python -m pip install -r tools/content/requirements.txt
+      - name: Install pinned project tools
+        run: python tools/bootstrap.py --install
+      - name: Every check, including the native client (Mac)
+        run: bash tools/check.sh
+      - name: Keep the Godot logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: godot-logs-macos-local
+          path: artifacts/checks/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Keep crash dumps
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-dumps-macos-local
           path: artifacts/dumps/*.dmp
           if-no-files-found: ignore
           retention-days: 3

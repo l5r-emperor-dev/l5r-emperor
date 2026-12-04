@@ -20,17 +20,25 @@ class CheckMatrixTests(unittest.TestCase):
     def test_every_slice_runs_exactly_once(self):
         args = matrix_args()
         self.assertEqual(len(args), len(set(args)), f"duplicate matrix entry: {args}")
-        # The Mac job runs everything; the client job runs the native client.
-        self.assertIn("", args)
+        # The Mac job (its own job since issue #1458) runs everything; the client job runs the native client.
+        mac = WORKFLOW[WORKFLOW.index("  verify-mac:"):]
+        self.assertRegex(mac, r"run: bash tools/check\.sh\n", "the Mac job runs the full check, with no argument")
+        self.assertIn("name: verify (macos-local)", mac, "route-mac finds past Studio timeouts by this job name")
         self.assertIn("--client-only", args)
         self.assertIn("--part quick", args)
         self.assertIn("--part registration", args)
         for part in ("core", "ai"):
             shards = sorted(a for a in args if a.startswith(f"--part {part} "))
-            counts = {int(re.fullmatch(rf"--part {part} --shard (\d+)/(\d+)", a).group(2)) for a in shards}
-            self.assertEqual(len(counts), 1, f"{part} shards disagree on N: {shards}")
-            (n,) = counts
-            self.assertEqual(shards, sorted(f"--part {part} --shard {i}/{n}" for i in range(1, n + 1)), f"{part} shards must be exactly 1..{n}")
+            parsed = [re.fullmatch(rf"--part {part} --shard (\d+)/(\d+)(?: --split (\d+))?", a) for a in shards]
+            self.assertTrue(all(parsed), f"unreadable {part} shard entry: {shards}")
+            counts = {(int(m.group(2)), int(m.group(3) or 1)) for m in parsed}
+            self.assertEqual(len(counts), 1, f"{part} shards disagree on N or on --split: {shards}")
+            ((n, k),) = counts
+            self.assertEqual(sorted(int(m.group(1)) for m in parsed), list(range(1, n + 1)), f"{part} shards must be exactly 1..{n}")
+            # --split K runs slice I as the finer shards (I-1)*K+1 .. I*K of N*K (check.sh's run_shards): over the jobs, every finer shard once.
+            self.assertIn('sub="$(( (shard_i - 1) * split + j ))/$(( shard_n * split ))"', CHECK_SH)
+            finer = sorted((i - 1) * k + j for i in range(1, n + 1) for j in range(1, k + 1))
+            self.assertEqual(finer, list(range(1, n * k + 1)), f"{part}: the split jobs must cover shards 1..{n * k} exactly once")
 
     def test_every_matrix_part_is_known_to_check_sh(self):
         for arg in matrix_args():
@@ -51,8 +59,17 @@ class CheckMatrixTests(unittest.TestCase):
         # A quoted "$CHECK_ARGS" would hand '--part core --shard 1/2' over as ONE argument and every split job would exit 2.
         self.assertRegex(WORKFLOW, r"bash tools/check\.sh \$CHECK_ARGS(\s|$)")
 
+    def test_the_mac_job_does_not_run_on_a_push_to_main(self):
+        # Issue #1458: a merge's run on main must not hold the only Mac runner while pull requests wait for it.
+        for job in ("  route-mac:", "  verify-mac:"):
+            body = WORKFLOW[WORKFLOW.index(job):]
+            condition = re.search(r"^    if: (.*)$", body, re.M).group(1)
+            self.assertNotIn("push", condition)
+            self.assertIn("github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository", condition)
+
     def test_only_the_client_job_needs_the_godot_files(self):
-        # The rules jobs skip what only Godot reads; the client job and the Mac (no sparse checkout) must keep every file.
+        # The rules jobs skip what only Godot reads; the client job must keep every file (the Mac job has no sparse checkout at all).
+        self.assertNotIn("sparse-checkout", WORKFLOW[WORKFLOW.index("  verify-mac:"):])
         start = WORKFLOW.index("include:")
         matrix = WORKFLOW[start:WORKFLOW.index("    runs-on:", start)]
         entries = {}

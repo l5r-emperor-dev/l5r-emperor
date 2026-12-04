@@ -42,7 +42,9 @@ def routing_errors(workflow):
         errors.append('Privileged routing must checkout the exact trusted base without persisted credentials')
     if not re.fullmatch(r'actions/checkout@[0-9a-f]{40}', checkout.get('uses', '')):
         errors.append('Privileged routing checkout must be hash pinned')
-    if set(checkout) - {'uses', 'with'} or set(settings) != {'ref', 'persist-credentials'}:
+    # A sparse checkout may narrow the trusted base to the router's own folders (issue #1458); nothing else may be set.
+    sparse = settings.get('sparse-checkout', '').split()
+    if set(checkout) - {'uses', 'with'} or set(settings) - {'sparse-checkout'} != {'ref', 'persist-credentials'} or set(sparse) - {'.github', 'tools'}:
         errors.append('Privileged checkout must not override repository, execution or environment')
     setup = steps[1]
     if set(setup) != {'uses', 'with'} or not re.fullmatch(r'actions/setup-python@[0-9a-f]{40}', setup.get('uses', '')):

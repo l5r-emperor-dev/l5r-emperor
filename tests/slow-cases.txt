@@ -1,21 +1,38 @@
-# Cases that take several seconds or more each (measured in CI, issue #798). TestRunner --shard deals these among the shards on
-# their own, in a snake order, before it round-robins everything else, so the heavy cases cannot all land in one shard.
-# One case-insensitive substring of the case label per line; blank lines and # comments are ignored. Out-of-date entries are
-# harmless (they just match nothing); a missing entry only costs shard balance, never coverage.
-core/BatchDPrimitives
-published/Replay
-attack-assignment-audit/EveryPersonality
-core/CompleteMatch
-deck-look/ViewerAlwaysHasALegalAnswer
-emperor-three-S/KurohitoFavor
-bot-soak/
-deck-search fixture
-resolves a look at the top cards
-published abilities, complete match
-legal complete training match
-custom Practice
-listing-consistency/
-multi-window-audit/
-state-cloner/
-target-restriction-audit/NoRestrictionBroken
-action-copies/EveryStrategyThreeCopies
+# Cases that take several seconds or more each, with the seconds each took on a Windows CI runner (issues #798, #1458; December 2026).
+# TestRunner --shard gives each of these to the shard whose slow cases so far add up to the least time, and round-robins everything
+# else, so the shards take about as long as each other.
+# One line per case: SECONDS, a space, then a case-insensitive substring of the case label. The first matching line counts, so a more
+# specific line goes above a broader one. A line without a number weighs 5 seconds. Blank lines and # comments are ignored.
+# Out-of-date entries are harmless (they just match nothing); a missing or stale entry only costs shard balance, never coverage.
+# To refresh: every shard prints its "Slowest cases" at the end of its CI log.
+59 action-copies/EveryStrategyThreeCopies
+58 multi-window-audit/Report
+57 target-restriction-audit/NoRestrictionBroken
+42 celestial-sword-attach/EverySwordEveryClanPersonality
+33 listing-consistency/
+31 state-cloner/Copy = JSON round trip
+21 multi-window-audit/
+21 engine-failure/CloneEveryCommandMatches
+18 state-cloner/ReplayMatchesLive
+17 state-cloner/Fixtures
+13 state-cloner/
+11 core/BatchDPrimitives
+10 reaction-focus/EveryMoveToBattleAbility
+7 battle-location-audit/EveryBattleAbilityNeedsLocation
+5 BackUndoesTheLastStep
+4 attack-assignment-audit/EveryPersonality
+3 published/Replay
+3 core/CompleteMatch
+3 deck-look/ViewerAlwaysHasALegalAnswer
+3 play-invariants/
+2 emperor-three-S/KurohitoFavor
+# AI tests
+67 bot-profile/query scope
+44 michi-stall/Replays
+10 deck-search fixture
+5 bot-soak/
+5 resolves a look at the top cards
+5 published abilities, complete match
+5 rule-registry/fire counters
+5 custom Practice
+3 legal complete training match
