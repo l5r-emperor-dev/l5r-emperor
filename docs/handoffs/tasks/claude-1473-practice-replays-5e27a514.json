@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 4 practice games from 2026-12-04 added (15:06 v Asahina Crane, 21:45 v Scottish Lion, 21:54 v Crane Favors, 22:05 v Crab Control), all won by Mendon. Notes: 21:45 misclick (declined Togashi Torazu's enter-play reaction, command 199); 21:54 misplay (Yumaru could have destroyed an undefended province a turn earlier). practice-20261204-215454-918.json is a byte-identical second export of the 21:54 game and was left out.",
+  "validation": "tools/replays/check_replays.py: 85 files, all plain exports; ReplayCheck: 85 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1473",
+  "branch": "claude/1473-practice-replays",
+  "updated": "2026-12-04T22:13:35.300611+00:00"
+}
