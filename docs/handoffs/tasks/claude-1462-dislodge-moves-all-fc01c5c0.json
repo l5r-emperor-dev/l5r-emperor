@@ -4,6 +4,6 @@
   "validation": "check.sh --skip-client: all passed (second-city-rulings and single-audit-5 Dislodge tests now expect the target to move). ReplayCheck: 71 legal. check.sh --client-only passed; native check-variant-steps-ui passed (the Dislodge steps now check the opposing Personality moved). Replayed Mendon's autosave (backed up first) to confirm the negation. Not hand-played.",
   "remaining": "None; ready for review.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1462",
-  "branch": "claude/dislodge-moves-all",
-  "updated": "2026-12-04T12:07:12.435107+00:00"
+  "branch": "claude/1462-dislodge-moves-all",
+  "updated": "2026-12-04T12:07:31.519041+00:00"
 }
