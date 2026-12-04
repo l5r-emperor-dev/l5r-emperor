@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Choose an action, Play instead and the play prompt no longer name one performer when several of the player's Personalities could perform the action (Moving and Unmoving read 'Mirumoto Gobashi · ...' though Shikei and Michi could perform it); the performer is chosen at the next step as before.",
+  "validation": "bash tools/check.sh --client-only passed; tools/check-direct-play-ui.sh passed with new step 3b (two Kensai, Moving and Unmoving), and step 3b fails with the fix reverted; reproduced the original report by loading Mendon's autosave into the client.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1471",
+  "branch": "claude/1471-performer-neutral-actions",
+  "updated": "2026-12-04T21:53:53.030774+00:00"
+}

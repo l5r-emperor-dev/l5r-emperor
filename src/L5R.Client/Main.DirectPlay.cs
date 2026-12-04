@@ -87,6 +87,12 @@ public partial class Main
     private PlayChoice? PromptedChoice() =>
         _playPrompt is { } prompt && FindCard(prompt.CardId) is { } card && IsOwnPlayableCard(card.Id) ? PlayChoices(card).FirstOrDefault(c => c.Key == prompt.Key) : null;
 
+    /// <summary>A play's text as its row shows it. When several of the player's Personalities could perform it, no one performer is named: the first one the engine lists is not the only one,
+    /// and the performer is chosen at the next step (issue #1471: Moving and Unmoving read "Mirumoto Gobashi · ..." though Shikei and Michi could perform it too).</summary>
+    private string ChoiceText(PlayChoice choice) =>
+        choice.Variants.Select(v => v.Command?.PerformerId).Distinct().Count() > 1 && choice.Option.Command?.PerformerId is { } performer && FindCard(performer)?.Definition?.Name is { } name
+            ? BattleActionText.Present(choice.Option.Label, name, null).Text : Placard(choice.Option);
+
     /// <summary>True when playing the action needs a performer, target, province, movement, cost payment or alternative cost. Otherwise confirming plays it outright.</summary>
     private bool NeedsFurtherInput(PlayChoice choice)
     {
@@ -102,7 +108,7 @@ public partial class Main
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 8); panel.AddChild(box); _inspector.AddChild(panel);
         box.AddChild(Palette.Text("PLAY THIS CARD?", 12, Palette.Gold));
         box.AddChild(Palette.Wrapped(card.Definition?.Name ?? "Card", 22));
-        box.AddChild(Palette.Wrapped(Placard(choice.Option), 17, Palette.Gold));
+        box.AddChild(Palette.Wrapped(ChoiceText(choice), 17, Palette.Gold));
         box.AddChild(Palette.Wrapped(NeedsFurtherInput(choice)
             ? "Confirm to begin. You then choose any performer, target and payment."
             : "Nothing else to choose. Confirm to play it.", 14, Palette.PaperDim));
@@ -120,7 +126,7 @@ public partial class Main
         foreach (var other in choices.Where(c => c.Key != currentKey))
         {
             var option = other.Option;
-            var switchTo = SidebarSkin.Button("Play instead: " + Placard(option), () => BeginPlayPrompt(option));
+            var switchTo = SidebarSkin.Button("Play instead: " + ChoiceText(other), () => BeginPlayPrompt(option));
             switchTo.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(switchTo);
         }
         // Issue #911: when a card's other action cannot be taken now (a second A Paragon's Strength once the enemy it could send home is gone), say so here instead of silently offering only the one left. A disabled sibling
@@ -155,7 +161,7 @@ public partial class Main
             var option = choice.Option;
             var block = new Button
             {
-                Text = Placard(option),
+                Text = ChoiceText(choice),
                 Flat = false,
                 Alignment = HorizontalAlignment.Left,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
