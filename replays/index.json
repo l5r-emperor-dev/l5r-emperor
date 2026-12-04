@@ -2121,6 +2121,110 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261204-150604-300.json",
+      "sha256": "a3ec3742aea54f645e7edb560603247fc3fea1235f7dd2c63470f126ccbee66c",
+      "commands": 204,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Asahina Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261204-214551-346.json",
+      "sha256": "cebc0db937d924e0f31caf88372c3c75e207b3b4546810bf89a5a98ff7d0023d",
+      "commands": 235,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "Misclick: declining Togashi Torazu's enter-play reaction (command 199, turn 12); no player would choose that.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261204-215408-208.json",
+      "sha256": "db34676bcc0aefbb812e7f8b3d3c851db93215b12c3c4d6c35b13dbaf85225df",
+      "commands": 96,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "Misplay: Mirumoto Yumaru could have attacked and destroyed an undefended province, ending the game a turn earlier; Crane provinces are strength 6 and that was forgotten.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261204-220550-350.json",
+      "sha256": "0268bcb638bcae09f4f6e459d0cf36cfa280b9c753efe1208177b11a04698464",
+      "commands": 171,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
