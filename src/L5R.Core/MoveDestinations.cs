@@ -12,6 +12,10 @@ public sealed record MoveSpec(string Movers, string Destination)
     public const string Target = "target", Source = "source", SourceAndTarget = "source-and-target", Performer = "performer", PerformerAndTarget = "performer-and-target";
     /// <summary>Every card of the ability's performing slot moves ("Move the targets to the current battlefield", Dislodge the Foe).</summary>
     public const string PerformingSlot = "performing-slot";
+    /// <summary>Every card of the performing slot and the action's target move together (R-105, issue #1462: Dislodge the Foe's "Move them all to the current battlefield" moves the
+    /// Tacticians and the Personality opposing them).</summary>
+    public const string PerformingSlotAndTarget = "performing-slot-and-target";
+    public bool MovesPerformingSlot => Movers is PerformingSlot or PerformingSlotAndTarget;
     /// <summary>The Personality that performed the Battle action an "after a Battle action resolves" Reaction reacts to (MatchState.BattleActionReactionPerformerId): Shosuro
     /// Hawado - exp's "target a Personality that performed it: Move him from his current location to another" (issue #453).</summary>
     public const string BattleActionPerformer = "battle-action-performer";
@@ -83,11 +87,11 @@ public sealed partial class MatchEngine
         if (move.Movers is MoveSpec.Source or MoveSpec.SourceAndTarget) MoveByRule(source!, move, battlefield);
         if (move.Movers is MoveSpec.Performer or MoveSpec.PerformerAndTarget) MoveByRule(Card(command.PerformerId), move, battlefield);
         if (move.Movers == MoveSpec.Wielder && source is not null && WielderOf(source) is { } wielder) MoveByRule(wielder, move, battlefield); // issue #690 (P24)
-        if (move.Movers == MoveSpec.PerformingSlot) foreach (var mover in PerformingSlotCards(command, ability).ToArray()) MoveByRule(mover, move, battlefield);
+        if (move.MovesPerformingSlot) foreach (var mover in PerformingSlotCards(command, ability).ToArray()) MoveByRule(mover, move, battlefield);
         if (move.Movers == MoveSpec.BattleActionPerformer && _state.BattleActionReactionPerformerId is { } reactedPerformerId && _state.Cards.TryGetValue(reactedPerformerId, out var reactedPerformer) && InPlay(reactedPerformer))
             MoveByRule(reactedPerformer, move, battlefield);
         // An optional target (Kuni Shinoda's "the target, if any") leaves only the source to move.
-        return move.Movers is MoveSpec.Target or MoveSpec.SourceAndTarget or MoveSpec.PerformerAndTarget && target is not null && MoveByRule(target, move, battlefield);
+        return move.Movers is MoveSpec.Target or MoveSpec.SourceAndTarget or MoveSpec.PerformerAndTarget or MoveSpec.PerformingSlotAndTarget && target is not null && MoveByRule(target, move, battlefield);
     }
 
     private bool MoveByRule(CardInstance card, MoveSpec move, int? battlefield)

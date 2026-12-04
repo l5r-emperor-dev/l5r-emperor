@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Dislodge the Foe moves the targeted Personality with the Tacticians (R-105, Mendon): new MoveSpec.PerformingSlotAndTarget (MoveDestinations.cs; listed by ActionMovers; validated together like PerformingSlot via MoveSpec.MovesPerformingSlot); the ability's label reads 'Move them all to the current battlefield'. Mendon's game: his play was negated by Consideration's shield, which the bot had put on the targeted Akodo Michitsu that turn -- correct per Consideration's text.",
+  "validation": "check.sh --skip-client: all passed (second-city-rulings and single-audit-5 Dislodge tests now expect the target to move). ReplayCheck: 71 legal. check.sh --client-only passed; native check-variant-steps-ui passed (the Dislodge steps now check the opposing Personality moved). Replayed Mendon's autosave (backed up first) to confirm the negation. Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1462",
+  "branch": "claude/dislodge-moves-all",
+  "updated": "2026-12-04T12:07:12.435107+00:00"
+}

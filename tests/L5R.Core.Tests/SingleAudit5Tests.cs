@@ -99,7 +99,7 @@ internal static partial class SingleAudit5Tests
         ("Chikushudo's Infusion: the Open action bows the Spell to give a Nonhuman card Cavalry, in either player's Action phase only", InfusionCavalry),
         ("Daidoji Takichi: the Battle action moves an opposing Personality and Takichi to the same adjacent unresolved battlefield, as either side of a battle only", TakichiMove),
         ("Daigotsu's Guidance: a Spider Clan player discards it to destroy the bowed cards in an enemy unit and bow the rest, as either side of a battle only", GuidanceDestroy),
-        ("Dislodge the Foe: two Tacticians at another battlefield opposing a Personality move to the current battlefield, as either side of a battle only", DislodgeTheFoe),
+        ("Dislodge the Foe: two Tacticians at another battlefield and the Personality opposing them move to the current battlefield (R-105), as either side of a battle only", DislodgeTheFoe),
         ("Earth's Protection: an Earth Shugenja's Spell moves the Defender's province and gives +F, as an attacker (bonus) and a defender (penalty), in a battle only", EarthsProtection),
         ("Family Sword: even bowed it transfers to your same-Family-Name Personality, in either player's Action phase only", FamilySwordTransfer),
         ("Generational Gap: two Personalities of one Family may not be assigned to the same battlefield this turn, offered in either player's Action phase only", GenerationalGap),
@@ -283,7 +283,7 @@ internal static partial class SingleAudit5Tests
     }, (before, e, f, w) =>
     {
         foreach (var id in f.Sel![0].CardIds!) Eq(e.State.Cards[id].ProvinceIndex, 0, "the Tactician moved to the current battlefield");
-        Eq(e.State.Cards[f.Sel[1].CardIds![0]].ProvinceIndex, 1, "the opposing Personality stays where he was");
+        Eq(e.State.Cards[f.Sel[1].CardIds![0]].ProvinceIndex, 0, "R-105 (issue #1462): the opposing Personality moves with them");
         Eq(e.State.Cards[f.Card].Zone, Zone.FateDiscard, "the Strategy is spent");
     });
 

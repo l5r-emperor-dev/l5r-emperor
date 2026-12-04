@@ -31,7 +31,7 @@ public static partial class TrainingOpponent
     private static MoveSpec? OwnMove(ActionOption action, GameCommand command)
     {
         if (command.AbilityId is null || !AbilityCatalog.All.TryGetValue(command.AbilityId, out var ability) || ability.Move is not { } move) return null;
-        var movesTarget = move.Movers is MoveSpec.Target or MoveSpec.SourceAndTarget or MoveSpec.PerformerAndTarget or MoveSpec.PerformingSlot;
+        var movesTarget = move.Movers is MoveSpec.Target or MoveSpec.SourceAndTarget or MoveSpec.PerformerAndTarget or MoveSpec.PerformingSlot or MoveSpec.PerformingSlotAndTarget;
         return movesTarget && ability.Target.StartsWith("enemy", StringComparison.Ordinal) ? null : move;
     }
 

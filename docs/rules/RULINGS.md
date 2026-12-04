@@ -863,3 +863,10 @@ Before a player gains Honor from an action that targeted, came from, or was perf
 - **Cards/primitives:** `IsUnitCardWithoutAttachments` (EmperorFollowups.cs), now used by Pillar Tattoo, Elite Sentry, Thunderous Legion, Rage of the Spirits, Headbutt, Kaiu House Guard, Wyrmbone, Toritaka Chokichi, Kuni Renyu, Ikoma Tsukasa, Fires of Turmoil and the Berserker `enemy-card-force-lt-performer-without-attachments` target. The shared `enemy-card-without-attachments` target already read it this way. Tests: `bare-card-targets` (Pillar Tattoo, Elite Sentry, Fires of Turmoil, a source scan for the narrower reading), `emperor-p4/PillarTattooBoost`.
 - **Date:** 2026-12-02
 - **Source:** Mendon, issue #1426: "Pillar Tattoo only presents enemy personalities without attachments for bowing. However, I would like to bow an attachment with no attachments ... in addition to personalities without attachments, they also may target followers, items, and spells."
+
+### R-105 — Dislodge the Foe moves the targeted Personality with the Tacticians
+Dislodge the Foe's "Move them all to the current battlefield" moves every chosen Tactician and the targeted Personality opposing them.
+
+- **Cards/primitives:** Dislodge the Foe (oracle-l5r-2024); `MoveSpec.PerformingSlotAndTarget` (MoveDestinations.cs), also listed by `ActionMovers` (TargetWindows.cs) and validated together by `ValidatePerformersTogether`. Tests: `second-city-rulings` (DislodgeTheFoe), the native `check-variant-steps-ui` Dislodge steps.
+- **Date:** 2026-12-04
+- **Source:** Mendon, issue #1462: "They should all move, the selected tacticians AND the targeted enemy personality."

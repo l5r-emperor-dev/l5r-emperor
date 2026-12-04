@@ -16,7 +16,7 @@ internal static partial class SecondCityRulingTests
         ("To First Blood's Reaction, played from a hand against another player's Iaijutsu action, negates the destruction the duel would inflict on his Personality -- carried through the duel to its outcome", ToFirstBloodReaction),
         ("To First Blood's Focus Effect negates the destruction of every loser of the duel and pays 2 Honor to the winner's controller", ToFirstBloodFocus),
         ("A Fugitive Apprehended: the first target is an enemy card without attachments and with a lower Gold Cost than the performer's; only a Magistrate may name a second, optional enemy card, whose Gold Cost becomes 0 -- and that never makes a first target legal", FugitiveApprehended),
-        ("Dislodge the Foe: any number of Tacticians at one other battlefield perform it, the Personality opposing them there is its one target, and they move to the current battlefield -- performers are not targets", DislodgeTheFoe),
+        ("Dislodge the Foe: any number of Tacticians at one other battlefield perform it, the Personality opposing them there is its one target, and they all -- the Tacticians and that Personality (R-105) -- move to the current battlefield; performers are not targets", DislodgeTheFoe),
         ("Kyuden Kitsune negates the first movement each battle into the Attacker's army at its controller's province (once per battle, not for its controller's own action), and its Limited action bows a Forest for 1 Honor", KyudenKitsune),
     ]);
 
@@ -291,7 +291,7 @@ internal static partial class SecondCityRulingTests
         Check(e.State.PendingChoice is null, "the Tacticians are performers, not targets: no reaction window opens for them, not even for one with a reactor of his own");
         Check(e.State.Cards[guard.Id].ProvinceIndex == 0, "the first-named performer moved too");
         Check(e.State.Cards[t1.Id].ProvinceIndex == 0 && e.State.Cards[t2.Id].ProvinceIndex == 0 && e.State.Cards[t1.Id].Zone == Zone.Battlefield, "both Tacticians moved to the current battlefield");
-        Check(e.State.Cards[foe.Id].ProvinceIndex == 1, "the opposing Personality stays where he was");
+        Check(e.State.Cards[foe.Id].ProvinceIndex == 0 && e.State.Cards[foe.Id].Zone == Zone.Battlefield, "R-105 (issue #1462): \"Move them all\" -- the targeted opposing Personality moves to the current battlefield with them");
         Check(e.State.Cards[elsewhere.Id].ProvinceIndex == 2 && e.State.Cards[plain.Id].ProvinceIndex == 1, "nobody else moved");
         Eq(e.State.Cards[card.Id].Zone, Zone.FateDiscard, "the Strategy is spent");
         // A performer under an action lock bars the action.

@@ -149,7 +149,7 @@ public sealed partial class MatchEngine
             }
         }
         // Dislodge the Foe: every performing Tactician stands at the SAME battlefield, and the one Personality they oppose stands there too.
-        if (ability is { Move.Movers: MoveSpec.PerformingSlot }) ValidatePerformersTogether(command, ability);
+        if (ability is { Move.MovesPerformingSlot: true }) ValidatePerformersTogether(command, ability);
     }
 
     // A province slot's candidate: a real, undestroyed province of either player.
@@ -252,7 +252,7 @@ public sealed partial class MatchEngine
                 else refusals[refused] = refusals.GetValueOrDefault(refused) + 1;
             }
             options.Add(new(slot.Id, slot.Label, TargetSlotKinds.Card, slot.Min, slot.Max, legal.ToArray(), [], NotPrimary: slot.Performing || slot.CostOnly,
-                PlaceKeys: ability is { Move.Movers: MoveSpec.PerformingSlot } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null));
+                PlaceKeys: ability is { Move.MovesPerformingSlot: true } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null));
             if (!slot.ProbeDefaultOnlyForLaterSlots) offered.Add((slot.Id, legal.ToArray()));
             if (legal.Count < slot.Min) complete = false;
             else if (slot.Min > 0)
