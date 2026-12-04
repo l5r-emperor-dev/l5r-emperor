@@ -213,7 +213,34 @@ public partial class Main
             await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.Name == "CommitAction")); await WaitDecisionPresentation(); await EventFrames(6);
             SupportRequire(FindCard(near.Id)?.ProvinceIndex == 0 && FindCard(nearToo.Id)?.ProvinceIndex == 1 && FindCard(foe.Id)?.ProvinceIndex == 1, "The chosen Tactician moved to the current battlefield, no one else did");
 
-            GD.Print("VARIANT_STEPS_PASS: Governor's Court asks the performer, then how to pay (each way once, nothing pre-selected, Back); Stolen Merchandise lists two plays (Gold rows by production, highest first; ability rows by their text) and asks the Holding, then which ability; At Any Cost asks the dead Samurai, then the Clan discount or allegiance, each with its price; each Tactician in battle has a Tactical Advantage - <title> box (no generic entry), performs it from that box, and has none once his Tactical action is spent; Dislodge the Foe asks its Tacticians, then the Personality opposing them where they stand, then the province they move to.");
+            // 6. Issue #1453: in Infantry Maneuvers the defender's province placard carries the destruction symbol exactly while the attackers drawn to it would destroy it, and loses it when
+            // an assignment moves away; in Cavalry Maneuvers the defending army already there is added to the province strength.
+            CardInstance first4 = null!, second4 = null!, defender4 = null!;
+            void Maneuvers(MatchState s, Phase phase)
+            {
+                s.Phase = phase; s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.CurrentBattleProvince = null; s.BattleNumber = 0;
+                s.UnresolvedBattlefields = s.Players[1].Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToList();
+                first4 = SupportFixtureCard(s, "training-lion-samurai", 0, Zone.Home); second4 = SupportFixtureCard(s, "training-lion-samurai", 0, Zone.Home);
+                if (phase == Phase.CavalryDeclaration) { first4.GrantedKeywords.Add(new("Cavalry", "test-fixture", GrantDuration.Permanent)); second4.GrantedKeywords.Add(new("Cavalry", "test-fixture", GrantDuration.Permanent)); defender4 = SupportFixtureCard(s, "training-crane-samurai", 1, Zone.Battlefield, 0); }
+            }
+            bool Katana(int province) => _provincePlacards.TryGetValue((1, province), out var placard) && IsInstanceValid(placard) && placard.GetNodeOrNull("ProvinceDestroyedIcon") is not null;
+            async Task Assign(CardInstance unit, int province) { _assignmentUnit = unit.Id; SelectProvince(1, province); await EventFrames(3); }
+            await LoadDirectPlay(s => Maneuvers(s, Phase.InfantryDeclaration));
+            var strength = View.Players[1].Provinces.Single(p => p.Index == 0).Strength; var unitForce = FindCard(first4.Id)!.UnitForce ?? FindCard(first4.Id)!.Force;
+            SupportRequire(unitForce < strength + 1 && 2 * unitForce > strength, $"fixture: one unit ({unitForce}F) must not destroy Strength {strength}, two must");
+            Choose(Actions.First(a => a.Enabled && a.Type == "attack" && a.Provinces?.Contains(0) == true)); await EventFrames(3);
+            SupportRequire(!Katana(0), "No arrows yet: no destruction symbol");
+            await Assign(first4, 0); SupportRequire(!Katana(0), "One unit is not enough: no symbol");
+            await Assign(second4, 0); SupportRequire(Katana(0), "Two units drawn to the province would destroy it: the symbol appears");
+            await SupportCapture("-12-maneuver-destroys");
+            await Assign(second4, 1); SupportRequire(!Katana(0) && !Katana(1), "Moving one away: the symbol is gone from both provinces");
+            await LoadDirectPlay(s => Maneuvers(s, Phase.CavalryDeclaration));
+            Choose(Actions.First(a => a.Enabled && a.Type == "attack" && a.Provinces?.Contains(0) == true)); await EventFrames(3);
+            await Assign(first4, 0); await Assign(second4, 0);
+            var defence = View.Battlefields!.Single(b => b.Index == 0).Maneuver!.DefenderForce;
+            SupportRequire(defence > 0 && Katana(0) == 2 * unitForce > defence + strength, $"Cavalry Maneuvers add the defending army ({defence}F) to Strength {strength}: symbol={Katana(0)}");
+
+            GD.Print("VARIANT_STEPS_PASS:Governor's Court asks the performer, then how to pay (each way once, nothing pre-selected, Back); Stolen Merchandise lists two plays (Gold rows by production, highest first; ability rows by their text) and asks the Holding, then which ability; At Any Cost asks the dead Samurai, then the Clan discount or allegiance, each with its price; each Tactician in battle has a Tactical Advantage - <title> box (no generic entry), performs it from that box, and has none once his Tactical action is spent; Dislodge the Foe asks its Tacticians, then the Personality opposing them where they stand, then the province they move to; in Maneuvers a province carries the destruction symbol exactly while the attackers drawn to it would destroy it (with the defending army added in Cavalry Maneuvers).");
             GetTree().Quit(0);
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }

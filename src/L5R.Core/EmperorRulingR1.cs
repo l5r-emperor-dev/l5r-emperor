@@ -19,6 +19,10 @@ public sealed record BattlefieldView(int Index, int? Province)
 {
     /// <summary>Public resolution totals for the currently engaged battle only. Older payloads omit this.</summary>
     public BattleValuesView? Values { get; init; }
+    /// <summary>Issue #1453: while the Attacker assigns attackers (Infantry or Cavalry Maneuvers), the same totals for this battlefield as it stands now -- the attackers already there, any
+    /// defenders (Cavalry Maneuvers come after Infantry defense), the province's strength and its bars -- so a viewer can add the Force of the units it proposes and show whether the province
+    /// would fall. Null outside those segments.</summary>
+    public BattleValuesView? Maneuver { get; init; }
 }
 
 /// <summary>The battle a card fights inside the Action Phase, and the action that is finished when it is over.</summary>
@@ -142,7 +146,10 @@ public sealed partial class MatchEngine
         var battlefields = _state.UnresolvedBattlefields.Concat(_state.CurrentBattleProvince is int current ? [current] : []).Concat(occupied).Distinct().Order().ToArray();
         if (battlefields.Length == 0) return null;
         return battlefields.Select(b => new BattlefieldView(b, BattlefieldProvinceIndex(b))
-        { Values = _state.WinnerId is null && b == _state.CurrentBattleProvince ? CurrentBattleValues(b) : null }).ToArray();
+        {
+            Values = _state.WinnerId is null && b == _state.CurrentBattleProvince ? CurrentBattleValues(b) : null,
+            Maneuver = _state.WinnerId is null && _state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration ? CurrentBattleValues(b) : null,
+        }).ToArray();
     }
 
     // ---- Reconnaissance ------------------------------------------------------------------------------------------------------------------------------------------------

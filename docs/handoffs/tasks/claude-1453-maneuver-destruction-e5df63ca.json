@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "During Infantry and Cavalry Maneuvers each battlefield view carries its standing totals (BattlefieldView.Maneuver, the engine's CurrentBattleValues, with a new BattleValuesView.DestructionBarred flag for the army-independent bars). The province placard adds the authoritative unit Force of each unit the Attacker has drawn to it and shows the existing destruction (katana) symbol while attackers > defenders + province strength and no bar holds; the defending army counts in Cavalry Maneuvers. It updates with every assignment change and disappears when the arrows no longer reach.",
+  "validation": "check.sh --skip-client and --client-only: all passed. New BattleValuesTests.Maneuvers (totals for every province battlefield in both segments and both seats; defenders counted in Cavalry Maneuvers; none during a fought battle). Native check-variant-steps-ui step 12: no symbol with no or one 4F attacker vs Strength 7, symbol with two, gone when one moves away, defending army added in Cavalry Maneuvers (screenshot reviewed). check-battle-values-ui passed. After merging main (#1452): battle-values and emperor-remaining-F tests pass, ReplayCheck 71 legal. Not hand-played.",
+  "remaining": "The preview sums unit Force; an army-wide Force bonus that only applies once the army forms is not previewed (the battle placard after assignment is exact). None otherwise; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1453",
+  "branch": "claude/1453-maneuver-destruction",
+  "updated": "2026-12-04T10:34:42.261595+00:00"
+}

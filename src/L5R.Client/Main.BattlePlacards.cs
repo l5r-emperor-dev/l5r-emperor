@@ -17,10 +17,24 @@ public partial class Main
         if (!BattleActive || View.WinnerId is not null || owner.Id == View.ActivePlayerId) return;
         var values = View.Battlefields?.FirstOrDefault(b => b.Province == province.Index)?.Values;
         var offered = Actions.Any(a => a.Enabled && a.Type == "selectBattle" && a.Command?.Province == province.Index);
-        var placard = new ProvincePlacard(province.Index, province.Strength, values?.ProvinceFalls == true, offered, ProvincePlacard.TableWidth, ProvincePlacard.TableHeight, false);
+        var placard = new ProvincePlacard(province.Index, province.Strength, values?.ProvinceFalls == true || ManeuverFalls(province.Index), offered, ProvincePlacard.TableWidth, ProvincePlacard.TableHeight, false);
         placard.Pressed += () => SelectProvince(owner.Id, province.Index);
         Place(area, placard, (width - ProvincePlacard.TableWidth) / 2, PlaneHeight(CardHeight) + 4, ProvincePlacard.TableWidth, ProvincePlacard.TableHeight);
         _provincePlacards[(owner.Id, province.Index)] = placard;
+    }
+
+    /// <summary>
+    /// Issue #1453 (Mendon): while attackers are assigned (Infantry or Cavalry Maneuvers), a province's placard carries the destruction symbol whenever the attackers already at its battlefield
+    /// plus the units the Attacker has drawn an arrow to it for would destroy it -- the resolution's own test, the attackers' Force above the defenders' (Cavalry Maneuvers: the defending army
+    /// there) plus the province's strength, unless a bar to destruction holds. Core sends the battlefield's totals as they stand (BattlefieldView.Maneuver); each proposed unit adds its
+    /// authoritative unit Force. It follows every change of the arrows, and is gone once they no longer reach.
+    /// </summary>
+    private bool ManeuverFalls(int battlefield)
+    {
+        if (View.Battlefields?.FirstOrDefault(b => b.Index == battlefield)?.Maneuver is not { ProvinceStrength: int strength, DestructionBarred: false } now) return false;
+        var proposed = _chosen?.Type == "attack" && View.PriorityPlayerId == View.ViewerId
+            ? _assignments.Where(a => a.Value == battlefield).Sum(a => FindCard(a.Key) is { } unit ? unit.UnitForce ?? unit.Force : 0) : 0;
+        return now.AttackerForce + proposed > now.DefenderForce + strength;
     }
 
     private void AddBattleStack()
