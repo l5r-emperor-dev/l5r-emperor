@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Lane routing had failed at startup since 2026-12-03: GitHub now blocks pull_request_target on public repositories by default. A repository Actions policy now allows that event for review-routing.yml only; docs/SUPPLY_CHAIN.md records it.",
+  "validation": "Policy created through the API (id 22943). This PR is the test: routing must run on it and the other workflows must still start.",
+  "remaining": "None if this PR's routing run succeeds.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1465",
+  "branch": "claude/1465-routing-policy",
+  "updated": "2026-12-04T13:03:47.837743+00:00"
+}
