@@ -54,7 +54,35 @@ public partial class Main
         SupportRequire(OpenConfirmDialog() is null && engine.State.Version > version && engine.State.Phase != Phase.Dynasty, "End Dynasty after a purchase or discard must not ask");
         GD.Print("DYNASTY_FLOW: no prompt once something was bought or discarded");
 
-        // 4. Issue #1455: a province card selected before the Dynasty Phase opens its purchase as the phase begins; with nothing selected, nothing opens.
+        // 4. Issue #1457: the Defender's camera is centred as the Battle Phase ends (the other player's Dynasty Phase begins); a seat that did not defend keeps its own view.
+        MatchEngine Defending(Phase phase)
+        {
+            var state = SupportFixture().State; state.Phase = phase; state.ActivePlayerId = 1; if (phase == Phase.Dynasty) state.TurnNumber += 1; // a later turn, in which seat 0 did not defend state.PriorityPlayerId = phase == Phase.Battle ? 0 : 1;
+            if (phase == Phase.Battle) { state.CurrentBattleProvince = 0; state.UnresolvedBattlefields = [0]; state.BattleNumber = 1; SupportFixtureCard(state, "training-crane-samurai", 1, Zone.Battlefield, 0); }
+            return (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [state])!;
+        }
+        engine = Defending(Phase.Battle); await LoadSupportFixture(engine, 0);
+        SupportRequire(_defendedTurn is not null, "seat 0 sees the battle it defends");
+        for (var guard = 0; engine.State.Phase != Phase.Dynasty && guard < 30; guard++)
+        {
+            var seat = engine.State.PriorityPlayerId;
+            var step = engine.QueryActions(seat).FirstOrDefault(a => a.Enabled && a.Command is not null && a.Type is "pass" or "passAllBattles" or "declineReaction" or "declineAdditionalAction")
+                ?? engine.QueryActions(seat).First(a => a.Enabled && a.Command is not null);
+            await _session.Submit(step.Command!); await EventFrames(6);
+            if (guard == 0) PanTableForProbe();
+        }
+        SupportRequire(engine.State.Phase == Phase.Dynasty && engine.State.ActivePlayerId == 1, $"the battle ended into the attacker's Dynasty Phase: {engine.State.Phase}");
+        for (var wait = 0; PresentationBusy && wait < 600; wait++) await EventFrames(2);
+        SupportRequire(_framedDynasty == (_session.MatchKey, 0, View.TurnNumber, 1), $"the Defender's camera was reset as the Battle Phase ended — viewer={View.ViewerId} active={View.ActivePlayerId} phase={View.Phase} defended={_defendedTurn} framed={_framedDynasty}");
+        // The capture's instant presentation can move the camera again after that reset, so the reset is shown directly, as step 1 does: a panned table snaps back to the fitted view.
+        _framedDynasty = null; PanTableForProbe(); Render();
+        SupportRequire(_cameraFitted, "the Defender's panned table snaps back to the centred, fitted view");
+        PanTableForProbe(); Render(); SupportRequire(!_cameraFitted, "only once: the Defender's own pan/zoom is left alone afterwards");
+        engine = Defending(Phase.Dynasty); await LoadSupportFixture(engine, 0); PanTableForProbe(); Render();
+        SupportRequire(!_cameraFitted && _framedDynasty?.Turn != View.TurnNumber, "a seat that did not defend this turn keeps its view in the other player's Dynasty Phase");
+        GD.Print("DYNASTY_FLOW: the Defender's camera is centred once as the Battle Phase ends");
+
+        // 5. Issue #1455: a province card selected before the Dynasty Phase opens its purchase as the phase begins; with nothing selected, nothing opens.
         MatchEngine BeforeDynasty(out string cardId)
         {
             var state = SupportFixture().State; state.Phase = Phase.AttackDeclaration; state.ActivePlayerId = state.PriorityPlayerId = 0;

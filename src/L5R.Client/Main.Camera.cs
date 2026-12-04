@@ -117,12 +117,19 @@ public partial class Main
     // Entering the Dynasty Phase (after Battle, every turn): snap the table back to the fitted view once, before the player is shown End Dynasty.
     // Keyed per match/turn/seat so it never fights the player's own pan/zoom later in the phase; it waits out a battle presentation (which hides the
     // footer and re-frames afterwards) and never disturbs a capture.
+    // Issue #1457 (Mendon): the Defender's camera is centred too as that Battle Phase ends. Seeing an Attack Phase step after the attack was declared while the other player is active
+    // means this seat defended this turn; its camera then gets the same one-time reset as the Dynasty Phase (the end of the Battle Phase) begins.
     private (string Match, int Viewer, int Turn, int Owner)? _framedDynasty;
+    private (string Match, int Viewer, int Turn)? _defendedTurn;
     private void FrameDynasty()
     {
-        if (_capturePath is not null && !_captureMode.Contains("dynasty-flow", StringComparison.Ordinal) || _session.Snapshot is null) return;
+        if (_session.Snapshot is null) return;
+        if (View.WinnerId is null && View.ActivePlayerId != View.ViewerId && View.Phase is L5R.Core.Phase.InfantryDeclaration or L5R.Core.Phase.DefenseAssignment or L5R.Core.Phase.CavalryDeclaration
+            or L5R.Core.Phase.CavalryDefense or L5R.Core.Phase.BattleSelection or L5R.Core.Phase.Battle)
+            _defendedTurn = (_session.MatchKey, View.ViewerId, View.TurnNumber);
+        if (_capturePath is not null && !_captureMode.Contains("dynasty-flow", StringComparison.Ordinal)) return;
         if (View.Phase != L5R.Core.Phase.Dynasty) { _framedDynasty = null; return; }
-        if (PresentationBusy || View.ActivePlayerId != View.ViewerId) return;
+        if (PresentationBusy || View.ActivePlayerId != View.ViewerId && _defendedTurn != (_session.MatchKey, View.ViewerId, View.TurnNumber)) return;
         if (_capturePath is null && !TableMotionsSettled()) return; // the battle's province cleanup and refills finish first, so the camera makes one clean move (retried every frame until then)
         var key = (_session.MatchKey, View.ViewerId, View.TurnNumber, View.ActivePlayerId);
         if (_framedDynasty == key) return;
