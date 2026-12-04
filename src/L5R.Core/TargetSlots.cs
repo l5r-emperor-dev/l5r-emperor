@@ -59,9 +59,13 @@ public sealed record ProvinceSlotChoice(int Owner, int Index);
 /// <summary>One slot as offered to the acting player: its counts and every legal candidate. Kind is "card" (CardIds holds the
 /// legal cards, each checked on its own), "player" (PlayerIds holds the legal players) or "follow-up". Timing "up-front" slots are answered in
 /// the command's Selections; Timing "at-resolution" slots (Kind "follow-up", Min 0, Max 0) are NOT: Condition names when the engine will ask
-/// (BranchCondition) and OptionLabels lists what the acting player will then be offered, so a viewer can say so beforehand.</summary>
+/// (BranchCondition) and OptionLabels lists what the acting player will then be offered, so a viewer can say so beforehand.
+/// PlaceKeys (issue #1448): set when every card chosen across the slots that carry them must stand at one place (Dislodge the Foe's Tacticians and the Personality opposing
+/// them, ValidatePerformersTogether): each candidate's place, as an opaque key. Cards whose keys differ can never be chosen together, so a viewer narrows the later choices to
+/// the place of the first card chosen without re-deriving the rule.</summary>
 public sealed record TargetSlotOption(string Slot, string Label, string Kind, int Min, int Max, string[] CardIds, int[] PlayerIds,
-    string Timing = TargetSlotTimings.UpFront, string? Condition = null, string[]? OptionLabels = null, ProvinceSlotChoice[]? ProvinceChoices = null, bool NotPrimary = false);
+    string Timing = TargetSlotTimings.UpFront, string? Condition = null, string[]? OptionLabels = null, ProvinceSlotChoice[]? ProvinceChoices = null, bool NotPrimary = false,
+    Dictionary<string, string>? PlaceKeys = null);
 
 public static class TargetSlotTimings
 {
@@ -160,6 +164,9 @@ public sealed partial class MatchEngine
     private IEnumerable<CardInstance> PerformingSlotCards(GameCommand command, AbilityDefinition ability) =>
         (ability.Slots ?? []).Where(s => s.Performing).SelectMany(s => SlotCards(command, s.Id));
 
+    // The place ValidatePerformersTogether compares (issue #1448): a battlefield by its index; a card anywhere else stands with no one, so its key is its own.
+    private string TogetherPlaceKey(string cardId) => Card(cardId) is { Zone: Zone.Battlefield, ProvinceIndex: { } at } ? "battlefield:" + at : "alone:" + cardId;
+
     private void ValidatePerformersTogether(GameCommand command, AbilityDefinition ability)
     {
         var performers = PerformingSlotCards(command, ability).ToArray();
@@ -244,7 +251,8 @@ public sealed partial class MatchEngine
                 if (refused is null) legal.Add(candidate.Id);
                 else refusals[refused] = refusals.GetValueOrDefault(refused) + 1;
             }
-            options.Add(new(slot.Id, slot.Label, TargetSlotKinds.Card, slot.Min, slot.Max, legal.ToArray(), [], NotPrimary: slot.Performing || slot.CostOnly));
+            options.Add(new(slot.Id, slot.Label, TargetSlotKinds.Card, slot.Min, slot.Max, legal.ToArray(), [], NotPrimary: slot.Performing || slot.CostOnly,
+                PlaceKeys: ability is { Move.Movers: MoveSpec.PerformingSlot } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null));
             if (!slot.ProbeDefaultOnlyForLaterSlots) offered.Add((slot.Id, legal.ToArray()));
             if (legal.Count < slot.Min) complete = false;
             else if (slot.Min > 0)
@@ -296,7 +304,7 @@ public sealed partial class MatchEngine
     private ActionOption SlotAbilityOption(GameCommand prototype, AbilityDefinition ability, string label, string? sourceId)
     {
         var (options, defaultCommand, error) = BuildSlotOffer(prototype, ability);
-        if (defaultCommand is null) return new("useAbility", label, false, error ?? "No legal target.", prototype, sourceId, Slots: options);
+        if (defaultCommand is null) return new("useAbility", label, false, error ?? "No legal target.", prototype, sourceId, Slots: options, MoveTo: ability.Move?.Destination);
         // Mutual Support's default is a pair with different Clans (issue #622, TfStrategiesB.cs); issue #503: an aggregate condition's default (EmperorP6.cs).
         defaultCommand = TfStrategiesBDefaultSelection(defaultCommand, ability, options) ?? defaultCommand;
         defaultCommand = EmperorP6DefaultSelection(defaultCommand, ability, options) ?? defaultCommand;
@@ -310,11 +318,11 @@ public sealed partial class MatchEngine
             if (LegalSlotVariant(defaultCommand, options) is { } variant)
             {
                 var variantQuote = QuoteAbilityGold(variant);
-                return new("useAbility", label, true, null, variant with { SourceIds = variantQuote is null ? [] : variantQuote.Payments.FirstOrDefault()?.SourceIds }, sourceId, Gold: variantQuote, Slots: options);
+                return new("useAbility", label, true, null, variant with { SourceIds = variantQuote is null ? [] : variantQuote.Payments.FirstOrDefault()?.SourceIds }, sourceId, Gold: variantQuote, Slots: options, MoveTo: ability.Move?.Destination);
             }
-            return new("useAbility", label, false, defaultRefusal, defaultCommand, sourceId, Gold: quote, Slots: options);
+            return new("useAbility", label, false, defaultRefusal, defaultCommand, sourceId, Gold: quote, Slots: options, MoveTo: ability.Move?.Destination);
         }
-        return new("useAbility", label, true, null, defaultCommand, sourceId, Gold: quote, Slots: options);
+        return new("useAbility", label, true, null, defaultCommand, sourceId, Gold: quote, Slots: options, MoveTo: ability.Move?.Destination); // issue #1448: where the moved cards go, for the viewer's last step
     }
 
     private GameCommand? LegalSlotVariant(GameCommand command, TargetSlotOption[] options)

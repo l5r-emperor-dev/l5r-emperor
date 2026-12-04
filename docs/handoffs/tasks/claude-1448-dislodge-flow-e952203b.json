@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Dislodge the Foe is a three-step draft: the Tacticians, then the Personality opposing them (only where they stand; a Tactician elsewhere drops out once one is chosen), then the province they move to (the current battlefield, highlighted, required before Confirm). Core adds view data only: each slot candidate's place (TargetSlotOption.PlaceKeys, the place ValidatePerformersTogether compares) and the move destination on slot options. Tactical Advantage is one box per Tactician, 'Tactical Advantage - <title>', with the action's text on hover; the generic entry a selected Tactician listed (#1420) is gone.",
+  "validation": "bash tools/check.sh --skip-client: all passed (SecondCityRulingTests asserts the place keys and MoveTo). bash tools/check.sh --client-only: passed. Native: check-variant-steps-ui (new Dislodge steps 8-11 and Tactical Advantage boxes, screenshots reviewed), check-multi-targets-ui, check-province-target-ui, check-direct-play-ui all passed. Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1448",
+  "branch": "claude/1448-dislodge-flow",
+  "updated": "2026-12-04T08:48:48.543452+00:00"
+}

@@ -22,7 +22,7 @@ public partial class Main
             foreach (var id in _chosen.TargetIds ?? []) ids.Add(id);
             foreach (var id in PerformerClicks().Keys) ids.Add(id);
             foreach (var id in AlternativeCostCards()) ids.Add(id);
-            if (MultiTargetActive) foreach (var slot in MultiUpFront.Where(s => s.Slot == _multiActiveSlot)) foreach (var id in slot.CardIds) ids.Add(id);
+            if (MultiTargetActive) foreach (var slot in MultiUpFront.Where(s => s.Slot == _multiActiveSlot)) foreach (var id in MultiOffered(slot)) ids.Add(id);
         }
         else if (GenericDecisionActive)
         {

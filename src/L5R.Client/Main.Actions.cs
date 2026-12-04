@@ -174,7 +174,8 @@ public partial class Main
             var action = Actions.FirstOrDefault(a => a.Type is "attack" or "assignDefense" && a.Enabled);
             if (action is not null) _inspector.AddChild(SidebarSkin.Button("Assign units…", () => Choose(action), true));
         }
-        foreach (var action in Actions.Where(a => a.Type is "selectBattle" or "discardHand" || a.Type == "useAbility" && a.CardId is null && Listable(a))) AddAction(_inspector, action);
+        foreach (var action in Actions.Where(a => a.Type is "selectBattle" or "discardHand" || a.Type == "useAbility" && a.CardId is null && Listable(a)))
+            if (!AddTacticalAdvantage(_inspector, action)) AddAction(_inspector, action);
         AddDecisionReviewNavigation();
     }
 

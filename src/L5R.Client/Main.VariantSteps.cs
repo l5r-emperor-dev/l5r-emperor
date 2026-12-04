@@ -142,27 +142,23 @@ public partial class Main
             if (available.Contains(ability) || !listed.Add("off:" + ability + ":" + option.Reason)) continue; // a disabled variant of a play that is available, or of one already listed
             AddAction(container, option);
         }
-        AddPerformedPlayerAbilities(container, card);
     }
 
     /// <summary>
-    /// Issue #1420 (Mendon): in a battle, a selected Personality also lists the player's own abilities Core offers with him as the performer -- Tactical Advantage for a Tactician who has not
-    /// taken a Tactical action this turn -- one entry per ability. A click starts that play with him already the performer, so the draft goes straight to its target (the card to discard).
-    /// Core decides who may perform: a Tactician whose Tactical action is spent is offered nothing, and gets no entry.
+    /// Issue #1448 (Mendon): Tactical Advantage is listed once per Tactician who may perform it, as "Tactical Advantage - <his title>"; hovering one shows the action's text (discard a card:
+    /// he gets a Force bonus equal to its Focus Value). A click starts the play with him already the performer, so the draft goes straight to the card to discard. This replaces the
+    /// single "Tactical Advantage" entry a selected Tactician listed (issue #1420). Core decides who may perform: a Tactician whose Tactical action is spent is offered nothing, and gets no entry.
     /// </summary>
-    private void AddPerformedPlayerAbilities(VBoxContainer container, CardView card)
+    private bool AddTacticalAdvantage(VBoxContainer container, ActionOption option)
     {
-        if (View.Phase != Phase.Battle || card.OwnerId != View.ViewerId || card.Definition?.Type != CardType.Personality || View.PendingChoice is not null) return;
-        var plays = Actions.Where(a => a.Enabled && a.Type == "useAbility" && a.CardId is null && a.AlternativeCost is null && a.Command is { AbilityId: not null } c && c.PerformerId == card.Id
-            && AbilityCatalog.All.TryGetValue(c.AbilityId!, out var ability) && ability.PlayerAbility).GroupBy(a => a.Command!.AbilityId!);
-        foreach (var play in plays)
-        {
-            var option = play.First();
-            var text = FlowLabel(option); var colon = text.IndexOf(": ", StringComparison.Ordinal);
-            var button = SidebarSkin.Button(colon > 0 ? text[..colon] : text, () => { _performerPicked = true; Choose(option); }); // the ability's name ("Tactical Advantage"); its text is the tooltip
-            button.TooltipText = text; button.Disabled = !DecisionCanSubmit;
-            button.SetMeta("performed_ability", play.Key); LinkToTable(button, ActionCards(option));
-            container.AddChild(button);
-        }
+        if (option is not { Type: "useAbility", Enabled: true, CardId: null, AlternativeCost: null, Command: { AbilityId: TacticalAdvantageId, PerformerId: { } performerId } } || FindCard(performerId) is not { Definition: { } tactician }) return false;
+        if (container.GetChildren().Any(c => c.HasMeta("tactical_advantage") && c.GetMeta("tactical_advantage").AsString() == performerId)) return true; // one entry per Tactician
+        var text = FlowLabel(option); var colon = text.IndexOf(": ", StringComparison.Ordinal);
+        var button = SidebarSkin.Button($"{(colon > 0 ? text[..colon] : "Tactical Advantage")} - {tactician.Name}", () => { _performerPicked = true; Choose(option); });
+        button.TooltipText = text; button.Disabled = !DecisionCanSubmit; button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.SetMeta("tactical_advantage", performerId); LinkToTable(button, ActionCards(option));
+        container.AddChild(button);
+        return true;
     }
+    private const string TacticalAdvantageId = "tactical-advantage";
 }
