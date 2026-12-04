@@ -9,22 +9,34 @@ if ! command -v dotnet >/dev/null || [ "$(dotnet --version)" != "10.0.400" ]; th
   exit 1
 fi
 # --part runs one slice of the rules checks so CI can run them as parallel jobs (issue #798): py | registration | small | quick | core | ai.
-# core and ai take --shard I/N (their console runners split the selected cases into N deterministic slices).
+# core and ai take --shard I/N (their console runners split the selected cases into N deterministic slices) and, with it, --split K
+# (issue #1458): the job's slice is run as K finer slices side by side, shards (I-1)*K+1 .. I*K of N*K, so a job on a runner with
+# idle cores uses them. Over I = 1..N those are exactly the shards 1..N*K, each once.
+usage='Usage: bash tools/check.sh [--skip-client | --client-only | --part py|registration|small|quick | --part core|ai [--shard I/N [--split K]]]'
 part=''
 shard=()
+shard_spec=''
+split=1
 case "${1:-}" in
   ''|--skip-client|--client-only) ;;
   --part)
     part="${2:-}"
     case "$part" in py|registration|small|quick|core|ai) ;; *) part='bad' ;; esac
-    if [ "${3:-}" = "--shard" ] && [ -n "${4:-}" ] && { [ "$part" = core ] || [ "$part" = ai ]; }; then shard=(--shard "$4")
-    elif [ "$#" -gt 2 ]; then part='bad'; fi
-    if [ "$part" = bad ]; then
-      echo 'Usage: bash tools/check.sh [--skip-client | --client-only | --part py|registration|small|quick | --part core|ai [--shard I/N]]' >&2
-      exit 2
-    fi ;;
+    if [ "$#" -ge 2 ]; then shift 2; else shift "$#"; fi
+    while [ "$#" -gt 0 ] && [ "$part" != bad ]; do
+      case "$1" in
+        --shard) if [ -n "${2:-}" ] && [ -z "$shard_spec" ]; then shard_spec="$2"; shift 2; else part='bad'; fi ;;
+        --split) if [ -n "${2:-}" ]; then split="$2"; shift 2; else part='bad'; fi ;;
+        *) part='bad' ;;
+      esac
+    done
+    if [ -n "$shard_spec" ] && [ "$part" != core ] && [ "$part" != ai ]; then part='bad'; fi
+    case "$split" in ''|*[!0-9]*|0) part='bad' ;; esac
+    if [ "$split" != 1 ]; then case "$shard_spec" in [1-9]*/[1-9]*) ;; *) part='bad' ;; esac; fi
+    if [ "$part" = bad ]; then echo "$usage" >&2; exit 2; fi
+    if [ -n "$shard_spec" ]; then shard=(--shard "$shard_spec"); fi ;;
   *)
-    echo 'Usage: bash tools/check.sh [--skip-client | --client-only | --part py|registration|small|quick | --part core|ai [--shard I/N]]' >&2
+    echo "$usage" >&2
     exit 2 ;;
 esac
 l5r_python="${L5R_PYTHON:-python3}"
@@ -113,6 +125,20 @@ start_stage() {
   stage_names+=("$name")
   stage_pids+=("$!")
 }
+# run_shards PROJECT: build it, then run this job's slice: one process, or with --split K, K finer slices side by side. Each line of a
+# split run is printed as it comes with its shard in front (the last RUN line of a shard is still the case that hung in a timed-out log).
+run_shards() {
+  build_dotnet_project "$1"
+  if [ "$split" = 1 ]; then test_dotnet_project "$1" ${shard[@]+"${shard[@]}"}; return; fi
+  local shard_i="${shard_spec%%/*}" shard_n="${shard_spec##*/}" j sub status=0
+  for ((j = 1; j <= split; j++)); do
+    sub="$(( (shard_i - 1) * split + j ))/$(( shard_n * split ))"
+    ( set -o pipefail; test_dotnet_project "$1" --shard "$sub" 2>&1 | awk -v p="[$sub] " '{ print p $0; fflush() }' ) &
+    stage_pids+=("$!") # an interrupted run stops these too (check_stop)
+  done
+  for j in "${stage_pids[@]}"; do wait "$j" || status=1; done
+  return "$status"
+}
 if [ -n "$part" ]; then
   case "$part" in
     py) L5R_SKIP_REGISTRATION_BUILD=1 run_python_tests ;;
@@ -126,8 +152,8 @@ if [ -n "$part" ]; then
       wait "$wave_pid" || registration_status=1
       wait "$mechanism_pid" || registration_status=1
       [ "$registration_status" -eq 0 ] || exit 1 ;;
-    core) run_dotnet_project L5R.Core.Tests ${shard[@]+"${shard[@]}"} ;;
-    ai) run_dotnet_project L5R.AI.Tests ${shard[@]+"${shard[@]}"} ;;
+    core) run_shards L5R.Core.Tests ;;
+    ai) run_shards L5R.AI.Tests ;;
     small)
       run_lint
       for project in L5R.Server.Tests L5R.Client.Transport.Tests L5R.Client.Collection.Tests; do run_dotnet_project "$project"; done ;;

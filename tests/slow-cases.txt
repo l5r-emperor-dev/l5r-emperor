@@ -19,3 +19,11 @@ multi-window-audit/
 state-cloner/
 target-restriction-audit/NoRestrictionBroken
 action-copies/EveryStrategyThreeCopies
+# Issue #1458 (measured in CI, December 2026): the two heaviest AI cases had landed in one shard.
+bot-profile/query scope
+michi-stall/Replays
+celestial-sword-attach/EverySwordEveryClanPersonality
+engine-failure/CloneEveryCommandMatches
+reaction-focus/EveryMoveToBattleAbility
+BackUndoesTheLastStep
+battle-location-audit/EveryBattleAbilityNeedsLocation

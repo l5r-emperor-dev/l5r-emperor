@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "CI speed (#1458): Windows Core and AI jobs run their half as two finer shards side by side (check.sh --split); slow-case list refreshed; the Mac job is its own job and no longer runs on pushes to main; sparse checkouts for server image, preview checks, collaboration and lane routing (security policy allows the router's checkout to narrow to .github and tools only).",
+  "validation": "Locally: split AI run passes and the four quarter-shards list every case exactly once; a failing sub-shard exits 1; bad arguments exit 2; check.sh --part quick passes; supply-chain policy, security tests, collaboration tests and zizmor pass; route-pr and the preview tests run from a clone narrowed to the new sparse folders. Windows timings come from this PR's CI.",
+  "remaining": "Measure runs after merge; lane routing runs from main's copy, so its sparse checkout is first exercised on the next PR after merge. CodeQL (proposal 4) awaits Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1458",
+  "branch": "claude/1458-ci-speed",
+  "updated": "2026-12-04T11:08:17.075256+00:00"
+}

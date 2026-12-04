@@ -26,6 +26,14 @@ class PolicyTests(unittest.TestCase):
             workflow['jobs']['route']['steps'][0]['with'][setting] = value
             self.assertTrue(policy.routing_errors(workflow))
 
+    def test_sparse_checkout_may_only_narrow_to_the_routers_own_folders(self):
+        # Issue #1458: the trusted base may be narrowed to .github and tools; any other folder or checkout setting is still refused.
+        self.assertEqual(policy.routing_errors(self.workflow), [])
+        for setting, value in [('sparse-checkout', '.github\ntools\nsrc\n'), ('path', 'elsewhere'), ('sparse-checkout-cone-mode', 'false')]:
+            workflow = deepcopy(self.workflow)
+            workflow['jobs']['route']['steps'][0]['with'][setting] = value
+            self.assertTrue(policy.routing_errors(workflow), setting)
+
     def test_extra_script_artifact_or_execution_override_is_rejected(self):
         mutations = [lambda steps: steps.insert(2, {'uses': 'actions/download-artifact@' + 'a' * 40}),
                      lambda steps: steps[1].update(run='python untrusted.py'),

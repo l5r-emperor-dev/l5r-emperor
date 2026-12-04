@@ -22,6 +22,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          # Issue #1458: full history, but not the art, screenshots and videos no collaboration check reads (a sparse checkout also fetches file
+          # contents only as they are needed, so the history arrives without every old version of every image).
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+            !/docs/screenshots/
+            !/docs/videos/
+            !/src/L5R.Client/Art/
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
