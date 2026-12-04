@@ -276,6 +276,11 @@ internal static partial class SecondCityRulingTests
         // too, because choosing the Tactician standing there is a legal, non-default combination (issue #345 review).
         Check(opposing.Contains(foeElsewhere.Id), "an enemy opposing a non-default Tactician choice is offered: " + string.Join(",", opposing));
         Check(!opposing.Contains(foeHere.Id), "an enemy at the current battlefield is still never opposed here: " + string.Join(",", opposing));
+        // Issue #1448: each candidate carries the place ValidatePerformersTogether compares, so a viewer narrows the later steps to the first choice's battlefield; and the destination.
+        var tacticianPlaces = option.Slots!.Single(x => x.Slot == "tacticians").PlaceKeys!; var opposingPlaces = option.Slots!.Single(x => x.Slot == "opposing").PlaceKeys!;
+        Check(tacticianPlaces[t1.Id] == tacticianPlaces[t2.Id] && tacticianPlaces[t1.Id] != tacticianPlaces[elsewhere.Id], "Tacticians at one battlefield share a place, and not with one elsewhere");
+        Check(opposingPlaces[foe.Id] == tacticianPlaces[t1.Id] && opposingPlaces[foeElsewhere.Id] == tacticianPlaces[elsewhere.Id], "an opposing Personality's place is the Tacticians' he can oppose");
+        Eq(option.MoveTo, MoveSpec.CurrentBattlefield, "the Tacticians move to the current battlefield");
         Accept(MatchEngine.FromTestState(s), Use(e, 0, "dislodge-the-foe", card.Id, selections: [Pick("tacticians", elsewhere.Id), Pick("opposing", foeElsewhere.Id)]));
         // Refused: Tacticians at different battlefields; the opposing Personality not where they stand.
         Reject(e, Use(e, 0, "dislodge-the-foe", card.Id, selections: [Pick("tacticians", t1.Id, elsewhere.Id), Pick("opposing", foe.Id)]));

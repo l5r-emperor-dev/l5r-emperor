@@ -10,6 +10,10 @@ public partial class Main
     private readonly Dictionary<string, (int Owner, int Index)> _multiProvinces = [];
     private readonly HashSet<string> _multiExpanded = [];
     private string? _multiDraftKey, _multiActiveSlot, _multiMatch, _reactionCameraKey;
+    // Issue #1448: a draft whose slots must stand together (Dislodge the Foe) is a numbered sequence of steps, and when Core says the cards move to the current battlefield its last step is
+    // choosing that battlefield, so the player sees where they go before confirming. The destination is not part of the command: Core moves them there; the step only shows it.
+    private bool _multiDestination;
+    private const string DestinationStep = "#destination";
     private Window? _multiInspection;
     private static bool HasMultiTargets(ActionOption? action) => action is { Slots.Length: > 0, Command: not null };
     // Issue #1327: with several legal performers, who performs is asked first (PerformerStepActive); the target groups and their table clicks wait until he is chosen.
@@ -20,7 +24,7 @@ public partial class Main
     private void ClearMultiTargets()
     {
         if (_multiInspection is not null && IsInstanceValid(_multiInspection)) { _multiInspection.Hide(); _multiInspection.QueueFree(); }
-        _multiInspection = null; _multiCards.Clear(); _multiPlayers.Clear(); _multiProvinces.Clear(); _multiExpanded.Clear(); _multiDraftKey = _multiActiveSlot = _multiMatch = null;
+        _multiInspection = null; _multiCards.Clear(); _multiPlayers.Clear(); _multiProvinces.Clear(); _multiExpanded.Clear(); _multiDraftKey = _multiActiveSlot = _multiMatch = null; _multiDestination = false;
     }
     private void BeginMultiTargets()
     {
@@ -39,13 +43,48 @@ public partial class Main
     {
         var slots = MultiUpFront.ToList(); var at = slots.FindIndex(s => s.Slot == slotId);
         if (at < 0 || MultiCount(slots[at]) < slots[at].Max) return;
+        if (MultiStepped)
+        {
+            // Issue #1448: steps go forward in order, the destination last.
+            var later = slots.Skip(at + 1).FirstOrDefault(s => MultiCount(s) < s.Max);
+            if (later is not null) OpenMultiSlot(later.Slot);
+            else if (MultiDestinationProvince is not null && MultiUpFront.All(s => MultiCount(s) >= s.Min)) OpenMultiSlot(DestinationStep);
+            return;
+        }
         var next = slots.Skip(at + 1).Concat(slots.Take(at)).FirstOrDefault(s => MultiCount(s) < s.Max);
         if (next is not null) OpenMultiSlot(next.Slot); // the last group stays open so a choice can still be swapped
     }
     private bool MultiAllFull => MultiUpFront.All(s => MultiCount(s) >= s.Max);
+    /// <summary>Issue #1448: the draft's slots must stand at one place (Core sends each candidate's place), so it is asked as numbered steps.</summary>
+    private bool MultiStepped => MultiUpFront.Any(s => s.PlaceKeys is not null);
+    /// <summary>The battlefield a stepped draft moves its cards to, when Core says it is the current one; null otherwise (no destination step).</summary>
+    private int? MultiDestinationProvince => MultiStepped && _chosen?.MoveTo == MoveSpec.CurrentBattlefield ? View.CurrentBattleProvince : null;
+    private int MultiDestinationOwner => 1 - View.ActivePlayerId; // a battlefield is the defender's province
+    private bool MultiDestinationActive => MultiTargetActive && _multiActiveSlot == DestinationStep && MultiDestinationProvince is not null;
+    /// <summary>The place every card chosen so far stands at (the first chosen, in step order), or null before any is chosen.</summary>
+    private string? MultiPlace => MultiUpFront.Where(s => s.PlaceKeys is not null)
+        .SelectMany(s => (_multiCards.GetValueOrDefault(s.Slot) ?? []).Select(id => s.PlaceKeys!.GetValueOrDefault(id))).FirstOrDefault(k => k is not null);
+    /// <summary>The candidates a slot offers now: Core's legal cards, narrowed to the place of the cards already chosen when the slot must stand with them. A chosen card stays, so it can be removed.</summary>
+    private IEnumerable<string> MultiOffered(TargetSlotOption slot)
+    {
+        if (slot.PlaceKeys is not { } places || MultiPlace is not { } place) return slot.CardIds;
+        var chosen = _multiCards.GetValueOrDefault(slot.Slot) ?? [];
+        return slot.CardIds.Where(id => chosen.Contains(id) || places.GetValueOrDefault(id) == place);
+    }
+    /// <summary>After a change, drop any chosen card that no longer stands with the first one chosen (a Personality opposing Tacticians that were swapped for others elsewhere).</summary>
+    private void MultiKeepTogether()
+    {
+        if (MultiPlace is not { } place) return;
+        foreach (var slot in MultiUpFront.Where(s => s.PlaceKeys is not null))
+            _multiCards.GetValueOrDefault(slot.Slot)?.RemoveAll(id => slot.PlaceKeys!.GetValueOrDefault(id) != place);
+    }
+    /// <summary>In a stepped draft a step opens once every step before it is answered.</summary>
+    private bool MultiStepOpen(TargetSlotOption slot) => MultiUpFront.TakeWhile(s => s.Slot != slot.Slot).All(s => MultiCount(s) >= s.Min);
+    private bool MultiStepOpen(string slotId) => slotId == DestinationStep ? MultiUpFront.All(s => MultiCount(s) >= s.Min) : MultiUpFront.FirstOrDefault(s => s.Slot == slotId) is { } slot && MultiStepOpen(slot);
     /// <summary>Back: reopen the most recently answered group (the last one with a selection, before the open one when a group is open) and clear its answer.</summary>
     private void MultiBack()
     {
+        if (_multiDestination) { _multiDestination = false; OpenMultiSlot(DestinationStep); RefreshMultiTargets(); return; } // issue #1448: the destination was the last answer
         // Issue #1327: with no group answered yet, Back returns to choosing who performs (when there was a choice).
         if (!MultiUpFront.Any(s => MultiCount(s) > 0) && _performerPicked && PerformerClicks().Count > 0) { _performerPicked = false; RenderInspector(); Highlight(); return; }
         var slots = MultiUpFront.ToList(); var open = slots.FindIndex(s => s.Slot == _multiActiveSlot && _multiExpanded.Contains(s.Slot));
@@ -64,7 +103,7 @@ public partial class Main
     }
     private int MultiCount(TargetSlotOption slot) => slot.Kind == TargetSlotKinds.Card ? _multiCards.GetValueOrDefault(slot.Slot)?.Count ?? 0
         : slot.Kind == TargetSlotKinds.Province ? _multiProvinces.ContainsKey(slot.Slot) ? 1 : 0 : _multiPlayers.ContainsKey(slot.Slot) ? 1 : 0;
-    private bool MultiReady => MultiUpFront.All(s => MultiCount(s) >= s.Min && MultiCount(s) <= s.Max);
+    private bool MultiReady => MultiUpFront.All(s => MultiCount(s) >= s.Min && MultiCount(s) <= s.Max) && (MultiDestinationProvince is null || _multiDestination);
     private IEnumerable<string> MultiSelectedIds => MultiUpFront.SelectMany(s => _multiCards.GetValueOrDefault(s.Slot) ?? []);
     private GameCommand MultiCommand()
     {
@@ -87,25 +126,29 @@ public partial class Main
         if (!MultiTargetActive || !DecisionCanSubmit || _multiDraftKey != MultiKey) return;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == slotId && s.Kind == TargetSlotKinds.Card);
         if (slot?.CardIds.Contains(id) != true) return;
+        if (!MultiOffered(slot).Contains(id)) { SetNotice("Every card chosen for this action must stand at the same battlefield as the first one."); return; }
+        if (MultiStepped && !MultiStepOpen(slot)) { SetNotice("Finish the earlier step first."); return; }
         var selected = _multiCards[slotId];
         if (!selected.Remove(id))
         {
             if (selected.Count >= slot.Max) { SetNotice($"This group allows at most {slot.Max}. Remove a selection first."); return; }
             selected.Add(id);
         }
-        _multiActiveSlot = slotId; _multiExpanded.Add(slotId);
+        MultiKeepTogether();
+        if (MultiStepped) { if (MultiUpFront.Any(s => MultiCount(s) < s.Min)) _multiDestination = false; OpenMultiSlot(slotId); }
+        else { _multiActiveSlot = slotId; _multiExpanded.Add(slotId); }
         MultiAdvance(slotId);
         RefreshMultiTargets(slotId + "/" + id);
     }
     /// <summary>The card groups that can take this card now: it is a candidate and the group has room, or it is already chosen there and a click would remove it.</summary>
-    private IEnumerable<TargetSlotOption> MultiOpenCardSlots(string cardId) => MultiUpFront.Where(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(cardId)
+    private IEnumerable<TargetSlotOption> MultiOpenCardSlots(string cardId) => MultiUpFront.Where(s => s.Kind == TargetSlotKinds.Card && MultiOffered(s).Contains(cardId) && (!MultiStepped || MultiStepOpen(s))
         && (_multiCards.GetValueOrDefault(s.Slot)?.Contains(cardId) == true || (_multiCards.GetValueOrDefault(s.Slot)?.Count ?? 0) < s.Max));
 
     private bool SelectMultiCard(CardView card)
     {
         if (!MultiTargetActive) return false;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot && s.Kind == TargetSlotKinds.Card);
-        if (slot?.CardIds.Contains(card.Id) == true) { ToggleMultiCard(slot.Slot, card.Id); return true; }
+        if (slot is not null && MultiOffered(slot).Contains(card.Id)) { ToggleMultiCard(slot.Slot, card.Id); return true; }
         // Issue #969: a card that only another open group accepts switches to that group (a card both groups accept stays a choice for the player).
         var others = MultiOpenCardSlots(card.Id).Where(s => s.Slot != _multiActiveSlot).ToArray();
         if (others.Length == 1) { ToggleMultiCard(others[0].Slot, card.Id); return true; }
@@ -118,11 +161,20 @@ public partial class Main
     // number and the card in it or that it is face down, hovering a row highlights the province on the table, and a click on the table's province chooses it too. Core offers the
     // legal provinces and validates the selection; the client only presents them.
     private TargetSlotOption? MultiProvinceSlot => MultiTargetActive ? MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot && s.Kind == TargetSlotKinds.Province) : null;
-    private bool MultiProvinceActive => MultiProvinceSlot is not null;
-    private bool MultiProvinceLegal(int owner, int province) => MultiProvinceSlot?.ProvinceChoices?.Any(c => c.Owner == owner && c.Index == province) == true;
-    private bool MultiProvinceChosen(int owner, int province) => MultiProvinceSlot is { } slot && _multiProvinces.TryGetValue(slot.Slot, out var chosen) && chosen.Owner == owner && chosen.Index == province;
+    private bool MultiProvinceActive => MultiProvinceSlot is not null || MultiDestinationActive;
+    private bool MultiProvinceLegal(int owner, int province) => MultiProvinceSlot?.ProvinceChoices?.Any(c => c.Owner == owner && c.Index == province) == true
+        || MultiDestinationActive && owner == MultiDestinationOwner && province == MultiDestinationProvince;
+    private bool MultiProvinceChosen(int owner, int province) => MultiProvinceSlot is { } slot && _multiProvinces.TryGetValue(slot.Slot, out var chosen) && chosen.Owner == owner && chosen.Index == province
+        || MultiDestinationActive && _multiDestination && owner == MultiDestinationOwner && province == MultiDestinationProvince;
+    /// <summary>Issue #1448: the last step of a stepped draft. The current battlefield is the only place the cards can go, so choosing it confirms where they move.</summary>
+    private void ChooseMultiDestination()
+    {
+        if (!DecisionCanSubmit || _multiDraftKey != MultiKey || MultiDestinationProvince is null || !MultiStepOpen(DestinationStep)) return;
+        _multiDestination = !_multiDestination; OpenMultiSlot(DestinationStep); RefreshMultiTargets();
+    }
     private void ChooseMultiProvince(int owner, int index, string? slotId = null)
     {
+        if (MultiDestinationActive && slotId is null) { if (MultiProvinceLegal(owner, index)) ChooseMultiDestination(); return; }
         if (slotId is not null && MultiTargetActive && MultiUpFront.Any(s => s.Slot == slotId && s.Kind == TargetSlotKinds.Province)) _multiActiveSlot = slotId; // a row names its own slot
         if (!DecisionCanSubmit || _multiDraftKey != MultiKey || MultiProvinceSlot is not { } slot || !MultiProvinceLegal(owner, index)) return;
         if (!_multiProvinces.Remove(slot.Slot, out var old) || old != (owner, index)) _multiProvinces[slot.Slot] = (owner, index);
@@ -155,6 +207,32 @@ public partial class Main
             }
         }
     }
+    /// <summary>Issue #1448: the last step, where the chosen cards move. Core moves them to the current battlefield, the one place offered; choosing it (here or on the table) confirms it.</summary>
+    private void RenderMultiDestination(int battlefield, int steps, string? key)
+    {
+        var reachable = MultiStepOpen(DestinationStep); var open = _multiActiveSlot == DestinationStep;
+        var header = SidebarSkin.Button((open ? "▾ " : "▸ ") + $"Step {steps} of {steps} · The province they move to" + (reachable ? $"\n{(_multiDestination ? 1 : 0)} selected · Choose 1" : "\nAfter the step before"), () =>
+        {
+            if (!DecisionCanSubmit || key != _multiDraftKey || !MultiStepOpen(DestinationStep)) return;
+            OpenMultiSlot(DestinationStep); RenderInspector(); Highlight();
+        });
+        header.Name = "MultiGroup_destination"; header.CustomMinimumSize = new(0, 78); header.AddThemeFontSizeOverride("font_size", 18);
+        if (open) header.AddThemeStyleboxOverride("normal", SidebarSkin.Surface(true, tint: new Color(1.35f, 1.22f, .9f)));
+        header.Disabled = !DecisionCanSubmit || !reachable; _inspector.AddChild(header);
+        if (!open || !reachable) return;
+        _inspector.AddChild(Palette.Wrapped("They move to the current battlefield. Click its highlighted province on the table or choose it below.", 14, Palette.PaperDim));
+        var owner = MultiDestinationOwner;
+        var row = SidebarSkin.Button((_multiDestination ? "✓  " : "○  ") + BattlefieldName(battlefield) + " · current battlefield", ChooseMultiDestination);
+        row.Name = "MultiDestinationRow"; row.Alignment = HorizontalAlignment.Left; row.AutowrapMode = TextServer.AutowrapMode.WordSmart; row.ClipText = true;
+        row.Disabled = !DecisionCanSubmit; row.TooltipText = "Move the chosen cards to " + BattlefieldName(battlefield) + ".";
+        if (_multiDestination) row.AddThemeStyleboxOverride("normal", SidebarSkin.Surface(true, tint: new Color(1.35f, 1.2f, .9f)));
+        row.MouseEntered += () => HoverProvinceTarget(owner, battlefield, true);
+        row.MouseExited += () => HoverProvinceTarget(owner, battlefield, false);
+        row.FocusEntered += () => HoverProvinceTarget(owner, battlefield, true);
+        row.FocusExited += () => HoverProvinceTarget(owner, battlefield, false);
+        row.TreeExiting += () => HoverProvinceTarget(owner, battlefield, false);
+        _inspector.AddChild(row);
+    }
     private bool RenderMultiTargets()
     {
         if (!MultiTargetActive) { ClearMultiTargets(); return false; }
@@ -175,19 +253,25 @@ public partial class Main
         explanation.AddChild(Palette.Wrapped(label, 18));
         if (action.Command.PerformerId is { } id && FindCard(id) is { } performing)
             explanation.AddChild(Palette.Wrapped("Performer: " + ShortName(performing), 16, Palette.PaperDim));
-        _inspector.AddChild(Palette.Wrapped("Choose on the board or below. Click a chosen card again to remove it.", 16, Palette.PaperDim));
+        var stepped = MultiStepped; var destination = MultiDestinationProvince;
+        var steps = MultiUpFront.Count() + (destination is null ? 0 : 1);
+        _inspector.AddChild(Palette.Wrapped(stepped ? "One step at a time: choose on the board or below. Click a chosen card again to remove it." : "Choose on the board or below. Click a chosen card again to remove it.", 16, Palette.PaperDim));
+        var number = 0;
         foreach (var slot in MultiUpFront)
         {
-            var count = MultiCount(slot); var open = _multiExpanded.Contains(slot.Slot);
-            var header = SidebarSkin.Button((open ? "▾ " : "▸ ") + slot.Label + $"\n{count} selected · Choose {(slot.Min == slot.Max ? slot.Min.ToString() : $"{slot.Min}–{slot.Max}")}", () =>
+            var count = MultiCount(slot); var open = _multiExpanded.Contains(slot.Slot); number++;
+            var reachable = !stepped || MultiStepOpen(slot);
+            var heading = (stepped ? $"Step {number} of {steps} · " : "") + slot.Label;
+            var header = SidebarSkin.Button((open ? "▾ " : "▸ ") + heading + (reachable ? $"\n{count} selected · Choose {(slot.Min == slot.Max ? slot.Min.ToString() : $"{slot.Min}–{slot.Max}")}" : "\nAfter the step before"), () =>
             {
-                if (!DecisionCanSubmit || key != _multiDraftKey) return;
+                if (!DecisionCanSubmit || key != _multiDraftKey || stepped && !MultiStepOpen(slot)) return;
                 OpenMultiSlot(slot.Slot);
                 RenderInspector(); Highlight();
             });
             header.Name = "MultiGroup_" + slot.Slot; header.CustomMinimumSize = new(0, 78); header.AddThemeFontSizeOverride("font_size", 18);
             if (_multiActiveSlot == slot.Slot) header.AddThemeStyleboxOverride("normal", SidebarSkin.Surface(true, tint: new Color(1.35f, 1.22f, .9f)));
-            header.Disabled = !DecisionCanSubmit; _inspector.AddChild(header);
+            header.Disabled = !DecisionCanSubmit || !reachable; _inspector.AddChild(header);
+            if (!reachable) continue;
             if (!open) continue;
             if (slot.Kind == TargetSlotKinds.Player)
             {
@@ -207,7 +291,7 @@ public partial class Main
             else
             {
                 var grid = new GridContainer { Columns = 2 }; grid.AddThemeConstantOverride("h_separation", 10); grid.AddThemeConstantOverride("v_separation", 10); _inspector.AddChild(grid);
-                foreach (var targetId in slot.CardIds.OrderBy(id => _multiCards[slot.Slot].IndexOf(id) is var order && order >= 0 ? order : int.MaxValue))
+                foreach (var targetId in MultiOffered(slot).OrderBy(id => _multiCards[slot.Slot].IndexOf(id) is var order && order >= 0 ? order : int.MaxValue))
                 {
                     if (FindCard(targetId) is not { Definition: not null } target) continue;
                     var selected = _multiCards[slot.Slot].IndexOf(targetId);
@@ -225,6 +309,7 @@ public partial class Main
                 }
             }
         }
+        if (destination is { } battlefield) RenderMultiDestination(battlefield, steps, key);
         foreach (var followup in action.Slots!.Where(s => s.Timing == TargetSlotTimings.AtResolution))
         {
             _inspector.AddChild(new HSeparator());
@@ -232,22 +317,29 @@ public partial class Main
             note.TooltipText = string.Join("\n", followup.OptionLabels ?? []); _inspector.AddChild(note);
             _inspector.AddChild(Palette.Wrapped("The game will ask this only if the condition is met.", 15, Palette.PaperDim));
         }
-        if (MultiAllFull && MultiUpFront.Count() > 1)
+        if (stepped ? MultiReady : MultiAllFull && MultiUpFront.Count() > 1)
         {
             _inspector.AddChild(new HSeparator());
             _inspector.AddChild(Palette.Text("SUMMARY", 11, Palette.Gold));
             foreach (var slot in MultiUpFront) if (MultiSelectionText(slot) is { Length: > 0 } text) _inspector.AddChild(Palette.Wrapped("• " + slot.Label + ": " + text, 16, Palette.Paper));
+            if (destination is { } movedTo) _inspector.AddChild(Palette.Wrapped("• They move to: " + BattlefieldName(movedTo), 16, Palette.Paper));
         }
         else if (MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot) is { } openSlot && MultiCount(openSlot) >= openSlot.Min && MultiCount(openSlot) < openSlot.Max
-            && MultiUpFront.SkipWhile(s => s.Slot != openSlot.Slot).Skip(1).Any())
+            && (MultiUpFront.SkipWhile(s => s.Slot != openSlot.Slot).Skip(1).Any() || stepped && destination is not null))
         {
-            var done = SidebarSkin.Button("Done with this group", () => { var next = MultiUpFront.SkipWhile(s => s.Slot != openSlot.Slot).Skip(1).First(); OpenMultiSlot(next.Slot); RenderInspector(); Highlight(); });
-            done.Name = "MultiNextGroup"; done.Disabled = !DecisionCanSubmit; _inspector.AddChild(done);
+            var later = MultiUpFront.SkipWhile(s => s.Slot != openSlot.Slot).Skip(1).FirstOrDefault();
+            var done = SidebarSkin.Button(stepped ? "Next step: " + (later?.Label ?? "where they move") : "Done with this group", () =>
+            {
+                if (!DecisionCanSubmit || key != _multiDraftKey) return;
+                OpenMultiSlot(later?.Slot ?? DestinationStep); RenderInspector(); Highlight();
+            }, stepped);
+            done.Name = "MultiNextGroup"; done.Disabled = !DecisionCanSubmit; done.AutowrapMode = TextServer.AutowrapMode.WordSmart; _inspector.AddChild(done);
         }
         var total = MultiUpFront.Sum(MultiCount);
-        if (MultiUpFront.Any(s => MultiCount(s) > 0) || _performerPicked && PerformerClicks().Count > 0)
+        if (MultiUpFront.Any(s => MultiCount(s) > 0) || _multiDestination || _performerPicked && PerformerClicks().Count > 0)
         { var back = SidebarSkin.Button("← Back", MultiBack); back.Name = "FlowBack"; back.Disabled = !DecisionCanSubmit; _decisionActions.AddChild(back); }
-        _decisionActions.AddChild(Palette.Wrapped($"{total} selected" + (MultiReady ? " · Cards resolve in selection order." : " · Complete each required group."), 17, MultiReady ? Palette.Gold : Palette.PaperDim));
+        var status = MultiReady ? stepped ? " · Ready to confirm." : " · Cards resolve in selection order." : stepped ? " · Complete each step in order." : " · Complete each required group.";
+        _decisionActions.AddChild(Palette.Wrapped($"{total} selected" + status, 17, MultiReady ? Palette.Gold : Palette.PaperDim));
         if (action.AlternativeCost is not null && !_alternativeCostConfirmed)
         {
             var costs = SidebarSkin.Button("Review cost choices", () => { _reviewingAlternativeCost = true; _decisionSelection = null; RenderInspector(); }, true);
