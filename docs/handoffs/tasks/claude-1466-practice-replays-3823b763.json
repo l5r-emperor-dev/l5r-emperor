@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 10 practice games from 2026-12-03 23:31 to 2026-12-04 12:47 UTC added (corpus 81). None retired. 7 of them (exported before #1452 reached the local build) end in a differently represented state with every command accepted; on the engine before #1452 all 7 verify, and main before #1463 replays the same digests as now, so the cause is #1449 alone: recorded with --reverify (Mendon's chosen mechanism). No notes (Mendon).",
+  "validation": "check_replays.py: 81 replay files, all plain exports. ReplayCheck: 81 replays, every card and every move legal. Cause of the 7 differences checked in temporary worktrees at 3b607594 (all 7 verify) and eaf05627 (same replayed digests as main).",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1466",
+  "branch": "claude/1466-practice-replays",
+  "updated": "2026-12-04T13:14:42.079558+00:00"
+}

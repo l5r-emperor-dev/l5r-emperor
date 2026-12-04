@@ -1826,6 +1826,301 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261203-233143-816.json",
+      "sha256": "cc30867f4701746507be60cc00dcc8ee679077ffbea5fce696a15b17287732e2",
+      "commands": 135,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261203-233909-980.json",
+      "sha256": "1b0e6f342311817ae6b3edbfd7c318c944d238f3ba0bf3769d4ac6f80a9d2742",
+      "commands": 117,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Asahina Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:d8b884b703df056acd33b6f94cc1ebb7",
+        "replayed": "d1:b491472833f21c4359a3008c483d8a58",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-081033-496.json",
+      "sha256": "0af0753bb1f3d48b17dd95f0d4e4cca16dc3a36d34f3bc7db182f49873cb61b6",
+      "commands": 148,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Asahina Crane",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:b827fa1a445ce73a5518d90ad9b2cae6",
+        "replayed": "d1:5150a2d67debe0e08012f88e692c4287",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-083001-727.json",
+      "sha256": "bf1adab4b18002f7a29f6cad5962a5fc9e29c17ead8595cc9b34c70798dafa11",
+      "commands": 152,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:971d896eb51f3d98e2561112bf50510d",
+        "replayed": "d1:2b68a856dbcebdada72bd42a25b9d536",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-084628-696.json",
+      "sha256": "34196b1612077ae4a9a1c43552098da3282a78ed1ecb63146dcf9beea2c3beb4",
+      "commands": 189,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:61cf4eed696318b44f45f562ff540fdd",
+        "replayed": "d1:2c64cc6f5a02451f67bf63f3eb62075f",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-091914-282.json",
+      "sha256": "7476c0a16adccdd32612acb2ae7f879b055a6ebd0eee1092b17ebe2d7bb3f967",
+      "commands": 204,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:6cc8ac0de3f2eed7df02aa0a7e012fd9",
+        "replayed": "d1:fe7f711907f78f99e979af3280417ee0",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-093548-974.json",
+      "sha256": "beb2e9ab42fc8a02be25627605c54a94b185c53c035a2392a587855e2f3296d5",
+      "commands": 272,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:7ef0a90e50f08682d87170982de01509",
+        "replayed": "d1:7ef750477388ff049b1e07952d4aa572",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-094203-384.json",
+      "sha256": "e7d2f822494f17ccefa0e70edec9fe673a4e1f300e4975dde48de78960c3e1b1",
+      "commands": 110,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:c235c045f612edb9baddb9404f09a437",
+        "replayed": "d1:1ea26291faca5307b59e8bb94a23cbcf",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
+    },
+    {
+      "file": "practice-20261204-114153-413.json",
+      "sha256": "f3e354a46a4a5b1b32c3ae8452afd498a2a8541dcac51e6cfc2382f28e4c46d7",
+      "commands": 151,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261204-124725-820.json",
+      "sha256": "02e1be1ab0d904ac548d378e01f77695e2f26aa3c6a4cef52d42a5945b475d62",
+      "commands": 240,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Lion Legacy",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
