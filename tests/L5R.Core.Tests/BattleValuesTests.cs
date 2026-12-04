@@ -11,8 +11,42 @@ internal static class BattleValuesTests
         ("Empty armies, open and destroyed provinces have accurate absent strength", EmptyAndOpen),
         ("Detached wire summary is public, backward compatible and hides hand identities", Wire),
         ("Conceding a live battle removes its current summary", Concession),
-        ("Province falls flag follows resolution: Force must exceed defender Force plus Strength", ProvinceFalls)
+        ("Province falls flag follows resolution: Force must exceed defender Force plus Strength", ProvinceFalls),
+        ("Issue #1453: while attackers are assigned, every battlefield carries its standing totals (defenders already there in Cavalry Maneuvers); none outside the segment", Maneuvers)
     ]);
+
+    private static void Maneuvers()
+    {
+        MatchEngine In(Phase phase, bool defended)
+        {
+            var s = Batch336Support.Table(Phase.Action, 0);
+            s.Phase = phase; s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.CurrentBattleProvince = null;
+            s.UnresolvedBattlefields = s.Players[1].Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToList();
+            Batch336Support.Add(s, "training-crane-samurai", 0, Zone.Home);
+            if (defended) { Batch336Support.Add(s, "training-crane-samurai", 0, Zone.Battlefield, false, 1); Batch336Support.Add(s, "training-lion-samurai", 1, Zone.Battlefield, false, 1); }
+            return MatchEngine.FromTestState(s);
+        }
+        foreach (var phase in new[] { Phase.InfantryDeclaration, Phase.CavalryDeclaration })
+        {
+            var e = In(phase, phase == Phase.CavalryDeclaration);
+            foreach (var seat in new[] { 0, 1 })
+            {
+                var fronts = e.GetView(seat).Battlefields!;
+                Batch336Support.Check(fronts.Length == e.State.Players[1].Provinces.Count(p => !p.Destroyed) && fronts.All(b => b.Maneuver is { ProvinceStrength: not null, DestructionBarred: false }),
+                    $"{phase}: every province battlefield carries its standing totals for seat {seat}");
+                var empty = fronts.Single(b => b.Index == 0).Maneuver!;
+                Batch336Support.Check(empty.AttackerForce == 0 && empty.DefenderForce == 0 && empty.ProvinceStrength == e.GetView(seat).Players[1].Provinces.Single(p => p.Index == 0).Strength,
+                    "a battlefield no one stands at: no Force, the province's own strength");
+            }
+            if (phase == Phase.CavalryDeclaration)
+            {
+                var held = e.GetView(0).Battlefields!.Single(b => b.Index == 1).Maneuver!;
+                Batch336Support.Check(held.AttackerForce > 0 && held.DefenderForce > 0 && held.AttackerUnits == 1 && held.DefenderUnits == 1, "Cavalry Maneuvers: the infantry and the defending army already there count");
+            }
+        }
+        Batch336Support.Check(Values(MatchEngine.CreateBattleValuesShowcase("standard")) is not null
+            && MatchEngine.CreateBattleValuesShowcase("standard").GetView(0).Battlefields!.All(b => b.Maneuver is null), "No maneuver totals once the battle is fought");
+    }
 
     private static BattleValuesView Values(MatchEngine e, int seat = 0) => e.GetView(seat).Battlefields!.Single(b => b.Index == e.State.CurrentBattleProvince).Values!;
 
