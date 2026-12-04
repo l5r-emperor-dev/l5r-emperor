@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "CodeQL moves from GitHub's default setup to .github/workflows/codeql.yml (#1458, proposal 4a): same languages, queries, threat model and no-build C#, with a checkout that leaves out binary art. Default setup switched off in repository settings.",
+  "validation": "Supply-chain policy, security tests and zizmor pass locally. The PR's own run is the first analysis; alert counts compared before and after.",
+  "remaining": "Confirm timings over several runs.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1458",
+  "branch": "claude/1458-codeql-sparse",
+  "updated": "2026-12-04T12:14:19.395671+00:00"
+}
