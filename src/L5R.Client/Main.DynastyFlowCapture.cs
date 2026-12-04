@@ -53,5 +53,26 @@ public partial class Main
         await SupportClick(StabilizationButtons(_root).First(b => b.IsVisibleInTree() && b.Text == end.Label)); await EventFrames(30);
         SupportRequire(OpenConfirmDialog() is null && engine.State.Version > version && engine.State.Phase != Phase.Dynasty, "End Dynasty after a purchase or discard must not ask");
         GD.Print("DYNASTY_FLOW: no prompt once something was bought or discarded");
+
+        // 4. Issue #1455: a province card selected before the Dynasty Phase opens its purchase as the phase begins; with nothing selected, nothing opens.
+        MatchEngine BeforeDynasty(out string cardId)
+        {
+            var state = SupportFixture().State; state.Phase = Phase.AttackDeclaration; state.ActivePlayerId = state.PriorityPlayerId = 0;
+            cardId = state.Players[0].Provinces[0].CardId!; state.Cards[cardId].DefinitionId = "training-crane-samurai"; state.Cards[cardId].FaceUp = true;
+            return (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [state])!;
+        }
+        async Task ToDynasty() { await Submit(Actions.Single(a => a.Type == "pass" && a.Enabled).Command!); await EventFrames(30); }
+        engine = BeforeDynasty(out var waitingId); await LoadSupportFixture(engine, 0);
+        SelectCard(FindCard(waitingId)!); await EventFrames(4);
+        SupportRequire(_selected?.Id == waitingId && _chosen is null, "before the Dynasty Phase the card is only selected");
+        await ToDynasty();
+        SupportRequire(View.Phase == Phase.Dynasty && _chosen is { Type: "purchase" } bought && bought.CardId == waitingId && StabilizationText(_inspector).Contains("PURCHASE OPTIONS"),
+            $"entering the Dynasty Phase opened the selected card's purchase: phase={View.Phase} chosen={_chosen?.Type}/{_chosen?.CardId}");
+        await SupportCapture("-preselected-purchase");
+        Render(); SupportRequire(_chosen is { Type: "purchase" }, "a later render keeps the purchase open, and does not reopen it after a cancel");
+        CancelChoice(); Render(); SupportRequire(_chosen is null, "cancelling closes it for good in this phase");
+        engine = BeforeDynasty(out _); await LoadSupportFixture(engine, 0); DeselectCard(); await ToDynasty();
+        SupportRequire(View.Phase == Phase.Dynasty && _chosen is null, "with nothing selected, entering the Dynasty Phase opens nothing");
+        GD.Print("DYNASTY_FLOW: a province card selected before the Dynasty Phase opens its purchase as the phase begins");
     }
 }
