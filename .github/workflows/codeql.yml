@@ -1,0 +1,52 @@
+name: CodeQL
+
+# Issue #1458: the same analysis GitHub's default setup ran (actions, csharp and python; default queries; remote threat model; C# without a
+# build), as a workflow file so the checkout can skip the art, screenshots and videos no analysis reads. Fetching those took 2 of each
+# job's minutes, and the C# job (9.6 minutes) was the last check to finish on every pull request. See docs/SUPPLY_CHAIN.md.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # Upload the analysis to code scanning.
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, csharp, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every source file stays; only binary art is left out.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+            !/docs/screenshots/
+            !/docs/videos/
+            !/src/L5R.Client/Art/
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
