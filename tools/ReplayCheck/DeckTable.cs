@@ -70,18 +70,20 @@ internal static class DeckTable
         }
 
         (int Human, int Bot) Needed(Row row) => row.PoolDecks.Count == 0 ? (0, 0) : (Math.Max(0, HumanTarget - row.Human), Math.Max(0, BotTarget - row.BotHard));
-        Console.WriteLine($"Plays by Stronghold: {games.Length} games in replays/index.json, {rows.Count} Strongholds. Targets per Stronghold the bot's pool plays: {HumanTarget} played by you, {BotTarget} played by the bot (Hard) against you.");
+        // Issue #1469 (Mendon): the main table lists only the Strongholds the bot's pool plays -- the set worked through first; every Stronghold without a pool deck is listed apart, after it.
+        var ordered = rows.OrderBy(r => clans[r.Key], StringComparer.Ordinal).ThenBy(r => r.Key, StringComparer.Ordinal).ToArray();
+        var pooled = ordered.Where(r => r.Value.PoolDecks.Count > 0).ToArray(); var unpooled = ordered.Where(r => r.Value.PoolDecks.Count == 0).ToArray();
+        Console.WriteLine($"Plays by Stronghold: {games.Length} games in replays/index.json, {rows.Count} Strongholds, {pooled.Length} with a bot pool deck. Targets per Stronghold the bot's pool plays: {HumanTarget} played by you, {BotTarget} played by the bot (Hard) against you.");
         Console.WriteLine();
         Console.WriteLine("| Clan | Stronghold | Bot pool decks | You played (won) | Bot played at Hard (bot won) | Bot played, other level | Needed for bot training |");
         Console.WriteLine("|---|---|---|---|---|---|---|");
         int needHuman = 0, needBot = 0;
-        foreach (var (name, row) in rows.OrderBy(r => clans[r.Key], StringComparer.Ordinal).ThenBy(r => r.Key, StringComparer.Ordinal))
+        foreach (var (name, row) in pooled)
         {
             var (h, b) = Needed(row);
             needHuman += h; needBot += b;
-            var needed = row.PoolDecks.Count == 0 ? "no pool deck yet"
-                : h + b == 0 ? "none" : string.Join(", ", new[] { h > 0 ? $"{h} played by you" : null, b > 0 ? $"{b} played by the bot" : null }.Where(x => x is not null));
-            var decks = row.PoolDecks.Count == 0 ? "-" : string.Join(", ", row.PoolDecks);
+            var needed = h + b == 0 ? "none" : string.Join(", ", new[] { h > 0 ? $"{h} played by you" : null, b > 0 ? $"{b} played by the bot" : null }.Where(x => x is not null));
+            var decks = string.Join(", ", row.PoolDecks);
             Console.WriteLine($"| {clans[name]} | {name} | {decks} | {row.Human} ({row.HumanWon}) | {row.BotHard} ({row.BotHardWon}) | {row.BotOther} | {needed} |");
         }
         Console.WriteLine();
@@ -92,7 +94,14 @@ internal static class DeckTable
         var trained = rows.Values.Count(r => r.PoolDecks.Count > 0);
         Console.WriteLine();
         Console.WriteLine($"Still needed: {needHuman} games played by you and {needBot} played by the bot at Hard across the {trained} Strongholds the pool plays (one game can count for both: your Stronghold and the bot's). " +
-            $"{rows.Count - trained} Strongholds have no pool deck yet. A clan is ready for clan-wide heuristics when every one of its Strongholds has a pool deck at both targets.");
+            $"{rows.Count - trained} Strongholds have no pool deck yet (listed below). A clan is ready for clan-wide heuristics when every one of its Strongholds has a pool deck at both targets.");
+        Console.WriteLine();
+        Console.WriteLine($"Strongholds without a pool deck yet ({unpooled.Length}): for later, once the Strongholds above are at their targets.");
+        Console.WriteLine();
+        Console.WriteLine("| Clan | Stronghold | You played (won) | Bot played (any level) |");
+        Console.WriteLine("|---|---|---|---|");
+        foreach (var (name, row) in unpooled)
+            Console.WriteLine($"| {clans[name]} | {name} | {row.Human} ({row.HumanWon}) | {row.BotHard + row.BotOther} |");
         return 0;
     }
 }

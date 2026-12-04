@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Plays by Stronghold (ReplayCheck --decks): the main table lists only the 15 Strongholds the bot's pool plays; the 37 without a pool deck move to a separate table printed after the clan summary (clan, Stronghold, games you played (won), bot games at any level). upload-replays skill (Claude and Codex copies) and replays/README.md describe the three tables.",
+  "validation": "ReplayCheck --decks output reviewed (15 + 37 = 52 Strongholds, same totals as before). ReplayCheck: 81 legal; check_replays.py: all plain exports.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1469",
+  "branch": "claude/1469-stronghold-tables",
+  "updated": "2026-12-04T13:38:06.310851+00:00"
+}
