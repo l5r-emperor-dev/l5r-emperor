@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "CI review (#1458): removed the never-configured failure-webhook job (check.yml) and step (nightly.yml); the pip install of content-tool dependencies and the fetch of main's tip now run only in the jobs that use them. Two deleted workflows' registrations disabled in the repository.",
+  "validation": "Locally: supply-chain policy, security tests and zizmor (pedantic, offline) pass; test_check_matrix passes; nightly tool tests pass. The changed steps are exercised by this PR's own CI run.",
+  "remaining": "Speed proposals are on issue #1458 awaiting Mendon's choice.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1458",
+  "branch": "claude/1458-ci-trim",
+  "updated": "2026-12-04T10:44:35.991975+00:00"
+}
