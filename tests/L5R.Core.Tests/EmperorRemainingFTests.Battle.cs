@@ -24,7 +24,7 @@ internal static partial class EmperorRemainingFTests
         Check(e.State.Players[0].Provinces[0].Destroyed, "the battle destroyed the province");
         Eq(Honor(e, 0), start + 1 - 5, "Alter History: the Defender lost 5 Honor");
         Check(e.State.Players[0].IgnoresHonorRequirements, "and, below his starting Family Honor, ignores Honor Requirements");
-        Eq(e.State.Cards[history.Id].Zone, Zone.DynastyDiscard, "Alter History is spent");
+        Eq(e.State.Cards[history.Id].Zone, Zone.RemovedFromGame, "Alter History is spent (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
         Eq(e.CardForceForTest(attacker.Id), force + 1, "Boastful Proclamation: a +1F token on each Personality of the attacking army");
         for (var guard = 0; guard < 6 && e.State.PendingChoice is { Type: not "eventChoice" }; guard++)
             Accept(e, new GameCommand("declineReaction", e.State.PriorityPlayerId, e.Version));

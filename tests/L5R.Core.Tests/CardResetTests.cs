@@ -13,6 +13,7 @@ internal static class CardResetTests
         "Zone", "ProvinceIndex", "FaceUp", "AttachedTo", "HostCardId", "LastHostId",      // location, set by the move itself
         "EnteredPlayTurn",                                                                 // stamped and cleared by the post-command sweep
         "CopiedSpellRules", "CreatedCopy", "CopyOfCardId", "CopyOfDefinitionId", "CopyConditions", "ExpiresAtTurnsTaken", "ExpiresAtEventsPhaseTurnsTaken", // created copies: owned by their own sweeps
+        "EffectReminder",                                                                  // issue #1449: what the instance is, not per-play state
     };
 
     public static void Run(TestRunner runner)

@@ -647,7 +647,12 @@
         "opponentDeck": "Classic Crane",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:ac382f53ee3ecafc3a7d7187aa28b447",
+        "replayed": "d1:a759718ad84961643a06c3bb4f9383c3",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261126-083205.json",
@@ -751,7 +756,12 @@
         "opponentDeck": "Asahina Crane",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:bb4073791992b8aa831ce39fa1068167",
+        "replayed": "d1:7f8c2e982ea7d863660ce8445c2fe33d",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261129-125752.json",
@@ -1011,7 +1021,12 @@
         "opponentDeck": "Phoenix Talons",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:4533d519abbe046a9a651f1ff76fe04a",
+        "replayed": "d1:a551f9e2e93453dd2d26777225679982",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261130-135218.json",
@@ -1063,7 +1078,12 @@
         "opponentDeck": "Dragon Enlightenment",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:46b85d06ec5bd03991c62a155707f8d6",
+        "replayed": "d1:d0546274e897a0177deb429d0ea44390",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261130-202944.json",
@@ -1089,7 +1109,12 @@
         "opponentDeck": "Mantis Manipulation",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:4b102035e423a64c1331e5f530ef51fc",
+        "replayed": "d1:1d0cbaceb0d6523688743cc22c6b7a43",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261130-234345.json",
@@ -1115,7 +1140,12 @@
         "opponentDeck": "Unicorn Maidens",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:89ad5bf0fd54f47f11d8fa667ad88796",
+        "replayed": "d1:745f8f30eb09958eea6423776190c80e",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261201-091151.json",
@@ -1141,7 +1171,12 @@
         "opponentDeck": "Allan Lion MCA",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:6d47e701f646da29ea6edca24c6113eb",
+        "replayed": "d1:9324f05a4eb437b2ff51cdb7232c22f4",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261201-102402.json",
@@ -1245,7 +1280,12 @@
         "opponentDeck": "Crab Control",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:5cd951a93838acb48ee1a6f3ab51cffd",
+        "replayed": "d1:597cff16bfcc9f8e84bf21ffa2cbd503",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261201-130952.json",
@@ -1297,7 +1337,12 @@
         "opponentDeck": "Crab Control",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:62049f904227459b145c5c84d6e74eb3",
+        "replayed": "d1:e9f983b9ec92343e6e87cd0a16e102b3",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261201-193516-344.json",
@@ -1375,7 +1420,12 @@
         "opponentDeck": "Allan Unicorn",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:9b35f2bb47acca6b77c3c263781056f5",
+        "replayed": "d1:46b1290627c64dbadaf241f89e29475f",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261202-103052-962.json",
@@ -1505,7 +1555,12 @@
         "opponentDeck": "Asahina Crane",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:48ff498db572d5d78a04d97f1d5e86a0",
+        "replayed": "d1:dd33b3cd59fee37cf1bda928f24ee2fa",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261202-144515-621.json",
@@ -1739,7 +1794,12 @@
         "opponentDeck": "Crab Control",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:d6fd1e0eb36a676e53a8ff204fcd4403",
+        "replayed": "d1:868074f74bdee9967524e1b01e7d283a",
+        "reason": "Issue #1449: a lasting Event is now discarded as it resolves and a reminder carries its effect; every command replays as recorded"
+      }
     },
     {
       "file": "practice-20261203-191602-940.json",

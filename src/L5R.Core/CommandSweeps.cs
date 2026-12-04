@@ -26,6 +26,7 @@ public sealed partial class MatchEngine
         EngineHooks.SweepsAfterApply.Register("Wave829", 400, static engine => engine.Wave829AfterCommand()); // Benten's Blessing's choice of Personalities
         EngineHooks.SweepsAfterApply.Register("Wave835", 500, static engine => engine.Wave835AfterCommand()); // the Heavens' Blessing's owed draws, Unbearable Weight's return to a hand
         EngineHooks.SweepsAfterApply.Register("CreatedCardsInPiles", 600, static engine => engine.RemoveCreatedCardsLeftInPiles());
+        EngineHooks.SweepsAfterApply.Register("EventReminders", 700, static engine => engine.DiscardEventsKeptInPlay()); // issue #1449 (EventReminders.cs)
 
         EngineHooks.SweepsAfterAccepted.Register("Fortifications", 100, static (engine, _) => engine.SweepFortifications()); // P15 (FortificationHoldings.cs)
         EngineHooks.SweepsAfterAccepted.Register("ZoneHistory", 200, static (engine, turnAtStart) => engine.SweepZoneHistory(turnAtStart)); // P21 (ZoneExtensions.cs)

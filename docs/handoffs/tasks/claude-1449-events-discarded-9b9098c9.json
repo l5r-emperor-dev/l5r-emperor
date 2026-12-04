@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "An Event whose effect lasts is discarded as it resolves: an after-apply sweep (EventReminders.cs) marks the instance that stays in Zone.EventInPlay as its effect reminder (CardInstance.EffectReminder; it keeps the id and every value the resolution stamped, so effects and engine references are unchanged) and puts a fresh card of the same definition, id '<event>-discarded', into its owner's Dynasty discard pile. When the effect ends the reminder is set aside in Zone.RemovedFromGame, where no view lists it. ReplayCheck gains --write-index --reverify REASON (Mendon chose to keep the 12 affected games): an index entry may record the export's digest, the digest now reached and the reason, and the check accepts exactly that pair.",
+  "validation": "bash tools/check.sh --skip-client: all passed (Cherry Blossom Festival test rewritten as the regression: card in the discard pile, reminder at Home in both views, reminder gone and card discarded once after the effect ends; Suspicions and 8 end-of-effect assertions updated). ReplayCheck: 71 replays, every card and every move legal (12 re-verified, winners and command counts unchanged). check_replays.py: all plain exports. check.sh --client-only: passed. check-persistent-home fails identically on clean main (filed #1451). Not hand-played.",
+  "remaining": "None for #1449; #1451 (pre-existing persistent-home probe failure) is separate.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1449",
+  "branch": "claude/1449-events-discarded",
+  "updated": "2026-12-04T10:12:47.740974+00:00"
+}
