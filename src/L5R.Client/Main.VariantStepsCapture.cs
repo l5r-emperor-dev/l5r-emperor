@@ -211,7 +211,7 @@ public partial class Main
             SupportRequire(MultiReady && StabilizationText(_inspector).Contains("They move to", StringComparison.Ordinal), "The summary names where they move: " + StabilizationText(_inspector));
             await SupportCapture("-11-dislodge-ready");
             await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.Name == "CommitAction")); await WaitDecisionPresentation(); await EventFrames(6);
-            SupportRequire(FindCard(near.Id)?.ProvinceIndex == 0 && FindCard(nearToo.Id)?.ProvinceIndex == 1 && FindCard(foe.Id)?.ProvinceIndex == 1, "The chosen Tactician moved to the current battlefield, no one else did");
+            SupportRequire(FindCard(near.Id)?.ProvinceIndex == 0 && FindCard(foe.Id)?.ProvinceIndex == 0 && FindCard(nearToo.Id)?.ProvinceIndex == 1, "The chosen Tactician and the Personality opposing him moved to the current battlefield (R-105); the Tactician not chosen did not");
 
             // 6. Issue #1453: in Infantry Maneuvers the defender's province placard carries the destruction symbol exactly while the attackers drawn to it would destroy it, and loses it when
             // an assignment moves away; in Cavalry Maneuvers the defending army already there is added to the province strength.

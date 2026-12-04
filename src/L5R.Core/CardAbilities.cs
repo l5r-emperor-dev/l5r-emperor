@@ -1721,10 +1721,11 @@ public static class AbilityCatalog
             Performer: "own-unbowed-personality-at-battle", Slots: [new("bow", "enemy-bare-card-lower-gold-than-performer", "Enemy card without attachments and with lower Gold Cost to bow"),
                 new("cost", "enemy-card-for-magistrate", "A Magistrate's optional enemy card: its Gold Cost becomes 0", 0, 1)]),
         // Dislodge the Foe (oracle-l5r-2024): Mendon: "N Tacticians may be designated as performers and there is one opposing personality". The Tacticians are a performing slot (not targets);
-        // they stand at one non-current battlefield with the Personality who opposes them there, and move to the current battlefield.
-        ["dislodge-the-foe"] = new("Battle", "Target one or more of your performing Tacticians at the same, non-current battlefield to target a Personality opposing them: Move the Tacticians to the current battlefield", "slots", MovesToBattle: true,
+        // they stand at one non-current battlefield with the Personality who opposes them there, and -- "Move them all to the current battlefield" (R-105, Mendon, issue #1462) -- the
+        // Tacticians AND that Personality move to the current battlefield.
+        ["dislodge-the-foe"] = new("Battle", "Target one or more of your performing Tacticians at the same, non-current battlefield to target a Personality opposing them: Move them all to the current battlefield", "slots", MovesToBattle: true,
             Slots: [new("tacticians", "own-tactician-away-from-battle", "Your performing Tacticians at one other battlefield", 1, 8, Performing: true), new("opposing", "enemy-personality-where-performers-stand", "The Personality opposing them")],
-            Move: new(MoveSpec.PerformingSlot, MoveSpec.CurrentBattlefield)),
+            Move: new(MoveSpec.PerformingSlotAndTarget, MoveSpec.CurrentBattlefield)),
         // Kyuden Kitsune (oracle-l5r-4642, Stronghold): Limited, bow one of your Forests to gain 1 Honor. ("Your forests are maddening" is flavor -- Mendon.) Its static movement negation is the Effect.
         ["kitsune-forest-honor"] = new("Limited", "Bow your target Forest to gain 1 Honor", "own-unbowed-card-with-keyword", RequiredKeywords: ["Forest"], Costs: ActionCost.BowTarget),
         // Know No Fear (oracle-l5r-4481) and To First Blood (oracle-l5r-8500): Strategies whose Reactions are played from a hand when another player's action targets your card.
