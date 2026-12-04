@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A province card the player selected before his Dynasty Phase opens its purchase (the same option and Gold payment step a click takes) as the phase begins: once per turn's Dynasty Phase, only for the viewer's own single-card province with an enabled purchase, only when nothing else is being drafted; retried after a battle presentation (Main.DynastyPreselect.cs).",
+  "validation": "check.sh --client-only: passed. Native check-support-cards (all modes) passed; dynasty-flow step 4: selected before Dynasty -> purchase open with PURCHASE OPTIONS on entering Dynasty (screenshot reviewed), a later render keeps it, cancel closes it for the phase, nothing selected opens nothing. Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1455",
+  "branch": "claude/1455-dynasty-preselected-purchase",
+  "updated": "2026-12-04T10:41:27.888794+00:00"
+}

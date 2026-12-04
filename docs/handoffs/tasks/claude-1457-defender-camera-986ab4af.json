@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Defender's camera is centred as the Battle Phase ends: FrameDynasty remembers a seat that saw an Attack Phase step after the declaration while the other player was active (it defended this turn) and gives it the same one-time reset to the fitted view, as the attacker's Dynasty Phase begins, that the active player gets (issue #659's behaviour). It waits for the battle presentation and table motions as before.",
+  "validation": "check.sh --client-only passed. Native check-support-cards (all modes) passed; dynasty-flow step 4: seat 0 defends a real battle, both pass into player 1's Dynasty Phase, the reset is keyed for seat 0, a panned table snaps back to the fitted view, only once, and a seat that did not defend that turn keeps its view; step 5 (#1455) still passes after merging main. Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1457",
+  "branch": "claude/1457-defender-camera",
+  "updated": "2026-12-04T11:09:21.872754+00:00"
+}
