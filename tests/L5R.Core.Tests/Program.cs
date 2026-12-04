@@ -512,7 +512,7 @@ static void SuspicionsEventInPlay()
     Equal(e.State.Players[1].Honor, honor1 - 1);
     Check(e.GetView(0).Players[1].EventsInPlay?.Any(c => c.Id == card.Id) ?? false, "Public zone: visible to the opponent");
     Check(e.GetView(1).Players[1].EventsInPlay?.Any(c => c.Id == card.Id) ?? false, "Public zone: visible to its own controller");
-    Check(!e.GetView(0).Players[1].Discard.Any(c => c.Id == card.Id), "Never discarded -- the effect is still active");
+    Check(e.GetView(0).Players[1].Discard.Any(c => c.Id == card.Id + "-discarded"), "Issue #1449: the card is discarded while its effect lasts at Home as a reminder");
     // "Before each of YOUR Action Phases": the opponent's turn triggers nothing...
     SkipToDynasty(e); Accept(e, Cmd(e, "endDynasty"));
     Equal(e.State.Phase, Phase.Action); Equal(e.State.ActivePlayerId, 0);
@@ -948,7 +948,7 @@ static void FormalApologyWatch()
         var e = MatchEngine.FromTestState(s);
         Resolve(e);
         Equal(e.State.Players[1].Honor, startingHonor + 2 - 3 + 5, "Dishonorable-death penalty (-3) drops Honor below starting, then the tea ceremony (+5) fires -- via the same shared GainHonor path, so any future honor-gain hook would apply equally");
-        Equal(e.State.Cards[watch.Id].Zone, Zone.DynastyDiscard, "One-shot: discarded once triggered");
+        Equal(e.State.Cards[watch.Id].Zone, Zone.RemovedFromGame, "One-shot: discarded once triggered (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
     }
 }
 static void HarshChoicesProvinceDestroy()
@@ -1005,7 +1005,7 @@ static void RebuildingKyudenHidaDuration()
     Equal(e.State.Cards[card.Id].Zone, Zone.EventInPlay, "Still active through the controller's own next turn (\"your first turn from now\")");
     EndTurnFully(e); // player 1's turn ends -> player 0's turn
     EndTurnFully(e); // player 0's turn ends -> player 1's SECOND-next turn
-    Equal(e.State.Cards[card.Id].Zone, Zone.DynastyDiscard, "Effect ended: the controller's second turn from now has begun");
+    Equal(e.State.Cards[card.Id].Zone, Zone.RemovedFromGame, "Effect ended: the controller's second turn from now has begun (issue #1449: the card was discarded as it resolved; the effect's reminder is set aside)");
 }
 static void TimesOfStrifeProvinceClampAndDiscard()
 {

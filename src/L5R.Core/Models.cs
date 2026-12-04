@@ -330,6 +330,9 @@ public sealed class CardInstance
     // that says it is a created card: it has no physical card to return to (it is removed from the game when it leaves play) and the client marks it so. Every other created card is a
     // CardDefinition.CreatedOnly scan and needs no marker.
     public bool CreatedCopy { get; set; }
+    // Issue #1449 (EventReminders.cs): not a card -- the Home reminder of a lasting Event, whose card is in its owner's discard pile. It sits in Zone.EventInPlay while the effect lasts, then in
+    // Zone.RemovedFromGame, where no view lists it.
+    public bool EffectReminder { get; set; }
     // Issue #501 (Mendon's item 32, EmperorMechBCopies.cs): what the client's "duplicate" frame shows for a copy -- the instance id and definition id of the card it copies (its scan
     // is the original's), and the conditions on the copy (timed removal, ...), each a human-readable sentence. Null / empty for every card that is not a copy.
     public string? CopyOfCardId { get; set; }
