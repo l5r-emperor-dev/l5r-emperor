@@ -97,7 +97,7 @@ jobs:
         # from the test runner's --shard I/N and are exact partitions of one build's cases.
         # The rules jobs skip what only the Godot client reads (1 GB of client art, assets/ui, the .import/.uid sidecars): about a quarter
         # fewer files and ~1.3 GB less to fetch, verified by running every part in such a checkout (issue #798). The client job needs all of it.
-        # Issue #1458: each Core and AI job runs its half as two finer slices side by side (--split 2: shards 1-2 or 3-4 of 4), since one test
+        # Issue #1458: each Core and AI job runs its half as finer slices side by side (Core --split 4: shards 1-4 or 5-8 of 8; AI --split 2), since one test
         # process used one of the runner's cores. The Mac job is verify-mac, below.
         include:
           - os: windows-2022-quick
@@ -128,7 +128,7 @@ jobs:
               !*.uid
           - os: windows-2022-core-1
             runner: [windows-2022]
-            args: --part core --shard 1/2 --split 2
+            args: --part core --shard 1/2 --split 4
             timeout: 20
             sparse: |
               /*
@@ -141,7 +141,7 @@ jobs:
               !*.uid
           - os: windows-2022-core-2
             runner: [windows-2022]
-            args: --part core --shard 2/2 --split 2
+            args: --part core --shard 2/2 --split 4
             timeout: 20
             sparse: |
               /*
