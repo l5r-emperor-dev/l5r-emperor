@@ -624,6 +624,7 @@ public partial class Main : Node
         if (_session.Online && _session.Snapshot.PlayersConnected is { } connected && connected.Any(p => !p)) _status.Text = $"Room {_session.Snapshot.RoomCode} · waiting for both players to connect";
         ObserveCopyResults();
         FrameDynasty(); // before the End Dynasty button is built
+        OpenPreselectedPurchase(); // issue #1455
         RenderTimeline(); RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); FrameNewBattle(); FrameReactionTarget();
         RenderBattleFeedback();
         ObserveShownCards();
