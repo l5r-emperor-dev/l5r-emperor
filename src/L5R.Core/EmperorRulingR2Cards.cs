@@ -243,7 +243,7 @@ public sealed partial class MatchEngine
             if (FocusEffectAbilityOf(focusId) is not { } abilityId || !IsDelayFocusEffect(abilityId)) continue;
             var focus = Card(focusId); var owner = focus.OwnerId;
             if (!loserIds.Any(id => Card(id).OwnerId == owner) || duel.DelayedLosses.Any(d => d.PlayerId == owner)) continue;
-            _state.PendingFocusChoice = new PendingFocusChoice { Index = index, FocusCardId = focusId, PlayerId = owner, Candidates = [DelayLossKey], AbilityId = abilityId, DelayDecision = true };
+            _state.PendingFocusChoice = new PendingFocusChoice { Index = index, FocusCardId = focusId, PlayerId = owner, Candidates = [DuelLossDelayKey], AbilityId = abilityId, DelayDecision = true };
             _state.PendingChoice = new("focusEffectChoice", owner, focusId, $"{Definition(focus).Name} (Focus Effect): {Player(owner).Name}, you may choose now to delay the effects of losing this duel until after the next Dynasty Phase begins.");
             _state.PriorityPlayerId = owner; _state.ConsecutivePasses = 0;
             Emit("focusEffectChoiceOffered", $"{Player(owner).Name} may delay the effects of losing this duel ({Definition(focus).Name}).", owner, focusId);
@@ -252,13 +252,14 @@ public sealed partial class MatchEngine
         return false;
     }
 
-    private const string DelayLossKey = "delay";
+    /// <summary>The TargetId of the "delay the effects of losing this duel" answer to a delay Focus Effect's choice.</summary>
+    public const string DuelLossDelayKey = "delay";
 
     // The answer: "delay" (TargetId) or "decline" (Choice). The duel then resolves (again), asking the next delay Focus Effect if there is one.
     private void ResolveDelayDecision(GameCommand command, PendingFocusChoice pending)
     {
         var duel = _state.PendingDuel!; var focus = Card(pending.FocusCardId);
-        Require(command.Choice == "decline" || command.TargetId == DelayLossKey, "Choose to delay the effects of losing this duel, or decline.");
+        Require(command.Choice == "decline" || command.TargetId == DuelLossDelayKey, "Choose to delay the effects of losing this duel, or decline.");
         if (command.Choice == "decline") Emit("focusEffectDeclined", $"{Player(pending.PlayerId).Name} did not delay the effects of losing the duel ({Definition(focus).Name}).", pending.PlayerId, pending.FocusCardId);
         else
         {
@@ -271,7 +272,7 @@ public sealed partial class MatchEngine
 
     private IEnumerable<ActionOption> DelayDecisionActions(PendingFocusChoice p)
     {
-        yield return new("chooseFocusEffect", "Delay the effects of losing this duel", true, null, new GameCommand("chooseFocusEffect", p.PlayerId, _state.Version, CardId: p.FocusCardId, TargetId: DelayLossKey), p.FocusCardId);
+        yield return new("chooseFocusEffect", "Delay the effects of losing this duel", true, null, new GameCommand("chooseFocusEffect", p.PlayerId, _state.Version, CardId: p.FocusCardId, TargetId: DuelLossDelayKey), p.FocusCardId);
         yield return new("chooseFocusEffect", "Do not delay", true, null, new GameCommand("chooseFocusEffect", p.PlayerId, _state.Version, CardId: p.FocusCardId, Choice: "decline"), p.FocusCardId);
     }
 

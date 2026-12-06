@@ -9,7 +9,9 @@ public static class DuelOpponent
         var legal = actions.Where(a => a.Enabled && a.Command is not null).ToArray();
         GameCommand? First(string type) => legal.FirstOrDefault(a => a.Type == type)?.Command;
         if (view.PendingChoice?.Type == "focusEffectChoice")
-            return legal.FirstOrDefault(a => a.Type == "chooseFocusEffect" && a.Command!.Choice == "decline")?.Command ?? First("chooseFocusEffect");
+            // Issue #1475 (Mendon): a bot that lost the duel always delays the effects of losing it when a Focus Effect offers that. Every other Focus Effect choice is declined.
+            return legal.FirstOrDefault(a => a.Type == "chooseFocusEffect" && a.Command!.TargetId == MatchEngine.DuelLossDelayKey)?.Command
+                ?? legal.FirstOrDefault(a => a.Type == "chooseFocusEffect" && a.Command!.Choice == "decline")?.Command ?? First("chooseFocusEffect");
         var fromBelow = TrainingOpponent.ChallengedFromBelow(view); // challenged by a lower duel stat: accept, and Strike before anyone focuses
         if (fromBelow && view.PendingDuel is { Stage: "AwaitingAccept" } && First("acceptDuel") is { } accept) return accept;
         if (view.PendingDuel is { Stage: "Focusing" })

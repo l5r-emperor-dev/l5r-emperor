@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Bots always delay the effects of losing a duel when a Focus Effect offers it. The duel screen bot (DuelOpponent, used by every level in Practice) declined every Focus Effect choice; it now takes the delay and still declines the others. The engine already offered the choice for all seven delay cards; no engine behaviour changed (the answer key became a public constant, MatchEngine.DuelLossDelayKey).",
+  "validation": "New AI test puts each of the seven delay Focus Effects in a lost duel and asks DuelOpponent and TrainingOpponent at Easy, Moderate and Hard: failed before the fix for DuelOpponent on all seven (TrainingOpponent already delayed), passes after. bash tools/check.sh --skip-client: exit 0 on the Mac. Client builds. Not played in a native window.",
+  "remaining": "None; ready for review. TrainingOpponent delays through its general scoring, not a named rule; the test pins it at every level.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1475",
+  "branch": "claude/1475-bots-delay-duel-loss",
+  "updated": "2026-12-06T16:34:57.058393+00:00"
+}
