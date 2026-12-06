@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 7 practice games from 2026-12-05 to 2026-12-06 added (6 won by Mendon, 1 by the bot: Unicorn Maidens on 2026-12-05). Note on the 2026-12-06 16:39 Crane v Spider game: Discovering a Conspiracy on Mendon's own Doji Genshin was a misclick. practice-20261204-215454-918.json stays out (byte-identical second export of an indexed game).",
+  "validation": "tools/replays/check_replays.py: 92 files, all plain exports; ReplayCheck: 92 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1477",
+  "branch": "claude/1477-practice-replays",
+  "updated": "2026-12-06T16:46:31.272802+00:00"
+}

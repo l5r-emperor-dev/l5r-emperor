@@ -2225,6 +2225,188 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261205-084713-011.json",
+      "sha256": "3c18b3415f215a6f0a7afb4bfcb7e7677c72812a80cbaa1a118de807ea9b523a",
+      "commands": 90,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261205-091503-597.json",
+      "sha256": "5d8334b34d72be270a278558d4714223fd67f6227a5d516f054d5b3bb509060f",
+      "commands": 283,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261205-095612-147.json",
+      "sha256": "ad7908b1bff3e8b15dd878c840bd7bf16f361ceb45b64c760b77d553fec05527",
+      "commands": 178,
+      "turns": 14,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261205-100528-117.json",
+      "sha256": "79045602335f3419c5e2b9aad0381d0081b59913c3c26dd9ce93480b0776b9c1",
+      "commands": 115,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261206-102715-602.json",
+      "sha256": "02c3f490b20fc085ff6c5a01b1340c53dbb2319b41f4896079922ed5afcadc4e",
+      "commands": 169,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Dominance",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261206-104745-496.json",
+      "sha256": "7d16e53486ae7c57179242a3e73032d485fc2198631be524cd028bcbb4129bca",
+      "commands": 216,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Crane Dominance",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261206-163925-843.json",
+      "sha256": "4434d4c065f20b985bda1490451c3bdba18b6fe7321faf6e59fc8c42b4f5f113",
+      "commands": 228,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        },
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        }
+      ],
+      "note": "Misclick: Discovering a Conspiracy used on Mendon's own Doji Genshin (command 206, turn 14); never a choice in a real game.",
+      "practice": {
+        "yourDeck": "Crane Dominance",
+        "opponentDeck": "Spider Conquer",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
