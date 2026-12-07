@@ -454,6 +454,9 @@ public sealed class PlayerState
     public string StrongholdId { get; set; } = "";
     public List<string> DynastyDeck { get; set; } = [];
     public List<string> FateDeck { get; set; } = [];
+    // Issue #1479: how many cards each deck held at the beginning of the game, before the Provinces were filled and the opening hand drawn. Recorded once, when the engine is first built on the state.
+    public int DynastyDeckStart { get; set; }
+    public int FateDeckStart { get; set; }
     public List<string> Hand { get; set; } = [];
     public List<ProvinceState> Provinces { get; set; } = [];
     // Brotherhood Schism (issue #453, batch 2): the last turn this player put a Ring into play (its own recruit action), the AssignedToAttackTurn convention.
@@ -1558,6 +1561,14 @@ public sealed record PlayerView(int Id, string Name, string Clan, int Honor, int
     CardView[]? Underneath = null)
 {
     public HandLimitView? HandLimit { get; init; }
+    /// <summary>Issue #1479 (Mendon, 2026-12-07; replaces the 2026-10-13 ruling): the cards now in this player's Dynasty deck. Public to both seats. Null from a server older than this field.</summary>
+    public int? DynastyDeckCount { get; init; }
+    /// <summary>The cards now in this player's Fate deck. Public to both seats.</summary>
+    public int? FateDeckCount { get; init; }
+    /// <summary>The cards this player's Dynasty deck held at the beginning of the game. Public to both seats.</summary>
+    public int? DynastyDeckStart { get; init; }
+    /// <summary>The cards this player's Fate deck held at the beginning of the game. Public to both seats.</summary>
+    public int? FateDeckStart { get; init; }
     /// <summary>True once this player bought, overlaid or discarded a province card since the current Dynasty Phase began (public; absent/false in older payloads).</summary>
     public bool DynastyActionTaken { get; init; }
     /// <summary>Issue #1283: true while this player would win by Honor or Enlightenment the moment their next turn begins, by the same tests the turn start applies (public inputs only).</summary>

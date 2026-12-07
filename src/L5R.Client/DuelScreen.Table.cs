@@ -155,7 +155,7 @@ public partial class DuelScreen
                 }
                 else if (!CinematicBusy && (!old.TryGetValue(card.Id, out var previous) || previous.Card.Zone != Zone.Focused) && old.Count > 0)
                 {
-                    // A face-down card that appears while the public hand count did not fall came from the deck (deck sizes are hidden); hidden hands remain backs.
+                    // A face-down card that appears while the public hand count did not fall came from the deck; hidden hands remain backs.
                     var key = (card.OwnerId, Zone.FateDeck);
                     var player = view.Players.First(p => p.Id == card.OwnerId);
                     var fromDeck = !card.FaceUp && priorHand.TryGetValue(card.OwnerId, out var priorHandCount) && priorHandCount <= player.HandCount;

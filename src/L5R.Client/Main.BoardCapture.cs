@@ -398,7 +398,7 @@ public partial class Main
             var actual = HudDescendants(dialog).OfType<CardTile>().Select(t => t.Card.Id).Order().ToArray();
             if (!expected.SequenceEqual(actual)) throw new InvalidOperationException("Pile inspection exposed a deck card or omitted a discarded card.");
             var deck = pile.PileZone is Zone.DynastyDeck or Zone.FateDeck;
-            if (deck ? pile.Count != TablePile.DeckDepth || System.Text.RegularExpressions.Regex.IsMatch(pile.TooltipText, @"\b\d+ cards\b(?! in hand)") : pile.Count != expected.Length || !pile.TooltipText.Contains($"{expected.Length} cards", StringComparison.Ordinal)) throw new InvalidOperationException("Pile hover text discloses a deck size or disagrees with the projected public pile.");
+            if (deck ? pile.Count != TablePile.DeckDepth || !pile.TooltipText.Contains(TablePile.Remaining(player, pile.PileZone) ?? "no count", StringComparison.Ordinal) : pile.Count != expected.Length || !pile.TooltipText.Contains($"{expected.Length} cards", StringComparison.Ordinal)) throw new InvalidOperationException("Pile hover text lacks the deck's \"X of Y remaining\" or disagrees with the projected public pile.");
             dialog.Hide(); dialog.QueueFree();
         }
         var badge = _clanHud.GetChildren().OfType<ClanPlaque>().Last();

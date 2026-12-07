@@ -22,7 +22,17 @@ public sealed partial class MatchEngine
         "Not implemented: published card abilities, Border Keep filtering, Imperial Favor, cavalry, duels, dishonored cards, Rings, events, regions, spells and general nested reactions."
     ];
 
-    private MatchEngine(MatchState state, ulong seed, string scenario) { _state = state; _seed = seed; _scenario = scenario; EngineHooks.Initialize(); AssignUnitNumbers(); }
+    private MatchEngine(MatchState state, ulong seed, string scenario) { _state = state; _seed = seed; _scenario = scenario; EngineHooks.Initialize(); AssignUnitNumbers(); RecordDeckStarts(); }
+    // Issue #1479: every setup builds the engine on its shuffled decks before filling the Provinces and drawing the opening hand, so the first engine built on a state sees the decks as the game began.
+    // A copy, a test state or a continued game already carries the numbers and keeps them.
+    private void RecordDeckStarts()
+    {
+        foreach (var player in _state.Players)
+        {
+            if (player.DynastyDeckStart == 0) player.DynastyDeckStart = player.DynastyDeck.Count;
+            if (player.FateDeckStart == 0) player.FateDeckStart = player.FateDeck.Count;
+        }
+    }
     // Issue #611: every Personality in play gets a match-unique number the first time it is seen there (once per committed command and at construction).
     // Cards are walked in dictionary (opaque-id) order, so which of several units entering together gets the lower number carries no setup information.
     private void AssignUnitNumbers()

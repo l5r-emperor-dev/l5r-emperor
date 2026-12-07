@@ -454,7 +454,10 @@ static async Task LookSurvivesRestart()
             for (var s = 0; s < 2; s++) latest[s] = await ReadLargeTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == 3);
             Check(reference.Execute(new GameCommand("arrangeTopCards", 0, 2, CardIds: ["2:top", "0:discard", "1:bottom"])).Accepted, "The reference match accepts the same arrangement");
             Check(latest[0].GetProperty("view").GetProperty("pendingLook").ValueKind == JsonValueKind.Null, "The look is over");
-            foreach (var seat in latest) Check(!seat.GetRawText().Contains("deckcount", StringComparison.OrdinalIgnoreCase) && !seat.GetRawText().Contains("cardsremaining", StringComparison.OrdinalIgnoreCase), "No seat's state carries a current deck count, even after a look");
+            foreach (var seat in latest) Check(!seat.GetRawText().Contains("cardsremaining", StringComparison.OrdinalIgnoreCase), "No seat's look carries a stand-alone deck count");
+            // Issue #1479: the deck sizes themselves are public -- both seats are sent the same four numbers for each player.
+            string Sizes(JsonElement state) => string.Join(";", state.GetProperty("view").GetProperty("players").EnumerateArray().Select(p => $"{p.GetProperty("dynastyDeckCount")}/{p.GetProperty("dynastyDeckStart")},{p.GetProperty("fateDeckCount")}/{p.GetProperty("fateDeckStart")}"));
+            Check(Sizes(latest[0]) == Sizes(latest[1]) && !Sizes(latest[0]).Contains("/0"), "Both seats are sent the same deck sizes: " + Sizes(latest[0]) + " vs " + Sizes(latest[1]));
             foreach (var socket in sockets) socket.Dispose();
         }
         // ---- second server: restart; the arrangement is part of the journal ----

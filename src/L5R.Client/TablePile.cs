@@ -8,7 +8,7 @@ public partial class TablePile : TooltipButton
 {
     public int OwnerId { get; }
     public Zone PileZone { get; }
-    /// <summary>Decorative stack height of a deck. The real deck size is hidden information (EE-STATE-014) and never reaches the client, so every deck is drawn the same.</summary>
+    /// <summary>Decorative stack height of a deck: every deck is drawn the same. The real size is public since issue #1479 and is told in the hover text ("X of Y remaining"), not by the stack.</summary>
     public const int DeckDepth = 20;
     public int Count { get; }
     private readonly Texture2D? _face;
@@ -41,6 +41,12 @@ public partial class TablePile : TooltipButton
         var t = (float)_settle; t = t * t * (3 - 2 * t);
         _shownCount = Mathf.Lerp(_startCount, Count, t); QueueRedraw();
     }
+    /// <summary>Issue #1479: "X of Y remaining" for a deck: the cards in it now, of those it held at the beginning of the game. Public to both players. Null when the server sent no count.</summary>
+    public static string? Remaining(PlayerView player, Zone deck)
+    {
+        var (now, start) = deck == Zone.FateDeck ? (player.FateDeckCount, player.FateDeckStart) : (player.DynastyDeckCount, player.DynastyDeckStart);
+        return now is { } x && start is { } y ? $"{x} of {y} remaining" : null;
+    }
     public TablePile(PlayerView player, Zone zone, Action open, CardDefinition? recentDiscard = null)
     {
         OwnerId = player.Id; PileZone = zone;
@@ -54,7 +60,7 @@ public partial class TablePile : TooltipButton
         // The projection doesn't expose chronological pile order. The face is a
         // representative public card, not a claim about the top of an ordered pile.
         _face = _discard && (recentDiscard ?? cards.FirstOrDefault()?.Definition) is { } def ? CardTile.Artwork(def) : null;
-        TooltipText = $"{player.Clan} · {name}" + (zone is Zone.FateDeck or Zone.DynastyDeck ? "" : $"\n{Count} cards") + (zone == Zone.FateDeck ? $" · {player.HandCount} in hand" : "") +
+        TooltipText = $"{player.Clan} · {name}" + (zone is Zone.FateDeck or Zone.DynastyDeck ? Remaining(player, zone) is { } left ? "\n" + left : "" : $"\n{Count} cards") + (zone == Zone.FateDeck ? $" · {player.HandCount} in hand" : "") +
             (_discard ? "\nClick to inspect the pile. The face previews a public discard." : "\nDeck contents and order remain hidden.");
         Flat = true; Text = ""; MouseDefaultCursorShape = CursorShape.PointingHand;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;

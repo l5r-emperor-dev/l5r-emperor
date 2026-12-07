@@ -2,14 +2,14 @@ using static RegressionAssertions;
 using System.Text.Json;
 using L5R.Core;
 
-// EE-STATE-014 / EE-Areas-of-the-game-071: no seat's projection carries a current deck count, not even the deck owner's.
+// Issue #1479 (Mendon, 2026-12-07; replaces the EE-STATE-014 reading of 2026-10-13): each deck's current and starting size is public to both seats; its contents and order are not.
 // EE-Areas-of-the-game-072: a rejected command must not reveal what a hidden card is or can do.
 internal static class HiddenInformationTests
 {
     public static void Run(TestRunner runner)
     {
         (string Name, Action Test)[] tests = [
-            ("Neither seat's view, events or look/search deck choices carry a current Dynasty/Fate deck count: the serialized views are identical whatever the deck sizes", NoDeckCountsAnywhere),
+            ("Deck sizes are public: both seats read each Dynasty and Fate deck's current size and the size it began the game with (\"X of Y remaining\"), and no deck card's identity", DeckSizesArePublic),
             ("A request naming a hidden card (own deck, own face-down province, opponent's hand, unknown id) is refused with one generic error and an unchanged version, whether or not the card has the ability", HiddenSourceRefusalIsGeneric),
             ("The generic refusal does not hide what a visible card can do: a visible card without the ability is still told so. (Legitimate private looks are covered by the deck-look suite.)", VisibleSourceStillInformative),
         ];
@@ -38,22 +38,31 @@ internal static class HiddenInformationTests
         return c;
     }
 
-    private static void NoDeckCountsAnywhere()
+    private static void DeckSizesArePublic()
     {
-        var small = MatchEngine.CreateEconomyScenario(); var large = MatchEngine.CreateEconomyScenario();
-        foreach (var owner in new[] { 0, 1 })
-            for (var i = 0; i < 9; i++) { Put(large.State, "training-armor", owner, Zone.FateDeck); Put(large.State, "training-farm", owner, Zone.DynastyDeck); }
+        var e = MatchEngine.CreateEconomyScenario();
+        var decks = e.State.Players.Select(p => (Dynasty: p.DynastyDeck.Count, Fate: p.FateDeck.Count)).ToArray();
+        foreach (var seat in new[] { 0, 1 })
+            foreach (var p in e.GetView(seat).Players)
+            {
+                Check(p.DynastyDeckCount == decks[p.Id].Dynasty && p.FateDeckCount == decks[p.Id].Fate, $"Seat {seat} is told the wrong current size of player {p.Id}'s decks: {p.DynastyDeckCount}/{p.FateDeckCount}");
+                Check(p.DynastyDeckStart == 40 && p.FateDeckStart == 40, $"Seat {seat} is told the wrong starting size of player {p.Id}'s decks: {p.DynastyDeckStart}/{p.FateDeckStart}");
+                Check(p.DynastyDeckCount == 36 && p.FateDeckCount == 34, $"After setup 4 Dynasty cards are in the Provinces and 6 Fate cards in hand: {p.DynastyDeckCount}/{p.FateDeckCount}");
+            }
+        // A card leaving a deck lowers the current size and leaves the starting size alone -- through a rebuilt engine and a replay as well.
+        var s = e.State; var drawn = s.Players[0].FateDeck[0];
+        s.Players[0].FateDeck.RemoveAt(0); s.Players[0].Hand.Add(drawn); s.Cards[drawn].Zone = Zone.Hand;
+        var later = MatchEngine.FromTestState(s).GetView(1).Players[0];
+        Check(later.FateDeckCount == 33 && later.FateDeckStart == 40 && later.DynastyDeckStart == 40, $"After a draw the other seat reads 33 of 40: {later.FateDeckCount} of {later.FateDeckStart}");
+        var replayed = MatchEngine.Replay(e.ExportReplay()).GetView(0).Players[1];
+        Check(replayed.FateDeckStart == 40 && replayed.DynastyDeckStart == 40, "A replayed game keeps the starting sizes");
+        // The sizes are all a deck gives away: no deck card's id is in either seat's view.
         foreach (var seat in new[] { 0, 1 })
         {
-            var a = Json(small.GetView(seat)); var b = Json(large.GetView(seat));
-            Check(a == b, $"Seat {seat}'s view depends on the deck sizes");
-            Check(!a.Contains("deckcount", StringComparison.OrdinalIgnoreCase) && !a.Contains("cardsremaining", StringComparison.OrdinalIgnoreCase), $"Seat {seat}'s view still names a deck count");
-        }
-        var published = MatchEngine.CreateStarterMatch();
-        foreach (var seat in new[] { 0, 1 })
-        {
-            var json = Json(published.GetView(seat));
-            Check(!json.Contains("DeckCount", StringComparison.OrdinalIgnoreCase) && !json.Contains("deckCount", StringComparison.Ordinal), "The opening view names a deck count");
+            var json = Json(e.GetView(seat));
+            foreach (var id in e.State.Players.SelectMany(p => p.DynastyDeck.Concat(p.FateDeck)))
+                Check(!json.Contains('"' + id + '"', StringComparison.Ordinal), $"Seat {seat}'s view names deck card {id}");
+            Check(!json.Contains("cardsremaining", StringComparison.OrdinalIgnoreCase), $"Seat {seat}'s view carries a look/search deck count");
         }
     }
 

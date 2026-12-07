@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Hovering a Dynasty or Fate deck shows 'X of Y remaining' (current size of the deck's size at the beginning of the game) for both players and all four decks; the deck click dialog and the duel screen's Fate pile show it too. Reverses points 1 and 2 of the 2026-10-13 no-deck-counts ruling on Mendon's confirmed instruction (decision 2026-12-07-deck-counts-public.md). PlayerView gains four optional fields (no protocol bump); the engine records each deck's starting size once. Contents, order and the generic hidden-card refusal are unchanged.",
+  "validation": "Core hidden-information test rewritten: both seats read the same current and starting sizes, a draw lowers only the current size, a replay keeps the starting sizes, no deck card id is in a view (the old no-counts test failed against the change, as expected). Server test updated: both seats receive the same sizes over the wire. bash tools/check.sh --skip-client: exit 0 on the Mac. Native window (Mac, capture mode published-board-piles): the pile hover check passes, and fails when the count line is removed. Not hovered by hand; Windows not run natively.",
+  "remaining": "The published-board-piles capture mode fails later, at its clan badge step (Main.BoardCapture.cs line 405), on main as well; no script runs that mode. Not fixed here.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1479",
+  "branch": "claude/1479-deck-count-tooltip",
+  "updated": "2026-12-07T11:10:29.339612+00:00"
+}
