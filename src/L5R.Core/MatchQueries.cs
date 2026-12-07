@@ -62,8 +62,8 @@ public sealed partial class MatchEngine
                 Celestials: owned.Where(c => c.Zone == Zone.Celestial).Select(c => ViewCard(c)).ToArray(),
                 FocusCount: owned.Count(c => c.Zone == Zone.Focused),
                 Underneath: owned.Where(c => c.Zone == Zone.Underneath).Select(c => ViewUnder(c, playerId)).ToArray())
-            { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, // issue #1479: deck sizes are public; contents and order are not
-              HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
+            // Issue #1479: deck sizes are public to both seats; contents and order are not.
+            { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
         }).ToArray();
         var duel = _state.PendingDuel;
         return new(ContentVersion, _scenario, _state.Version, _state.TurnNumber, playerId, _state.ActivePlayerId, _state.PriorityPlayerId,
