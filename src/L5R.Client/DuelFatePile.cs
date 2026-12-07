@@ -17,7 +17,7 @@ public partial class DuelFatePile : TooltipButton
     public DuelFatePile(PlayerView player, Action open)
     {
         OwnerId = player.Id; _count = TablePile.DeckDepth; _shown = _count; Flat = true;
-        TooltipText = $"{player.Clan} · Fate deck\nSize, contents and order remain hidden.";
+        TooltipText = $"{player.Clan} · Fate deck" + (TablePile.Remaining(player, Zone.FateDeck) is { } left ? "\n" + left : "") + "\nContents and order remain hidden.";
         MouseDefaultCursorShape = CursorShape.PointingHand; TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         foreach (var state in new[] { "normal", "hover", "pressed", "focus" }) AddThemeStyleboxOverride(state, new StyleBoxEmpty());
         Pressed += open; MouseEntered += QueueRedraw; MouseExited += QueueRedraw;

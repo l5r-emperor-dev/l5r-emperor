@@ -51,7 +51,6 @@ public sealed partial class MatchEngine
                 // other province leaves it null, keeping the legacy Card field as the whole story (the PR #544 view contract).
                 { FortificationIds = FortificationsOf(player.Id, p.Index), StrengthModifier = StrengthModifierOf(p), StrengthNotes = StrengthNotesOf(p), DynastySlots = p.CardId2 is null ? null : [new(0, p.CardId is null ? null : ViewCard(Card(p.CardId), Card(p.CardId).FaceUp)), new(1, ViewCard(Card(p.CardId2), Card(p.CardId2).FaceUp))] }).ToArray(), // issue #503
                 player.Id == playerId ? player.Hand.Select(id => ViewCard(Card(id))).ToArray() : [], player.Hand.Count,
-                // Current Dynasty/Fate deck sizes are hidden information (EE-STATE-014): no seat's projection carries them, not even the deck owner's.
                 owned.Where(c => c.Zone is Zone.DynastyDiscard or Zone.FateDiscard or Zone.Dead).Select(c => ViewCard(c)).ToArray(),
                 player.ProclaimUsedTurn == _state.TurnNumber, player.DishonorLossPending,
                 owned.Where(c => c.Zone == Zone.RemovedFromGame && !c.EffectReminder).Select((c, i) => c.FaceUp || c.OwnerId == playerId ? ViewCard(c) : HiddenRemovedView(c, i)).ToArray(), // issue #821: a face-down card removed from the game stays hidden from the other player
@@ -63,7 +62,8 @@ public sealed partial class MatchEngine
                 Celestials: owned.Where(c => c.Zone == Zone.Celestial).Select(c => ViewCard(c)).ToArray(),
                 FocusCount: owned.Count(c => c.Zone == Zone.Focused),
                 Underneath: owned.Where(c => c.Zone == Zone.Underneath).Select(c => ViewUnder(c, playerId)).ToArray())
-            { HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
+            // Issue #1479: deck sizes are public to both seats; contents and order are not.
+            { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
         }).ToArray();
         var duel = _state.PendingDuel;
         return new(ContentVersion, _scenario, _state.Version, _state.TurnNumber, playerId, _state.ActivePlayerId, _state.PriorityPlayerId,

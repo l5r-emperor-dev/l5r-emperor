@@ -114,7 +114,8 @@ public partial class Main
         body.AddChild(Palette.Text(player.Clan + " · " + name, 27, Palette.Gold, true));
         if (deck)
         {
-            body.AddChild(Palette.Wrapped("Deck size, contents and order are hidden.", 19));
+            if (TablePile.Remaining(player, zone) is { } left) body.AddChild(Palette.Text(left, 21)); // issue #1479: the deck's size is public
+            body.AddChild(Palette.Wrapped("Deck contents and order are hidden.", 19));
             if (zone == Zone.FateDeck) body.AddChild(Palette.Text($"{player.HandCount} cards in hand", 18));
             return;
         }

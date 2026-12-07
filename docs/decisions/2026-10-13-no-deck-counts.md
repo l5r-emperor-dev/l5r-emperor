@@ -1,5 +1,7 @@
 # No deck counts in any view; one generic refusal for hidden cards
 
+**Points 1 and 2 were replaced on 2026-12-07 by [deck sizes are public](2026-12-07-deck-counts-public.md) (#1479). Point 3 (the generic refusal) stands.**
+
 Status: accepted (Mendon, rules lead; confirmed 2026-10-13). Issue #919. Evidence: rules validation audit, EE-STATE-014, EE-Areas-of-the-game-071 and -072.
 
 ## Decision
