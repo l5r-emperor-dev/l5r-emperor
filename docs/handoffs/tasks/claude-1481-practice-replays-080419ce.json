@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 15 practice replays (2026-12-06 to 2026-12-08) to replays/games and replays/index.json; corpus now 107 games.",
+  "validation": "check_replays: 107 replay files, all plain exports. ReplayCheck: 107 replays rebuilt, every card and every move legal.",
+  "remaining": "None; ready for review. practice-20261204-215454-918.json stays out as a byte-identical duplicate of practice-20261204-215408-208.json.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1481",
+  "branch": "claude/1481-practice-replays",
+  "updated": "2026-12-08T20:45:46.441894+00:00"
+}
