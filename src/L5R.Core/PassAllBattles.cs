@@ -6,11 +6,11 @@ namespace L5R.Core;
 //   * Taking it is a pass (the ordinary Pass, with its forced-pass, first-action and Killing Grounds handling) and sets a per-player flag.
 //   * While a flagged player holds the priority and nothing is waiting for an answer, the engine passes for them (RunPassAllBattles, after each command).
 //     As Attacker the same applies to choosing the next battle: the lowest remaining battlefield is selected, then the next lowest.
-//   * The Engage window and the "before this battle resolves" Reaction prompt are the exceptions (issue #803): a flagged player has chosen to take no
-//     action in the battles, so the engine declines those Reactions for them. A window the other player can still use stays open for the other player.
-//   * Any other decision or window that needs the flagged player (a reaction, an Either/Or, a duel ...) is never answered for them; the engine waits, and
-//     carries on once it is answered.
-//   * An action (an ability, a Strategy, a Reserve recruit, an equip) taken by the OTHER player in a battle ends the pass: the flag is cleared and the
+//   * The Engage window is the one exception (issue #803): a flagged player has chosen to take no action in the battles, so the engine declines their Engage
+//     Reactions for them. A window the other player can still use stays open for the other player.
+//   * Every other decision or window that needs the flagged player is never answered for them: a Reaction before, during or after the battle's resolution
+//     (Akodo Dairuko's, issue #1489), an Either/Or, a duel ... The engine waits, the flag stays raised whatever they answer, and it carries on afterwards.
+//   * An action (an ability, a Strategy, a Reserve recruit, an equip; a Reaction is one, in the Engage window or at the resolution) taken by the OTHER player in a battle ends the pass: the flag is cleared and the
 //     player must choose Pass all battles again.
 //   * If both players take it, every remaining battle is resolved without further actions and the Attack Phase ends.
 //   * The flags last only while battles are being fought: they are cleared the moment the Phase leaves Battle / BattleSelection.
@@ -74,15 +74,15 @@ public sealed partial class MatchEngine
             : null;
     }
 
-    /// <summary>The Reaction the engine declines for a player who has taken Pass all battles: the Engage window, or one
-    /// "before this battle resolves" Reaction, and nothing else open. Null when the window is something else, or the player holding it is not flagged.</summary>
+    /// <summary>The Reaction the engine declines for a player who has taken Pass all battles: the Engage window, and nothing else open.
+    /// Null when the window is something else (a Reaction at the battle's resolution is the player's own to answer, issue #1489), or the player holding it is not flagged.</summary>
     private GameCommand? NextPassAllReactionDecline()
     {
-        if (_state.PendingChoice is not { Type: "engageReaction" or "beforeBattleReaction" } pending) return null;
+        if (_state.PendingChoice is not { Type: "engageReaction" }) return null;
         foreach (var decision in DecisionStates)
-            if (decision.Name is not (nameof(MatchState.PendingChoice) or nameof(MatchState.PendingEngage) or nameof(MatchState.PendingBeforeBattleResolve)) && decision.Open(_state)) return null;
+            if (decision.Name is not (nameof(MatchState.PendingChoice) or nameof(MatchState.PendingEngage)) && decision.Open(_state)) return null;
         foreach (var decision in EngineHooks.DecisionState.Items) if (decision(_state)) return null;
-        var holder = pending.Type == "engageReaction" ? _state.PriorityPlayerId : pending.PlayerId;
+        var holder = _state.PriorityPlayerId;
         if (holder is not (0 or 1) || !PassAllBattlesOn(holder)) return null;
         return new("declineReaction", holder, _state.Version);
     }

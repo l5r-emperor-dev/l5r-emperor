@@ -452,6 +452,7 @@ public sealed partial class MatchEngine
         Require(_state.PendingEntryCostDecision is null, "Choose how to pay the additional cost of entering play first."); // issue #501: only "entryCostChoice" (handled by Execute) answers it.
         Require(command.PlayerId == _state.PriorityPlayerId, "Wait for your action opportunity.");
         if (_state.PendingReactionOrder is { } reactionOrder && Equals(_state.PendingChoice, reactionOrder.Window) && HandleReactionOrderCommand(reactionOrder, command)) return; // issue #803 (ReactionOrdering.cs)
+        if (_state.PendingChoice is { Type: "engageReaction" or "beforeBattleReaction" or "afterResolutionReaction" }) InterruptPassAllBattles(command); // issue #1489: so does a Reaction at the Engage or the resolution
         if (_state.PendingChoice is not null)
         {
             foreach (var handler in EngineHooks.PendingChoice.Items)
