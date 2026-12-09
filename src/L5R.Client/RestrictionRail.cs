@@ -17,9 +17,21 @@ public static class RestrictionRail
     {
         // Issue #1341: a game-long Honor loss (Scars of War) wears the red broken fan of a dishonorable Personality.
         if (key.Kind == "honorLoss") { FallenArt.Medallion(canvas, rect.GetCenter(), rect.Size.X, true); return; }
+        // Issue #1483 (Mendon): the next action that targets this card may be answered (Grappling the Snake) -- a green X on a dark lacquer disc.
+        if (key.Kind == "targetWatch") { TargetWatchMark(canvas, rect); return; }
         _sprites ??= GD.Load<Texture2D>("res://Art/Restrictions/restriction-sprites.png");
         if (!key.Protective && key.Kind is not ("move" or "straighten")) { canvas.DrawTextureRect(ActionLockStatus.Seal, rect, false); return; }
         var source = key.Protective ? new Rect2(1550, 118, 468, 476) : key.Kind == "straighten" ? new Rect2(842, 117, 472, 478) : new Rect2(143, 115, 468, 480);
         canvas.DrawTextureRectRegion(_sprites, rect, source);
+    }
+    public static readonly Color TargetWatchGreen = new("5fb86a");
+    private static void TargetWatchMark(CanvasItem canvas, Rect2 rect)
+    {
+        var center = rect.GetCenter(); var r = Math.Min(rect.Size.X, rect.Size.Y) / 2;
+        canvas.DrawCircle(center, r * .96f, Palette.Ink);
+        canvas.DrawArc(center, r * .9f, 0, Mathf.Tau, 48, Palette.Gold, Math.Max(1f, r * .1f), true);
+        var arm = r * .42f; var width = Math.Max(1.5f, r * .2f);
+        canvas.DrawLine(center + new Vector2(-arm, -arm), center + new Vector2(arm, arm), TargetWatchGreen, width, true);
+        canvas.DrawLine(center + new Vector2(arm, -arm), center + new Vector2(-arm, arm), TargetWatchGreen, width, true);
     }
 }
