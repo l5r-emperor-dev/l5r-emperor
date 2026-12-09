@@ -2797,6 +2797,188 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261209-085617-998.json",
+      "sha256": "bec4d60b911d59d1d982a09cbe38df5dd70094239f5710064659df0932a6081b",
+      "commands": 225,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Kitsune",
+          "cards": 85,
+          "fingerprint": "7c1bd727ff95"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Spirits",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-091438-378.json",
+      "sha256": "8bf0ac93732c3da54ea36fdf1dc62d86b4c47ecfc3ebb931f494303fbacc6459",
+      "commands": 225,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-092756-152.json",
+      "sha256": "42ff55d45f9c13dea0bb17ac7c8ba3dede9a0e3a9002dc3f5625af7874e84e6d",
+      "commands": 184,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-094319-780.json",
+      "sha256": "c15c518c40640ed6fa07119473247ad3add1ba6faf15eb6094884aa25d1b93c8",
+      "commands": 212,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-100539-045.json",
+      "sha256": "6f666383c10eb55505c4c933a092413c47e2a55d8704f513cbb4154d1a6d42db",
+      "commands": 199,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-105059-066.json",
+      "sha256": "8e858e83f14b360dda3873ea12590a2e348ecbf681d7d39292771deda5bae78c",
+      "commands": 180,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-110823-099.json",
+      "sha256": "f4ef1b049f5bc4002482fbba8d76f797e5404cbb5b6cf3c958e938dab315e4b6",
+      "commands": 214,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
