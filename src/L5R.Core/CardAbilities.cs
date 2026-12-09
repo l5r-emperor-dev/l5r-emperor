@@ -5676,7 +5676,7 @@ public sealed partial class MatchEngine
             // (issue #279) adds a fourth: "Even if this card is bowed, after a Follower in this unit
             // bows: Straighten it."
             // Issue #1491: only a card in play is bowed. One that died bowed keeps the flag in its pile, and an ability used from there (Daigotsu Yutaka's return) is not stopped by it.
-            if (!(!source.Bowed || !InPlay(source) || id is "shinden-choice" or "tsudoken-exp-bow" or "tsudoken-exp-straighten" or "tsudoken-exp2-straighten"
+            if (!(!source.Bowed || id is "shinden-choice" or "tsudoken-exp-bow" or "tsudoken-exp-straighten" or "tsudoken-exp2-straighten"
                 or "houken-exp-straighten" or "michi-move" or "rikyou-move" or "fubatsu-plate-straighten" or "fubatsu-plate-move" or "nikutai-straighten"
                 // Shosuro Hawado (issue #301): "Battle: Even if Hawado is bowed, ..." -- both destination halves.
                 or "hawado-move-home" or "hawado-move-battlefield"
@@ -5728,7 +5728,7 @@ public sealed partial class MatchEngine
                 // issue #672 (P16): the printed Tireless keyword, as data (TirelessHome.cs)
                 || ability.Tireless
                 || id == PromoEmperorEventAbilities.EmeraldStraighten // issue #653: The Emerald Championship, "Even if this Personality is bowed"
-                || TirelessStronghold(source) || UnsafePassageWaives(command, source))) return "Abilities on bowed cards cannot be used.";
+                || TirelessStronghold(source) || UnsafePassageWaives(command, source) || !InPlay(source))) return "Abilities on bowed cards cannot be used.";
             uses = source.AbilityUses;
         }
         // The Forgotten Temple (Forgotten Legacy pass, issue #467 batch 2): "You may not take Political actions." (ForgottenLegacyBatch2.cs)
