@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 8 practice games from 2026-12-09 to replays/games (corpus 122). The 12:02 export was a byte-identical copy of the 11:59 game and was left out; the 2026-12-04 duplicate stays out. Notes on the 5 Spider Conquer games from Mendon.",
+  "validation": "check_replays.py: 122 plain exports. ReplayCheck: 122 replays, every card and every move legal. --decks tables in PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1493",
+  "branch": "claude/1493-practice-replays",
+  "updated": "2026-12-09T22:44:07.299570+00:00"
+}

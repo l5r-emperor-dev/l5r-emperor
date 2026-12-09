@@ -2979,6 +2979,214 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261209-115952-462.json",
+      "sha256": "86f8515380025ddcb932a551cd01d25bc07492d0c6c97a95ebe42de43d05f059",
+      "commands": 156,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-144403-567.json",
+      "sha256": "d0a5b200a0c15f7fb9ec6845bb13c67b30d792275a10d858cd0705ad1eb03bf8",
+      "commands": 119,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-163739-292.json",
+      "sha256": "ac4baac64cb865f35272231876c05eabaa7c8f78423e4856cfb8c17ebe1bb7b4",
+      "commands": 147,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-165136-082.json",
+      "sha256": "669c93836a4ae3a0aae007a231b93d414290b722a62322f308e02826e18363f8",
+      "commands": 177,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "Mendon: playing the Spider deck is not fun for a human.",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-212133-129.json",
+      "sha256": "0d37a2ec008836cfc712616669a73e513ca8927f7da689a57b699f6b8337fd15",
+      "commands": 193,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "Mendon: playing the Spider deck is not fun for a human.",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-214300-186.json",
+      "sha256": "28934cf2b6aa8c1c3979b4ec7e616b5c178b6f22297d1d91a29f7a76bc6f8ba3",
+      "commands": 263,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "Mendon: playing the Spider deck is not fun for a human.",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-215443-010.json",
+      "sha256": "67f2f4feb6b742ae5cbf9848c03b8ec625b6a49900c19a119ccfb8dae4e8f84a",
+      "commands": 189,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        }
+      ],
+      "note": "Mendon: playing the Spider deck is not fun for a human.",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-221425-876.json",
+      "sha256": "f9a6c91c360b8cc5015700538241ec6ed9dc17d6221b86c2a130c42014457312",
+      "commands": 269,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "Mendon: playing the Spider deck is not fun for a human.",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
