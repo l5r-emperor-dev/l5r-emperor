@@ -166,6 +166,7 @@ public partial class DuelScreen : Control
         RenderTableLabels();
         _actions = new VBoxContainer { Position = _controlsRect.Position, Size = _controlsRect.Size }; _actions.AddThemeConstantOverride("separation", Math.Max(2, (int)(4 * _scale))); _hud.AddChild(_actions);
         if (PresentationBusy) { ribbon.Visible = false; return; }
+        PlaceChallengeCard();
         if (view.PendingChoice?.Type == "focusEffectChoice") { ribbon.Visible = false; RenderFocusChoice(); return; }
         if (view.LastDuel?.Result is { } result)
         {

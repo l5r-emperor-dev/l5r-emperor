@@ -16,6 +16,7 @@ public partial class Main
     private readonly HashSet<string> _matchProbeShots = [];
     private readonly List<string> _matchProbeChecks = [];
     private bool _matchProbeResized, _matchProbeSkip, _matchProbeTableClick;
+    private int _matchProbeChallengeStep; // issue #1485
     private int _matchProbeOrderStep; private string[] _matchProbeOrder = []; private long _matchProbeSent = -1;
     private void StartMatchDuelCapture()
     {
@@ -78,6 +79,12 @@ public partial class Main
         if (_matchDuelPreparing || _matchDuelReturning || screen?.PresentationBusy == true) { _matchProbeClock = 0; return true; }
         if (_matchProbeClock < .6) return true;
         _matchProbeClock = 0;
+        // Issue #1485: an unrefusable duel the other seat starts shows its card at the table, held, before the arena opens.
+        if (_duelHeraldWaiting && _proceedButton is { } proceed && IsInstanceValid(proceed) && proceed.IsVisibleInTree())
+        {
+            Require(!MatchDuelOpen && _playCurrent is not null && View.LastDuel?.Challenge?.Source is { } shown && _playsStarted.Any(p => p.CardId == shown.Id), "the card that starts an unrefusable duel is held at the table before the arena opens");
+            Shot("duel-herald"); Native(proceed.GetGlobalRect().GetCenter()); return true;
+        }
         if (_matchProbeScenario != "steel" || _matchProbeSeat == 1) return RunMatchDuelScenario();
         switch (_matchProbeStep)
         {
@@ -85,6 +92,18 @@ public partial class Main
                 Shot("table-before"); _ = _session.BeginDuelDemo();
                 _matchProbeVersion = _session.Snapshot!.View.Version; _matchProbeReplay = _session.ExportPracticeReplay(); break;
             case 1:
+                // Issue #1485: the card that started the duel waits small under the menu; clicking it inspects it at full size, and Close returns it.
+                if (_matchProbeChallengeStep == 0 && View.LastDuel?.Challenge?.Source is { } started)
+                {
+                    Require(screen!.ChallengeCardButton is { } small && small.IsVisibleInTree() && small.Size.Y < GetViewport().GetVisibleRect().Size.Y * .25f, "the duel's card is shown small during the duel");
+                    Shot("challenge-card"); Native(screen.ChallengeCardButton!.GetGlobalRect().GetCenter()); _matchProbeChallengeStep++; return true;
+                }
+                if (_matchProbeChallengeStep == 1)
+                {
+                    Require(screen!.InspectedCard?.Id == View.LastDuel!.Challenge!.Source!.Id, "clicking the small card inspects it at full size");
+                    Shot("challenge-inspect"); Press("Close inspection"); _matchProbeChallengeStep++; return true;
+                }
+                if (_matchProbeChallengeStep == 2) Require(screen!.InspectedCard is null && screen.ChallengeCardButton?.IsVisibleInTree() == true, "closing the inspection returns the card to its small size");
                 Require(screen is not null, "challenge opens the shared live-match screen");
                 Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.ExportPracticeReplay() == _matchProbeReplay, "entrance and both portraits submit no game commands");
                 Require(_reducedMotion || screen!.OpeningRuns == 1 && _matchProbeShots.Contains("opening-challenger") && _matchProbeShots.Contains("opening-answer"), "both champion introductions play once after table entry");
