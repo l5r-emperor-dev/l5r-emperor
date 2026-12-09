@@ -615,7 +615,7 @@ internal static class TfGearTests
         Accept(e, offer.Command! with { TargetId = null, Selections = [Pick("personality", samurai.Id)] });
         Eq(e.State.PendingChoice?.Type, "sequencedTarget", "the Attack's target is chosen after the Personality is named");
         Check(e.State.Cards[spell.Id].Zone != Zone.Attached, "the Spell was destroyed");
-        Check(e.State.Cards[spell.Id].Bowed, "after its bow cost");
+        Check(!e.State.Cards[spell.Id].Bowed, "and a discarded card is not bowed (issue #1491)");
         var candidates = e.State.PendingSequencedTarget!.Candidates;
         Check(candidates.Contains(target3.Id) && candidates.Contains(target4.Id), "the enemy cards are offered as the Attack's target");
         Accept(e, e.QueryActions(0).Single(a => a.Type == "chooseSequencedTarget" && a.Command?.TargetId == target3.Id).Command!);

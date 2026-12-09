@@ -209,7 +209,7 @@ internal static class TaleOfTheDisgracedTests
         var st = e.State; st.Cards[r.Own.Id].Zone = Zone.Dead; st.Cards[r.Own.Id].ProvinceIndex = null;
         var gone = MatchEngine.FromTestState(st);
         PassUntilResolved(gone);
-        Eq(gone.State.DelayedBattleEffects.Count, 0, "the effect is spent"); Check(gone.State.Cards[r.Own.Id].Zone == Zone.Dead && gone.State.Cards[r.Own.Id].Bowed, "and did nothing to a dead Personality");
+        Eq(gone.State.DelayedBattleEffects.Count, 0, "the effect is spent"); Check(gone.State.Cards[r.Own.Id].Zone == Zone.Dead, "and did nothing to a dead Personality");
         // (b) it does not carry into the next battle: with two battlefields, the second one is fought with nothing left registered.
         var r2 = Table_("Fallen"); r2.S.UnresolvedBattlefields = [0, 1];
         var e2 = MatchEngine.FromTestState(r2.S);

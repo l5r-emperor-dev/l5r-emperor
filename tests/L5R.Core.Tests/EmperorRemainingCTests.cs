@@ -631,7 +631,7 @@ internal static class EmperorRemainingCTests
         Check(named.Contains(a.Id) && named.Contains(b.Id) && !named.Contains(c.Id) && !named.Contains(defender.Id), "only the unbowed attacking Personalities: " + string.Join(",", named));
         Check(options.Count(o => o.Command!.Choice == "use") == 3, "one option for each of the two, and one for the pair");
         Accept(e, options.Single(o => o.Command!.Choice == "use" && o.Command.CardIds is { Length: 1 }).Command!);
-        Check(e.State.Cards[a.Id].Bowed && e.State.Cards[b.Id].Bowed, "both attacking Personalities were bowed");
+        Check(new[] { a, b }.All(x => e.State.Cards[x.Id].Bowed || e.State.Cards[x.Id].Zone == Zone.Dead), "both attacking Personalities were bowed (one destroyed since is not bowed in the dead pile, issue #1491)");
         // Bowed, neither contributes: the defender (3) beats the attackers (0) and destroys them.
         PassUntil(e, () => e.State.PendingChoice is null);
         Check(e.State.Cards[a.Id].Zone == Zone.Dead && e.State.Cards[b.Id].Zone == Zone.Dead && e.State.Cards[defender.Id].Zone != Zone.Dead, "the battle went to the defender");
