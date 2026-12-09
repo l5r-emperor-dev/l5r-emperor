@@ -82,12 +82,28 @@ internal static class SeedsOfDecayBatch1Tests
         var root = RepoRoot();
         var abilities = new Dictionary<string, string[]>
         {
-            [Vigil] = ["ceaseless-vigil-focus", "ceaseless-vigil-watch"], [Onslaught] = ["ruthless-onslaught-watch"], [Metsubushi] = ["metsubushi-attack"], [ShiftingTerrain] = ["shifting-terrain-redirect"],
-            [Letters] = ["exchange-of-letters-lock"], [Manipulation] = ["martial-manipulation-lock"], [Blockade] = ["defensive-blockade-negate"], [Shield] = ["shield-formation-boost"],
-            [Embracing] = ["embracing-battle-focus", "embracing-battle-elite"], [Promotion] = ["military-promotion-elite"], [Obstacle] = ["unexpected-obstacle-penalty"], [ArrowsEye] = ["arrows-eye-attack"],
-            [Dismissal] = ["vengeful-dismissal-move"], [Sticks] = ["sticks-and-stones-attack"], [TwoStings] = ["two-stings-attack", "two-stings-attack-from-discard"], [WideValley] = [],
-            [Snake] = ["grappling-the-snake-watch"], [Retreat] = ["sound-the-retreat-enter", "sound-the-retreat-move"], [Reinforcements] = ["requesting-reinforcements-recruit"], [Intelligence] = ["advanced-intelligence-draw"],
-            [Castle] = ["castle-of-order-redirect"], [Megumi] = ["megumis-guidance-shield"],
+            [Vigil] = ["ceaseless-vigil-focus", "ceaseless-vigil-watch"],
+            [Onslaught] = ["ruthless-onslaught-watch"],
+            [Metsubushi] = ["metsubushi-attack"],
+            [ShiftingTerrain] = ["shifting-terrain-redirect"],
+            [Letters] = ["exchange-of-letters-lock"],
+            [Manipulation] = ["martial-manipulation-lock"],
+            [Blockade] = ["defensive-blockade-negate"],
+            [Shield] = ["shield-formation-boost"],
+            [Embracing] = ["embracing-battle-focus", "embracing-battle-elite"],
+            [Promotion] = ["military-promotion-elite"],
+            [Obstacle] = ["unexpected-obstacle-penalty"],
+            [ArrowsEye] = ["arrows-eye-attack"],
+            [Dismissal] = ["vengeful-dismissal-move"],
+            [Sticks] = ["sticks-and-stones-attack"],
+            [TwoStings] = ["two-stings-attack", "two-stings-attack-from-discard"],
+            [WideValley] = [],
+            [Snake] = ["grappling-the-snake-watch"],
+            [Retreat] = ["sound-the-retreat-enter", "sound-the-retreat-move"],
+            [Reinforcements] = ["requesting-reinforcements-recruit"],
+            [Intelligence] = ["advanced-intelligence-draw"],
+            [Castle] = ["castle-of-order-redirect"],
+            [Megumi] = ["megumis-guidance-shield"],
         };
         Eq(PublishedContent.StrategyWave47.Cards.Length, 20, "strategy-wave-47"); Eq(PublishedContent.StrongholdWave12.Cards.Length, 1, "stronghold-wave-12"); Eq(PublishedContent.CelestialWave5.Cards.Length, 1, "celestial-wave-5");
         foreach (var (id, expected) in abilities)
@@ -608,6 +624,10 @@ internal static class SeedsOfDecayBatch1Tests
     {
         // Negate: the bower's action targets the Monk, the window opens, both choices are offered, negating leaves the Monk unbowed; the choice is then spent.
         var (e, monk, bower, bowerFollower) = SnakeTable();
+        // Issue #1483 (Mendon): both seats see which Monk is watched, and by what, so the opponent knows before targeting him.
+        CardRestrictionView[] Watch(MatchEngine m, int seat, string id) => (m.GetView(seat).Players.SelectMany(p => p.Army).Single(c => c.Id == id).Restrictions ?? []).Where(r => r.Kind == "targetWatch").ToArray();
+        foreach (var seat in new[] { 0, 1 })
+            Check(Watch(e, seat, monk.Id) is [{ SourceName: "Grappling the Snake" } row] && row.Label.Contains("negate", StringComparison.Ordinal), $"seat {seat}: the watched Monk shows Grappling the Snake's pending choice");
         Accept(e, Offer(e, 1, EnemyBow, bower.Id, monk.Id));
         Eq(Window(e), "beforeActionReaction");
         Check(Offered(e, 0, "grappling-snake-negate") && Offered(e, 0, "grappling-snake-bow"), "both choices");
@@ -615,6 +635,7 @@ internal static class SeedsOfDecayBatch1Tests
         ClosePassing(e);
         Check(!e.State.Cards[monk.Id].Bowed, "the action's effects on the Monk were negated");
         Eq(e.State.Cards[monk.Id].GrantedAbilities.Count, 0, "the choice is spent");
+        Eq(Watch(e, 1, monk.Id).Length, 0, "the marker goes once the choice is spent");
         // Bow: the performer's unit bows after the action resolves (the Monk was bowed by it).
         var (f, monk2, bower2, follower2) = SnakeTable();
         Accept(f, Offer(f, 1, EnemyBow, bower2.Id, monk2.Id));

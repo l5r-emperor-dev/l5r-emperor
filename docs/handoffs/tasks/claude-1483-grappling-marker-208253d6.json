@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Personality watched by Grappling the Snake (a granted response to the next action that targets it) now shows a green X status icon; its mouseover names the source and the negate-or-bow choice. Core adds a public targetWatch row in CardRestrictionViews; the client draws the icon in RestrictionRail; the status-rail probe covers the new kind.",
+  "validation": "seeds-batch-1/GrapplingTheSnake passes and fails without the Core change (both seats see the row; it clears once spent). tools/check.sh --skip-client passed; tools/check.sh --client-only passed; tools/check-status-rails.sh passed at 1920x1080 and 1280x800 (15 combinations x 11 fixtures), screenshot reviewed; ReplayCheck: 107 replays, every card and every move legal.",
+  "remaining": "Not yet hand-played in a live game.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1483",
+  "branch": "claude/1483-grappling-marker",
+  "updated": "2026-12-09T09:57:41.251285+00:00"
+}

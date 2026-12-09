@@ -54,6 +54,9 @@ public sealed partial class MatchEngine
             rows.Add(Row("honorLoss", "Until the game ends, after each time it bows or an ability on it resolves, its controller loses 1 Honor", "For the rest of the game", mark.Source));
         foreach (var bar in card.TargetBars.Where(b => TargetBarHolds(card, b)))
             rows.Add(Row("target", "Cannot be targeted by actions performed by " + RelationName(bar.ActorCardId, "the affected performer") + (bar.WhileAttachmentKeyword is { } keyword ? $" while carrying a {keyword} attachment" : ""), "Until turn ends"));
+        // Issue #1483: a granted response waiting for the next action that targets this card (Grappling the Snake's negate-or-bow choice), one row per granting card.
+        foreach (var watch in card.GrantedAbilities.Where(g => GrantHolds(g.Duration, card) && AbilityCatalog.All.TryGetValue(g.AbilityId, out var granted) && granted.Trigger == ReactionTriggers.TargetedByAction).GroupBy(g => g.Source))
+            rows.Add(Row("targetWatch", TargetWatchLabel(watch.Select(g => g.AbilityId).ToArray()), "Until the next action that targets it this turn resolves", watch.Key));
         foreach (var effect in _state.NegatedEffects.Where(e => e.CardId == card.Id))
         {
             if (effect.Kind == "move" && RestrictionMovementNegationBarred(card, effect.ByPlayer)) continue;
@@ -81,4 +84,9 @@ public sealed partial class MatchEngine
         if (card.ForceModifiersNegatedTurn == _state.TurnNumber) rows.Add(Row("protect", "Force bonuses and penalties from actions are negated", "Until turn ends", protection: true));
         return rows.Count == 0 ? null : rows.Distinct().ToArray();
     }
+
+    private static string TargetWatchLabel(string[] abilityIds) =>
+        abilityIds.Any(GrapplingReactionIds.Contains)
+            ? "After the next time an action targets this Personality, its controller may negate the action's effects on it, or bow the unit of a Personality who performed the action once it resolves"
+            : "After the next time an action targets this card: " + string.Join("; or ", abilityIds.Select(id => AbilityCatalog.All[id].Label));
 }
