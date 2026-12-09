@@ -82,12 +82,28 @@ internal static class SeedsOfDecayBatch1Tests
         var root = RepoRoot();
         var abilities = new Dictionary<string, string[]>
         {
-            [Vigil] = ["ceaseless-vigil-focus", "ceaseless-vigil-watch"], [Onslaught] = ["ruthless-onslaught-watch"], [Metsubushi] = ["metsubushi-attack"], [ShiftingTerrain] = ["shifting-terrain-redirect"],
-            [Letters] = ["exchange-of-letters-lock"], [Manipulation] = ["martial-manipulation-lock"], [Blockade] = ["defensive-blockade-negate"], [Shield] = ["shield-formation-boost"],
-            [Embracing] = ["embracing-battle-focus", "embracing-battle-elite"], [Promotion] = ["military-promotion-elite"], [Obstacle] = ["unexpected-obstacle-penalty"], [ArrowsEye] = ["arrows-eye-attack"],
-            [Dismissal] = ["vengeful-dismissal-move"], [Sticks] = ["sticks-and-stones-attack"], [TwoStings] = ["two-stings-attack", "two-stings-attack-from-discard"], [WideValley] = [],
-            [Snake] = ["grappling-the-snake-watch"], [Retreat] = ["sound-the-retreat-enter", "sound-the-retreat-move"], [Reinforcements] = ["requesting-reinforcements-recruit"], [Intelligence] = ["advanced-intelligence-draw"],
-            [Castle] = ["castle-of-order-redirect"], [Megumi] = ["megumis-guidance-shield"],
+            [Vigil] = ["ceaseless-vigil-focus", "ceaseless-vigil-watch"],
+            [Onslaught] = ["ruthless-onslaught-watch"],
+            [Metsubushi] = ["metsubushi-attack"],
+            [ShiftingTerrain] = ["shifting-terrain-redirect"],
+            [Letters] = ["exchange-of-letters-lock"],
+            [Manipulation] = ["martial-manipulation-lock"],
+            [Blockade] = ["defensive-blockade-negate"],
+            [Shield] = ["shield-formation-boost"],
+            [Embracing] = ["embracing-battle-focus", "embracing-battle-elite"],
+            [Promotion] = ["military-promotion-elite"],
+            [Obstacle] = ["unexpected-obstacle-penalty"],
+            [ArrowsEye] = ["arrows-eye-attack"],
+            [Dismissal] = ["vengeful-dismissal-move"],
+            [Sticks] = ["sticks-and-stones-attack"],
+            [TwoStings] = ["two-stings-attack", "two-stings-attack-from-discard"],
+            [WideValley] = [],
+            [Snake] = ["grappling-the-snake-watch"],
+            [Retreat] = ["sound-the-retreat-enter", "sound-the-retreat-move"],
+            [Reinforcements] = ["requesting-reinforcements-recruit"],
+            [Intelligence] = ["advanced-intelligence-draw"],
+            [Castle] = ["castle-of-order-redirect"],
+            [Megumi] = ["megumis-guidance-shield"],
         };
         Eq(PublishedContent.StrategyWave47.Cards.Length, 20, "strategy-wave-47"); Eq(PublishedContent.StrongholdWave12.Cards.Length, 1, "stronghold-wave-12"); Eq(PublishedContent.CelestialWave5.Cards.Length, 1, "celestial-wave-5");
         foreach (var (id, expected) in abilities)
