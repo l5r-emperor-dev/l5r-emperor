@@ -435,6 +435,7 @@ public sealed partial class MatchEngine
         P4CommandTail(); // Scars of War (issue #503, EmperorP4Watches.cs): "after each time it bows".
         OpenEmperorP6QueuedDecision(); // Issue #503 (EmperorP6.cs): Suikihime's leaves-play watch; the refill decisions owed by the command.
         PassAllBattlesTail(); // "Pass all battles" (issue #628): the flags last only while battles are being fought
+        UnbowCardsInPiles(); // issue #1491 (Mendon): dead and discarded cards are not bowed
         EnterRevealedCelestials(); // issue #644: a Celestial turned face up anywhere enters play at once
         OpenP3EntryWindow(); // Easy Persuasion (issue #503): the window after a Personality entered play, for either player
         NitoshiCommandTail(); // Bayushi Nitoshi - inexperienced (issue #617): the hold on the card he took lasts until it is played or returned
@@ -443,6 +444,14 @@ public sealed partial class MatchEngine
         NormalizeOwnerAnsweredPriority(); // Issue #642 (PendingPriority.cs): a choice answered by its owner gives its owner priority.
         SkipIdleCavalrySegments(); // Issue #627 (CavalrySkip.cs): a Cavalry Maneuvers segment where the acting player has nothing to do but pass.
         ReactionOrderTail(); // Issue #803 (ReactionOrdering.cs): announce, order and resolve the Reactions of a window both players hold one for.
+    }
+    /// <summary>Apply's tail (issue #1491): bowed is a state of a card in play. One that left play for a pile bowed is straightened there, whichever effect put it there.
+    /// A game recorded before the change keeps the flag as it was recorded (MatchState.RulesRevision).</summary>
+    private void UnbowCardsInPiles()
+    {
+        if (_state.RulesRevision < 2) return;
+        foreach (var card in _state.Cards.Values)
+            if (card.Bowed && card.Zone is Zone.Dead or Zone.FateDiscard or Zone.DynastyDiscard or Zone.RemovedFromGame) card.Bowed = false;
     }
     private void ApplyCore(GameCommand command)
     {

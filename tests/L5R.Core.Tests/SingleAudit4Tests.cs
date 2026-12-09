@@ -307,7 +307,7 @@ internal static partial class SingleAudit4Tests
         Settle(e);
         Eq(e.State.Cards[foe.Id].Zone == Zone.Dead, dies, $"Ranged 3 (his Chi) against {targetDef}");
         Check(e.State.Cards[f.Card].Zone != Zone.Attached, "the Spell is destroyed");
-        Check(e.State.Cards[f.Card].Bowed, "after its bow cost");
+        Check(!e.State.Cards[f.Card].Bowed, "and a discarded card is not bowed (issue #1491)");
     });
     private static void SailorsWarningKills() => SailorsWarning("training-crane-samurai", true); // Force 3
     private static void SailorsWarningFallsShort() => SailorsWarning("training-lion-samurai", false); // Force 4

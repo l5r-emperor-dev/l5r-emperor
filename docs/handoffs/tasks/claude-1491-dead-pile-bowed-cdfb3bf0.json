@@ -1,9 +1,9 @@
 {
   "lane": "rules",
-  "summary": "An ability used from outside play (dead pile, discard pile, province) is no longer refused because the card carries a Bowed flag from when it left play. Daigotsu Yutaka killed while bowed was listed but disabled ('Abilities on bowed cards cannot be used.'), so his Battle return was never offered. The bowed-source rule in ValidateAbility now applies only to cards in play.",
-  "validation": "bash tools/check.sh --skip-client: all requested checks passed. tools/ReplayCheck: 114 replays legal. emperor-p5/YutakaCard now starts with Yutaka dead and bowed. Probe over the 11 corpus games with Yutaka: the bowed refusal no longer occurs. Client not rebuilt-and-played by hand; Windows not run.",
+  "summary": "Dead and discarded cards are not bowed (Mendon). A card in a dead pile, a discard pile or removed from the game is straightened at the end of every command (UnbowCardsInPiles, RulesRevision 2 so recorded games keep their digests), and the bowed-source rule applies only to cards in play. Daigotsu Yutaka killed while bowed was listed but disabled, so his Battle return from the dead pile was never offered; it is now.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. tools/ReplayCheck: 114 replays legal. emperor-p5/YutakaCard starts with Yutaka dead and bowed and checks piles are straightened; five older assertions that expected a destroyed card to stay bowed updated. Client compiles. Not played by hand in the client; Windows not run.",
   "remaining": "None; ready for review.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1491",
   "branch": "claude/1491-dead-pile-bowed",
-  "updated": "2026-12-09T22:13:39.148353+00:00"
+  "updated": "2026-12-09T22:28:46.072657+00:00"
 }
