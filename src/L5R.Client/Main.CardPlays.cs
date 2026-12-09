@@ -124,7 +124,8 @@ public partial class Main
             }
             if (!CardPlayEvents.Contains(e.Type) || who == View.ViewerId && !CardPlayTiming.ShowOwnPlays || beats.ContainsKey(id)) continue;
             if (!discarded && !CardPlayTiming.ShowBoardAbilities) continue;
-            beats[id] = new(card, e.Message, discarded); order.Add(id);
+            // Issue #1485: the card that starts an unrefusable duel against this player holds until Proceed, and says what is coming.
+            beats[id] = id == _duelHeraldCardId ? new(card, _duelHeraldCaption!, discarded, AlwaysHold: true) : new(card, e.Message, discarded); order.Add(id);
         }
         // A lesson step can limit the reveal animations to the cards it talks about; the others reveal quietly and are explained at their own step.
         var only = _session.Tutorial is { Finished: false } lesson ? lesson.Coach.AnimateOnly : null;
@@ -179,7 +180,13 @@ public partial class Main
     private void StartNextCardPlay()
     {
         _playCurrent = null; _playProceed = null;
-        if (_playQueue.Count == 0) { SetPlayHeld(false); return; }
+        if (_playQueue.Count == 0)
+        {
+            SetPlayHeld(false);
+            // Issue #1485: a duel waiting on its shown card opens now.
+            if (_duelHeraldWaiting) Callable.From(() => { if (_session.Snapshot is not null && IsInstanceValid(this)) Render(); }).CallDeferred();
+            return;
+        }
         var beat = _playQueue.Dequeue();
         _playsStarted.Add((beat.Card.Id, beat.Cover is not null));
         if (beat.Cover is { } cover && IsInstanceValid(cover))

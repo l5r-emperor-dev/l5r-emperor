@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "An unrefusable duel another player starts no longer jumps straight into the arena: the card that initiated it is shown at the table and held until Proceed (with 'X challenges Y to a <stat> duel. It cannot be refused.'), then the arena opens. During the duel, that card sits small under the Menu; clicking it opens the full inspection and Close returns it to its small size. Client-only, from the engine's public DuelChallenge.Source.",
+  "validation": "tools/check.sh --client-only passed. tools/check-duel-match.sh passed all 15 variants; the normal variant now checks the small card, its full inspection and Close, and the lion variant (challenged seat) checks the held card before the arena. check-duel-followups.sh, check-duel-transition.sh and check-crimson-duel.sh passed. Screenshots reviewed. Changed-C# formatting check passed.",
+  "remaining": "Not hand-played against the bot yet. Tutorial duels and duels this player starts are not held.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1485",
+  "branch": "claude/1485-duel-card",
+  "updated": "2026-12-09T10:30:50.984219+00:00"
+}

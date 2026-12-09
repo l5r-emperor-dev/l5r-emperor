@@ -38,10 +38,38 @@ public partial class Main
         {
             // Acceptance and pre-duel reactions remain at the table; only an accepted duel enters the arena.
             if (next.View.PendingDuel?.Stage is "AwaitingAccept" or "Reaction") return false;
+            if (HoldDuelForHerald(next)) return false;
             _ = EnterMatchDuel(next); return true;
         }
         return false;
     }
+    // Issue #1485 (Mendon): a duel another player starts that cannot be refused never waited at the table, so its card was never seen. Before the arena opens,
+    // the card that initiated it is shown and held until Proceed (like a card shown to this player); the arena opens once it and any earlier plays are done.
+    private readonly HashSet<string> _duelHeralds = [];
+    private string? _duelHeraldCardId;
+    private string? _duelHeraldCaption;
+    private bool _duelHeraldWaiting;
+    private bool HoldDuelForHerald(SessionSnapshot next)
+    {
+        var record = next.View.LastDuel!;
+        if (_duelHeralds.Add(record.Id) && !TutorialActive && record.Result is null && next.View.Players.All(p => p.FocusCount == 0)
+            && record.Challenge is { Refusable: false, Source: { Definition: not null } source } challenge && record.Challenger.OwnerId != next.View.ViewerId)
+        {
+            _duelHeraldCardId = source.Id;
+            _duelHeraldCaption = $"{record.Challenger.Definition?.Name} challenges {record.Challenged.Definition?.Name} to a {StatWord(record.Stat)} duel. It cannot be refused.";
+            ObserveCardPlays(); // the played card is queued here, held (ObserveCardPlays reads _duelHeraldCardId)
+            if (!_playsStarted.Any(p => p.CardId == source.Id) && !_playQueue.Any(b => b.Card.Id == source.Id))
+            {
+                // A printed action on a card in play has no play of its own to show: show its card.
+                _playQueue.Enqueue(new PlayBeat(source, _duelHeraldCaption, false, AlwaysHold: true));
+                if (_playCurrent is null || !IsInstanceValid(_playCurrent)) StartNextCardPlay();
+            }
+        }
+        _duelHeraldWaiting = _duelHeraldCardId is not null && PlayShowcaseBusy;
+        if (!_duelHeraldWaiting) { _duelHeraldCardId = null; _duelHeraldCaption = null; }
+        return _duelHeraldWaiting;
+    }
+    private static string StatWord(string stat) => stat switch { "Chi" => "Chi", "Force" => "Force", "PersonalHonor" => "Personal Honor", _ => stat };
     private async Task EnterMatchDuel(SessionSnapshot snapshot)
     {
         _matchDuelPreparing = true; _matchDuelId = snapshot.View.LastDuel!.Id; var epoch = ++_matchDuelEpoch;
