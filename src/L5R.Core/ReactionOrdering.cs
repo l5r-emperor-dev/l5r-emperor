@@ -208,7 +208,7 @@ public sealed partial class MatchEngine
     // ---- the tail of every command ---------------------------------------------------------------------------------------------------------------
 
     /// <summary>A player who took Pass all battles holds no Engage Reaction as far as the procedure goes: the engine declines that window for them. Every other window is theirs to answer (issue #1489).</summary>
-    private bool ReactionOrderOffers(int playerId) => !(_state.PendingChoice is { Type: "engageReaction" } && InBattles() && PassAllBattlesOn(playerId)) && ReactionWindowOffers(playerId);
+    private bool ReactionOrderOffers(int playerId) => !((_state.PendingChoice is { Type: "engageReaction" } || !PassAllOffersResolutionReactions) && InBattles() && PassAllBattlesOn(playerId)) && ReactionWindowOffers(playerId);
 
     private static bool OrderedWindowOpen(PendingChoice? choice) => choice is not null && OrderedReactionWindows.Contains(choice.Type);
 

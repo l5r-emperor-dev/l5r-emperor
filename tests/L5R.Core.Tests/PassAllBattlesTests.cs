@@ -218,6 +218,16 @@ internal static class PassAllBattlesTests
         Accept(other, other.QueryActions(0).First(a => a.Enabled && a.Command?.AbilityId == "dairuko-rally").Command!);
         Check(!other.State.PassAllBattles[1], "the opponent's Reaction at the resolution ends the pass");
 
+        // A game recorded before the change (RulesRevision 0) replays as it was played: the Reaction is declined for the flagged player.
+        var old = Table(0, 1); old.RulesRevision = 0;
+        Add(old, "training-rallying-commander", 0, Zone.Battlefield, province: 0); var oldAlly = Add(old, "training-lion-samurai", 0, Zone.Battlefield, province: 0);
+        Add(old, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+        var recorded = MatchEngine.FromTestState(old);
+        Accept(recorded, Cmd(recorded, "passAllBattles")); Settle(recorded); Accept(recorded, Cmd(recorded, "pass"));
+        Check(recorded.State.PendingChoice is null && recorded.State.Cards[oldAlly.Id].Bowed, "an older replay still has the Reaction declined for them");
+        Eq(MatchEngine.Replay(MatchEngine.CreateStarterMatch(7).ExportReplay()).State.RulesRevision, MatchEngine.CurrentRulesRevision, "a new match's replay carries the current revision");
+        Eq(MatchEngine.Replay(MatchEngine.CreateStarterMatch(7).ExportReplay() with { RulesRevision = 0 }).State.RulesRevision, 0, "one recorded without it keeps the old");
+
         // After the resolution (Redoubled Attack, oracle-l5r-6222): the Defender has taken it, wins the battle and is asked.
         var s = Table(0, 1);
         Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);

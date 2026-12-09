@@ -23,11 +23,22 @@ public sealed partial class MatchState
     /// <summary>Per player: has taken "Pass all battles" and not been interrupted. Public information.</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1140)]
     public bool[] PassAllBattles { get; set; } = [false, false];
+
+    /// <summary>Which automatic decisions the engine makes, for replays recorded before one changed: a replay holds only the players' own commands, so the engine must
+    /// make the same unrecorded ones it made when the game was played. A new match has the current revision; a replay carries the one it was recorded under (none: 0).
+    /// 0: Pass all battles also declines "before this battle resolves" Reactions, and a Reaction never ends the other player's pass (issue #803).
+    /// 1: Pass all battles declines only Engage Reactions, and a Reaction at the Engage or the resolution ends the other player's pass (issue #1489).</summary>
+    [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
+    public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
 
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
+    public const int CurrentRulesRevision = 1;
+
+    /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
+    private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;
 
     private bool PassAllBattlesOn(int playerId) => _state.PassAllBattles[playerId];
 
@@ -78,11 +89,11 @@ public sealed partial class MatchEngine
     /// Null when the window is something else (a Reaction at the battle's resolution is the player's own to answer, issue #1489), or the player holding it is not flagged.</summary>
     private GameCommand? NextPassAllReactionDecline()
     {
-        if (_state.PendingChoice is not { Type: "engageReaction" }) return null;
+        if (_state.PendingChoice is not { Type: "engageReaction" or "beforeBattleReaction" } pending || pending.Type == "beforeBattleReaction" && PassAllOffersResolutionReactions) return null;
         foreach (var decision in DecisionStates)
-            if (decision.Name is not (nameof(MatchState.PendingChoice) or nameof(MatchState.PendingEngage)) && decision.Open(_state)) return null;
+            if (decision.Name is not (nameof(MatchState.PendingChoice) or nameof(MatchState.PendingEngage) or nameof(MatchState.PendingBeforeBattleResolve)) && decision.Open(_state)) return null;
         foreach (var decision in EngineHooks.DecisionState.Items) if (decision(_state)) return null;
-        var holder = _state.PriorityPlayerId;
+        var holder = pending.Type == "engageReaction" ? _state.PriorityPlayerId : pending.PlayerId;
         if (holder is not (0 or 1) || !PassAllBattlesOn(holder)) return null;
         return new("declineReaction", holder, _state.Version);
     }

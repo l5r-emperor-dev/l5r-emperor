@@ -26,7 +26,7 @@ COMMAND_TYPE = re.compile(r'[a-z][A-Za-z0-9]{0,47}')
 LINK = re.compile(r'https?|www\.|\.com\b|\.exe\b', re.IGNORECASE)
 
 TOP = {'contentVersion': str, 'scenario': str, 'seed': int, 'commands': list, 'customDecks': (list, type(None)), 'idleBattlePasses': bool,
-       'practice': (dict, type(None)), 'finalDigest': (str, type(None))}
+       'practice': (dict, type(None)), 'finalDigest': (str, type(None)), 'rulesRevision': int}
 REQUIRED_TOP = {'contentVersion', 'scenario', 'seed', 'commands'}
 # GameCommand (src/L5R.Core/Models.cs): field -> kind; tools/ReplayCheck checks this list against the record itself
 COMMAND = {

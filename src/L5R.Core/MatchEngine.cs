@@ -99,7 +99,7 @@ public sealed partial class MatchEngine
 
     // Issue #1394 (E3): every export carries the digest of the position it reaches, so a replay or saved room that this build would replay to a different position is refused instead of
     // resuming somewhere else without a word (the content version alone does not change with every rules change).
-    public ReplayRecord ExportReplay() => new(ContentVersion, _scenario, _seed, _commands.Select(Copy).ToArray(), _customDecks?.Select(CustomPractice.CopyDeck).ToArray(), _state.IdleBattlePasses, FinalDigest: Digest());
+    public ReplayRecord ExportReplay() => new(ContentVersion, _scenario, _seed, _commands.Select(Copy).ToArray(), _customDecks?.Select(CustomPractice.CopyDeck).ToArray(), _state.IdleBattlePasses, FinalDigest: Digest(), RulesRevision: _state.RulesRevision);
 
     /// <summary>The match a replay records, played to its end. Any failure (another content version, a command the rules refuse, a different final position, or the engine failing part-way)
     /// is an <see cref="ArgumentException"/> (issue #1394, E3: one documented failure type for every caller, the server's start-up and the practice autosave among them).</summary>
@@ -129,6 +129,8 @@ public sealed partial class MatchEngine
             ? replay.CustomDecks is { Length: 2 } decks ? CreateCustomMatch(replay.Seed, decks[0], decks[1]) : throw new ArgumentException("Custom replay is missing its two deck snapshots.")
             : Create(replay.Seed, replay.Scenario);
         if (replay.IdleBattlePasses) engine.AllowIdleBattlePasses(); // match setup, before the first command (issue #894)
+        if (replay.RulesRevision is < 0 or > CurrentRulesRevision) throw new ArgumentException("Replay was recorded under rules this build does not know.");
+        engine._state.RulesRevision = replay.RulesRevision; // issue #1489: the automatic decisions of the build that recorded it
         return engine;
     }
 
@@ -452,7 +454,7 @@ public sealed partial class MatchEngine
         Require(_state.PendingEntryCostDecision is null, "Choose how to pay the additional cost of entering play first."); // issue #501: only "entryCostChoice" (handled by Execute) answers it.
         Require(command.PlayerId == _state.PriorityPlayerId, "Wait for your action opportunity.");
         if (_state.PendingReactionOrder is { } reactionOrder && Equals(_state.PendingChoice, reactionOrder.Window) && HandleReactionOrderCommand(reactionOrder, command)) return; // issue #803 (ReactionOrdering.cs)
-        if (_state.PendingChoice is { Type: "engageReaction" or "beforeBattleReaction" or "afterResolutionReaction" }) InterruptPassAllBattles(command); // issue #1489: so does a Reaction at the Engage or the resolution
+        if (PassAllOffersResolutionReactions && _state.PendingChoice is { Type: "engageReaction" or "beforeBattleReaction" or "afterResolutionReaction" }) InterruptPassAllBattles(command); // issue #1489: so does a Reaction at the Engage or the resolution
         if (_state.PendingChoice is not null)
         {
             foreach (var handler in EngineHooks.PendingChoice.Items)
