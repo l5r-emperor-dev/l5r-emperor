@@ -16,3 +16,11 @@ A button for either player while battles are being fought. It passes the player'
 ## Client contract
 
 New command type `passAllBattles` (no parameters). It appears in `QueryActions` like `pass`; the client shows it in the phase footer and leaves it out of the battle action list. New public JSON state `MatchState.PassAllBattles` (`bool[2]`, property order 1140). The view does not yet carry the flags, so the client has no "passing all battles" indicator; that is the client lane's follow-up.
+
+## Amendment 2026-12-09 (Mendon, issue #1489): Reactions at the resolution are still offered
+
+Pass all battles passes the player's Battle actions and skips their Engage Reactions (#803); nothing else. A Reaction before, during or after a battle's resolution (Akodo Dairuko's "before the resolution of a battle", Redoubled Attack) is offered to a flagged player as usual: the engine waits for the answer, the flag stays raised whether the Reaction is used or declined, and the passing carries on afterwards. This replaces the #803 behaviour that also declined "before this battle resolves" Reactions.
+
+The pass ends when the other player takes an action in a battle, and that includes a Reaction played in the Engage window, before the resolution or after it.
+
+Replays hold only the players' own commands, so a game recorded under the old behaviour must have its Reactions declined the old way. `MatchState.RulesRevision` (JSON order 1143; a new match has `MatchEngine.CurrentRulesRevision`, now 1) says which automatic decisions the engine makes, and `ReplayRecord.RulesRevision` carries it (absent in older replays: 0). The games in `replays/games` replay unchanged. A later change to an unrecorded automatic decision raises the revision instead of breaking recorded games.

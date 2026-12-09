@@ -10,8 +10,8 @@ namespace L5R.Core;
 //   3. Resolve. Each Reaction in turn is played by its owner through the ordinary command for it (a Reaction that is no longer legal fizzles; its owner may also skip it). When the last
 //      one has resolved the window closes: nothing more can be added.
 //
-// A window where only one player holds a Reaction is unchanged: that player plays them one after another, as played. Pass all battles (issue #628) declines for a flagged player, who
-// therefore never counts as holding a Reaction. A Reaction that opens a window of its own suspends this order (ParkedReactionOrders) until that window is over.
+// A window where only one player holds a Reaction is unchanged: that player plays them one after another, as played. Pass all battles (issue #628) declines the Engage window for a flagged player, who
+// therefore never counts as holding a Reaction there (in every other window they are asked as usual, issue #1489). A Reaction that opens a window of its own suspends this order (ParkedReactionOrders) until that window is over.
 
 /// <summary>One Reaction announced into an ordered window. Id names it for ordering and retracting; Label is the offered action's label.</summary>
 public sealed record AnnouncedReaction(string Id, int PlayerId, string? CardId, string AbilityId, string? PerformerId, string Label);
@@ -207,8 +207,8 @@ public sealed partial class MatchEngine
 
     // ---- the tail of every command ---------------------------------------------------------------------------------------------------------------
 
-    /// <summary>A player who took Pass all battles holds no Reaction as far as the procedure goes: the engine declines their window for them.</summary>
-    private bool ReactionOrderOffers(int playerId) => !(InBattles() && PassAllBattlesOn(playerId)) && ReactionWindowOffers(playerId);
+    /// <summary>A player who took Pass all battles holds no Engage Reaction as far as the procedure goes: the engine declines that window for them. Every other window is theirs to answer (issue #1489).</summary>
+    private bool ReactionOrderOffers(int playerId) => !((_state.PendingChoice is { Type: "engageReaction" } || !PassAllOffersResolutionReactions) && InBattles() && PassAllBattlesOn(playerId)) && ReactionWindowOffers(playerId);
 
     private static bool OrderedWindowOpen(PendingChoice? choice) => choice is not null && OrderedReactionWindows.Contains(choice.Type);
 

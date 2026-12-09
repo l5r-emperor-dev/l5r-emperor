@@ -15,6 +15,7 @@ internal static class PassAllBattlesTests
         ("The passes the engine makes are not commands of their own: the replay holds only what the players chose", ReplayHoldsOnlyChosenCommands),
         ("The flags end with the Attack Phase", FlagsEndWithTheAttackPhase),
         ("The Engage window is declined for a player who has taken it, and still waits for the opponent who has not (issue #803)", EngageWindowDeclined),
+        ("A Reaction before or after a battle's resolution is still offered to a player who has taken it; using or declining it keeps the pass, and the same Reaction used by the opponent ends it (issue #1489)", ResolutionReactionsOffered),
     ]);
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
@@ -168,6 +169,9 @@ internal static class PassAllBattlesTests
         Eq(e.State.PendingChoice?.Type, "engageReaction", "the window opened, because the Defender can react");
         Eq(e.State.PriorityPlayerId, 1, "the Attacker's Reaction was declined for them, so the opportunity is the Defender's");
         Eq(e.State.Cards[mine.Id].Zone, Zone.Hand, "and their Reaction was not played");
+        var reacted = MatchEngine.FromTestState(e.State);
+        Accept(reacted, reacted.QueryActions(1).First(a => a.Enabled && a.CardId == theirs.Id && a.Command is not null).Command!);
+        Check(!reacted.State.PassAllBattles[0], "an Engage Reaction by the opponent ends the pass (issue #1489)");
         Accept(e, Cmd(e, "declineReaction"));
         Check(e.State.PendingChoice is null, "the Defender passing closes it");
         // Both flagged: nobody is asked anything, every battle is fought.
@@ -178,6 +182,68 @@ internal static class PassAllBattlesTests
         s2 = both.State; s2.PassAllBattles[1] = true; both = MatchEngine.FromTestState(s2);
         Accept(both, Cmd(both, "passAllBattles"));
         Check(both.State.Phase is not (Phase.Battle or Phase.BattleSelection) && both.State.PendingChoice is null, "no window is left open for either player");
+    }
+
+    private static void ResolutionReactionsOffered()
+    {
+        // Before the resolution (Akodo Dairuko's Reaction on the training commander). The Attacker has taken Pass all battles.
+        (MatchEngine E, CardInstance Ally) Before(int flagged)
+        {
+            var s = Table(0, 1);
+            Add(s, "training-rallying-commander", 0, Zone.Battlefield, province: 0); var ally = Add(s, "training-lion-samurai", 0, Zone.Battlefield, province: 0);
+            Add(s, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+            var e = MatchEngine.FromTestState(s);
+            if (flagged == 0) Accept(e, Cmd(e, "passAllBattles")); else Accept(e, new("selectBattle", 0, e.Version, Province: 0));
+            Settle(e);
+            Eq(e.State.PriorityPlayerId, 1, "the Defender acts first");
+            Accept(e, Cmd(e, flagged == 1 ? "passAllBattles" : "pass"));
+            if (flagged == 1) Accept(e, Cmd(e, "pass"));
+            Eq(e.State.PendingChoice?.Type, "beforeBattleReaction", "the battle waits for the Reaction");
+            Eq(e.State.PendingChoice?.PlayerId, 0);
+            Check(e.State.PassAllBattles[flagged], "and the pass still stands");
+            return (e, ally);
+        }
+        var (used, ally) = Before(0);
+        Check(used.QueryActions(0).Any(a => a.Enabled && a.Command?.AbilityId == "dairuko-rally"), "the flagged player is offered the Reaction");
+        Accept(used, used.QueryActions(0).First(a => a.Enabled && a.Command?.AbilityId == "dairuko-rally").Command!);
+        Check(!used.State.Cards[ally.Id].Bowed, "it was used: the army did not bow");
+        Check(used.State.PassAllBattles[0], "using it does not end the pass");
+        Eq(used.State.CurrentBattleProvince, 1, "which carried on to the next battle");
+        var (declined, ally2) = Before(0);
+        Accept(declined, Cmd(declined, "declineReaction", 0));
+        Check(declined.State.Cards[ally2.Id].Bowed && declined.State.PassAllBattles[0], "declined: the army bowed and the pass stands");
+        Eq(declined.State.CurrentBattleProvince, 1);
+        // The Defender has taken it and the Attacker uses the Reaction: an action by the opponent, so the Defender's pass ends.
+        var (other, _) = Before(1);
+        Accept(other, other.QueryActions(0).First(a => a.Enabled && a.Command?.AbilityId == "dairuko-rally").Command!);
+        Check(!other.State.PassAllBattles[1], "the opponent's Reaction at the resolution ends the pass");
+
+        // A game recorded before the change (RulesRevision 0) replays as it was played: the Reaction is declined for the flagged player.
+        var old = Table(0, 1); old.RulesRevision = 0;
+        Add(old, "training-rallying-commander", 0, Zone.Battlefield, province: 0); var oldAlly = Add(old, "training-lion-samurai", 0, Zone.Battlefield, province: 0);
+        Add(old, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+        var recorded = MatchEngine.FromTestState(old);
+        Accept(recorded, Cmd(recorded, "passAllBattles")); Settle(recorded); Accept(recorded, Cmd(recorded, "pass"));
+        Check(recorded.State.PendingChoice is null && recorded.State.Cards[oldAlly.Id].Bowed, "an older replay still has the Reaction declined for them");
+        Eq(MatchEngine.Replay(MatchEngine.CreateStarterMatch(7).ExportReplay()).State.RulesRevision, MatchEngine.CurrentRulesRevision, "a new match's replay carries the current revision");
+        Eq(MatchEngine.Replay(MatchEngine.CreateStarterMatch(7).ExportReplay() with { RulesRevision = 0 }).State.RulesRevision, 0, "one recorded without it keeps the old");
+
+        // After the resolution (Redoubled Attack, oracle-l5r-6222): the Defender has taken it, wins the battle and is asked.
+        var s = Table(0, 1);
+        Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+        Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0); Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        Add(s, "oracle-l5r-6222", 1, Zone.Hand);
+        var after = MatchEngine.FromTestState(s);
+        Accept(after, new("selectBattle", 0, after.Version, Province: 0));
+        Settle(after);
+        Accept(after, Cmd(after, "passAllBattles"));
+        Accept(after, Cmd(after, "pass"));
+        Eq(after.State.PendingChoice?.Type, "afterResolutionReaction", "the after-resolution window is open");
+        Eq(after.State.PriorityPlayerId, 1, "and waits for the flagged player");
+        Check(after.QueryActions(1).Any(a => a.Enabled && a.Command?.AbilityId == "redoubled-attack-straighten"), "who is offered the Reaction");
+        Check(after.State.PassAllBattles[1], "with the pass still standing");
+        Accept(after, Cmd(after, "declineReaction", 1));
+        Check(after.State.PassAllBattles[1] && after.State.PendingChoice is null, "and it carries on once they answer");
     }
 
     private static void Settle(MatchEngine e)
