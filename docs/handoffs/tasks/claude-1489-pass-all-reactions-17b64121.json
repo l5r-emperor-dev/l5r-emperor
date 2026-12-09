@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Pass all battles now passes only Battle actions and skips Engage Reactions. Reactions before or after a battle's resolution (Akodo Dairuko, Redoubled Attack) are offered to a flagged player; using or declining keeps the flag. An opponent's Reaction in the Engage window or at the resolution ends the pass. Reverses the #803 decline of before-resolution Reactions; decision and R-039 amended; help text updated.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. New regression pass-all-battles/ResolutionReactionsOffered plus an Engage-interrupt assertion. Client compiles (0 errors). Not played by hand in the client; Windows not run.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1489",
+  "branch": "claude/1489-pass-all-reactions",
+  "updated": "2026-12-09T12:08:36.084579+00:00"
+}
