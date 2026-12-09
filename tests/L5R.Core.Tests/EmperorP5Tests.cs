@@ -373,7 +373,7 @@ internal static partial class EmperorP5Tests
         // Dead, opposed at the current battlefield: he returns there paying his full cost (7, Spider is not the Crane player's Clan).
         var s = Table(Phase.Battle, 0);
         for (var i = 0; i < 6; i++) Add(s, "training-marketplace", 0, Zone.Home);
-        var yutaka = Add(s, Yutaka, 0, Zone.Dead);
+        var yutaka = Add(s, Yutaka, 0, Zone.Dead, bowed: true); // issue #1491: he died bowed, which says nothing about a card in the dead pile
         Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
         var e = MatchEngine.FromTestState(s);
         var honor = e.State.Players[0].Honor;
@@ -383,6 +383,7 @@ internal static partial class EmperorP5Tests
         Accept(e, option.Command!);
         Settle(e);
         Check(e.State.Cards[yutaka.Id].Zone == Zone.Battlefield && e.State.Cards[yutaka.Id].ProvinceIndex == 0, "Yutaka is at the current battlefield");
+        Check(!e.State.Cards[yutaka.Id].Bowed, "and he enters play unbowed");
         Eq(e.State.Players[0].Honor, honor - 1, "his entry cost 1 Honor");
 
         // After a Dark Virtue action this phase: 3 less.

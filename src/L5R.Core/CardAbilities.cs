@@ -5675,7 +5675,8 @@ public sealed partial class MatchEngine
             // Dragon Clan review (issue #207) adds three more real "even if bowed" cards. Nikutai
             // (issue #279) adds a fourth: "Even if this card is bowed, after a Follower in this unit
             // bows: Straighten it."
-            if (!(!source.Bowed || id is "shinden-choice" or "tsudoken-exp-bow" or "tsudoken-exp-straighten" or "tsudoken-exp2-straighten"
+            // Issue #1491: only a card in play is bowed. One that died bowed keeps the flag in its pile, and an ability used from there (Daigotsu Yutaka's return) is not stopped by it.
+            if (!(!source.Bowed || !InPlay(source) || id is "shinden-choice" or "tsudoken-exp-bow" or "tsudoken-exp-straighten" or "tsudoken-exp2-straighten"
                 or "houken-exp-straighten" or "michi-move" or "rikyou-move" or "fubatsu-plate-straighten" or "fubatsu-plate-move" or "nikutai-straighten"
                 // Shosuro Hawado (issue #301): "Battle: Even if Hawado is bowed, ..." -- both destination halves.
                 or "hawado-move-home" or "hawado-move-battlefield"
