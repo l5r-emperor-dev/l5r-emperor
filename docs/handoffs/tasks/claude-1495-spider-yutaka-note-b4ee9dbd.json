@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Mendon's note on Daigotsu Yutaka added to the five 2026-12-09 Spider Conquer games in replays/index.json: his return from the dead was unavailable in the UI (#1491, fixed by #1492 after these games).",
+  "validation": "check_replays.py: 122 plain exports. ReplayCheck: 122 replays, every card and every move legal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1495",
+  "branch": "claude/1495-spider-yutaka-note",
+  "updated": "2026-12-10T00:31:25.364764+00:00"
+}
