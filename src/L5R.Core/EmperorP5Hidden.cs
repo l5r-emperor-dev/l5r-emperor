@@ -127,13 +127,13 @@ public sealed partial class MatchEngine
         var holdings = _state.Cards.Values.Where(c => InPlay(c) && c.OwnerId != playerId && Definition(c).Type == CardType.Holding).OrderBy(c => c.Id, StringComparer.Ordinal);
         foreach (var holding in gold ? holdings.OrderByDescending(h => StolenGoldAmount(Definition(h), playerId)) : holdings)
         {
-            var choices = !gold ? StolenAbilityChoices(holding).ToArray() : HasGoldProducingTrait(Definition(holding)) ? ["gold"] : [];
+            var choices = !gold ? StolenOfferedAbilities(holding).ToArray() : HasGoldProducingTrait(Definition(holding)) ? ["gold"] : [];
             foreach (var choice in choices)
             {
                 var command = new GameCommand("useAbility", playerId, _state.Version, source?.Id, TargetId: holding.Id, AbilityId: id, Choice: choice);
                 string? error = null;
                 error = TryValidateAbility(command);
-                var what = choice == "gold" ? $"produces {StolenGoldAmount(Definition(holding), playerId)} Gold" : AbilityCatalog.All[choice].Label;
+                var what = choice == "gold" ? $"produces {StolenGoldAmount(Definition(holding), playerId)} Gold" : StolenLabel(holding, choice);
                 yield return new("useAbility", $"{ability.Label} · {Definition(holding).Name}: {what}", error is null, error, error is null ? command : null, source?.Id, [holding.Id], ChoiceLabel: what);
             }
         }
@@ -255,6 +255,12 @@ public sealed partial class MatchEngine
     private IEnumerable<string> StolenAbilityChoices(CardInstance holding) =>
         (Definition(holding).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var ability) && CopyableAbility(ability));
 
+    // Issue #1497: one base ability is the printed one. Ids of the Holding that share a usage limit are one action (CardCopy.cs, GroupPrintedAbilities): offered once, copied together.
+    private IEnumerable<string> StolenCopiedIds(CardInstance holding, string choice) =>
+        _state.RulesRevision < 3 || AbilityCatalog.All[choice].UsageKey is not { } key ? [choice] : StolenAbilityChoices(holding).Where(a => AbilityCatalog.All[a].UsageKey == key);
+    private IEnumerable<string> StolenOfferedAbilities(CardInstance holding) => StolenAbilityChoices(holding).Where(a => StolenCopiedIds(holding, a).First() == a);
+    private string StolenLabel(CardInstance holding, string choice) => string.Join("; or ", StolenCopiedIds(holding, choice).Select(a => AbilityCatalog.All[a].Label).Distinct(StringComparer.Ordinal));
+
     private static bool IsGoldEffect(string effect) => ClanGoldEffects.IsClanGold(effect) || ConditionalProductionCatalog.For(effect) is not null;
 
     private static bool HasGoldProducingTrait(CardDefinition holding) => holding.GoldProduction > 0 || IsGoldEffect(holding.Effect);
@@ -375,8 +381,8 @@ public sealed partial class MatchEngine
                 }
             case EmperorP5HiddenAbilities.StolenAbility:
                 if (!InPlay(target!)) return false;
-                GrantAbility(source!, command.Choice!, id, GrantDuration.Turn, target!.DefinitionId, Definition(target).Name);
-                Emit("abilityCopied", $"{Definition(source!).Name} copies an ability from {Definition(target!).Name}: {AbilityCatalog.All[command.Choice!].Label}.", player.Id, source!.Id);
+                foreach (var copiedId in StolenCopiedIds(target!, command.Choice!).ToArray()) GrantAbility(source!, copiedId, id, GrantDuration.Turn, target!.DefinitionId, Definition(target).Name);
+                Emit("abilityCopied", $"{Definition(source!).Name} copies an ability from {Definition(target!).Name}: {StolenLabel(target!, command.Choice!)}.", player.Id, source!.Id);
                 return false;
             case EmperorP5HiddenAbilities.StolenGold:
                 if (InPlay(target!)) StealGoldTrait(source!, target!, Definition(source!).Name);

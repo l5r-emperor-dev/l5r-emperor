@@ -29,6 +29,8 @@ internal static class CardCopyTests
             ("A copied Reaction is live in its window like a printed one: Fukuzo copies Tamori Tamoko's before-action reaction, and when another player's straighten targets a bowed Personality it is offered to his controller, usable, and negates the straightening", CopiedReactionIsLive),
             ("The copy showcase (the UI issue's scripted position) is an ordinary replayable match: Fukuzo offered five Personalities in two discard zones, both decisions answerable through the offered actions, and the replay reproduces the state", CopyShowcase),
             ("Every offered command of every open copy decision validates on a fresh engine, an illegal answer is refused with the state unchanged, and only the chooser can answer", OffersValidateAndRejections),
+            ("Issue #1497: one ability is the printed action. Fukuzo copying Togashi Hizumi is offered '+4 or -4 strength' as ONE choice, gets both options, and uses the action once a turn as either; naming either option chooses it; a game recorded before the change still copies one option", WholePrintedActionIsCopied),
+            ("Issue #1497: a printed action with a choice in it is one ability everywhere -- Isawa Norimichi's '+2 or -2' is used once a turn, and no card in play pairs two same-timing options that differ only by an opposite pair without sharing a use", PrintedActionsShareOneUse),
         ];
         runner.Run("card-copy", tests);
     }
@@ -93,6 +95,73 @@ internal static class CardCopyTests
     private static string[] Values(MatchEngine e, int player = 0) => e.GetView(player).PendingCopy!.Choices.Select(c => c.Value).ToArray();
 
     private static CardInstance Now(MatchEngine e, string id) => e.State.Cards[id];
+
+    private const string Hizumi = "oracle-l5r-8521", Raise = "hizumi-province-raise", Lower = "hizumi-province-lower", Negate = "hizumi-negate-straighten";
+
+    private static void WholePrintedActionIsCopied()
+    {
+        MatchEngine Worn(int revision, out Rig r)
+        {
+            r = Skin(donor: Hizumi); r.S.RulesRevision = revision;
+            var e = MatchEngine.FromTestState(r.S);
+            Accept(e, Offer(e, 0, Wear, r.Wearer.Id, r.Donor.Id));
+            Choose(e, 0, "Monk");
+            Eq(e.State.PendingChoice?.Type, "copyAbility");
+            return e;
+        }
+        var e = Worn(MatchEngine.CurrentRulesRevision, out var r);
+        Same(Values(e), [Negate, Raise], "the Reaction, and the Battle action as one choice");
+        var whole = e.GetView(0).PendingCopy!.Choices.Single(c => c.Value == Raise);
+        Check(whole.Label.Contains("+4") && whole.Label.Contains("-4") && whole.Detail == "Battle", whole.Label);
+        var byOther = MatchEngine.FromTestState(e.State);
+        Accept(byOther, new GameCommand("chooseCopyAbility", 0, byOther.Version, Choice: Lower));
+        Same(Now(byOther, r.Wearer.Id).GrantedAbilities.Select(g => g.AbilityId), [Raise, Lower], "naming the other option chooses the same action");
+        Choose(e, 0, Raise);
+        Same(Now(e, r.Wearer.Id).GrantedAbilities.Select(g => g.AbilityId), [Raise, Lower], "both options are copied");
+        // In a battle: either option, once.
+        var s = e.State; s.Phase = Phase.Battle; s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.CurrentBattleProvince = 0; s.UnresolvedBattlefields = [0];
+        s.Cards[r.Wearer.Id].Zone = Zone.Battlefield; s.Cards[r.Wearer.Id].ProvinceIndex = 0; Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var battle = MatchEngine.FromTestState(s);
+        Check(Listed(battle, 0, r.Wearer.Id, Raise).Enabled && Listed(battle, 0, r.Wearer.Id, Lower).Enabled, "both are offered to Fukuzo");
+        Accept(battle, Listed(battle, 0, r.Wearer.Id, Lower).Command!);
+        Accept(battle, new GameCommand("pass", 1, battle.Version));
+        Check(!Listed(battle, 0, r.Wearer.Id, Raise).Enabled && !Listed(battle, 0, r.Wearer.Id, Lower).Enabled, "one use, whichever option was taken");
+        // Using his ability again ends the whole copy.
+        var again = Edit(battle, st => { st.Phase = Phase.Action; st.CurrentBattleProvince = null; st.Cards[r.Wearer.Id].Zone = Zone.Home; st.Cards[r.Wearer.Id].ProvinceIndex = null; st.Cards[r.Wearer.Id].AbilityUses.Remove(Wear); st.PriorityPlayerId = 0; });
+        var next = Add(again.State, Donor, 1, Zone.DynastyDiscard); again = Edit(again, st => st.Cards[next.Id] = next);
+        Accept(again, Offer(again, 0, Wear, r.Wearer.Id, next.Id));
+        Check(!Now(again, r.Wearer.Id).GrantedAbilities.Any(g => g.AbilityId is Raise or Lower), "the next use ends both options");
+        // Recorded before the change: three choices, one option copied.
+        var old = Worn(2, out var r2);
+        Same(Values(old), [Negate, Raise, Lower]);
+        Choose(old, 0, Lower);
+        Same(Now(old, r2.Wearer.Id).GrantedAbilities.Select(g => g.AbilityId), [Lower], "an older replay copies what it copied");
+    }
+
+    private static void PrintedActionsShareOneUse()
+    {
+        var s = Table(Phase.Battle); s.CurrentBattleProvince = 0; s.UnresolvedBattlefields = [0];
+        var norimichi = Add(s, CardCatalog.Cards.Values.First(c => (c.Abilities ?? []).Contains("w734-norimichi-raise")).Id, 0, Zone.Battlefield, province: 0);
+        Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var e = MatchEngine.FromTestState(s);
+        var raise = e.QueryActions(0).First(a => a.Enabled && a.CardId == norimichi.Id && a.Command?.AbilityId == "w734-norimichi-raise");
+        Accept(e, raise.Command!); Accept(e, new GameCommand("pass", 1, e.Version));
+        Check(!e.QueryActions(0).Any(a => a.Enabled && a.CardId == norimichi.Id && a.Command?.AbilityId == "w734-norimichi-lower"), "+2 was used: -2 is spent with it");
+        // The guard: two actions of one card in play, same timing, whose texts differ only by an opposite pair, are one printed action and must share a use.
+        (string, string)[] opposites = [("+", "-"), ("bow", "straighten"), ("Bow", "Straighten"), ("gains", "loses"), ("home", "to a battlefield with enemy units")];
+        var unshared = new List<string>();
+        foreach (var def in CardCatalog.Cards.Values.Where(d => d.Type != CardType.Strategy))
+        {
+            var ids = (def.Abilities ?? []).Where(AbilityCatalog.All.ContainsKey).ToArray();
+            foreach (var a in ids) foreach (var b in ids)
+            {
+                var (x, y) = (AbilityCatalog.All[a], AbilityCatalog.All[b]);
+                if (string.CompareOrdinal(a, b) >= 0 || x.Timing != y.Timing || x.UsageKey is not null && x.UsageKey == y.UsageKey) continue;
+                if (opposites.Any(o => x.Label.Contains(o.Item1) && x.Label.Replace(o.Item1, o.Item2) == y.Label || y.Label.Contains(o.Item1) && y.Label.Replace(o.Item1, o.Item2) == x.Label)) unshared.Add($"{def.Name}: {a} / {b}");
+            }
+        }
+        Check(unshared.Count == 0, "options of one printed action with a use each (give them one UsageKey, PrintedActions.cs): " + string.Join("; ", unshared));
+    }
 
     // ---- published shape -----------------------------------------------------------------------------------------
     private static void PublishedShape()

@@ -28,7 +28,8 @@ public sealed partial class MatchState
     /// make the same unrecorded ones it made when the game was played. A new match has the current revision; a replay carries the one it was recorded under (none: 0).
     /// 0: Pass all battles also declines "before this battle resolves" Reactions, and a Reaction never ends the other player's pass (issue #803).
     /// 1: Pass all battles declines only Engage Reactions, and a Reaction at the Engage or the resolution ends the other player's pass (issue #1489).
-    /// 2: a card in a dead pile, a discard pile or removed from the game is never bowed (issue #1491; the bowed flag is part of the recorded final digest).</summary>
+    /// 2: a card in a dead pile, a discard pile or removed from the game is never bowed (issue #1491; the bowed flag is part of the recorded final digest).
+    /// 3: copying one ability copies the whole printed action, every id sharing its usage limit, as one choice (issue #1497).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -36,7 +37,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 2;
+    public const int CurrentRulesRevision = 3;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

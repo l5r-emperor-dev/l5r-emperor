@@ -60,6 +60,9 @@ public sealed class PendingCopy
     public List<string> Steps { get; set; } = [];
     public List<string> KeywordChoices { get; set; } = [];
     public List<string> AbilityChoices { get; set; } = [];
+    /// <summary>Issue #1497: an offered ability that is one printed action the engine holds as several ids ("+4 or -4", "Battle/Limited", "bow or destroy"): the choice's id, and
+    /// every id of the action that is copied with it. A choice not listed here is its own only id.</summary>
+    public Dictionary<string, List<string>> AbilityGroups { get; set; } = [];
     public string Origin { get; set; } = "ability";
     public List<string>? BowedBefore { get; set; }
 }
@@ -182,10 +185,29 @@ public sealed partial class MatchEngine
             copy.AbilityChoices = CopyableAbilityIds(source, receiver).ToList();
             // Asahina Kitiaru (Emperor Edition Personality pass, issue #477): "one of his Political abilities" -- only abilities carrying the action keyword are offered.
             if (abilityActionKeyword is not null) copy.AbilityChoices = copy.AbilityChoices.Where(id => AbilityCatalog.All[id].ActionKeywords?.Contains(abilityActionKeyword, StringComparer.Ordinal) == true || Keyword(source, abilityActionKeyword)).ToList();
+            GroupPrintedAbilities(copy);
         }
         Emit("copyBegun", $"{Definition(receiver).Name} copies from {copy.SourceName}.", playerId, receiver.Id);
         return AdvanceCopy(copy);
     }
+
+    // Issue #1497 (Mendon): "one ability" is the printed one. The engine holds a printed action with a choice in it -- an effect ("+4 or -4 strength"), a cost ("bow or destroy"),
+    // a timing ("Battle/Limited"), a price -- as several ability ids sharing one usage limit (AbilityDefinition.UsageKey). They are offered as one choice, named by the first id, and
+    // all of them are copied, so the copier may use the action once as either option. A game recorded before the change copies one id at a time (MatchState.RulesRevision).
+    private void GroupPrintedAbilities(PendingCopy copy)
+    {
+        if (_state.RulesRevision < 3) return;
+        var groups = copy.AbilityChoices.GroupBy(id => AbilityCatalog.All[id].UsageKey ?? id, StringComparer.Ordinal).Select(g => g.ToList()).ToList();
+        copy.AbilityChoices = groups.Select(g => g[0]).ToList();
+        copy.AbilityGroups = groups.Where(g => g.Count > 1).ToDictionary(g => g[0], g => g, StringComparer.Ordinal);
+    }
+
+    private static List<string> CopiedIds(PendingCopy copy, string choice) => copy.AbilityGroups.TryGetValue(choice, out var ids) ? ids : [choice];
+
+    /// <summary>The text of an offered ability: its label, or for a printed action held as several ids, each id's label joined by "or".</summary>
+    private static string CopyLabel(PendingCopy copy, string choice) => string.Join("; or ", CopiedIds(copy, choice).Select(id => AbilityCatalog.All[id].Label).Distinct(StringComparer.Ordinal));
+
+    private static string CopyTiming(PendingCopy copy, string choice) => string.Join("/", CopiedIds(copy, choice).Select(id => DescribeTiming(AbilityCatalog.All[id])).Distinct(StringComparer.Ordinal));
 
     // Runs the remaining steps in order: nothing to offer is skipped, exactly one candidate is taken, anything more opens a decision
     // for the copying player and stops. True when a decision is open (PendingCopy and PendingChoice are set).
@@ -227,8 +249,9 @@ public sealed partial class MatchEngine
             Emit("keywordCopied", $"{Definition(receiver).Name} copies the keyword {value} from {copy.SourceName}.", receiver.OwnerId, receiver.Id);
             return;
         }
-        if (!AbilityIdsOf(receiver).Contains(value, StringComparer.Ordinal)) GrantAbility(receiver, value, copy.CopierAbilityId, copy.Duration, copy.SourceDefinitionId, copy.SourceName);
-        Emit("abilityCopied", $"{Definition(receiver).Name} copies an ability from {copy.SourceName}: {AbilityCatalog.All[value].Label}.", receiver.OwnerId, receiver.Id);
+        foreach (var id in CopiedIds(copy, value))
+            if (!AbilityIdsOf(receiver).Contains(id, StringComparer.Ordinal)) GrantAbility(receiver, id, copy.CopierAbilityId, copy.Duration, copy.SourceDefinitionId, copy.SourceName);
+        Emit("abilityCopied", $"{Definition(receiver).Name} copies an ability from {copy.SourceName}: {CopyLabel(copy, value)}.", receiver.OwnerId, receiver.Id);
     }
 
     private void ResolveCopyCommand(GameCommand command)
@@ -237,6 +260,8 @@ public sealed partial class MatchEngine
         Require(command.PlayerId == copy.PlayerId, "Only the player copying may answer.");
         var step = copy.Steps[0];
         var receiver = Card(copy.ReceiverId);
+        // Naming any id of a printed action chooses the action (issue #1497).
+        if (step == CopyStep.Ability && command.Choice is { } named && copy.AbilityGroups.FirstOrDefault(g => g.Value.Contains(named, StringComparer.Ordinal)).Key is { } whole) command = command with { Choice = whole };
         if (step == CopyStep.Keyword)
         {
             Require(command.Type == "chooseCopyKeyword", "Choose the keyword to copy.");
@@ -268,7 +293,7 @@ public sealed partial class MatchEngine
         var receiver = Card(copy.ReceiverId);
         var choices = step == CopyStep.Keyword
             ? copy.KeywordChoices.Select(k => new CopyChoiceView(k, k, null)).ToArray()
-            : copy.AbilityChoices.Select(id => new CopyChoiceView(id, AbilityCatalog.All[id].Label, DescribeTiming(AbilityCatalog.All[id]))).ToArray();
+            : copy.AbilityChoices.Select(id => new CopyChoiceView(id, CopyLabel(copy, id), CopyTiming(copy, id))).ToArray();
         var label = step == CopyStep.Keyword ? "Copy a keyword" : "Copy an ability";
         return new(step, copy.Steps.Skip(1).ToArray(), receiver.Id, Definition(receiver).Name, copy.SourceDefinitionId, copy.SourceName, label,
             _state.PendingChoice.Prompt, copy.Duration, choices);
@@ -287,7 +312,7 @@ public sealed partial class MatchEngine
         var step = copy.Steps[0];
         var type = step == CopyStep.Keyword ? "chooseCopyKeyword" : "chooseCopyAbility";
         foreach (var value in step == CopyStep.Keyword ? copy.KeywordChoices : copy.AbilityChoices)
-            yield return new(type, step == CopyStep.Keyword ? $"Copy the keyword {value}" : $"Copy: {AbilityCatalog.All[value].Label}", true, null,
+            yield return new(type, step == CopyStep.Keyword ? $"Copy the keyword {value}" : $"Copy: {CopyLabel(copy, value)}", true, null,
                 new(type, playerId, _state.Version, Choice: value), copy.ReceiverId);
     }
 }

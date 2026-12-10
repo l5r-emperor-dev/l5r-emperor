@@ -67,7 +67,7 @@ public sealed partial class MatchEngine
     // as one of the burst loses only itself: the burst goes on, Mendon's ruling on #354). Nothing else of it happens.
     private void CompleteNegatedAction(GameCommand command, AbilityDefinition ability, PlayerState player, CardInstance? source, bool playedFromDiscard, bool consumedGrant)
     {
-        SpendAbilityUse(source?.AbilityUses ?? player.AbilityUses, ability, ability.UsageKey ?? command.AbilityId!);
+        SpendAbilityUse(source?.AbilityUses ?? player.AbilityUses, ability, ActionUsageKey(ability, command.AbilityId!));
         // The Sincerity of the Dragon (issue #492, Mendon): "If Sincerity's base action is negated it is still removed from the game" -- the removal is not one of the negatable effects.
         // The Honesty of the Phoenix (corrected scan, issue #494) is removed the same way.
         if (command.AbilityId is "sincerity-dragon-name" or "honesty-phoenix-name" && source is not null && PlayedFromHand(source)) { player.Hand.Remove(source.Id); RemoveFromGame(source); }
