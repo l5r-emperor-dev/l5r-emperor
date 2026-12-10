@@ -3187,6 +3187,240 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261210-095729-210.json",
+      "sha256": "6cac91595a0cba8c38830c50f91ae2dc8f5f694a88064b2b5edd952fa4953267",
+      "commands": 116,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Yasuki Palaces",
+          "cards": 86,
+          "fingerprint": "540396125685"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Crab Control",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-100629-639.json",
+      "sha256": "8e623aeb12bf842f8c7bc9d8301517df8360be8872a0b295355794aca3e759d3",
+      "commands": 147,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-102540-774.json",
+      "sha256": "5734f5ff39e57687bf24139939e584fe9d3bbe24cbc8bbcd5c8ebdeff8a0e01b",
+      "commands": 205,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-104231-562.json",
+      "sha256": "4b21cbe333d2e8f3a0b06c70204a3e87f69f58b2a2a911542db73ffcd65f94f2",
+      "commands": 151,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-135759-087.json",
+      "sha256": "eb4035977eedacd3a95f04986ec1aeed81b8e9cf1271071d3da8692c60e9df9b",
+      "commands": 223,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-140826-080.json",
+      "sha256": "a6fbffee6eec370038e9812b0c0fa712c914c089a65d3d9ab3f620e3a355bcaa",
+      "commands": 149,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-142153-348.json",
+      "sha256": "66fbdd151fcaf25cb95646dab1feb5faaf00d7b7f6657940f4dc2596c266d879",
+      "commands": 201,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Lion Legacy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-142823-996.json",
+      "sha256": "7a72ff3cfbb18cdcb75b8d0f8b0b1e8c7e9aed330490b68d2cb9ada7aff78b10",
+      "commands": 111,
+      "turns": 9,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261210-144859-133.json",
+      "sha256": "976a05c25b7fc5fe1b2fd676c879a50df54f80ee0fd7d5fde0445c80c97fe3a7",
+      "commands": 261,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shinden Asahina",
+          "cards": 86,
+          "fingerprint": "659e5a17e1a4"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "Mendon: known misplay. On my last turn I accidentally passed in the action phase when I could have used Daidoji Marketplace and Traveling Peddler to draw more cards, which I should have done; in a closer game it could have made the difference.",
+      "practice": {
+        "yourDeck": "Asahina Crane",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [

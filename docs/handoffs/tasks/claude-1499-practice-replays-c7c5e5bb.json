@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 9 practice games from 2026-12-10 to replays/games (corpus 131), including the first bot win at Hard for Halls of Memory (Classic Lion). Mendon's misplay note on the 14:48 game.",
+  "validation": "check_replays.py: 131 plain exports. ReplayCheck: 131 replays, every card and every move legal. --decks tables in PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1499",
+  "branch": "claude/1499-practice-replays",
+  "updated": "2026-12-10T14:55:59.597583+00:00"
+}
