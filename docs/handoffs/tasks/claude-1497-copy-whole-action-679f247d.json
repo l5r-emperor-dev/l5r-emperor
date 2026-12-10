@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Copying one ability copies the whole printed action (Mendon's approved design). Ids of the source sharing a usage key (an effect, cost, timing or price choice) are one copy choice, all granted, used once a turn as either option: Fukuzo, Asahina Kitiaru (CardCopy.cs) and Stolen Merchandise. Nine printed actions catalogued as two independent abilities now share one use (PrintedActions.cs): Isawa Norimichi, Shosuro Chizuru, Kamalakar, Kunji, Daidoji Gensai, The Sorrow, Scorching Lash, Ring of Water, Togashi's Guidance; their ability-region boxes merged. RulesRevision 3: earlier recordings copy one option and keep a use per option, so no recorded or uploaded game is refused. Decision 2026-12-10-copy-whole-printed-action.md.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. tools/ReplayCheck: 122 replays legal. New card-copy/WholePrintedActionIsCopied (Fukuzo + Togashi Hizumi, incl. revision 2 behaviour) and card-copy/PrintedActionsShareOneUse (Norimichi + catalogue guard); choosing-flow/StolenMerchandiseLabels updated. Client compiles. Not played by hand in the client; Windows not run.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1497",
+  "branch": "claude/1497-copy-whole-action",
+  "updated": "2026-12-10T10:50:28.213012+00:00"
+}

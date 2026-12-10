@@ -48,14 +48,17 @@ internal static class ChoosingFlowTests
         var e = MatchEngine.FromTestState(s);
         var options = e.QueryActions(0).Where(o => o.CardId == stolen.Id && o.Enabled).ToArray();
         Batch336Support.Check(options.Length > 0 && options.All(o => !string.IsNullOrWhiteSpace(o.ChoiceLabel) && o.Command?.Choice is not null), "every usable option says what it copies");
+        // Issue #1497: a base ability is the printed one. Each of these Holdings prints ONE action with a choice in it (name a type; gain or lose; destroy on your turn),
+        // so each is one thing to copy, named with every option, and copying it gives every option.
         foreach (var holding in new[] { temples, turquoise, dojo })
         {
             var forHolding = options.Where(o => o.TargetIds?.Contains(holding.Id) == true && o.Command!.AbilityId == EmperorP5HiddenAbilities.StolenAbility).ToArray();
-            Batch336Support.Check(forHolding.Length >= 2, $"{CardCatalog.Get(holding.DefinitionId).Name} has several abilities to copy, found {forHolding.Length}");
-            Batch336Support.Check(forHolding.Select(o => o.ChoiceLabel).Distinct().Count() == forHolding.Length, $"{CardCatalog.Get(holding.DefinitionId).Name}: the choices read differently");
-            Batch336Support.Check(forHolding.All(o => o.Command!.TargetId == holding.Id || o.TargetIds!.Length == 1), "an option belongs to one Holding");
+            Batch336Support.Check(forHolding.Length == 1, $"{CardCatalog.Get(holding.DefinitionId).Name} prints one ability to copy, found {forHolding.Length}");
+            Batch336Support.Check(forHolding[0].ChoiceLabel!.Contains("; or "), $"{CardCatalog.Get(holding.DefinitionId).Name}: the choice names every option: {forHolding[0].ChoiceLabel}");
         }
-        Batch336Support.Check(options.Count(o => o.TargetIds?.Contains(temples.Id) == true && o.Command!.AbilityId == EmperorP5HiddenAbilities.StolenAbility) == 3, "Temples of Gisei Toshi's three abilities are three choices");
+        var copied = MatchEngine.FromTestState(e.State);
+        var took = copied.Execute(options.First(o => o.TargetIds?.Contains(temples.Id) == true && o.Command!.AbilityId == EmperorP5HiddenAbilities.StolenAbility).Command!); Batch336Support.Check(took.Accepted, took.Error ?? "");
+        Batch336Support.Check(copied.State.Cards[stolen.Id].GrantedAbilities.Count == 3, "Temples of Gisei Toshi's action is copied with its three options");
         // Issue #1343 (Mendon's wording): the two plays read short; the card itself carries the full text.
         Batch336Support.Check(options.Where(o => o.Command!.AbilityId == EmperorP5HiddenAbilities.StolenGold).All(o => o.Label.StartsWith("Copy the gold production of a holding with cost 1 to 4 · ", StringComparison.Ordinal))
             && options.Where(o => o.Command!.AbilityId == EmperorP5HiddenAbilities.StolenAbility).All(o => o.Label.StartsWith("Copy an ability of a holding with cost 1 to 4 · ", StringComparison.Ordinal)), "the plays use the short labels");
