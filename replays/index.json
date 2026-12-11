@@ -3421,6 +3421,188 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261211-100310-195.json",
+      "sha256": "81d6447ceee02641e5310bf7c03bf8959fb41831de89a2197b868cf9f9ce5d9f",
+      "commands": 82,
+      "turns": 7,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Lion Legacy",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-101838-615.json",
+      "sha256": "37c8472fab9fb2a5c9c488993a8cf178dbcdf3347cd836ba9dfb048549b6882c",
+      "commands": 90,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-102621-213.json",
+      "sha256": "3463d5c5ca67b4cae6823bb86429c403a6ee60f1c25159db930ec255bea85ccc",
+      "commands": 110,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-103139-366.json",
+      "sha256": "38e5b192f68410af31cc00d5c74d74cc49a91307995cca4d48144a35079195e4",
+      "commands": 84,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-103838-174.json",
+      "sha256": "2582dd54bcfda83ff79dc1315f8b856f5ce6bf944e8574cc2d97a6014bac231a",
+      "commands": 125,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-104524-037.json",
+      "sha256": "0ad377c6a0176ac7bc5218efeadd38e98efb9abc600d9862641a45fb0d4bf9d7",
+      "commands": 110,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Lion Legacy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261211-105723-054.json",
+      "sha256": "3beb455c3122fdb5425b1b2f26d77f4c52a8146315bf7bf2e0eaafae5ce60d43",
+      "commands": 177,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        },
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Lion Legacy",
+        "opponentDeck": "Lion Legacy",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [

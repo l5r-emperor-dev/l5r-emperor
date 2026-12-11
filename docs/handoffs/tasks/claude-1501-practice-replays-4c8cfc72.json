@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 7 practice games from 2026-12-11 to replays/games (corpus 138). No notes.",
+  "validation": "check_replays.py: 138 plain exports. ReplayCheck: 138 replays, every card and every move legal. --decks tables in PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1501",
+  "branch": "claude/1501-practice-replays",
+  "updated": "2026-12-11T11:04:55.852492+00:00"
+}
