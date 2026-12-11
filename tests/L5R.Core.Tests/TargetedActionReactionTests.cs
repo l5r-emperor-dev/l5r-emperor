@@ -51,17 +51,19 @@ internal static class TargetedActionReactionTests
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
+    // The cue's kind and source (issue #1507 added its target and destruction list, checked in AttackDestructionCueTests).
+    private static (string, string)? CueOf(AttackCueView? cue) => cue is null ? null : (cue.Kind, cue.SourceId);
     private static void AttackPresentation()
     {
         var (s, sh) = ReactiveDefence(); var (castle, stronghold) = Siege(s);
         var e = MatchEngine.FromTestState(s);
         var option = e.QueryActions(1).Single(a => a.Enabled && a.Command?.AbilityId == "carpenter-castle-siege" && a.Command.PerformerId == castle.Id);
-        Eq(option.Attack, new AttackCueView("Ranged", castle.Id));
+        Eq(CueOf(option.Attack), ((string, string)?)("Ranged", castle.Id));
         var version = e.Version;
         foreach (var player in new[] { 0, 1 }) Eq(e.GetView(player).PendingAttack, null);
         Eq(e.Version, version, "presentation queries mutated the match");
         Accept(e, SiegeAt(e, castle, stronghold, sh.Id));
-        foreach (var player in new[] { 0, 1 }) Eq(e.GetView(player).PendingAttack, option.Attack);
+        foreach (var player in new[] { 0, 1 }) Eq(CueOf(e.GetView(player).PendingAttack), CueOf(option.Attack));
         ClosePassing(e);
         foreach (var player in new[] { 0, 1 }) Eq(e.GetView(player).PendingAttack, null, "resolved Attack retained a cue");
 
@@ -70,9 +72,9 @@ internal static class TargetedActionReactionTests
         var weapon = Add(r.S, "training-weapon-with-attack", 1, Zone.Attached, province: 0, parent: wielder.Id);
         e = MatchEngine.FromTestState(r.S);
         option = e.QueryActions(1).Single(a => a.Enabled && a.CardId == weapon.Id && a.Command?.AbilityId == "training-weapon-attack");
-        Eq(option.Attack, new AttackCueView("Melee", weapon.Id), "attachment source changed to its host");
+        Eq(CueOf(option.Attack), ((string, string)?)("Melee", weapon.Id), "attachment source changed to its host");
         Accept(e, Offer(e, 1, "training-weapon-attack", weapon.Id, r.Follower.Id));
-        Eq(e.GetView(0).PendingAttack, option.Attack);
+        Eq(CueOf(e.GetView(0).PendingAttack), CueOf(option.Attack));
         ClosePassing(e); Eq(e.GetView(1).PendingAttack, null);
 
         s = Table(actor: 0); Add(s, Mochitoko, 0, Zone.Battlefield, province: 0);
@@ -81,10 +83,10 @@ internal static class TargetedActionReactionTests
         var enemy = Add(s, "training-shugenja", 1, Zone.Battlefield, province: 0);
         e = MatchEngine.FromTestState(s);
         option = e.QueryActions(0).Single(a => a.Enabled && a.Command?.AbilityId == "tensin-follower-attack" && a.Command.PerformerId == follower.Id);
-        Eq(option.Attack, new AttackCueView("Ranged", follower.Id));
+        Eq(CueOf(option.Attack), ((string, string)?)("Ranged", follower.Id));
         Accept(e, Offer(e, 0, "tensin-follower-attack", tensin.Id, enemy.Id, follower.Id));
         Eq(Window(e), "beforeActionReaction");
-        foreach (var player in new[] { 0, 1 }) Eq(e.GetView(player).PendingAttack, option.Attack);
+        foreach (var player in new[] { 0, 1 }) Eq(CueOf(e.GetView(player).PendingAttack), CueOf(option.Attack));
         ClosePassing(e); Eq(e.GetView(0).PendingAttack, null);
 
         // Defensive projection: a queued command is not itself permission to expose its

@@ -8,7 +8,7 @@ public partial class Main
 {
     private bool _attackCaptureStarted, _attackReviewBusy;
     private MatchEngine _attackFixture = null!;
-    private string _attackSource = "", _attackCard = "", _attackReactiveCard = "", _attackFollower = "", _attackFollowedHost = "";
+    private string _attackSource = "", _attackCard = "", _attackReactiveCard = "", _attackFollower = "", _attackFollowedHost = "", _attackSurvivor = "";
     private Button[] _attackReviewButtons = [];
     private void ProcessAttackTargetCapture(double delta)
     { _captureClock += delta; if (_attackCaptureStarted || _captureClock < 1.5) return; _attackCaptureStarted = true; _ = CaptureAttackTargets(); }
@@ -34,6 +34,8 @@ public partial class Main
                 var follower = SupportFixtureCard(state, 3456, 1, Zone.Attached, 0); follower.AttachedTo = host.Id; _attackFollower = follower.Id;
             }
             else _attackReactiveCard = SupportFixtureCard(state, 2862, 1, Zone.Battlefield, 0).Id;
+            // Issue #1507: a 7 Force enemy neither Horse Archers' Ranged 4 nor Stalking Tiger's Melee 6 destroys.
+            if (_captureMode.Contains("destroy")) _attackSurvivor = SupportFixtureCard(state, 9803, 1, Zone.Battlefield, 0).Id;
         }
         _attackFixture = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
         await LoadSupportFixture(_attackFixture, 0);
@@ -68,7 +70,7 @@ public partial class Main
     { await SupportClick(_paymentConfirm!); await WaitDecisionPresentation(); await EventFrames(45); }
     private void CheckAttackTab(string kind, string source)
     {
-        SupportRequire(_attackTab.Visible && _attackTab.Current == new AttackCueView(kind, source) && _attackTab.Progress == 1,
+        SupportRequire(_attackTab.Visible && _attackTab.Current is { } current && current.Kind == kind && current.SourceId == source && _attackTab.Progress == 1,
             $"Missing settled {kind} source tab for {source}: {_attackTab.Current}, {_attackTab.Progress}");
         var body = _attackTab.GetGlobalRect();
         SupportRequire(_tableViewport.GetGlobalRect().Encloses(body), "Attack tab is outside the table");
@@ -104,7 +106,9 @@ public partial class Main
         {
             // Limited renderer/controller path for a locked desktop. It never claims native table-input acceptance.
             var renderOnly = _captureMode.Contains("render");
-            _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false); await PrepareAttackReview();
+            _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
+            if (_captureMode.Contains("destroy")) { await CaptureAttackDestruction(); GD.Print("ATTACK_TARGET_PASS: destruction symbol"); GetTree().Quit(); return; } // issue #1507
+            await PrepareAttackReview();
             if (_captureMode.EndsWith("-review", StringComparison.Ordinal)) { GD.Print("ATTACK_TARGET_REVIEW_READY: real Ranged/Melee choices and prepared province/cost examples."); return; }
             if (_captureMode.Contains("review"))
             {
@@ -240,5 +244,46 @@ public partial class Main
                 "ATTACK_TARGET_PASS: native no-target/card/province choices, full faces, table and keyboard input, explicit confirm, cancel/seat reset, Follower legality, empty/Melee, real costs, Tensin fixed-cost/performer regression and correct reaction behavior."); GetTree().Quit();
         }
         catch (Exception e) { await SupportCapture("-failure"); GD.PushError(e.ToString()); GetTree().Quit(1); }
+    }
+
+    // Issue #1507: for a Ranged and a Melee Attack, a clicked target the Attack would destroy shows the destruction symbol in the tab, and one it would not leaves the tab as it was;
+    // the announced Attack waiting on its Reaction window shows the symbol to both seats.
+    private async Task CaptureAttackDestruction()
+    {
+        foreach (var (mode, kind) in new[] { ("ranged", "Ranged"), ("melee", "Melee") })
+        {
+            await PrepareAttackReview(mode); await EventFrames(20);
+            var destroys = _chosen?.Attack?.DestroysTargets ?? [];
+            SupportRequire(destroys.Contains(_attackCard) && !destroys.Contains(_attackSurvivor), $"{kind}: the engine's destruction list is wrong: [{string.Join(",", destroys)}], weak {_attackCard}, strong {_attackSurvivor}");
+            await SupportClick(_tiles.Single(t => t.Card.Id == _attackSurvivor), reachable: true); await EventFrames(30);
+            SupportRequire(_chosen!.Command!.TargetId == _attackSurvivor, $"{kind}: clicking Chiisai did not target her");
+            CheckAttackTab(kind, _attackSource);
+            SupportRequire(!_attackTab.ShowsDestruction, $"{kind}: the tab shows the destruction symbol for a 7 Force target");
+            await SupportCapture($"-{mode}-survives"); await AttackCloseCapture($"-{mode}-survives-close");
+            await SupportClick(_tiles.Single(t => t.Card.Id == _attackCard), reachable: true); await EventFrames(30);
+            SupportRequire(_chosen!.Command!.TargetId == _attackCard, $"{kind}: clicking Doji Atsumichi did not target him");
+            CheckAttackTab(kind, _attackSource);
+            SupportRequire(_attackTab.ShowsDestruction, $"{kind}: the tab does not show the destruction symbol for a 3 Force target");
+            await SupportCapture($"-{mode}-destroys"); await AttackCloseCapture($"-{mode}-destroys-close");
+            GD.Print($"ATTACK_DESTROY: {kind} symbol shown for Atsumichi (3F), not for Chiisai (7F)");
+        }
+        // The announced Attack in its Reaction window (Goju Yurishi can react): both seats see the symbol for a 4 Force target hit by Ranged 4.
+        await PrepareAttackReview("ranged"); await SupportClick(AttackCardFace(_attackReactiveCard)); await ConfirmAttackTarget();
+        SupportRequire(View.PendingAttack is { TargetId: { } target } pending && target == _attackReactiveCard && AttackSourceTab.Destroys(pending), "The announced Attack's cue does not say it destroys its target: " + View.PendingAttack);
+        SupportRequire(_attackTab.ShowsDestruction, "The announced Attack's tab does not show the destruction symbol");
+        await SupportCapture("-reaction-window");
+        _session.SwitchPracticeSeat(); await EventFrames(20); ResetTableCamera(); await EventFrames(30);
+        SupportRequire(_attackTab.ShowsDestruction, "The other seat does not see the destruction symbol on the announced Attack");
+        await SupportCapture("-reaction-window-other-seat");
+        GD.Print("ATTACK_DESTROY: announced Attack shows the symbol to both seats");
+    }
+
+    // The tab at reading size: the camera zooms on the attacking card for one screenshot, then returns.
+    private async Task AttackCloseCapture(string suffix)
+    {
+        var savedZoom = _cameraZoom; var savedCenter = _cameraCenter;
+        ZoomTable(2.6f, _tableViewport.GetGlobalTransform().AffineInverse() * ScreenCenter(_tiles.Single(t => t.Card.Id == _attackSource)));
+        await EventFrames(30); await SupportCapture(suffix);
+        _cameraZoom = savedZoom; _cameraCenter = savedCenter; ApplyTableCamera(); await EventFrames(12);
     }
 }

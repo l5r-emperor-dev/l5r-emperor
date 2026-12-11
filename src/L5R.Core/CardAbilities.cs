@@ -5157,6 +5157,10 @@ public sealed partial class MatchEngine
         _state.PriorityPlayerId = 1 - command.PlayerId;
         Emit("reactionWindow", "Additional-action reaction window opened.", command.PlayerId);
     }
+    // Step G's hit test: the target is still in play where the Attack reaches it, and its compared Force is at most the strength.
+    private bool AttackWouldDestroy(string abilityId, int playerId, CardInstance target, int strength, string? sourceId) =>
+        strength > 0 && InPlay(target) && (AtBattle(target) || AttackMayHitInDefendersHome(playerId, target) || AttackSpecReaches(abilityId, target)) && AttackComparedValue(abilityId, target, sourceId) <= strength; // No Hiding Place (issue #498): a target in the Defender's home
+
     // Steps F-G of a Ranged/Melee Attack (core rules): compare strength to the target's *current*
     // Force -- re-evaluated here, not at announce time, since a Reaction may have changed either --
     // and destroy on a hit. A strength of 0 or less, or no target ever chosen, has no effect.
@@ -5171,7 +5175,7 @@ public sealed partial class MatchEngine
             // AttackComparedForce is the one decision point for WHICH Force a Personality's Attack
             // strength is compared to (see AttackTargeting.cs) -- identical to CardForce for every target
             // that needs no Follower exception.
-            if (InPlay(target) && (AtBattle(target) || AttackMayHitInDefendersHome(playerId, target) || AttackSpecReaches(abilityId, target)) && AttackComparedValue(abilityId, target, sourceId) <= strength) // No Hiding Place (issue #498): a target in the Defender's home
+            if (AttackWouldDestroy(abilityId, playerId, target, strength, sourceId)) // the same test the Attack tab's destruction symbol reads (issue #1507, AttackPresentation.cs)
             {
                 DestroyAttackTarget(target, playerId);
             }
@@ -11797,7 +11801,7 @@ public sealed partial class MatchEngine
                                             AlternativeCost: (costOption ?? (costOptions.Contains(FavorTokenOption) && ability.CostOptions is null ? ImperialFavorOption : null)) is not { } shownCost ? null
                                                 : new(id, performer, shownCost.Id, shownCost.Label + (shownCost.Verb == CostVerbs.Discard && shownChoice is not null ? ": " + Definition(Card(shownChoice)).Name : ""), ability.Label),
                                             Movement: MovementPreview(id, ability, source, performer), MoveTo: ability.Move?.Destination,
-                                            Attack: legal.Count > 0 ? AttackCue(legal[0]) : null, ChoiceLabel: clanMode.Label);
+                                            Attack: legal.Count > 0 ? ChoosingAttackCue(legal[0], legal) : null, ChoiceLabel: clanMode.Label);
                                     }
                                 }
         }

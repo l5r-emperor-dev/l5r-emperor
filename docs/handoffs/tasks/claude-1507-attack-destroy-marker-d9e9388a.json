@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Attack tab destruction symbol (#1507). AttackCueView gains TargetId and DestroysTargets, computed by the engine with the same hit test the Attack's resolution uses (AttackWouldDestroy, extracted from ResolveAttackNow): for an Attack being chosen, each legal target it would destroy at its current strength; for an announced Attack in its Reaction window, its target or none. Strengths chosen later (a variable Gold cost, Power of Strength, Tsuruchi's Arrows) give no prediction. The client widens the Ranged/Melee tab with its own art and draws the province destruction katana beside the symbol, at the symbol's height, when the chosen target would be destroyed.",
+  "validation": "New native capture (tools/check-attack-targets-ui.sh '1440x900 destroy', mouse clicks on table targets): Ranged 4 and Melee 6 show the symbol for Doji Atsumichi (3F) and not for Chiisai (7F); the announced Attack shows it to both seats; screenshots checked. Attack target suite normal, reduced, destroy passed. New attack-destruction-cue tests (prediction lists the right targets; a Force bonus in the window flips it and resolution agrees). targeted-action-reactions updated to compare cue kind and source; transport test round-trips the new fields. bash tools/check.sh --skip-client passed; ReplayCheck 138/138 legal.",
+  "remaining": "Not run on Windows. No prediction for Attacks whose strength is decided as they resolve (variable Gold, Power of Strength, Tsuruchi's Arrows). None otherwise; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1507",
+  "branch": "claude/1507-attack-destroy-marker",
+  "updated": "2026-12-11T16:53:22.381964+00:00"
+}

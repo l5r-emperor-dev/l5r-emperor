@@ -1466,7 +1466,10 @@ public sealed record ReactionFocusView(string Prompt, string Role, string CardTy
 public sealed record ReactionFocusChoice(string CardId, bool Affected, GameCommand Command);
 /// <summary>Read-only attack presentation. SourceId is the explicitly selected performer or the ability source;
 /// it identifies the card to mark, not a new legality or damage calculation.</summary>
-public sealed record AttackCueView(string Kind, string SourceId);
+/// <param name="TargetId">Issue #1507: the Attack's target when it is already chosen (an announced Attack); null while the player is still choosing.</param>
+/// <param name="DestroysTargets">Issue #1507: the targets this Attack would destroy at its current strength if nothing changes it (no Reaction): for an announced Attack its target or none,
+/// for an Attack being chosen each legal target that would be destroyed. Null when the strength is only known later (a Gold amount chosen while paying, tokens destroyed as a cost).</param>
+public sealed record AttackCueView(string Kind, string SourceId, string? TargetId = null, string[]? DestroysTargets = null);
 /// <summary>Proposed movement only: reactions may prevent each arrival independently. FixedMoverIds names the source/performer units;
 /// TargetMoves adds the command's selected target. Destinations remain in ActionOption.Provinces. No card-rule inference belongs in the UI.</summary>
 public sealed record MoveDestinationView(int DefenderId, string[] FixedMoverIds, bool TargetMoves);
