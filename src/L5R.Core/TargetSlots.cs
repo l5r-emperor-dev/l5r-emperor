@@ -85,8 +85,15 @@ public sealed partial class MatchEngine
         return null;
     }
 
+    // Issue #1502: abilities that named their cards on TargetId or CardIds before they became a slot. A command of that shape (a recorded game, an older client) is read as the
+    // same choice in the slot, so it is accepted and does exactly what it did; one that uses both shapes is left as it is and refused.
+    private static readonly Dictionary<string, string> FormerCardIdsAbilities = new(StringComparer.Ordinal) { ["kyuden-hida-exp-scouts"] = "personalities" };
+
     private static GameCommand NormalizeSlotCommand(GameCommand command)
     {
+        if (command.AbilityId is not null && command.Selections is null && FormerCardIdsAbilities.TryGetValue(command.AbilityId, out var formerSlot)
+            && (command.TargetId is null) != (command.CardIds is null or { Length: 0 }))
+            command = command with { TargetId = null, CardIds = null, Selections = [new(formerSlot, command.CardIds is { Length: > 0 } ids ? ids : [command.TargetId!])] };
         if (command.TargetId is not null || command.AbilityId is null || !AbilityCatalog.All.TryGetValue(command.AbilityId, out var ability) || ability.Slots is null) return command;
         return PrimarySlotCardId(ability, command.Selections) is { } primary ? command with { TargetId = primary } : command;
     }

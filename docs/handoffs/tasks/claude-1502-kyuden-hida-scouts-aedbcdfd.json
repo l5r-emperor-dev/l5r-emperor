@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Kyuden Hida - exp created only one Scout: its Engage Reaction was a single-target action, so the client's click flow named one Personality; naming one to three together (CardIds) was a shape no client path built. The Reaction is now a multi-target slot (one to three of your Personalities in your current army), so the existing multi-target chooser collects them. Commands of the former TargetId/CardIds shape (recorded games, older clients) are read as the same slot choice (NormalizeSlotCommand), so they replay unchanged. Native capture mode published-multi-targets-kyuden added.",
+  "validation": "Reproduced: with the old engine the native client driven by synthetic mouse clicks opens a single-target pick (capture fails 'did not open a one-to-three Personality choice'). With the fix the same clicks (Reaction button, three Personalities on the table, a fourth refused, Confirm) create three Scouts, one on each. tools/check-multi-targets-ui.sh normal, reduced and kyuden passed. bash tools/check.sh --skip-client: all requested checks passed. tools/ReplayCheck: 131 replays legal. kyuden-hida-exp tests updated (slot offer 1-3, three Scouts, four refused, former shapes still accepted). Windows not run.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1502",
+  "branch": "claude/1502-kyuden-hida-scouts",
+  "updated": "2026-12-11T11:10:24.830668+00:00"
+}
