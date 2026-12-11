@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Payment clicks and Current Bonus hover (#1505). A card with a payment Reaction (Seaside Bazaar, Luxurious Silk) is clicked through Reaction, Reaction plus bow, bow, cleared. Asahina Keigo is clickable: the engine lists his discard choices (PaymentSource.Discards), the player clicks a hand card and the command names it in PaymentDiscards as before. Yasuki Tanimura pays by click for actions only, as the engine already allowed. CardView.CurrentValues carries a card's current variable value (Celestial Swords' Force, Sheltered Port's and any changed production), shown on hover as Current Bonus or Current Penalty between the card text and the blue status line.",
+  "validation": "New mouse-only native check (tools/check-multi-targets-ui.sh '1440x900 payclicks'): Bazaar 1/3/2/0 Gold on four clicks, Keigo 2 Gold from a clicked hand card, purchase paid; Tanimura 3 + Silk 2+2 + Bazaar 1 paid an 8 Gold Equip; Sword and Sheltered Port hovers show Current Bonus (screenshots checked). Full multi-target suite (normal, reduced, payclicks) passed; tools/check-gold-payment.sh passed; tools/check-gameplay-controls.sh passed after updating its Keigo assertion; bash tools/check.sh --skip-client passed; ReplayCheck 138/138 legal; new current-values tests pass.",
+  "remaining": "Not run on Windows. I did not run the previous build to confirm whether clicking Tanimura already worked; his click path is unchanged. None otherwise; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1505",
+  "branch": "claude/1505-payment-clicks",
+  "updated": "2026-12-11T16:37:01.471862+00:00"
+}
