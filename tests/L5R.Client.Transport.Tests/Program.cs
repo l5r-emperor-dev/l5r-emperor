@@ -154,15 +154,15 @@ static void AttackTargetProjection()
     var engine = MatchEngine.CreateEconomyScenario(); var view = engine.GetView(0);
     var offered = new ActionOption("useAbility", "Attack", true, null,
         new GameCommand("useAbility", 0, view.Version, "source", TargetId: "card", AbilityId: "attack"),
-        "source", ["card"], [2], NoTarget: true, Attack: new("Ranged", "source"));
-    view = view with { PendingAttack = new("Melee", "performer") };
+        "source", ["card"], [2], NoTarget: true, Attack: new("Ranged", "source", DestroysTargets: ["card"]));
+    view = view with { PendingAttack = new("Melee", "performer", "card", ["card"]) }; // issue #1507: the target and whether it would be destroyed
     var message = new StateMessage("state", "ABCDEFGH", 0, view.Version, view, [AvailableAction.FromCore(offered)], [true, true]);
     using var document = JsonDocument.Parse(JsonSerializer.Serialize(message, Protocol.Json));
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     var received = document.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(web)!.Single();
-    Check(received.Attack == offered.Attack, "The server dropped the attack type/source");
+    Check(received.Attack is { Kind: "Ranged", SourceId: "source", TargetId: null, DestroysTargets: ["card"] }, "The server dropped the attack type/source or its destruction list");
     var receivedView = document.RootElement.GetProperty("view").Deserialize<MatchView>(web)!;
-    Check(receivedView.PendingAttack == view.PendingAttack, "A pending reaction lost its attack cue");
+    Check(receivedView.PendingAttack is { Kind: "Melee", SourceId: "performer", TargetId: "card", DestroysTargets: ["card"] }, "A pending reaction lost its attack cue, target or destruction");
     var olderAction = JsonSerializer.SerializeToNode(offered, web)!; olderAction.AsObject().Remove("attack");
     Check(olderAction.Deserialize<ActionOption>(web)!.Attack is null, "Older servers must not imply an attack type");
     var olderView = JsonSerializer.SerializeToNode(view, web)!; olderView.AsObject().Remove("pendingAttack");

@@ -22,7 +22,8 @@ public partial class Main
         _attackTabContext = context; _attackTabVersion = View.Version;
         // Busy may precede the server's reaction view. Keep the selected cue until that
         // authoritative response arrives, rather than flickering at confirmation.
-        _attackTab.Desired = AttackTargetActive ? _chosen!.Attack : View.PendingAttack ??
+        // Issue #1507: while choosing, the cue names the chosen card so the tab can show whether the Attack would destroy it.
+        _attackTab.Desired = AttackTargetActive ? _chosen!.Attack is { } choosing ? choosing with { TargetId = _attackChoice == AttackChoice.Card ? _chosen.Command!.TargetId : null } : null : View.PendingAttack ??
             (_session.Busy ? _attackTab.Desired : null);
     }
 
@@ -36,6 +37,7 @@ public partial class Main
         var ends = new[] { face[edge], face[(edge + 1) % 4] }.OrderBy(p => p.Y).ToArray();
         var width = Mathf.Clamp((face.Max(p => p.X) - face.Min(p => p.X)) * .24f, 32, 52);
         var height = width * 396 / 562;
+        if (AttackSourceTab.Destroys(cue)) width += height * AttackSourceTab.DestroyGap; // issue #1507: the box widens to hold the destruction symbol
         var mount = ends[0].Lerp(ends[1], .07f);
         var body = new Rect2(mount, new Vector2(width, height));
         var clip = _tableSurface.GetGlobalRect();
