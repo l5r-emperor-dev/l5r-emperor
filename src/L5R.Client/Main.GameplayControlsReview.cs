@@ -83,7 +83,7 @@ public partial class Main
                     _sources.Clear(); RenderInspector();
                     GoldRequire(_paymentConfirm is { Disabled: true }, kind + " confirmed without sources");
                     var quote = QuoteFor(_chosen!)!;
-                    var chosen = kind == "reaction" ? quote.Sources!.Where(m => m.Kind is "bow" or "reaction").ToArray() :
+                    var chosen = kind == "reaction" ? quote.Sources!.Where(m => m.Kind is "bow" or "reaction" && m.Discards is null /* Keigo is checked on his own below (issue #1505) */).ToArray() :
                         quote.Sources!.Where(m => m.Kind == (kind == "discount" ? "discount" : "destroy")).Take(1).ToArray();
                     if (kind == "destruction" && chosen.Length == 1)
                     {
@@ -108,9 +108,10 @@ public partial class Main
                         var unresolved = quote.Sources!.Single(m => m.CardId == keigo.Id);
                         var unavailable = _inspector.FindChildren("*", "CheckBox", true, false).OfType<CheckBox>()
                             .Single(b => b.GetMeta("payment_source_id", "").AsString() == unresolved.Id);
-                        GoldRequire(unresolved.Produced == 0 && unavailable.Disabled, "Variable discard source was offered without a discard picker");
+                        // Issue #1505: Keigo is offered with his discard choices; chosen with no card picked he adds nothing and blocks Confirm until a card is picked.
+                        GoldRequire(unresolved.Produced == 0 && unresolved.Discards is { Length: > 0 } && !unavailable.Disabled, "Keigo was not offered with his discard choices");
                         _sources.Add(unresolved.Id); RenderInspector();
-                        GoldRequire(_paymentConfirm is { Disabled: true }, "Unknown payment choice enabled confirmation alongside sufficient Gold");
+                        GoldRequire(_paymentConfirm is { Disabled: true }, "Keigo with no discard picked enabled confirmation alongside sufficient Gold");
                         _sources.Remove(unresolved.Id); RenderInspector();
                     }
                     await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

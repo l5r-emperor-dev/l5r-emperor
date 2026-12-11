@@ -145,6 +145,7 @@ public partial class Main
         try
         {
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
+            if (_captureMode.Contains("payclicks")) { await CapturePaymentClicks(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1505 (Main.PaymentClicksCapture.cs)
             if (_captureMode.Contains("kyuden")) { await CaptureKyudenHidaScouts(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; }
             if (_captureMode.Contains("brothers"))
             {

@@ -695,6 +695,7 @@ public partial class Main : Node
         }
         if (ProvinceRefreshActive && _chosen!.TargetIds?.Contains(card.Id) == true)
         { if (!_refreshSelected.Remove(card.Id)) _refreshSelected.Add(card.Id); RenderInspector(); Highlight(); return; } // Border Keep's refresh: a click selects the province's card, a second click deselects it
+        if (PickPaymentDiscard(card)) return; // issue #1505: the hand card Keigo discards for his Gold
         if (ChooseSupportTarget(card)) return;
         if (ClickPaysOnceTargeted(card)) { CycleCardPayment(card); return; } // issue #1370: the target is set, so your Holding pays
         if (_chosen is { Type: "equip" or "playStrategy" or "useAbility", Command.CardIds: null } targeted && targeted.TargetIds?.Contains(card.Id) == true)
@@ -860,6 +861,13 @@ public partial class Main : Node
         _submissionInFlight = true;
         RememberSubmissionInput();
         TrackReactionSubmission(command);
+        // Issue #1505: the hand card each chosen Focus-Value source (Keigo) discards travels with the command, as GameCommand.PaymentDiscards always did.
+        if (_paymentDiscards.Count > 0 && command.PaymentDiscards is null && command.SourceIds is { Length: > 0 } paidWith)
+        {
+            var discards = _paymentDiscards.Where(d => paidWith.Contains(d.Key)).ToDictionary(d => d.Key, d => d.Value, StringComparer.Ordinal);
+            if (discards.Count > 0) command = command with { PaymentDiscards = discards };
+        }
+        _paymentDiscards.Clear(); _discardPickFor = null;
         _chosen = null; _playPrompt = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null;
         Highlight();
         try { await _session.Submit(command); }

@@ -120,7 +120,8 @@ public sealed partial class MatchEngine
             IsCopyCard(card), card.CopyOfCardId, CopyOfDefinition(card), CopyConditionsText(card), // issue #501 item 32 (EmperorMechBCopies.cs)
             card.OriginalOwnerId is int realOwner && realOwner != card.OwnerId ? realOwner : null, // issue #501: the owner of a card another player controls
             card.UnitNumber, card.Zone == Zone.Underneath ? card.HostCardId : null, SpentPrintedAbilities(card, def), RestrictionViews(card), AbilityUseViews(card, def), TacticalUseView(card, def), RemovedPrintedKeywordsView(card, def), LiveKeywordsView(card, def),
-            def.Type == CardType.Ring && InPlay(card) ? RingLastEnteredByOwnText(card) : null); // issue #1424: public, the entry was announced
+            def.Type == CardType.Ring && InPlay(card) ? RingLastEnteredByOwnText(card) : null, // issue #1424: public, the entry was announced
+            CurrentValuesView(card, def)); // issue #1505 (CurrentValues.cs)
     }
 
     /// <summary>The printed abilities of a face-up card in play whose uses this turn are used up (never an Unlimited one); null when there are none.</summary>

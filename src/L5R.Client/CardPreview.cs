@@ -70,8 +70,15 @@ public static class CardPreview
         if (card.Dishonorable) details.AddChild(Palette.Wrapped("Dishonorable", 20, new Color("efaa9a")));
         if (CardChanges.Entries(card).Length > 0) details.AddChild(CardChangePanel.Create(card, sourceName, compact: true));
         details.AddChild(Palette.Wrapped(string.IsNullOrWhiteSpace(def.Text) ? "No activated ability is printed on this card. Its statistics and traits can still be used by the game and other card effects." : def.Text, 16, Palette.PaperDim));
+        // Issue #1505: a value that depends on the game (a Celestial Sword's Force, Sheltered Port's Gold), as the engine computes it now: below the card text, above the status line.
+        foreach (var value in card.CurrentValues ?? [])
+            details.AddChild(Palette.Wrapped(CurrentValueText(value), 17, Palette.Paper));
         details.AddChild(Palette.Wrapped(context, 15, Palette.Crane)); body.AddChild(rules);
         body.AddChild(Palette.Wrapped(interactionHint ?? "Click to select. Read longer rules in the inspector.\n? Rules explains the table and turn sequence.", 12, Palette.Muted));
         return shell;
     }
+
+    public static string CurrentValueText(CurrentValueView value) => value.Stat == "Gold"
+        ? $"{value.Label}: {value.Amount:+0;-0;+0} Gold · produces {value.Total} Gold now"
+        : $"{value.Label}: {value.Amount:+0;-0;+0}F · gives its bearer {value.Total:+0;-0;+0}F now";
 }

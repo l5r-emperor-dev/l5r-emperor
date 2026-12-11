@@ -35,7 +35,8 @@ namespace L5R.Core;
 
 /// <summary>An authoritative payment method: its opaque GameCommand.SourceIds entry, source card, kind ("bow", "produce", "reaction", "destroy", "discount"), label,
 /// the Gold it produces, and the card it destroys or removes (null for a plain Reaction).</summary>
-public sealed record PaymentSource(string Id, string CardId, string Kind, string Label, int Produced, string? SubjectId = null, string[]? ConflictingSourceIds = null);
+public sealed record PaymentSource(string Id, string CardId, string Kind, string Label, int Produced, string? SubjectId = null, string[]? ConflictingSourceIds = null,
+    PaymentDiscardOption[]? Discards = null); // issue #1505: a Focus-Value source (Keigo) lists the hand cards it may discard (CurrentValues.cs)
 
 public static class EmperorMechEAbilities
 {
@@ -269,8 +270,9 @@ public sealed partial class MatchEngine
             var alternate = Definition(card).GoldProduction == 0 ? AlternateGoldSource(card, paying) : null;
             var bows = alternate is null || AbilityCatalog.All[alternate.Value.AbilityId].PaymentBows;
             var amount = GoldProduced(card.Id, playerId, paying);
+            var discards = PaymentDiscardOptions(card, playerId); // issue #1505: Keigo's Gold is the discarded card's Focus Value
             return new PaymentSource(card.Id, card.Id, bows ? "bow" : "produce",
-                $"{(bows ? "Bow this card" : "Produce without bowing")}: {amount} Gold", amount, null, TfAltConflicts(card, tokens)); // issue #622: its own second way to bow (Jade Mine, Slave Pits)
+                discards is not null ? "Bow this card and discard a card: its Focus Value in Gold" : $"{(bows ? "Bow this card" : "Produce without bowing")}: {amount} Gold", amount, null, TfAltConflicts(card, tokens), discards); // issue #622: its own second way to bow (Jade Mine, Slave Pits)
         });
         return ordinary.Concat(tokens.Select(t => new PaymentSource(t.Id, t.Card.Id, t.Kind, t.Label, t.Amount, t.Subject?.Id,
             tokens.Where(other => other.Id != t.Id && (other.Card.Id == t.Card.Id ||

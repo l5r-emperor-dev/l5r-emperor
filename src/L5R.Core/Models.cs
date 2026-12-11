@@ -1507,7 +1507,9 @@ public sealed record CardView(string Id, CardDefinition? Definition, int OwnerId
     // nor in GrantedKeywords, so the client can mark them like any other grant. Public: derived from public cards. Null when none.
     string[]? LiveKeywords = null,
     // Issue #1424: for a Ring in play, whether it last entered play by its own text (and so counts towards an Enlightenment victory); null for any other card. Public: the entry was announced.
-    bool? RingByOwnText = null);
+    bool? RingByOwnText = null,
+    // Issue #1505: values of this face-up card in play that depend on the game (a Celestial Sword's Force per Clan Personality, Sheltered Port's production), shown on hover; null when none.
+    CurrentValueView[]? CurrentValues = null);
 /// <summary>What Dark Experiments does to the province it marks (permanent) and to each Holding that enters play from it; the board marker shows these values.</summary>
 public static class DarkExperimentsMark
 {
