@@ -18,8 +18,12 @@ public sealed partial class MatchEngine
         if (_state.WinnerId is not null) return null;
         if (_state.PendingAttack is { } attack)
             return AttackCue(attack.Command, publicOnly: true, fallback: attack.SourceId, kind: attack.Kind) is { } cue
-                ? cue with { TargetId = attack.TargetId, DestroysTargets = attack.TargetId is { } target && _state.Cards.TryGetValue(target, out var card)
-                    && AttackWouldDestroy(attack.AbilityId, attack.PlayerId, card, attack.Strength, attack.SourceId) ? [target] : [] } // issue #1507: its strength is already set
+                ? cue with
+                {
+                    TargetId = attack.TargetId,
+                    DestroysTargets = attack.TargetId is { } target && _state.Cards.TryGetValue(target, out var card)
+                    && AttackWouldDestroy(attack.AbilityId, attack.PlayerId, card, attack.Strength, attack.SourceId) ? [target] : []
+                } // issue #1507: its strength is already set
                 : null;
         // Announced attacks can wait before their costs/effects execute, including a nested reaction.
         var commands = new[] { _state.PendingAnnouncedAction, _state.PendingAdditionalAction,
