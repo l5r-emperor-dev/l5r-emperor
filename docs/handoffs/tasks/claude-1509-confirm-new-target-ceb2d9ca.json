@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Choosing a new target reads 'Confirm New Target'. Core marks options that choose a new target for an announced action (ActionOption.NewTarget, optional, last field): No Hiding Place's Attack target step options naming a card, and redirect Reactions whose player chooses the card (Blade of Champions, Shifting Terrain, Castle of Order, Chugo Seido, Kisada, Ryoshun's Guidance, Aroru exp2, Benten). Self-redirects (Ezuno, Sansesuke) are not marked. Client: the commit button for such an option reads Confirm New Target; No Hiding Place's step (attackTargetSelect) is now a select-then-confirm decision with a card tray and the legal targets lit on the table, instead of buttons that committed at once.",
+  "validation": "targeted-action-reactions 31/31, single-reaction-4 40/40, action-option-input pass (NewTarget classified as presentation); native check-attack-targets-ui normal/reduced/destroy/newtarget passed (newtarget: No Hiding Place step lights both targets, home Personality picked, Confirm New Target commits it; Blade of Champions redirect commits with Confirm New Target; screenshots inspected); check-gameplay-controls passed; ReplayCheck 138/138; check.sh --skip-client rerun pending at handoff time.",
+  "remaining": "Not run on Windows. Self-redirects (Ezuno, Sansesuke, Wakui, Riku) keep 'Play Reaction' since nothing is chosen. In the native fixture the card tray covers the home Personality on the table; the tray is clickable.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1509",
+  "branch": "claude/1509-confirm-new-target",
+  "updated": "2026-12-11T20:04:05.649513+00:00"
+}

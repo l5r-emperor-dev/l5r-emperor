@@ -1450,7 +1450,9 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     // ("Select a moving Personality") and a ready command per choice, the affected cards first; the first is the pre-selected answer. Null for every other option.
     ReactionFocusView? Focus = null,
     // Issue #1388: the pre-selected answer among a choice's options: the player himself for "choose a player who gains Honor", the opponent for "... who loses Honor" (PlayerChoiceDefaults.cs).
-    bool Default = false)
+    bool Default = false,
+    // Issue #1509: committing this option chooses a new target for an action already announced (No Hiding Place's Attack target step, a redirecting Reaction's chosen card): NewTargetChoices.cs.
+    bool NewTarget = false)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an

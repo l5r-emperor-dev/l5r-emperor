@@ -1462,6 +1462,8 @@ internal static partial class SingleReaction4Tests
         Eq(e.State.PendingChoice?.Type, "attackTargetSelect", "the Attack's target is selected after the announce window");
         var targets = e.QueryActions(1).Where(c => c.Type == "chooseAttackTarget" && c.Command?.Choice != "none").Select(c => c.Command!.TargetId).ToArray();
         Check(targets.Contains(atHome.Id), "a Personality without Followers in the Defender's home is a legal target now");
+        var step = e.QueryActions(1).Where(c => c.Type == "chooseAttackTarget").ToArray();
+        Check(step.All(c => c.NewTarget == (c.Command?.Choice != "none")), "issue #1509: each target of the step is a new target (Confirm New Target); \"no target\" is not");
         Accept(e, e.QueryActions(1).Single(c => c.Type == "chooseAttackTarget" && c.Command?.TargetId == atHome.Id).Command!);
         for (var guard = 0; e.State.PendingChoice is { Type: "attackReaction" or "beforeActionReaction" } && guard < 6; guard++) Accept(e, new GameCommand("declineReaction", e.State.PriorityPlayerId, e.Version));
         Eq(e.State.Cards[atHome.Id].Zone, Zone.Dead, "Ranged 4 - 1 = 3 against Force 3: destroyed in the Defender's home");

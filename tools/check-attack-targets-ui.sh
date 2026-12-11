@@ -6,7 +6,7 @@ cd "$L5R_PROJECT_ROOT"
 mkdir -p artifacts/checks/attack-targets
 dotnet build src/L5R.Client/L5R.Client.csproj --nologo > artifacts/checks/attack-targets/build.log
 "$GODOT" --headless --editor --path src/L5R.Client --import > artifacts/checks/attack-targets/import.log 2>&1
-specs=('1920x1080 normal' '1280x800 reduced' '1440x900 destroy') # destroy: issue #1507
+specs=('1920x1080 normal' '1280x800 reduced' '1440x900 destroy' '1440x900 newtarget') # destroy: issue #1507; newtarget: issue #1509
 if [ "$#" -gt 0 ]; then specs=("$@"); fi
 for spec in "${specs[@]}"; do
   read -r resolution mode <<< "$spec"

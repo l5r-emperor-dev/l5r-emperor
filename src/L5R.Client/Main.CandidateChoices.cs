@@ -54,7 +54,7 @@ public partial class Main
         }
         FitCandidateChoices();
         _inspector.AddChild(Palette.Wrapped(_decisionSelection is { } picked ? Placard(picked) : "Choose a card or option in the tray. Nothing is committed yet.", 20, Palette.Paper));
-        var confirm = SidebarSkin.Button("Confirm choice", CommitDecision, true);
+        var confirm = SidebarSkin.Button(_decisionSelection is { NewTarget: true } ? ConfirmNewTarget : "Confirm choice", CommitDecision, true); // issue #1509
         confirm.Disabled = _decisionSelection is null || !DecisionCanSubmit;
         if (_decisionSelection is { } payment && QuoteFor(payment) is not null)
         { var (_, ready) = RenderGoldPanel(payment); confirm.Disabled |= !ready; }
