@@ -336,6 +336,7 @@ internal static class TargetedActionReactionTests
             Check(e.State.Cards[castle.Id].Bowed, "the Attack's cost was paid at declaration");
             var offer = Listed(e, 0, "ezuno-redirect").Single();
             Check(offer.Enabled, "offered in the attack window");
+            Check(!offer.NewTarget, "issue #1509: Ezuno redirects to himself; the player chooses no new target");
             Accept(e, offer.Command!);
             Eq(e.State.PendingAttack!.TargetId, ez.Id, "the pending Attack now targets Ezuno"); Eq(e.State.PendingAttack.Strength, 5); Eq(e.State.PendingAttack.Command!.TargetId, ez.Id);
             Check(e.State.Cards[castle.Id].Bowed, "the cost stays paid; nothing is refunded");
@@ -495,6 +496,7 @@ internal static class TargetedActionReactionTests
         Check(offers.All(o => o.Enabled && o.CardId == r.BladeCard.Id), "each option is the Blade's, enabled");
         Check(BladeTargets(e).SequenceEqual(Sorted(r.Q.Id, r.R.Id)), "exactly the controller's other Personalities the bow could legally target: got " + string.Join(",", BladeTargets(e)));
         Check(offers.All(o => o.Label.Contains(CardCatalog.Get(e.State.Cards[o.Command!.TargetId!].DefinitionId).Name)), "each option names its card");
+        Check(offers.All(o => o.NewTarget), "issue #1509: each option chooses the action's new target, so its button reads Confirm New Target");
         Check(!e.State.Cards[r.BladeCard.Id].Bowed && !e.State.Cards[r.Wielder.Id].Bowed, "nothing has happened yet");
         // Illegal choices: the original target, the Blade, an enemy card, a card the action cannot reach (at Home), a nonsense id.
         foreach (var bad in new[] { r.Wielder.Id, r.BladeCard.Id, r.Enemy.Id, r.Bower.Id, r.AtHome.Id, "not-a-card" })

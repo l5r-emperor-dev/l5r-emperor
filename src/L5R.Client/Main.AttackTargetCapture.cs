@@ -107,6 +107,7 @@ public partial class Main
             // Limited renderer/controller path for a locked desktop. It never claims native table-input acceptance.
             var renderOnly = _captureMode.Contains("render");
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
+            if (_captureMode.Contains("newtarget")) { await CaptureNewTarget(); GD.Print("ATTACK_TARGET_PASS: Confirm New Target"); GetTree().Quit(); return; } // issue #1509
             if (_captureMode.Contains("destroy")) { await CaptureAttackDestruction(); GD.Print("ATTACK_TARGET_PASS: destruction symbol"); GetTree().Quit(); return; } // issue #1507
             await PrepareAttackReview();
             if (_captureMode.EndsWith("-review", StringComparison.Ordinal)) { GD.Print("ATTACK_TARGET_REVIEW_READY: real Ranged/Melee choices and prepared province/cost examples."); return; }

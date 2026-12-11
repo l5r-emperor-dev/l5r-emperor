@@ -13,6 +13,7 @@ public partial class Main
     private bool GenericDecisionActive => View.WinnerId is null && !EventDecisionActive &&
         (View.PendingChoice?.Type is "effectChoice" or "preservingHonor" or "rinShame" or "conqueror" or "declineStraighten" or "forcedDiscard" or "beforeBattleOrder" or "beforeBattleOptional" or "encircledOrder" or "encircledSelect" or "eventChoice" or "honorLossDecision" or "entryCostDecision" or "honorChangeReaction" or "killingGroundsSelect" or "infiltratorStraighten" or "budgetSelect" or "rentatsuLoss"
             or "searchDestination" // issue #1434: a found Ring into play or into the hand had no screen and hung the game
+            or "attackTargetSelect" // issue #1509: No Hiding Place's Attack target is selected on the table or in the tray, then confirmed ("Confirm New Target")
             || UnknownPendingDecision);
 
     // Issue #1438: only types with a screen of their own belong here. The decision audit (tools/check-decision-audit-ui.sh) found Offering Reverence, Daigotsu Miki's Dark Virtue,

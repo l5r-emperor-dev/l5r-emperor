@@ -765,6 +765,7 @@ public partial class Main : Node
             tile.Highlighted |= _hoveredPaymentCardId == tile.Card.Id; // issue #667: the payment method under the pointer names its card
             tile.LegalTarget |= GenericDecisionActive && (tile.Card.Id == View.PendingChoice?.CardId || StraightenChoiceCardIds().Contains(tile.Card.Id)); // every remain-bowed card still to answer
             tile.LegalTarget |= View.PendingChoice?.Type == "beforeActionReaction" && tile.Card.Id == View.PendingChoice.CardId;
+            tile.LegalTarget |= GenericDecisionActive && View.PendingChoice?.Type == "attackTargetSelect" && Actions.Any(a => a.NewTarget && a.Command?.TargetId == tile.Card.Id); // issue #1509: the cards the Attack may target now
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
