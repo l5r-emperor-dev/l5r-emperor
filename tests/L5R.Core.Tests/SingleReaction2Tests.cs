@@ -850,7 +850,7 @@ internal static partial class SingleReaction2Tests
             var stronghold = e.State.Players[owner].StrongholdId;
             var command = InWindow(e, owner, ability, stronghold);
             var chosen = new[] { units[0].Id, units[2].Id };
-            Accept(e, command with { TargetId = null, CardIds = chosen });
+            Accept(e, command with { TargetId = null, Selections = null, CardIds = chosen });
             Check(e.State.Players[1].Provinces[0].Reconnaissance[owner] && !e.State.Players[1].Provinces[0].Reconnaissance[1 - owner], $"owner {owner}: Reconnaissance for the user only");
             var scouts = e.State.Cards.Values.Where(c => c.Zone == Zone.Attached && CardCatalog.Get(c.DefinitionId).Name == "Kyuden Hida Survivor").ToArray();
             Eq(scouts.Length, 2, "one 0F Scout per chosen Personality");

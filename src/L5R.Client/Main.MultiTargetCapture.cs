@@ -108,11 +108,44 @@ public partial class Main
         var played = _multiFixture.ExportReplay().Commands.Last(c => c.AbilityId == "running-battle");
         SupportRequire(played.PerformerId == yashiro.Id && played.Selections?.Any(sel => sel.CardIds?.Contains(enemy.Id) == true) == true, "The engine did not receive Yashiro as the performer: " + played.PerformerId);
     }
+    // Issue #1502: Kyuden Hida - exp made only one Scout, because the Engage Reaction could only be pointed at one Personality with a click. Everything the player does here is a
+    // mouse click on the real client: the Reaction in the Engage window, three Personalities on the table, Confirm; the engine must then hold three Scouts, one on each.
+    private async Task CaptureKyudenHidaScouts()
+    {
+        var state = MatchEngine.CreatePublishedTestMatch(42).State;
+        foreach (var p in state.Players) { foreach (var id in p.Hand) state.Cards.Remove(id); p.Hand.Clear(); }
+        state.Cards[state.Players[0].StrongholdId].DefinitionId = "oracle-l5r-4638";
+        state.Phase = Phase.BattleSelection; state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null; state.CurrentBattleProvince = null; state.UnresolvedBattlefields = [0];
+        var army = new[] { 2179, 3636, 2179, 3636 }.Select(n => SupportFixtureCard(state, n, 0, Zone.Battlefield, 0)).ToArray();
+        SupportFixtureCard(state, 2060, 1, Zone.Battlefield, 0);
+        _multiFixture = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
+        await LoadSupportFixture(_multiFixture, 0);
+        await _session.Submit(Actions.First(a => a.Enabled && a.Type == "selectBattle").Command!); await WaitDecisionPresentation(); await EventFrames(25); // setup: the battle is chosen
+        SupportRequire(View.PendingChoice?.Type == "engageReaction", "Kyuden Hida: the Engage window did not open: " + View.PendingChoice?.Type);
+        var reaction = StabilizationButtons(_inspector).Concat(StabilizationButtons(_decisionActions))
+            .FirstOrDefault(b => b.HasMeta("reaction_ability") && b.GetMeta("reaction_ability").AsString() == "kyuden-hida-exp-scouts" || b.Text.Contains("Scout Follower", StringComparison.Ordinal));
+        SupportRequire(reaction is not null, "Kyuden Hida: no button for the Reaction: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        await SupportClick(reaction!); await EventFrames(20);
+        SupportRequire(MultiTargetActive && MultiUpFront.Single() is { Min: 1, Max: 3 }, "Kyuden Hida: clicking the Reaction did not open a one-to-three Personality choice: multi=" + MultiTargetActive);
+        await SupportCapture("-kyuden-open");
+        foreach (var unit in army.Take(3)) await ClickMultiBoard(unit.Id);
+        SupportRequire(MultiSelectedIds.OrderBy(x => x).SequenceEqual(army.Take(3).Select(u => u.Id).OrderBy(x => x)), "Kyuden Hida: the three clicked Personalities are not the selection: " + string.Join(",", MultiSelectedIds));
+        await ClickMultiBoard(army[3].Id);
+        SupportRequire(MultiSelectedIds.Count() == 3, "Kyuden Hida: a fourth Personality was accepted");
+        await SupportCapture("-kyuden-selected");
+        await ConfirmMulti();
+        var scouts = _multiFixture.State.Cards.Values.Where(c => c.Zone == Zone.Attached && CardCatalog.Get(c.DefinitionId).Name == "Kyuden Hida Survivor").ToArray();
+        SupportRequire(scouts.Length == 3 && scouts.Select(s => s.AttachedTo).OrderBy(x => x).SequenceEqual(army.Take(3).Select(u => u.Id).OrderBy(x => x)),
+            "Kyuden Hida: expected a Scout on each of the three clicked Personalities, found " + scouts.Length + " on " + string.Join(",", scouts.Select(s => s.AttachedTo)));
+        GD.Print("KYUDEN_HIDA_SCOUTS: 3 Scouts from mouse clicks");
+    }
+
     private async Task CaptureMulti()
     {
         try
         {
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
+            if (_captureMode.Contains("kyuden")) { await CaptureKyudenHidaScouts(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; }
             if (_captureMode.Contains("brothers"))
             {
                 await PrepareMultiReview("brothers"); var brothers = MultiUpFront.Single(); var samurai = brothers.CardIds.Take(2).ToArray();

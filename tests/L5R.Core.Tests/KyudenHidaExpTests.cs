@@ -85,11 +85,17 @@ internal static class KyudenHidaExpTests
         Engage(e, 0);
         var offer = Offer(e, 0);
         Check(offer is { Enabled: true }, Why(e, 0, offer));
-        Check(offer!.TargetIds!.OrderBy(x => x).SequenceEqual(units.Select(u => u.Id).OrderBy(x => x)), "the army is listed as the candidates");
-        Check(offer.Command!.CardIds is null && offer.Command.TargetId is not null && units.Any(u => u.Id == offer.Command.TargetId), "the default command names one Personality as its target, as a click does");
+        // Issue #1502: "one to three of your Personalities" is a multi-target slot, so the client's ordinary multi-target choice collects them (a single click named only one).
+        var slot = offer!.Slots!.Single();
+        Check(slot.Min == 1 && slot.Max == 3 && slot.CardIds.OrderBy(x => x).SequenceEqual(units.Select(u => u.Id).OrderBy(x => x)), "one slot of one to three, listing the army");
+        Check(offer.Command!.Selections!.Single().CardIds!.Length == 1, "the default selection names one Personality");
+        var three = MatchEngine.FromTestState(e.State);
+        Accept(three, offer.Command with { TargetId = null, Selections = [new("personalities", [units[0].Id, units[1].Id, units[3].Id])] });
+        Eq(three.State.Cards.Values.Count(c => c.DefinitionId == Scout && c.Zone == Zone.Attached), 3, "three chosen in the slot: three Scouts");
+        Reject(MatchEngine.FromTestState(e.State), offer.Command with { TargetId = null, Selections = [new("personalities", units.Select(u => u.Id).ToArray())] });
         foreach (var o in e.QueryActions(0).Where(o => o.Enabled && o.Command is not null && o.Type != "concede")) Accept(MatchEngine.FromTestState(e.State), o.Command!);
         var chosen = new[] { units[0].Id, units[2].Id };
-        Accept(e, offer.Command with { TargetId = null, CardIds = chosen });
+        Accept(e, offer.Command with { TargetId = null, Selections = null, CardIds = chosen });
         Check(e.State.Players[1].Provinces[0].Reconnaissance[0], "You have Reconnaissance at the current battlefield (the Defender's province 0)");
         Check(!e.State.Players[1].Provinces[0].Reconnaissance[1], "and only you do");
         var scouts = e.State.Cards.Values.Where(c => c.DefinitionId == Scout).ToArray();
@@ -115,12 +121,12 @@ internal static class KyudenHidaExpTests
         var e = MatchEngine.FromTestState(s);
         Engage(e, 0);
         var template = Offer(e, 0)!.Command!;
-        void Bad(string[]? ids, string? target = null) => Reject(e, template with { TargetId = target, CardIds = ids });
+        void Bad(string[]? ids, string? target = null) => Reject(e, template with { TargetId = target, Selections = null, CardIds = ids }); // the former shape, as a recorded game holds it
         Bad([]); Bad(null); Bad([a.Id, b.Id, c.Id, d.Id]); Bad([a.Id, a.Id]); Bad([enemy.Id]); Bad([a.Id, enemy.Id]); Bad([home.Id]); Bad(["no-such-card"]);
         Bad(null, enemy.Id); Bad(null, home.Id); Bad([a.Id], b.Id);
-        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = null, CardIds = [a.Id, b.Id, c.Id] });
-        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = null, CardIds = [d.Id] });
-        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = d.Id, CardIds = null });
+        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = null, Selections = null, CardIds = [a.Id, b.Id, c.Id] });
+        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = null, Selections = null, CardIds = [d.Id] });
+        Accept(MatchEngine.FromTestState(e.State), template with { TargetId = d.Id, Selections = null, CardIds = null });
     }
 
     private static void ReconActionAndDefender()
@@ -131,7 +137,7 @@ internal static class KyudenHidaExpTests
         var e = MatchEngine.FromTestState(s);
         Engage(e, 0);
         var offer = Offer(e, 0);
-        Accept(e, offer!.Command! with { TargetId = null, CardIds = [ebizo.Id] });
+        Accept(e, offer!.Command! with { TargetId = null, Selections = null, CardIds = [ebizo.Id] });
         Eq(e.State.Cards[ebizo.Id].Modifiers.Count(m => m.Effect == "force-after-own-recon-action"), 1, "a Recon Reaction: Ebizo's +1F");
         // The Defender's Stronghold: its own army, its own Reconnaissance.
         var s2 = Selection(1);
@@ -139,9 +145,9 @@ internal static class KyudenHidaExpTests
         var e2 = MatchEngine.FromTestState(s2);
         Engage(e2, 1);
         var theirs = Offer(e2, 1);
-        Check(theirs is { Enabled: true }, Why(e2, 1, theirs)); Check(theirs!.TargetIds!.SequenceEqual([defender.Id]), "the Defender's army, not the Attacker's");
+        Check(theirs is { Enabled: true }, Why(e2, 1, theirs)); Check(theirs!.Slots!.Single().CardIds.SequenceEqual([defender.Id]), "the Defender's army, not the Attacker's");
         Check(Offer(e2, 0) is null or { Enabled: false }, "the other player's Stronghold is not Kyuden Hida");
-        Accept(e2, theirs.Command! with { TargetId = null, CardIds = [defender.Id] });
+        Accept(e2, theirs.Command! with { TargetId = null, Selections = null, CardIds = [defender.Id] });
         Check(e2.State.Players[1].Provinces[0].Reconnaissance[1] && !e2.State.Players[1].Provinces[0].Reconnaissance[0], "Reconnaissance belongs to the player who used it");
         Eq(e2.State.Cards.Values.Single(c => c.DefinitionId == Scout).OwnerId, 1);
     }
@@ -153,7 +159,7 @@ internal static class KyudenHidaExpTests
         var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0); Add(s, "training-crane-veteran", 1, Zone.Battlefield, province: 0);
         var e = MatchEngine.FromTestState(s);
         Engage(e, 0);
-        Accept(e, Offer(e, 0)!.Command! with { TargetId = null, CardIds = [host.Id] });
+        Accept(e, Offer(e, 0)!.Command! with { TargetId = null, Selections = null, CardIds = [host.Id] });
         var scout = e.State.Cards.Values.Single(c => c.DefinitionId == Scout);
         FinishBattle(e);
         Eq(e.State.Cards[host.Id].Zone, Zone.Dead, "the host lost");

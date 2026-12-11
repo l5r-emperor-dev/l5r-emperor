@@ -493,10 +493,11 @@ public static class AbilityCatalog
         ["dairuko-rally"] = new("Reaction", "Before the resolution of a battle at her battlefield: that battle's resolution will not bow cards in your army", "none", Trigger: "before-battle-resolves"),
         ["dairuko-melee"] = new("Battle", "Melee 8 Attack", "attack"),
         // Kyuden Hida - exp (oracle-l5r-4638): "Recon Reaction: After engaging: You have Reconnaissance at the current battlefield. Create and attach a 0F Scout Follower to each
-        // of one to three of your Personalities in your current army. Remove those Followers from the game after the battle ends." The chosen Personalities travel on
-        // CardIds (one to three, all in the acting player's army), like the province choice of Border Keep.
+        // of one to three of your Personalities in your current army. Remove those Followers from the game after the battle ends." Issue #1502: the one to three
+        // Personalities are a multi-target slot, so a client collects them with its ordinary multi-target choice; a single click named only one, and only one Scout was made.
         ["kyuden-hida-exp-scouts"] = new("Reaction", "Recon Reaction: after engaging: you have Reconnaissance at the current battlefield. Create and attach a 0F Scout Follower to each of one to three of your Personalities in your current army; remove those Followers from the game after the battle ends",
             "own-army-personalities", Trigger: "after-engaging", ActionKeywords: ["Recon"],
+            Slots: [new("personalities", "own-army-personalities", "One to three of your Personalities in your current army", 1, 3)],
             // Two scans are 0F Scout Followers (Kyuden Hida Scout, Kyuden Hida Survivor); Mendon's ruling (issue #394): his is the Survivor.
             Creates: new(CardType.Follower, Force: 0, Keywords: ["Scout"], ProxyId: "oracle-l5r-9714", PerHost: true, UntilBattleEnds: true)),
         // The delayed effects (issue #364): each registers a member of the one before-resolution set (BeforeResolution.cs). Holding Cells (oracle-l5r-10733,
