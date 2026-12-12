@@ -214,6 +214,25 @@ public partial class Main
         if (MatchDuelOpen) { RestoreMatchTable(); DisposeMatchDuel(); }
         _matchDuelFlow.Reset();
         _chosen = null; _playPrompt = null; _selected = null; _sources.Clear();
+        foreach (var d in GetChildren().OfType<ConfirmationDialog>()) d.QueueFree(); // a question a previous case's play left open
+    }
+
+    // A confirmation the play raises after its commit ("Pay 0 gold?"), answered by a click on its accept button as a player would.
+    private async Task SweepAnswerDialogs(SweepWalk walk)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var dialog = GetChildren().OfType<ConfirmationDialog>().FirstOrDefault(d => IsInstanceValid(d) && d.Visible);
+            if (dialog is null) return;
+            var ok = dialog.GetOkButton();
+            walk.Clicks.Add($"dialog: {dialog.Title} > {ok.Text}");
+            var p = (Vector2)dialog.Position + ok.GetGlobalRect().GetCenter() * dialog.ContentScaleFactor; // the dialog draws its content scaled (PresentDialog)
+            void Push(InputEventMouse input) { input.SetMeta(CaptureMouseTag, true); GetViewport().PushInput(input, true); }
+            Push(new InputEventMouseMotion { Position = p, GlobalPosition = p }); await EventFrames(3);
+            Push(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true });
+            Push(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = false }); await EventFrames(10);
+            if (IsInstanceValid(dialog) && dialog.Visible) { walk.Clicks.Add("dialog did not take the click"); return; }
+        }
     }
 
     private Button[] SweepButtons(Node root, Func<Button, bool> pick) => StabilizationButtons(root).Where(b => IsInstanceValid(b) && b.IsVisibleInTree() && pick(b)).ToArray();
@@ -403,6 +422,7 @@ public partial class Main
         else
         {
             await SweepPress(confirm, walk, "confirm");
+            await SweepAnswerDialogs(walk);
             try { await WaitReactionCapture(); } catch (Exception) { } // a play that opens its own panel (Scouting the Pass: look at two cards) waits for the player: the engine's version says whether it was taken
             await EventFrames(20);
             if (engine.Version == version) Fail("C8", "S2", "The engine refused what the client submitted", "Nothing the client offers enabled is refused (brief C8).", $"Pressed '{confirm.Text}'; nothing happened. Notice: {_notice.Text}", "client:submission-refused");
