@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 9 practice games from 2026-12-11/12 to replays/games (corpus 147), including the bot's second Hard win with Monastery of New Thought. Mendon's misplay note on the six Phoenix Talons games.",
+  "validation": "check_replays.py: 147 plain exports. ReplayCheck: 147 replays, every card and every move legal. --decks tables in PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1526",
+  "branch": "claude/1526-practice-replays",
+  "updated": "2026-12-12T16:57:16.516070+00:00"
+}

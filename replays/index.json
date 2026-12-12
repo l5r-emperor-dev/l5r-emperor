@@ -3603,6 +3603,240 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261211-160709-666.json",
+      "sha256": "36174640beb1c56ca448df719279e0bbe3a2cda0b21a7a28d5845d1f64dac298",
+      "commands": 150,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Manipulation",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-115020-736.json",
+      "sha256": "ede7b8bdc968d7467cd00e6924998897ed46f8ba855c3cee6192b4617c87c99c",
+      "commands": 324,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Manipulation",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-123125-296.json",
+      "sha256": "791149136297db6f8eb492197a422ed52bc3d9fc9851bd05d8f21d9eecb868f1",
+      "commands": 241,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Manipulation",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-142937-974.json",
+      "sha256": "3e2afd6232dba6164b3870dcf190c1b44f3320791782e771c4aac15fd97b3900",
+      "commands": 218,
+      "turns": 17,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-145104-945.json",
+      "sha256": "fb43fd4fa540422f59dd2d12dfd210705e3569a9049dd9fe5b0748f7aeb9ff77",
+      "commands": 257,
+      "turns": 14,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-151116-499.json",
+      "sha256": "252f9a809564bcdaa61661ec325f81afcdc9e5bec1828340d044a8a8b09685f2",
+      "commands": 218,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-153113-729.json",
+      "sha256": "7eba96826ae1b8a777655f46d92ddcd760a130fe27c2884aceb433ce4a5eaadb",
+      "commands": 194,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        },
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Scorpion Lethargy",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-161432-271.json",
+      "sha256": "a1374b7482b4c50c6210acb91e021033a837337cb6b6b284f93e6a8895d6dcb2",
+      "commands": 176,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 89,
+          "fingerprint": "9a3d48342f91"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-165001-591.json",
+      "sha256": "8ab5799629141243e843a9af6f077e593c1d5b0e86a81a7fd31ebbb322bbc29b",
+      "commands": 209,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 84,
+          "fingerprint": "1fdf300d8e3d"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Mendon: known misplays. As Phoenix I did not take some optional open actions available on the opponent's turn (such as Consecration, or assigning Kolat/Ninja/Shadowlands to an opponent); I should always have taken them.",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
