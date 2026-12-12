@@ -456,7 +456,10 @@ public partial class Main
         walk.Clicks.Add($"{kind}: {b.Text.Split('\n')[0]}");
         if (kind is not ("start" or "entry" or "payment" or "cancel" or "confirm")) walk.Steps.Add(kind);
         if (kind == "entry") walk.Steps.Add("action"); // a sidebar entry per variant ("· compare against Force") is the answer to that choice
-        await SupportClick(b); await EventFrames(10);
+        // The sidebar can redraw between finding a button and clicking it; the walk then looks again on its next step.
+        if (!IsInstanceValid(b)) { walk.Clicks.Add("(redrawn before the click)"); await EventFrames(5); return; }
+        try { await SupportClick(b); } catch (ObjectDisposedException) { walk.Clicks.Add("(redrawn during the click)"); }
+        await EventFrames(10);
     }
 
     private static IEnumerable<string> SweepEngineValues(ActionOption[] truth, string actionKey, Func<ActionOption, string?> value) =>
