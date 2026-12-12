@@ -266,7 +266,8 @@ public partial class Main
             var choices = SweepButtons(_inspector, b => !b.Disabled && (HasMeta(b, "choice_row") || HasMeta(b, "alternative_cost_group"))).Concat(SweepButtons(_decisionActions, b => !b.Disabled && b.Text.StartsWith("Review cost", StringComparison.Ordinal))).ToArray();
             var payments = SweepButtons(_inspector, b => !b.Disabled && HasMeta(b, "payment_source_id")).Concat(SweepButtons(_root, b => !b.Disabled && b.Text.StartsWith("Bow this card:", StringComparison.Ordinal))).Distinct().ToArray();
             var legalTiles = _tiles.Where(t => IsInstanceValid(t) && t.LegalTarget).Select(t => t.Card.Id).Distinct().ToArray();
-            if (performers.Length > 0 || SweepButtons(_inspector, b => b.HasMeta("reaction_performer") && b.GetMeta("reaction_performer").AsString().Length > 0).Select(b => b.GetMeta("reaction_performer").AsString()).Distinct().Count() > 1) walk.Changeable.Add("performer");
+            var reactionPerformerRows = SweepButtons(_inspector, b => HasMeta(b, "choice_card") && b.GetParent()?.Name == "ReactionPerformerPicker");
+            if (performers.Length > 0 || reactionPerformerRows.Length > 1 || SweepButtons(_inspector, b => b.HasMeta("reaction_performer") && b.GetMeta("reaction_performer").AsString().Length > 0).Select(b => b.GetMeta("reaction_performer").AsString()).Distinct().Count() > 1) walk.Changeable.Add("performer");
             if (provinces.Length > 0) walk.Changeable.Add("province");
             if (players.Length > 0) walk.Changeable.Add("player");
             if (choices.Length > 0 || reactions.Length > 1) walk.Changeable.Add("choice");
@@ -329,6 +330,9 @@ public partial class Main
                 var tray = SweepButtons(_root, b => !b.Disabled && HasMeta(b, "candidate_key") && pickedRows.Add("tray:" + b.GetMeta("candidate_key").AsString())).FirstOrDefault();
                 if (candidates.Length > 0) { var t = _tiles.First(x => x.Card.Id == candidates[0]); await SweepClickCard(t); walk.Steps.Add("target"); walk.Clicks.Add("target " + SweepName(t.Card.Id)); await EventFrames(10); continue; }
                 if (tray is not null) { await SweepPress(tray, walk, "target"); continue; }
+                var listRow = SweepButtons(_inspector, b => !b.Disabled && HasMeta(b, "choice_card") && b.GetParent()?.Name != "ReactionPerformerPicker" && !b.Text.StartsWith("✓", StringComparison.Ordinal)
+                    && pickedRows.Add("row:" + b.GetMeta("choice_card").AsString() + b.Text)).FirstOrDefault();
+                if (listRow is not null) { await SweepPress(listRow, walk, "target"); continue; } // a target listed in the sidebar (a card in a discard pile has no table tile)
                 var group = SweepButtons(_inspector, b => !b.Disabled && HasMeta(b, "slot") && pickedRows.Add("slot:" + b.GetMeta("slot").AsString())).FirstOrDefault();
                 if (group is not null) { await SweepPress(group, walk, "target"); continue; } // a multi-target group opened from the sidebar, then its cards are clicked
             }
@@ -356,7 +360,7 @@ public partial class Main
             ["TargetId"] = ["target", "reaction"],
             ["CardIds"] = ["target"],
             ["Selections"] = ["target"],
-            ["TargetPlayerId"] = ["player"],
+            ["TargetPlayerId"] = ["player", "province"],
             ["Province"] = ["province"],
             ["Provinces"] = ["province"],
             ["Choice"] = ["choice", "action"],
@@ -399,7 +403,8 @@ public partial class Main
         else
         {
             await SweepPress(confirm, walk, "confirm");
-            await WaitReactionCapture(); await EventFrames(20);
+            try { await WaitReactionCapture(); } catch (Exception) { } // a play that opens its own panel (Scouting the Pass: look at two cards) waits for the player: the engine's version says whether it was taken
+            await EventFrames(20);
             if (engine.Version == version) Fail("C8", "S2", "The engine refused what the client submitted", "Nothing the client offers enabled is refused (brief C8).", $"Pressed '{confirm.Text}'; nothing happened. Notice: {_notice.Text}", "client:submission-refused");
             else Pass("C8");
         }
@@ -429,6 +434,7 @@ public partial class Main
     {
         walk.Clicks.Add($"{kind}: {b.Text.Split('\n')[0]}");
         if (kind is not ("start" or "entry" or "payment" or "cancel" or "confirm")) walk.Steps.Add(kind);
+        if (kind == "entry") walk.Steps.Add("action"); // a sidebar entry per variant ("· compare against Force") is the answer to that choice
         await SupportClick(b); await EventFrames(10);
     }
 
