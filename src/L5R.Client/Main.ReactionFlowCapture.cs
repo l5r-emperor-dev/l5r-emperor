@@ -340,6 +340,7 @@ public partial class Main
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); _preferences.PausedAnimation = false; ApplyPreferences(false);
             var layout = _captureMode.Contains("layout");
             var forestReview = _captureMode.Contains("review") && _captureMode.Contains("forest");
+            if (_captureMode.Contains("cardsweep")) { await CaptureCardSweep(seat); return; } // issue #1530: the card validation sweep (Main.CardSweepCapture.cs)
             if (_captureMode.Contains("armor")) { await CaptureArmorOfTheHeavens(seat); return; }
             if (_captureMode.Contains("words")) { await CaptureWordsDefaultFlow(seat); return; } // issue #1388 (Main.PlayerDefaultCapture.cs)
             if (_captureMode.Contains("passall")) { await CapturePassAllAfterReactions(seat); return; } // issue #1511 (Main.PassAllCapture.cs)
