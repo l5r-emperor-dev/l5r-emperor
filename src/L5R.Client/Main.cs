@@ -711,7 +711,7 @@ public partial class Main : Node
         // Issue #960: while a player is being chosen, either player's stronghold stands for that player (the clan plaque does the same).
         if (StrongholdOwner(card) is int strongholdPlayer && ChoosePlayerTarget(strongholdPlayer)) return;
         // Issue #958: while a province is being chosen, the Dynasty card or Region sitting in a province stands for that province (a card that is itself a legal target or performer was taken above).
-        if ((ProvinceTargetActive || MultiProvinceActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
+        if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
         { SelectProvince(card.OwnerId, cardProvince); return; }
         if (_chosen is not null && card.OwnerId == View.ViewerId && ClickablePaymentMethods(card).Length > 0)
         {
@@ -788,7 +788,7 @@ public partial class Main : Node
                 || EventProvinceOption(key.Owner, key.Province) is not null;
             button.Modulate = ProvinceTargetChosen(key.Owner, key.Province) || EventProvinceChosen(key.Owner, key.Province) ? new Color(1.4f, 1.25f, .75f) : legal ? new Color(1.2f, 1.15f, .85f) : Colors.White;
             var provinceState = View.Players.Single(p => p.Id == key.Owner).Provinces.Single(p => p.Index == key.Province);
-            var instruction = EventProvinceChoiceActive ? "Choose this province. Confirm separately.\n" : ProvinceTargetActive || MultiProvinceActive ? "Choose this province as the target. Confirm separately.\n" : AttackTargetActive ? "Target this battlefield’s province. Confirm separately.\n" : MovementActive ? "Choose this movement destination. Nothing moves until you confirm.\n" : "Assign the selected unit here. Nothing moves until you confirm.\n";
+            var instruction = EventProvinceChoiceActive || ProvinceSetActive ? "Choose this province. Confirm separately.\n" : ProvinceTargetActive || MultiProvinceActive ? "Choose this province as the target. Confirm separately.\n" : AttackTargetActive ? "Target this battlefield’s province. Confirm separately.\n" : MovementActive ? "Choose this movement destination. Nothing moves until you confirm.\n" : "Assign the selected unit here. Nothing moves until you confirm.\n";
             button.TooltipText = RulesHelp.Tooltip($"Province {key.Province + 1} · {provinceState.Strength} province strength\n" + (legal ? instruction : "Inspect this province.\n") + RulesHelp.Topic("province"));
         }
         foreach (var (province, label) in _laneSummaries)

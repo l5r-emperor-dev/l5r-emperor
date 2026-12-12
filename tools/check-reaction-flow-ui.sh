@@ -8,7 +8,7 @@ dotnet build src/L5R.Client/L5R.Client.csproj --nologo --disable-build-servers -
 "$GODOT" --headless --editor --path src/L5R.Client --import > artifacts/checks/reaction-flow/import.log 2>&1
 # Each seat performs the same published-card scenarios. The compact case checks
 # the supported 1280x800 viewport and the independent reduced-motion rendering.
-specs=('1920x1080 normal-seat0' '1920x1080 normal-seat1' '1280x800 reduced-seat0' '1280x800 reduced-seat1' '1280x800 armor-seat1' '1920x1080 focus-seat0' '1280x800 reduced-focus-seat1' '1920x1080 words-seat0' '1280x800 reduced-words-seat1' '1440x900 passall-seat0' '1440x900 equipbox-seat0' '1440x900 battleplay-seat0') # passall: issue #1511; equipbox: issue #1517; battleplay: issue #1519
+specs=('1920x1080 normal-seat0' '1920x1080 normal-seat1' '1280x800 reduced-seat0' '1280x800 reduced-seat1' '1280x800 armor-seat1' '1920x1080 focus-seat0' '1280x800 reduced-focus-seat1' '1920x1080 words-seat0' '1280x800 reduced-words-seat1' '1440x900 passall-seat0' '1440x900 equipbox-seat0' '1440x900 battleplay-seat0' '1440x900 provinceset-seat0') # passall: issue #1511; equipbox: issue #1517; battleplay: issue #1519; provinceset: issue #1520
 if [ "$#" -gt 0 ]; then specs=("$@"); fi
 for spec in "${specs[@]}"; do
   read -r resolution mode <<< "$spec"
