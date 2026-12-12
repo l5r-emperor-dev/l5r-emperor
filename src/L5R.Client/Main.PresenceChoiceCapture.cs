@@ -19,12 +19,11 @@ public partial class Main
             ring = SupportFixtureCard(s, 6339, 0, Zone.Hand);                 // Ring of Water
             atHome = SupportFixtureCard(s, 8521, 0, Zone.Home);               // Togashi Hizumi, at home
         });
+        // Since #1497 its two moves (home, to a battlefield) are the modes of one printed action: selecting the Ring begins that one play and asks the performer first (issue #1521). The
+        // Personality at home can only move to the battle, and must still be offered.
         SelectCard(FindCard(ring.Id)!); await EventFrames(4);
-        var block = ActionTextBlocks().FirstOrDefault(b => b.Text.Contains("to a battlefield", StringComparison.Ordinal));
-        SupportRequire(block is not null, "Ring of Water should offer its battlefield move as action text: " + string.Join(" | ", ActionTextBlocks().Select(b => b.Text)));
-        await SupportClick(block!); await EventFrames(4);
-        SupportRequire(PerformerStepActive && !MovementActive && PerformerClicks().ContainsKey(atHome.Id) && StabilizationText(_sidebarHeader).Contains("CHOOSE A PERFORMER"),
-            $"The battlefield move should ask for the performer first, the Personality at home among them: step={PerformerStepActive} movement={MovementActive} performers={string.Join(",", PerformerClicks().Keys)} header={StabilizationText(_sidebarHeader)}");
+        SupportRequire(PerformerStepActive && !MovementActive && PerformerClicks().ContainsKey(atHome.Id) && (StabilizationText(_sidebarHeader) + StabilizationText(_inspector)).Contains("CHOOSE A PERFORMER"),
+            $"Selecting Ring of Water should ask for the performer first, the Personality at home among them: step={PerformerStepActive} movement={MovementActive} performers={string.Join(",", PerformerClicks().Keys)} header={StabilizationText(_sidebarHeader)}");
         SupportRequire(StabilizationButtons(_decisionActions).Any(b => b.Text == "Cancel action"), "The performer question offers Cancel action");
         await SupportCapture("-ring-of-water-performer");
         await SupportClick(_tiles.Single(t => t.Card.Id == atHome.Id)); await EventFrames(6);
