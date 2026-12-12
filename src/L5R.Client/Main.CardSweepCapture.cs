@@ -229,7 +229,7 @@ public partial class Main
         // Start: the card itself, as a player clicks it (its visible edge when it lies under another card).
         var tile = _tiles.FirstOrDefault(t => t.Card.Id == cardId);
         if (tile is null && FindCard(cardId) is null) { Fail("C1", "S2", "The card is not on the table or in the hand", "The card can be clicked.", "No tile for the card.", "client:card-not-shown"); return (walk, Done(false)); }
-        if (tile is not null) { await SupportClick(tile, reachable: tile.Card.Zone != Zone.Hand); walk.Clicks.Add("card"); await EventFrames(10); } // a card on the table by a visible part (an attachment's edge)
+        if (tile is not null) { await SweepClickCard(tile); walk.Clicks.Add("card"); await EventFrames(10); } // a card on the table by a visible part (an attachment's edge)
         var pickedRows = new HashSet<string>(StringComparer.Ordinal);
         var paid = 0;
         Button? confirm = null;
@@ -305,14 +305,16 @@ public partial class Main
                 else if (extra.Length > 0) Fail("C3", "S3", "A card that is not a legal target is highlighted", "Nothing illegal is highlighted (brief C3).", $"Lit but not legal: {string.Join(", ", extra.Select(SweepName))}", "client:illegal-target-lit", "medium");
                 else Pass("C3");
                 var pick = _tiles.First(t => t.Card.Id == legalTiles[^1]);
-                await SupportClick(pick, reachable: true); walk.Steps.Add("target"); walk.Clicks.Add("target " + SweepName(pick.Card.Id)); await EventFrames(10); continue;
+                await SweepClickCard(pick); walk.Steps.Add("target"); walk.Clicks.Add("target " + SweepName(pick.Card.Id)); await EventFrames(10); continue;
             }
             if (confirm is null)
             {
                 var candidates = (_chosen?.TargetIds ?? []).Concat(legalTiles).Where(id => _tiles.Any(t => t.Card.Id == id) && pickedRows.Add("tile:" + id)).ToArray();
                 var tray = SweepButtons(_root, b => !b.Disabled && HasMeta(b, "candidate_key") && pickedRows.Add("tray:" + b.GetMeta("candidate_key").AsString())).FirstOrDefault();
-                if (candidates.Length > 0) { var t = _tiles.First(x => x.Card.Id == candidates[0]); await SupportClick(t, reachable: t.Card.Zone != Zone.Hand); walk.Steps.Add("target"); walk.Clicks.Add("target " + SweepName(t.Card.Id)); await EventFrames(10); continue; }
+                if (candidates.Length > 0) { var t = _tiles.First(x => x.Card.Id == candidates[0]); await SweepClickCard(t); walk.Steps.Add("target"); walk.Clicks.Add("target " + SweepName(t.Card.Id)); await EventFrames(10); continue; }
                 if (tray is not null) { await SweepPress(tray, walk, "target"); continue; }
+                var group = SweepButtons(_inspector, b => !b.Disabled && HasMeta(b, "slot") && pickedRows.Add("slot:" + b.GetMeta("slot").AsString())).FirstOrDefault();
+                if (group is not null) { await SweepPress(group, walk, "target"); continue; } // a multi-target group opened from the sidebar, then its cards are clicked
             }
             if (confirm is null && payments.Length > paid) { await SweepPress(payments[paid++], walk, "payment"); continue; }
             break;
@@ -390,6 +392,14 @@ public partial class Main
             SweepResult(key, def, actionKey, position, seat, checks, status, findings, null, walk);
             return key;
         }
+    }
+
+    // A card on the table by a visible part (an attachment lies under its wielder), else its centre, as a player would click it.
+    private async Task SweepClickCard(CardTile tile)
+    {
+        if (tile.Card.Zone != Zone.Hand)
+            try { await SupportClick(tile, reachable: true); return; } catch (Exception) { } // no separately visible part: the card is on top
+        await SupportClick(tile);
     }
 
     private async Task SweepPress(Button b, SweepWalk walk, string kind)
