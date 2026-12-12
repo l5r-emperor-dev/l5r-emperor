@@ -97,9 +97,10 @@ public partial class Main
     private bool NeedsFurtherInput(PlayChoice choice)
     {
         var option = choice.Option;
+        // Core's own fields first (ActionOption.RequiresInput); only what the client alone knows after. Issue #1520: which one or two provinces.
         return option.RequiresInput() || NeedsPlayerPick(choice) || NeedsTargetPick(option) || IsProvinceTarget(option) || HasAttackTargets(option)
             || choice.Variants.Select(v => v.Command?.PerformerId).Distinct().Count() > 1 || ModeVariants(option).Length > 1
-            || NeedsProvinceSetPick(option); // issue #1520: which one or two provinces // Core's own fields first (ActionOption.RequiresInput); only what the client alone knows after
+            || NeedsProvinceSetPick(option);
     }
 
     private bool RenderPlayPrompt()
