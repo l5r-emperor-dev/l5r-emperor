@@ -327,8 +327,17 @@ public partial class Main
         var related = truth.Where(o => SweepActionKey(o) == actionKey || actionKey == "*").ToArray();
         var covered = new Dictionary<string, string[]>
         {
-            ["PerformerId"] = ["performer"], ["TargetId"] = ["target", "reaction"], ["CardIds"] = ["target"], ["Selections"] = ["target"], ["TargetPlayerId"] = ["player"],
-            ["Province"] = ["province"], ["Provinces"] = ["province"], ["Choice"] = ["choice", "action"], ["CostOption"] = ["choice"], ["DeckPosition"] = ["choice", "action"], ["CreatedCard"] = ["choice", "action"]
+            ["PerformerId"] = ["performer"],
+            ["TargetId"] = ["target", "reaction"],
+            ["CardIds"] = ["target"],
+            ["Selections"] = ["target"],
+            ["TargetPlayerId"] = ["player"],
+            ["Province"] = ["province"],
+            ["Provinces"] = ["province"],
+            ["Choice"] = ["choice", "action"],
+            ["CostOption"] = ["choice"],
+            ["DeckPosition"] = ["choice", "action"],
+            ["CreatedCard"] = ["choice", "action"]
         };
         var unasked = new List<string>(); var defaulted = new List<string>();
         foreach (var (field, steps) in covered)
@@ -423,10 +432,25 @@ public partial class Main
         var run = System.IO.Path.GetFileName(_sweepOut.TrimEnd('/'));
         _sweepResults!.WriteLine(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["run"] = run, ["case"] = key, ["card_id"] = def.Id, ["card"] = def.Name, ["type"] = def.Type.ToString(), ["ability"] = ability, ["timing"] = AbilityCatalog.All.TryGetValue(ability, out var a) ? a.Timing : null,
-            ["position"] = position, ["seat"] = seat, ["layer"] = "client", ["expected"] = "Every play the engine allows here can be made by clicks, each choice is asked, Cancel and Confirm work (brief C1-C9).",
-            ["checks"] = checks, ["status"] = status, ["findings"] = findings, ["fixture"] = "generic", ["note"] = note,
-            ["clicks"] = walk?.Clicks, ["prompts"] = walk?.Prompts, ["resolution"] = $"{GetViewport().GetVisibleRect().Size.X}x{GetViewport().GetVisibleRect().Size.Y}"
+            ["run"] = run,
+            ["case"] = key,
+            ["card_id"] = def.Id,
+            ["card"] = def.Name,
+            ["type"] = def.Type.ToString(),
+            ["ability"] = ability,
+            ["timing"] = AbilityCatalog.All.TryGetValue(ability, out var a) ? a.Timing : null,
+            ["position"] = position,
+            ["seat"] = seat,
+            ["layer"] = "client",
+            ["expected"] = "Every play the engine allows here can be made by clicks, each choice is asked, Cancel and Confirm work (brief C1-C9).",
+            ["checks"] = checks,
+            ["status"] = status,
+            ["findings"] = findings,
+            ["fixture"] = "generic",
+            ["note"] = note,
+            ["clicks"] = walk?.Clicks,
+            ["prompts"] = walk?.Prompts,
+            ["resolution"] = $"{GetViewport().GetVisibleRect().Size.X}x{GetViewport().GetVisibleRect().Size.Y}"
         }));
     }
 
@@ -435,9 +459,24 @@ public partial class Main
         var id = $"FC-{++_sweepFindingSeq:D6}";
         _sweepFindings!.WriteLine(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["id"] = id, ["code"] = code, ["severity"] = severity, ["card_id"] = def.Id, ["card"] = def.Name, ["ability"] = ability, ["position"] = position, ["seat"] = seat, ["layer"] = "client",
-            ["title"] = title, ["expected"] = expected, ["actual"] = actual, ["rule_ref"] = "Printed text; docs/audits/card-validation-brief.md", ["repro"] = repro.ToArray(),
-            ["evidence"] = new { clicks = repro.ToArray() }, ["class_key"] = classKey, ["also_affects"] = Array.Empty<string>(), ["confidence"] = confidence
+            ["id"] = id,
+            ["code"] = code,
+            ["severity"] = severity,
+            ["card_id"] = def.Id,
+            ["card"] = def.Name,
+            ["ability"] = ability,
+            ["position"] = position,
+            ["seat"] = seat,
+            ["layer"] = "client",
+            ["title"] = title,
+            ["expected"] = expected,
+            ["actual"] = actual,
+            ["rule_ref"] = "Printed text; docs/audits/card-validation-brief.md",
+            ["repro"] = repro.ToArray(),
+            ["evidence"] = new { clicks = repro.ToArray() },
+            ["class_key"] = classKey,
+            ["also_affects"] = Array.Empty<string>(),
+            ["confidence"] = confidence
         }));
         GD.Print($"CARD_SWEEP_FINDING {id} {code} {def.Name} {title}");
         return id;

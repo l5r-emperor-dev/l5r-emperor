@@ -534,7 +534,7 @@ internal static class CardSweep
                 var again = end; again.PriorityPlayerId = owner;
                 var e2 = MatchEngine.FromTestState(again);
                 var repeat = CardOptions(e2, owner, pos.CardId).FirstOrDefault(o => o.Enabled && AbilityKey(o) == key && o.Command is not null);
-                if (repeat is not null && end.Cards.TryGetValue(pos.CardId, out var still) && still.Zone is not (Zone.Hand) )
+                if (repeat is not null && end.Cards.TryGetValue(pos.CardId, out var still) && still.Zone is not (Zone.Hand))
                     Fail("E6", "S1", "Usable a second time in the same turn", "An ability can be used once per turn unless its text says otherwise (core rules, Abilities).", $"After one use it is offered again: {repeat.Label}", "engine:reuse-same-turn", "medium");
                 else Pass("E6");
             }
@@ -599,8 +599,23 @@ internal static class CardSweep
         var timing = AbilityCatalog.All.TryGetValue(ability, out var a) ? a.Timing : null;
         _results!.WriteLine(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["run"] = _run, ["card_id"] = def.Id, ["card"] = def.Name, ["type"] = def.Type.ToString(), ["ability"] = ability, ["timing"] = timing, ["position"] = position, ["seat"] = seat,
-            ["layer"] = layer, ["expected"] = expected, ["checks"] = checks, ["status"] = status, ["findings"] = findings, ["fixture"] = fixture, ["duration_ms"] = ms, ["note"] = note, ["evidence"] = evidence
+            ["run"] = _run,
+            ["card_id"] = def.Id,
+            ["card"] = def.Name,
+            ["type"] = def.Type.ToString(),
+            ["ability"] = ability,
+            ["timing"] = timing,
+            ["position"] = position,
+            ["seat"] = seat,
+            ["layer"] = layer,
+            ["expected"] = expected,
+            ["checks"] = checks,
+            ["status"] = status,
+            ["findings"] = findings,
+            ["fixture"] = fixture,
+            ["duration_ms"] = ms,
+            ["note"] = note,
+            ["evidence"] = evidence
         }, Json));
     }
 
@@ -609,9 +624,23 @@ internal static class CardSweep
         var id = $"F-{++_findingSeq:D6}";
         _findings!.WriteLine(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["id"] = id, ["code"] = code, ["severity"] = severity, ["card_id"] = def.Id, ["card"] = def.Name, ["ability"] = ability, ["position"] = position, ["layer"] = "engine",
-            ["title"] = title, ["expected"] = expected, ["actual"] = actual, ["rule_ref"] = "Printed text; docs/rules/COMPREHENSIVE_RULES.md", ["repro"] = repro.ToArray(),
-            ["evidence"] = new { commands = repro.ToArray() }, ["class_key"] = classKey, ["also_affects"] = Array.Empty<string>(), ["confidence"] = confidence
+            ["id"] = id,
+            ["code"] = code,
+            ["severity"] = severity,
+            ["card_id"] = def.Id,
+            ["card"] = def.Name,
+            ["ability"] = ability,
+            ["position"] = position,
+            ["layer"] = "engine",
+            ["title"] = title,
+            ["expected"] = expected,
+            ["actual"] = actual,
+            ["rule_ref"] = "Printed text; docs/rules/COMPREHENSIVE_RULES.md",
+            ["repro"] = repro.ToArray(),
+            ["evidence"] = new { commands = repro.ToArray() },
+            ["class_key"] = classKey,
+            ["also_affects"] = Array.Empty<string>(),
+            ["confidence"] = confidence
         }, Json));
         return id;
     }
