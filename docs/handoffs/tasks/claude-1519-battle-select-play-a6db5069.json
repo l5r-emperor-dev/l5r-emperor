@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Battle: clicking your Spell or attachable card (hand, discard pile, under a Stronghold) begins the Equip that attaches it (Equip (Battle), a granted battle Equip, or an attach ability) at the top of the sidebar; several Shugenja who could take a Spell are highlighted to click. A card already selected when a battle action becomes yours is offered the same way, or as a click would offer it. Confirm and Cancel action unchanged. Spells lesson wording and script updated.",
+  "validation": "New native mouse check battleplay (reaction-flow) passed: Spell click begins Equip (Battle) at the top of the sidebar, two Shugenja offered, second clicked, Gold clicked, Use ability above Cancel action, attached; an already selected Strategy is offered when the action returns, Cancel ends it and it is not re-offered. All 13 reaction-flow specs, gameplay-controls and the tutorial check passed; core tutorial tests 98/98. check-direct-play-ui fails at Ring of Water, also on main and before today's work (issue #1521).",
+  "remaining": "None for this issue. Not changed: a card with several plays keeps its Choose an action list; an in-play card keeps its own click behaviour. Not played on Windows.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1519",
+  "branch": "claude/1519-battle-select-play",
+  "updated": "2026-12-12T15:47:15.832960+00:00"
+}
