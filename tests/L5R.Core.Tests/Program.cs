@@ -246,6 +246,7 @@ var tests = new (string Name, Action Run)[]
     ("Pile-targeted abilities are offered by QueryActions (issue #317): Hunter of Harmony's own-kiho-strategy-in-discard, Scholarly Hermit's own-ring-in-discard and Tranquil Garden's ring-in-play-or-own-discard each had a ValidateAbility branch but no candidates arm, so a target in a discard pile was never offered -- each is now offered enabled with exactly its legal targets (wrong owner, wrong zone and wrong type excluded), every offered target validates, and with no target the ability is offered disabled", PileTargetsAreOffered)
 
 };
+if (args.Length > 0 && args[0] == "--card-sweep") return CardSweep.Sweep(args[1..]); // issue #1530: the card validation sweep, never part of the test run
 var runner = new TestRunner(args);
 if (!runner.Valid) return 2;
 DecisionFixtures.Install(); // issue #1438: only with L5R_DECISION_FIXTURES set
