@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Each copy of an ability a card holds is used once a turn (core rules: abilities given to a card stack). Spirit of the Scout twice on Moshi Madoka now gives two Ranged 4 Attacks a turn with Reconnaissance. The inspector's per-grant uses split across copies. Spiritual Coalescence gives a further copy of an ability the target already has.",
+  "validation": "New stacked-ability-copies suite (3 cases: Madoka played for real with two Spirits, every permanent grant at 1/2/3 copies, Paragon bow twice); all fail with the fix disabled. Coalescence stacking case added to wave-741. ability-grants Regrant/UsageLimits updated to the stacking reading. check.sh --skip-client passed; ReplayCheck 138/138; check_replays all plain exports.",
+  "remaining": "None; ready for review. Not changed: temporary Copy-duration choices still omit abilities the receiver has; once-per-game/per-period limits and static conditional grants count one copy; one card id granting twice is one copy.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1515",
+  "branch": "claude/1515-stacked-ability-copies",
+  "updated": "2026-12-12T14:17:24.541420+00:00"
+}
