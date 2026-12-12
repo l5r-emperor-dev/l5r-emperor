@@ -261,7 +261,10 @@ public sealed partial class MatchEngine
         // An action taken inside another settled window (a Ring put into play in the after-battle battleRecruit window, then Meeting the Keepers' "after an action from one of
         // your Rings"): that window is set aside and given back when this one closes (ReactionsAreActions.cs). Overwriting it left a Battle-phase priority with no battle once
         // both players passed here, and the game could not go on.
-        if (_state.PendingChoice is { } open && open.Type != "afterActionResolvedReaction" && SettledReactionWindows.Contains(open.Type)) SuspendOpenWindow();
+        // Issue #1511: so is the Engage window (a Recon Reaction after engaging, then Advanced Intelligence). Replaced, it was never closed: PendingEngage stayed set for the whole battle, the
+        // first opportunity was never decided, and Pass all battles was refused as a decision still open. A game recorded before the fix replays as it was.
+        if (_state.PendingChoice is { } open && open.Type != "afterActionResolvedReaction"
+            && (SettledReactionWindows.Contains(open.Type) || _state.RulesRevision >= 4 && open.Type == "engageReaction")) SuspendOpenWindow();
         OpenAlternatingReactionWindow(new("afterActionResolvedReaction", first, null, "After that action's resolution: you may use a Reaction, or pass.", closesTo), first, "After-action-resolved window opened.");
         return true;
     }

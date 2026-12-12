@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Pass all battles was refused ('Finish the pending decision first.') after a Recon Reaction in the Engage window (Torch's Flame Flickers) opened the after-action window (Advanced Intelligence): that window replaced the Engage window, which never came back or closed, leaving PendingEngage set for the battle. The after-action window now sets the Engage window aside and gives it back (RulesRevision 4; older replays keep the old behaviour).",
+  "validation": "pass-all-battles 10/10 (new regression fails without the fix); check.sh --skip-client all passed; ReplayCheck 138/138; native reaction-flow 10/10 incl. new passall-seat0 mouse-only check (fails on main with the refusal notice, passes with the fix); gameplay-controls passed; headless bot probe (30 Mantis games): 124/738 Pass-all offers refused before, 0/775 after.",
+  "remaining": "Not played on Windows. The before-resolution window is not covered (no case found).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1511",
+  "branch": "claude/1511-engage-window-after-action",
+  "updated": "2026-12-12T12:49:51.014803+00:00"
+}
