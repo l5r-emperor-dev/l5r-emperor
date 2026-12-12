@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Equip (Battle) box: clicking a Personality that may be equipped as a Battle action shows 'Equip (Battle): Attach an X, Y, or Z to them as an action.' at the top of the sidebar, naming the kinds of card the engine offers to attach to him (hand, discard pile, under a Stronghold). Clicking it lists the cards; choosing one drafts that option with him already chosen.",
+  "validation": "New native mouse check equipbox (reaction-flow script) passed at 1440x900 seat 0 and 1280x800 seat 1: a Kensai Shugenja shows 'Attach a Weapon or Spell', a plain Personality shows none, both cards are listed, the Weapon (discard, Holding attach) and the Spell (hand, Equip (Battle)) are each paid by clicking Gold sources and attached, the box then names only the Spell. Wording checked for 1 and 3 kinds. All 12 reaction-flow specs, gameplay-controls and the tutorial check passed. Client builds; format clean.",
+  "remaining": "None; ready for review. Not exercised natively: an Equip granted by a card's battle timing (type equip), a card under a Stronghold, Followers/Armor. Not played on Windows.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1517",
+  "branch": "claude/1517-equip-battle-box",
+  "updated": "2026-12-12T14:46:18.358034+00:00"
+}

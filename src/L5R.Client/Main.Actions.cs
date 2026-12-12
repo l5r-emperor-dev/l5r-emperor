@@ -166,6 +166,7 @@ public partial class Main
         }
         if (_selected is { } supportCard && IsSupportCard(supportCard) && View.PendingChoice is null)
         { RenderSupportActions(supportCard); return; }
+        if (_selected is { } equipped && AddEquipBattleBox(_inspector, equipped)) { AddDecisionReviewNavigation(); return; } // issue #1517 (Main.EquipBattleBox.cs)
         if (!cardActionsRendered && _selected is { } listedCard) AddCardActions(_inspector, listedCard); // one entry per play; the performer, cost, player and target are asked in the draft (issue #1202)
         if (_selected is { ActionLocked: true, Definition: not null } inspected)
             _inspector.AddChild(SidebarSkin.Button("Inspect card", () => InspectLockedCard(inspected)));
