@@ -345,6 +345,7 @@ public partial class Main
             if (_captureMode.Contains("passall")) { await CapturePassAllAfterReactions(seat); return; } // issue #1511 (Main.PassAllCapture.cs)
             if (_captureMode.Contains("equipbox")) { await CaptureEquipBattleBox(seat); return; } // issue #1517 (Main.EquipBoxCapture.cs)
             if (_captureMode.Contains("battleplay")) { await CaptureBattleSelectPlay(seat); return; } // issue #1519 (Main.BattleSelectCapture.cs)
+            if (_captureMode.Contains("provinceset")) { await CaptureProvinceSet(seat); return; } // issue #1520 (Main.ProvinceSetCapture.cs)
             if (_captureMode.Contains("focus")) { await CaptureReactionFocusFlow(seat); return; } // issue #1380 (Main.ReactionFocusCapture.cs)
             var fixture = forestReview ? ReactionCaptureForest(seat) : ReactionCaptureBow(seat); await PrepareReactionCapture(fixture, seat, input: !layout);
             CheckReactionCaptureLayout(); await SupportCapture("-offer");

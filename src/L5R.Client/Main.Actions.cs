@@ -425,6 +425,12 @@ public partial class Main
         var needsChoice = ChoiceStepActive; // issue #1202: which of the target's options (the ability a Holding copies), asked once the target is chosen
         var needsProvince = IsProvinceTarget(action) && command.Province is null; // the player picks the province
         if (PerformerStepActive) { RenderPerformerStep(); return; } // choosing flow (issue #1004): the performer is the first, explicit choice
+        if (ProvinceSetActive) // issue #1520: one or two provinces (Main.ProvinceSets.cs), at the top of the sidebar so the question is seen first
+        {
+            var start = _inspector.GetChildCount(); RenderProvinceSetPicker(action);
+            foreach (var (control, at) in _inspector.GetChildren().Skip(start).Select((c, i) => (c, i)).ToArray()) _inspector.MoveChild(control, at);
+            return;
+        }
         _inspector.AddChild(Palette.Wrapped(Placard(action, IsProvinceTarget(action) ? WithoutProvinceOwner(action.Label) : action.ChoiceLabel is not null || VariantsOf(action).Length > 1 ? FlowLabel(action) : null), 17, Palette.Gold));
         if (needsTarget) _inspector.AddChild(Palette.Wrapped("Next: choose a target. Pick a highlighted card on the table or in your hand, or a row in the list below.", 17, Palette.Gold));
         else if (targets.Length > 0) _inspector.AddChild(Palette.Wrapped("Choose a highlighted card on the table or below. Review the arrow, then use the action button.", 13, Palette.PaperDim));

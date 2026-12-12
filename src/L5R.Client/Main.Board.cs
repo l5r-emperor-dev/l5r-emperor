@@ -311,6 +311,7 @@ public partial class Main
     private void SelectProvince(int owner, int province)
     {
         if (PresentationBusy) return;
+        if (ToggleProvinceSet(owner, province)) return; // issue #1520 (Main.ProvinceSets.cs)
         if (AttackTargetActive) { if (AttackProvinceTarget(owner, province)) ChooseAttackTarget(AttackChoice.Province, province: province); return; }
         if (MovementActive) { ChooseMovementProvince(owner, province); return; }
         if (_chosen is { Type: "attack" or "assignDefense" } action)

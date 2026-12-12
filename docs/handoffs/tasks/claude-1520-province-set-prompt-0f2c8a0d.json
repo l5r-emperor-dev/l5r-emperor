@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Consecration (and Asahina Shigemitsu - exp, Hidden Falls Dojo's Recon) now asks which one or two provinces: Core offered one action per province set without a TargetPlayerId, so the client treated them as variants of one play and confirmed province 1 without asking. The draft now shows 'Consecration: choose one or two of your provinces.' at the top of the sidebar; provinces are lit and clicked on the table or in the list (at most two); the action's button confirms the matching set; with one province left it is chosen without asking.",
+  "validation": "New native mouse check provinceset (reaction-flow) passed at 1440x900 seat 0 and 1280x800 seat 1: prompt shown and confirm disabled until a choice; province 1 clicked on the table and province 3 in the list; a third refused; confirm set the watch on provinces 1 and 3; with one province left no prompt and the watch is on it. All reaction-flow specs, gameplay-controls and tutorial checks passed. Format clean.",
+  "remaining": "None; ready for review. Hidden Falls Dojo and Shigemitsu share the picker but were not exercised natively. Not played on Windows.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1520",
+  "branch": "claude/1520-province-set-prompt",
+  "updated": "2026-12-12T16:05:44.414350+00:00"
+}

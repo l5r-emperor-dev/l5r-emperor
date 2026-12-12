@@ -16,11 +16,13 @@ public partial class Main
     private ActionOption[] ProvinceSiblings(ActionOption o) => Actions.Where(a => IsProvinceTarget(a) && a.CardId == o.CardId && a.Command!.AbilityId == o.Command!.AbilityId
         && a.Command.PerformerId == o.Command.PerformerId && a.Command.CostOption == o.Command.CostOption).ToArray();
 
+    // Issue #1520: also a province of a one-or-two province set being chosen (Main.ProvinceSets.cs).
     private bool ProvinceTargetLegal(int owner, int province) =>
-        ProvinceTargetActive && ProvinceSiblings(_chosen!).Any(s => s.Enabled && s.Command!.TargetPlayerId == owner && s.Provinces!.Contains(province)) || MultiProvinceLegal(owner, province);
+        ProvinceTargetActive && ProvinceSiblings(_chosen!).Any(s => s.Enabled && s.Command!.TargetPlayerId == owner && s.Provinces!.Contains(province)) || MultiProvinceLegal(owner, province)
+        || ProvinceSetLegal(owner, province);
 
     private bool ProvinceTargetChosen(int owner, int province) =>
-        ProvinceTargetActive && _chosen!.Command is { Province: { } chosen, TargetPlayerId: { } chosenOwner } && chosen == province && chosenOwner == owner || MultiProvinceChosen(owner, province);
+        ProvinceTargetActive && _chosen!.Command is { Province: { } chosen, TargetPlayerId: { } chosenOwner } && chosen == province && chosenOwner == owner || MultiProvinceChosen(owner, province) || ProvinceSetChosen(owner, province);
 
     // The two owner phrases Core appends so that the per-owner options can be told apart; the grouped button and the picker say it better.
     private static string WithoutProvinceOwner(string label) =>
