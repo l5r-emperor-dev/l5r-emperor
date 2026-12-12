@@ -1,6 +1,6 @@
 # Card validation sweep: brief for the validating agent
 
-You are validating the L5R Emperor card game at `/Users/mdornbrook/L5R` (GitHub `l5r-emperor-dev/l5r-emperor`). Read `AGENTS.md` first and follow it.
+You are validating the L5R Emperor card game in this repository (GitHub `l5r-emperor-dev/l5r-emperor`). Read `AGENTS.md` first and follow it.
 
 ## 1. Goal
 
@@ -52,7 +52,7 @@ Build on what exists; do not invent a second engine path.
 - **Client (native, mouse only):** capture modes in `src/L5R.Client/Main.*Capture.cs`, run by `tools/check-*.sh` with `--capture-mode`. Use `ReactionCaptureTable`, `SupportFixtureCard`, `LoadSupportFixture`, `SupportClick` (real mouse events; `reachable: true` for a covered card), `StabilizationButtons`, `OtherSeatDeclinesUntil`. Recent examples to copy: `Main.ProvinceSetCapture.cs`, `Main.EquipBoxCapture.cs`, `Main.BattleSelectCapture.cs`, `Main.PassAllCapture.cs`.
 - **Mouse only means:** every step the player would take is a `SupportClick` on a card tile, a province or a sidebar button. Calling `Choose`, `ChooseTarget`, `_session.Submit` or any other internal method for the acting seat is not allowed and invalidates the card's result. The *other* seat may be driven by commands.
 - **One generic driver, not 2,000 hand-written scripts.** Write a data-driven driver that, for a card and an ability, builds the smallest legal position (section 7), runs the engine checks, then plays the same use by clicks. Hand-write a fixture only when the driver cannot build a legal position, and log that it was hand-written.
-- **Toolchain:** `export PATH=/Users/mdornbrook/L5R/.tools/dotnet:$PATH`. A new worktree needs `ln -s /Users/mdornbrook/L5R/.tools .tools`. Run only one Godot check at a time.
+- **Toolchain:** `export PATH=<main checkout>/.tools/dotnet:$PATH`. A new worktree needs `ln -s <main checkout>/.tools .tools`. Run only one Godot check at a time.
 - **Work in a worktree** on a `claude/<issue>-card-validation` branch. The repository is public: commit the harness and the report, never screenshots, logs, caches or binaries. Run output goes under `artifacts/` (ignored by Git).
 
 ## 6. What to check for every ability
