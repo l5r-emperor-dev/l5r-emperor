@@ -66,7 +66,7 @@ public partial class Main
                 if (task.Exception is { } ex)
                 {
                     var inner = ex.InnerException ?? ex;
-                    var f = SweepFinding("CRASH", "S1", def, "*", position, seat, "The client threw while the card was played", "Playing a card never throws.", inner.GetType().Name + ": " + inner.Message, [], "client:exception:" + inner.GetType().Name, "medium");
+                    var f = SweepFinding("CRASH", "S1", def, "*", position, seat, "The client threw while the card was played", "Playing a card never throws.", inner.GetType().Name + ": " + inner.Message + " at " + string.Join(" < ", (inner.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim())), [], "client:exception:" + inner.GetType().Name, "medium");
                     SweepResult(probeKey, def, "*", position, seat, new() { ["C9"] = "FAIL" }, "FAIL", [f], null);
                 }
                 GD.Print("CASE_END " + probeKey);
@@ -422,11 +422,12 @@ public partial class Main
         }
         else
         {
+            var confirmText = confirm.Text; // the button is freed when the sidebar redraws after the click
             await SweepPress(confirm, walk, "confirm");
             await SweepAnswerDialogs(walk);
             try { await WaitReactionCapture(); } catch (Exception) { } // a play that opens its own panel (Scouting the Pass: look at two cards) waits for the player: the engine's version says whether it was taken
             await EventFrames(20);
-            if (engine.Version == version) Fail("C8", "S2", "The engine refused what the client submitted", "Nothing the client offers enabled is refused (brief C8).", $"Pressed '{confirm.Text}'; nothing happened. Notice: {_notice.Text}", "client:submission-refused");
+            if (engine.Version == version) Fail("C8", "S2", "The engine refused what the client submitted", "Nothing the client offers enabled is refused (brief C8).", $"Pressed '{confirmText}'; nothing happened. Notice: {_notice.Text}", "client:submission-refused");
             else Pass("C8");
         }
         return (walk, Done(true));

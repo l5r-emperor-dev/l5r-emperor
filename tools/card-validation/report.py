@@ -34,6 +34,9 @@ for d in args.repro:
             for l in p.open():
                 f = json.loads(l); keys.add((f["card_id"], f["class_key"]))
     repro_sets.append(keys)
+# A finding from the native log scan (C9) carries only the card id: name it from the results.
+_names = {r["card_id"]: r["card"] for r in results}
+for f in findings: f.setdefault("card", _names.get(f.get("card_id"), f.get("card_id", "?")))
 by_class = collections.defaultdict(set)
 for f in findings: by_class[f["class_key"]].add(f["card_id"])
 for f in findings:
