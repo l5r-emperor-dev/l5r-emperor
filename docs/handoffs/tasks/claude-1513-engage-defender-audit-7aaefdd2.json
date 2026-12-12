@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Audit of every published After-engaging/Engage ability (52 on 48 cards) played by the Defender in the Engage window, with and without an after-action Reaction, under the old and #1511 rules. 43 always correct; 7 Recon Strategies (Seeking the Truth, Torch's Flame Flickers, Watchers in the Dark, Burn the Towers, Surrounded!, Forest Cover x2) lost the Engage window and the Defender's first opportunity when Advanced Intelligence answered them -- fixed by #1511; Sneak Attack gives the Attacker the first opportunity by its printed text; Scouting the Pass is Attacker-only. Adds a Defender regression for the seven.",
+  "validation": "engage-defender 1/1 (fails with the #1511 fix disabled: 'the Engage window is given back: expected engageReaction'); pass-all-battles 10/10; audit probe (not committed): 43 ok, 7 fixed by #1511, Sneak Attack by text, Scouting the Pass attacker-only.",
+  "remaining": "None; ready for review. Not played on Windows.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1513",
+  "branch": "claude/1513-engage-defender-audit",
+  "updated": "2026-12-12T12:58:15.278439+00:00"
+}
