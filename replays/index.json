@@ -3837,6 +3837,110 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261212-224948-332.json",
+      "sha256": "611f7332a8a551ddf02430e334f3c0923f7bcce46956e5d5abfa80f7819581a3",
+      "commands": 127,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Manipulation",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-230139-328.json",
+      "sha256": "66c7910d331b75c309ccbc79dce10ea537d8f03190cca11df533d4663e7d1c0d",
+      "commands": 159,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-231344-951.json",
+      "sha256": "4f47e1d4b23b442be5a965d50d2e0575c6d0c948658a6d3725f635abf0a3470c",
+      "commands": 162,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "The Aerie",
+          "cards": 85,
+          "fingerprint": "b6b8d1478ef6"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crane Dominance",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261212-233444-934.json",
+      "sha256": "5639af50513bdb21f8912328ce2c06ef7d73b92a2cbc6a5e230d41c390657db8",
+      "commands": 301,
+      "turns": 18,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
