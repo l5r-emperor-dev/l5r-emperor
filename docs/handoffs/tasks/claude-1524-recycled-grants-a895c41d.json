@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ruling (Mendon): a recycled card grants its ability again, even to the same Personality. A grant from a card not in play (Strategy/Event resolving) records its resolution (GrantedAbility.Instance) so it is a separate copy, counted by StackedCopyUses and the inspector. Rules revision 5; older matches keep one copy.",
+  "validation": "New case RecycledSpiritGrantsAgain: Spirit of the Scout played on Moshi Madoka, returned from discard to hand (as the engine recycles), played again: revision 5 gives two copies and two Ranged 4 Attacks a turn, revision 4 one. check.sh --skip-client passed; ReplayCheck 138/138; check_replays all plain exports.",
+  "remaining": "None; ready for review. A card in play granting the same ability twice is still one copy (not covered by the ruling).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1524",
+  "branch": "claude/1524-recycled-grants",
+  "updated": "2026-12-12T16:42:10.779836+00:00"
+}

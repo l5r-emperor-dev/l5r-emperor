@@ -12,7 +12,9 @@ public sealed partial class MatchEngine
         Require(duration is GrantDuration.Turn or GrantDuration.Permanent or GrantDuration.Battle or GrantDuration.Attachment or GrantDuration.Copy,
             "Unknown ability grant duration.");
         if (copiedFrom is null && Delay(receiver, DelayedKinds.Ability, arg: $"{abilityId}/{duration}", sourceId: source)) return; // The shared delay mechanism (issue #492, EmperorRulingR2.cs).
-        var grant = new GrantedAbility(abilityId, source, duration, copiedFrom, copiedFromName);
+        // Issue #1524 (ruling): a source not in play is a Strategy or Event resolving, which resolves again only after it is recycled; each resolution grants its own copy.
+        var instance = _state.RulesRevision >= 5 && _state.Cards.TryGetValue(source, out var sourceCard) && !InPlay(sourceCard) ? "v" + _state.Version : null;
+        var grant = new GrantedAbility(abilityId, source, duration, copiedFrom, copiedFromName, instance);
         if (!receiver.GrantedAbilities.Contains(grant)) receiver.GrantedAbilities.Add(grant);
     }
 
@@ -50,8 +52,9 @@ public sealed partial class MatchEngine
             var key = ability.UsageKey ?? g.AbilityId;
             var used = AbilityUsesThisTurn(card.AbilityUses, ability, key);
             if (!sources.TryGetValue(key, out var seen)) sources[key] = seen = [];
-            if (!seen.Contains(g.Source)) seen.Add(g.Source);
-            var earlier = seen.IndexOf(g.Source) + ((Definition(card).Abilities ?? []).Any(id => (AbilityCatalog.All.TryGetValue(id, out var printed) ? printed.UsageKey ?? id : id) == key) ? 1 : 0);
+            var copy = g.Source + "/" + g.Instance; // issue #1524: each resolution of a recycled source is its own copy
+            if (!seen.Contains(copy)) seen.Add(copy);
+            var earlier = seen.IndexOf(copy) + ((Definition(card).Abilities ?? []).Any(id => (AbilityCatalog.All.TryGetValue(id, out var printed) ? printed.UsageKey ?? id : id) == key) ? 1 : 0);
             return new GrantedAbilityView(g.AbilityId, ability.Label, DescribeTiming(ability), g.Source, g.Duration,
                 g.CopiedFrom, g.CopiedFromName, GrantSourceName(g), ability.UsesPerTurn,
                 ability.UsesPerTurn == AbilityUseLimit.Unlimited ? null : Math.Clamp(ability.UsesPerTurn - Math.Max(0, used - earlier * ability.UsesPerTurn), 0, ability.UsesPerTurn));

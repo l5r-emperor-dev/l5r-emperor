@@ -177,7 +177,9 @@ public sealed record GrantedKeyword(string Keyword, string Source, string Durati
 /// copying ability's id; CopiedFrom/CopiedFromName say which card it was copied from). "Battle" ends with the battle;
 /// "Attachment" ends when the granting attachment leaves its host. Source is the granting card instance, or the copying
 /// ability id for a copy. See AbilityGrants.cs and CardCopy.cs.</summary>
-public sealed record GrantedAbility(string AbilityId, string Source, string Duration, string? CopiedFrom = null, string? CopiedFromName = null);
+/// <summary>Instance (issue #1524): which resolution of its source gave it, for a source not in play (a Strategy or Event resolving). A card resolves again only once recycled
+/// into a hand or deck, and Mendon's ruling is that it then grants again, even to the same Personality: a further copy. Null for a grant from a card in play.</summary>
+public sealed record GrantedAbility(string AbilityId, string Source, string Duration, string? CopiedFrom = null, string? CopiedFromName = null, string? Instance = null);
 
 /// <summary>Read-only explanation of an already enforced granted effect. This is not an
 /// executable ability definition. Older snapshots may omit it; the client must not invent one.</summary>

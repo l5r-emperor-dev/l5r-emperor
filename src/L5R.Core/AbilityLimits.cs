@@ -42,7 +42,7 @@ public sealed partial class MatchEngine
     // Issue #1515, core rules (Abilities): "Abilities given to a card or player 'stack,' unlike keywords and traits. A card or player can have more than one identical copy of an ability,
     // each of which is used separately." Each ability on each separate source is a separate ability. A card's uses are recorded per ability (or UsageKey), so each copy beyond the first
     // adds that ability's own uses per turn: Spirit of the Scout played twice on a Scout gives two Ranged 4 Attacks, each usable once a turn. The copies are the printed one and one per
-    // source that grants it (a source granting two catalogue entries of one UsageKey grants one ability). Static, conditional grants (StaticGrantedAbilityIds) are one copy each.
+    // source that grants it, and per resolution of a recycled source (issue #1524) (a source granting two catalogue entries of one UsageKey grants one ability). Static, conditional grants (StaticGrantedAbilityIds) are one copy each.
     private int StackedCopyUses(Dictionary<string, int> uses, AbilityDefinition ability)
     {
         if (ability.OncePerGame || ability.UsesPerTurn == AbilityUseLimit.Unlimited) return 0;
@@ -50,7 +50,7 @@ public sealed partial class MatchEngine
         foreach (var c in _state.Cards.Values) if (ReferenceEquals(c.AbilityUses, uses)) { card = c; break; }
         if (card is null || card.GrantedAbilities.Count == 0) return 0;
         bool Same(string id) => AbilityCatalog.All.TryGetValue(id, out var other) && (ReferenceEquals(other, ability) || ability.UsageKey is { } key && other.UsageKey == key);
-        var copies = card.GrantedAbilities.Where(g => GrantHolds(g.Duration, card) && Same(g.AbilityId)).Select(g => g.Source).Distinct(StringComparer.Ordinal).Count()
+        var copies = card.GrantedAbilities.Where(g => GrantHolds(g.Duration, card) && Same(g.AbilityId)).Select(g => g.Source + "/" + g.Instance).Distinct(StringComparer.Ordinal).Count()
             + ((Definition(card).Abilities ?? []).Any(Same) ? 1 : 0);
         return copies > 1 ? (copies - 1) * ability.UsesPerTurn : 0;
     }

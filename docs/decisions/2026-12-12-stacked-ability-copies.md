@@ -16,4 +16,8 @@ Core rules (Abilities): "Abilities given to a card or player 'stack,' unlike key
 
 - The temporary copy choices (Copy duration, "until the next time this ability is used") still leave out abilities the receiver has.
 - Once-per-game and per-period (battle, phase) limits, and static conditional grants (`StaticGrantedAbilityIds`), count one copy.
-- The same source granting the same ability twice (one card id played twice) is one copy.
+- A card in play granting the same ability twice (an ability of its used again) is one copy.
+
+## Ruling: a recycled card grants again (issue #1524)
+
+Mendon (2026-12-12): "If a card is legally recycled (i.e., placed in the hand from discard or into the deck from discard), it should be able to grant the ability again, even to the same personality." A grant from a card that is not in play (a Strategy or Event resolving) carries the resolution it came from (`GrantedAbility.Instance`); a card resolves again only once recycled, so each play is its own copy. Rules revision 5; a match recorded earlier keeps one copy.
