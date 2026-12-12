@@ -13,6 +13,7 @@ internal static class StackedAbilityCopiesTests
         ("Spirit of the Scout played twice on Moshi Madoka: with Reconnaissance she makes two Ranged 4 Attacks in a turn, a third is refused, one copy alone gives one, and both return next turn", MadokaTwoScoutAttacks),
         ("Every permanently granted ability: two copies from two sources are each used once a turn, one copy once", EveryPermanentGrantStacks),
         ("Spirit of the Paragon twice: the granted bow is taken twice in one turn", ParagonBowTwice),
+        ("Issue #1524 (ruling): Spirit of the Scout recycled from the discard pile to the hand and played on Moshi Madoka again gives her a second copy: two Ranged 4 Attacks a turn; a match on the older rules keeps one", RecycledSpiritGrantsAgain),
     ]);
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
@@ -117,5 +118,37 @@ internal static class StackedAbilityCopiesTests
             e = Edit(e, st => st.PriorityPlayerId = 0);
         }
         Check(!CanUse(e, 0, "spirit-paragon-bow", holder.Id), "two copies, two uses: a third bow is refused");
+    }
+
+    private static void RecycledSpiritGrantsAgain()
+    {
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 4 })
+        {
+            var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+            var madoka = Add(s, Madoka, 0, Zone.Home);
+            var spirit = Add(s, SpiritOfTheScout, 0, Zone.Hand);
+            var e = MatchEngine.FromTestState(s);
+            Accept(e, Enabled(e, 0, "spirit-of-the-scout", spirit.Id, madoka.Id).Command!);
+            Eq(e.State.Cards[spirit.Id].Zone, Zone.FateDiscard, "the Spirit is in the discard pile");
+            // Recycled: from the discard pile back to the hand (as a card that returns a Strategy would), then played on Madoka again.
+            e = Edit(e, st => { var card = st.Cards[spirit.Id]; card.Zone = Zone.Hand; card.FaceUp = true; MatchEngine.ResetCardStateForTest(card); card.AbilityUses.Clear(); st.Players[0].Hand.Add(card.Id); st.PriorityPlayerId = 0; });
+            Accept(e, Enabled(e, 0, "spirit-of-the-scout", spirit.Id, madoka.Id).Command!);
+            var grants = e.State.Cards[madoka.Id].GrantedAbilities.Where(g => g.AbilityId == Attack).ToArray();
+            var expected = revision >= 5 ? 2 : 1;
+            Eq(grants.Length, expected, $"revision {revision}: copies of the Attack from the one recycled Spirit");
+
+            var b = Table(Phase.Battle, 0); b.PriorityPlayerId = 0; b.RulesRevision = revision;
+            var fighter = Add(b, Madoka, 0, Zone.Battlefield, province: 0);
+            fighter.GrantedAbilities.AddRange(grants);
+            var targets = Enumerable.Range(0, 3).Select(_ => Add(b, "training-crane-samurai", 1, Zone.Battlefield, province: 0)).ToArray();
+            b.Players[1].Provinces[0].Reconnaissance[0] = true;
+            var battle = MatchEngine.FromTestState(b);
+            for (var i = 0; i < expected; i++)
+            {
+                Accept(battle, Enabled(battle, 0, Attack, fighter.Id).Command! with { TargetId = targets[i].Id });
+                battle = Edit(battle, st => st.PriorityPlayerId = 0);
+            }
+            Check(!CanUse(battle, 0, Attack, fighter.Id), $"revision {revision}: {expected} Attack(s) a turn, then refused");
+        }
     }
 }
