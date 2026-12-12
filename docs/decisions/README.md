@@ -142,3 +142,5 @@ interpretation this register's decision docs already settled.
 - [Name the card that must take a limited first or additional action](2026-11-24-named-performer-box.md) — accepted (Mendon, wording approved first): a gold box ("Take the First Action Using "{Name}"", "Take Up to Two Actions from "{Name}"'s Unit", ...) selects that card on click and outlines it; the opponent sees a matching line.
 
 - [A removed printed keyword is covered on the card art](2026-11-24-removed-keyword-cover.md) — accepted (Mendon): while a Personality has lost a printed keyword (Clan alignment, Ninja, any other) it is painted over in the surrounding paper colour so it appears not to be there.
+
+- [Copies of one ability on a card are used separately](2026-12-12-stacked-ability-copies.md) — core rules (Abilities stack): each printed or granted copy of an ability (Spirit of the Scout twice, Spiritual Coalescence) is used once a turn (issue #1515).

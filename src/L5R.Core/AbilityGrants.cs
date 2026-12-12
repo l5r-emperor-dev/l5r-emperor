@@ -42,14 +42,19 @@ public sealed partial class MatchEngine
 
     private GrantedAbilityView[]? GrantedAbilityViews(CardInstance card)
     {
+        // Issue #1515: copies of one ability share the card's count of uses; the uses are read as spent from the printed copy first, then the grants in order.
+        var sources = new Dictionary<string, List<string>>(StringComparer.Ordinal); // per usage key, the granting sources in order: one copy each
         var grants = card.GrantedAbilities.Where(g => GrantHolds(g.Duration, card)).Select(g =>
         {
             var ability = AbilityCatalog.All[g.AbilityId];
             var key = ability.UsageKey ?? g.AbilityId;
             var used = AbilityUsesThisTurn(card.AbilityUses, ability, key);
+            if (!sources.TryGetValue(key, out var seen)) sources[key] = seen = [];
+            if (!seen.Contains(g.Source)) seen.Add(g.Source);
+            var earlier = seen.IndexOf(g.Source) + ((Definition(card).Abilities ?? []).Any(id => (AbilityCatalog.All.TryGetValue(id, out var printed) ? printed.UsageKey ?? id : id) == key) ? 1 : 0);
             return new GrantedAbilityView(g.AbilityId, ability.Label, DescribeTiming(ability), g.Source, g.Duration,
                 g.CopiedFrom, g.CopiedFromName, GrantSourceName(g), ability.UsesPerTurn,
-                ability.UsesPerTurn == AbilityUseLimit.Unlimited ? null : Math.Max(0, ability.UsesPerTurn - used));
+                ability.UsesPerTurn == AbilityUseLimit.Unlimited ? null : Math.Clamp(ability.UsesPerTurn - Math.Max(0, used - earlier * ability.UsesPerTurn), 0, ability.UsesPerTurn));
         }).ToArray();
         return grants.Length == 0 ? null : grants;
     }

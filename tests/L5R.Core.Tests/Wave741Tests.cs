@@ -603,6 +603,20 @@ internal static class Wave741Tests
         var offered = Batch336Support.Options(n, 0, Wave741Abilities.Coalescence, c2.Id).Where(a => a.Enabled).SelectMany(a => a.TargetIds ?? []).ToArray();
         Check(!offered.Contains(t2.Id), "another Spirit only");
         _ = p2;
+        // Issue #1515: a target that already has the ability (printed) gets a further copy, used separately: two uses a turn.
+        var s3 = Table(Phase.Battle, 0); s3.PriorityPlayerId = 0;
+        var giver = P(s3, "w741-spirit-a", 0, Zone.Battlefield, 4, 2, 1, ["Nonhuman", "Spirit"], province: 0, abilities: [Wave741Abilities.MerihikoRanged]);
+        var twin = P(s3, "w741-spirit-b", 0, Zone.Battlefield, 2, 2, 1, ["Nonhuman", "Spirit"], province: 0, abilities: [Wave741Abilities.MerihikoRanged]);
+        P(s3, "w741-foe-c", 1, Zone.Battlefield, 2, 2, 1, ["Samurai"], province: 0);
+        var coalescence = Add(s3, CoalescenceCard, 0, Zone.Hand);
+        var e3 = MatchEngine.FromTestState(s3);
+        Accept(e3, Batch336Support.Offer(e3, 0, Wave741Abilities.Coalescence, coalescence.Id, twin.Id, giver.Id));
+        Settle(e3);
+        Check(Now(e3, twin).GrantedAbilities.Any(g => g.AbilityId == Wave741Abilities.MerihikoRanged && g.Source == coalescence.Id), "the copy of an ability it already has is given, sourced to the Strategy");
+        e3.SpendCardAbilityUseForTest(twin.Id, Wave741Abilities.MerihikoRanged);
+        Check(!e3.CardAbilityUseSpentForTest(twin.Id, Wave741Abilities.MerihikoRanged), "the printed and the copied ability are each used once a turn");
+        e3.SpendCardAbilityUseForTest(twin.Id, Wave741Abilities.MerihikoRanged);
+        Check(e3.CardAbilityUseSpentForTest(twin.Id, Wave741Abilities.MerihikoRanged), "and no more");
     }
 
     private static void EarthCard()
