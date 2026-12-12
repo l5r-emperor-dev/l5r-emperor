@@ -16,6 +16,7 @@ internal static class PassAllBattlesTests
         ("The flags end with the Attack Phase", FlagsEndWithTheAttackPhase),
         ("The Engage window is declined for a player who has taken it, and still waits for the opponent who has not (issue #803)", EngageWindowDeclined),
         ("A Reaction before or after a battle's resolution is still offered to a player who has taken it; using or declining it keeps the pass, and the same Reaction used by the opponent ends it (issue #1489)", ResolutionReactionsOffered),
+        ("A Recon Reaction after engaging, then Advanced Intelligence in its after-action window: the Engage window comes back and closes, and Pass all battles is accepted (issue #1511)", EngageWindowSurvivesAfterActionWindow),
     ]);
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
@@ -250,5 +251,26 @@ internal static class PassAllBattlesTests
     {
         // An Engage window opens only when something could be played in it; none here, but be tolerant of one.
         for (var i = 0; i < 4 && e.State.PendingChoice is { Type: "engageReaction" }; i++) Accept(e, Cmd(e, "declineReaction"));
+    }
+
+    // Issue #1511: the after-action window replaced the Engage window, which was never closed. PendingEngage stayed set all battle and Pass all battles was refused as a decision still open.
+    private static void EngageWindowSurvivesAfterActionWindow()
+    {
+        var s = Table(0);
+        var scout = Add(s, "training-scout-samurai", 0, Zone.Battlefield, province: 0);
+        Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var torch = Add(s, "oracle-l5r-8639", 0, Zone.Hand); // Torch's Flame Flickers: a Recon Strategy's Reaction after engaging
+        var intelligence = Add(s, "oracle-l5r-10135", 0, Zone.Hand); // Advanced Intelligence: after a Recon Strategy's action resolves
+        var e = MatchEngine.FromTestState(s);
+        Accept(e, new("selectBattle", 0, e.Version, Province: 0));
+        Eq(e.State.PendingChoice?.Type, "engageReaction", "the Engage window is open");
+        Accept(e, Enabled(e, 0, "torch-flame-recon", torch.Id, scout.Id).Command!);
+        Eq(e.State.PendingChoice?.Type, "afterActionResolvedReaction", "the Recon Strategy's resolution opens the after-action window");
+        Accept(e, Enabled(e, 0, "advanced-intelligence-draw", intelligence.Id).Command!);
+        Eq(e.State.PendingChoice?.Type, "engageReaction", "once it closes the Engage window is given back");
+        while (e.State.PendingChoice?.Type == "engageReaction") Accept(e, Cmd(e, "declineReaction"));
+        Check(e.State.PendingChoice is null && e.State.PendingEngage is null && e.State.FirstActionPlayerId == 1, "both passing closes it: the Defender has the first opportunity and nothing is left open");
+        Accept(e, Cmd(e, "passAllBattles"));
+        Check(e.State.PassAllBattles[1], "Pass all battles is accepted");
     }
 }
