@@ -154,7 +154,13 @@ public partial class Main
         if (_chosen is { Type: "purchase" or "recruitReserve", Quote: not null }) { RenderPurchase(); return; }
         if (_chosen is { Type: "attack" or "assignDefense" }) { RenderAssignments(); return; }
         if (_chosen is { Type: "useAbility", Command.CardIds: not null }) { RenderProvinceRefresh(); return; }
-        if (_chosen is { Type: "equip" or "playStrategy" or "useAbility" }) { RenderTargeted(); AddDecisionReviewNavigation(); return; }
+        if (_chosen is { Type: "equip" or "playStrategy" or "useAbility" })
+        {
+            var draftStart = _inspector.GetChildCount();
+            RenderTargeted();
+            if (BattleAttachDraftOfSelection) MoveInspectorToTop(draftStart); // issue #1519: the Equip of the selected card sits at the top of the sidebar
+            AddDecisionReviewNavigation(); return;
+        }
         if (_chosen is { Type: "discardHand" }) { RenderHandDiscard(); return; }
         // An inspected reminder must never hide a new engine decision (e.g. hand limit).
         if (_selectedHomeReminder is not null && View.PendingChoice is null) { AddHomeReminderActions(); return; }

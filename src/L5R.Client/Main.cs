@@ -103,6 +103,7 @@ public partial class Main : Node
                 ObserveDecisionSession(snapshot);
                 if (_matchDuelGeneration != generation) { _matchDuelFlow.Reset(); _matchDuelGeneration = generation; }
                 _matchDuelFlow.Observe(snapshot); Render(); if (snapshot is not null) AutoProclaim(snapshot);
+                OfferPreselectedBattlePlay(); // issue #1519
             });
         };
         _session.Notice += message => _uiQueue.Enqueue(() => { SetNotice(message); if (BarNotice.TryParse(message) is { } bar) ShowBarred(bar); });
@@ -725,13 +726,14 @@ public partial class Main : Node
         if (_chosen is not null) { SetNotice("That card is not a legal target. Cancel the current action to inspect it."); return; }
         if (_selected?.Id == card.Id) { DeselectCard(); return; }
         _selectedHomeReminder = null; HighlightHomeReminders();
-        _selected = card; _sources.Clear(); _playPrompt = null;
+        _selected = card; _sources.Clear(); _playPrompt = null; _selectedGeneration = _session.Generation; // issue #1519
         var assign = Actions.FirstOrDefault(a => a.Enabled && a.Type is "attack" or "assignDefense" && a.TargetIds?.Contains(card.Id) == true);
         if (assign is not null) { Choose(assign); _assignmentUnit = card.Id; RenderInspector(); Highlight(); return; }
         var purchase = Actions.FirstOrDefault(a => a.Type == "purchase" && a.CardId == card.Id && a.Enabled);
         var multiSlot = card.ProvinceIndex is int index && card.Zone == Zone.Province &&
             ProvincePresentation.Slots(View.Players.Single(p => p.Id == card.OwnerId).Provinces.Single(p => p.Index == index)).Length > 1;
         if (purchase is not null && !multiSlot) Choose(purchase);
+        else if (BeginBattleSelectPlay(card)) { RenderInspector(); RenderPhaseActions(); Highlight(); } // issue #1519: a battle play is offered at once (Main.BattleSelectPlay.cs)
         else if (StartInPlayAbility(card)) { } // issue #954: the first click on a card in play with one usable ability starts it; hovering inspects
         else { BeginDirectPlay(card); RenderInspector(); RenderPhaseActions(); Highlight(); }
     }
