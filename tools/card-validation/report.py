@@ -41,7 +41,10 @@ by_class = collections.defaultdict(set)
 for f in findings: by_class[f["class_key"]].add(f["card_id"])
 for f in findings:
     f["also_affects"] = sorted(by_class[f["class_key"]] - {f["card_id"]})
-    if repro_sets and all((f["card_id"], f["class_key"]) in s for s in repro_sets): f["confidence"] = "high"
+    reproduced = bool(repro_sets) and all((f["card_id"], f["class_key"]) in s for s in repro_sets)
+    if reproduced: f["reproduced"] = len(repro_sets)
+    # Reproduced twice makes a finding high confidence, unless the harness itself marked its cause uncertain (medium: possibly a walker limit).
+    if reproduced and f.get("confidence") != "medium": f["confidence"] = "high"
     elif repro_sets and f.get("confidence") == "high" and f.get("layer") == "engine": f["confidence"] = "medium"
 
 with (run / "results.jsonl").open("w") as o:
@@ -135,6 +138,7 @@ never = [c for c in scope if not cards.get(c)]
 lines.append("## Not covered\n")
 lines.append(f"- Cards with no case at all: {len(never)}" + (": " + ", ".join(never[:30]) + (" …" if len(never) > 30 else "") if never else "."))
 lines.append("- E3 (effect matches the text), E7 (negation and interruption) and E8 (durations) were not checked generically: recorded NOT_RUN on every engine case.")
+lines.append("- C9 (no error lines) is scanned from the native logs after the run and reported as `client:error-logged` findings, not as a per-case check (its column reads NOT_RUN).")
 lines.append("- C4 (table and list agree) was not checked; C7 (both seats) only where a seat-1 client run exists; C6 only at the resolution the client run used.")
 lines.append("- Windows, online play, bot behaviour, art and the feel of animations are outside this sweep.")
 (run / "summary.md").write_text("\n".join(lines) + "\n")
