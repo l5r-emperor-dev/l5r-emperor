@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ring of Water (#1521): since #1497 its two moves are modes of one play; the draft opened on 'move home' and offered only Personalities who could move home, so one at home could never be chosen to move to the battle. PerformerClicks now offers the performers of every mode of a modal play; the clicked one keeps the drafted mode if he can, otherwise his own. Direct-play check updated to the single-play flow.",
+  "validation": "check-direct-play-ui passes (Ring of Water: performer step offers Kisho and Hizumi; Hizumi clicked, destination chosen, moved home to battle; Wall of Honor modes; all other steps). reaction-flow (all specs), gameplay-controls, tutorial, movement-ui pass. multi-targets-ui fails intermittently on the Sheltered Port hover tooltip, also on main (issue filed).",
+  "remaining": "None; ready for review. Not played on Windows.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1521",
+  "branch": "claude/1521-ring-of-water",
+  "updated": "2026-12-12T17:04:46.521806+00:00"
+}

@@ -40,7 +40,11 @@ public partial class Main
         // Issue #956: so is an ability of any card in play whose performer is one of several of the player's Personalities (Bayushi Suwabe's Courtier, a Holding's performing Personality).
         if (IsSupportCard(source) || chosen.Type is "playStrategy" or "equip" or "useAbility" && chosen.AlternativeCost is null)
         {
-            var choices = Actions.Where(a => a.Enabled && a.CardId == sourceId && a.Command?.AbilityId == command.AbilityId).ToArray();
+            // Issue #1521: a modal play's performers are those of every mode (Ring of Water: a Personality at home may only move to the battle, not home), and the one clicked keeps the drafted
+            // mode when he can perform it, otherwise takes his own; the mode is then asked for him (ModeVariants).
+            var modal = ModalAbility(chosen)?.UsageKey;
+            var choices = Actions.Where(a => a.Enabled && a.CardId == sourceId && a.Command is { } c && (c.AbilityId == command.AbilityId || modal is not null && ModalAbility(a)?.UsageKey == modal))
+                .OrderBy(a => a.Command!.AbilityId == command.AbilityId ? 0 : 1).ToArray();
             foreach (var id in choices.Select(a => a.Command!.PerformerId).OfType<string>().Distinct())
             {
                 if (choices.Select(a => a.Command!.PerformerId).Distinct().Count() < 2) break;
