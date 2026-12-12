@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Card validation sweep harness (brief docs/audits/card-validation-brief.md): engine layer (tests/L5R.Core.Tests/CardSweep, run with --card-sweep; E1-E6, E9-E11) and mouse-only client layer (Main.CardSweepCapture.cs, capture mode cardsweep; C1-C3, C5, C6, C8, C9 by log scan), scripts under tools/card-validation (run-client.sh runs and resumes, selftest-engine.sh, selftest-client.sh, scan-client-logs.py, report.py). Find-and-log only: no engine, client, bot or replay behaviour changed. Run 20261212-1818-14d16b77 over 2,145 cards: 1,268 cards with every case PASS, 829 BLOCKED (no generic position), 35 with findings (12 classes, 118 findings), 13 not run. Self-test detects #1512, #1516, #1523 and #1529 on the commits before their fixes.",
+  "validation": "bash tools/check.sh --skip-client: all passed. Client builds. Engine sweep reproduced identically twice; client findings reproduced twice (repro1, repro2). Self-tests: 4 of 4 detected. Outputs are local, under artifacts/card-validation/20261212-1818-14d16b77 (git-ignored).",
+  "remaining": "E3.effect, E7, E8, C4 and C7 (seat 1) not run; 833 cards blocked need hand-written fixtures (Events, Celestials, abilities never listed in a generic position). Medium-confidence client findings (draft-cannot-complete, no-click-path on 6 cards) may be walker limits: check by hand. Mendon decides which findings to file.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1530",
+  "branch": "claude/1530-card-validation",
+  "updated": "2026-12-12T23:07:09.716787+00:00"
+}
