@@ -8,7 +8,7 @@ internal static class AbilityGrantTests
     public static void Run(TestRunner runner) => runner.Run("ability-grants", [
         ("The real Strategy grants a keyword first, then a permanent ability to only its performer", PermanentGrant),
         ("Granted Battle action is offered, validates target Armor and location, and spends only the receiver's use", BattleUse),
-        ("A new permanent grant survives a temporary grant and never resets a used ability", Regrant),
+        ("A new permanent grant survives a temporary grant; it is a separate copy, fresh this turn, and never resets the used one", Regrant),
         ("Both players receive readable ability source, timing, duration and authoritative remaining uses; hidden cards stay hidden", PublicViews),
         ("Permanent grants survive death and a later turn; temporary grants are not active on a dead card", DeathAndTurn),
         ("Battle-duration grants expire before the next battlefield, permanent grants do not", BattleDuration),
@@ -116,10 +116,12 @@ internal static class AbilityGrantTests
             strategy = Add(s, Spirit, zone: Zone.Hand).Id;
         });
         Accept(e, e.QueryActions(0).Single(a => a.Enabled && a.Command?.CardId == strategy && a.Command.PerformerId == id).Command!);
-        Check(e.State.Cards[id].GrantedAbilities.Count == 2 && View(e, id).GrantedAbilities!.All(a => a.UsesRemaining == 0));
+        // Issue #1515 (core rules: abilities given to a card stack): the Spirit's copy is a separate ability, fresh this turn; the used temporary copy stays used.
+        Check(e.State.Cards[id].GrantedAbilities.Count == 2 && View(e, id).GrantedAbilities!.Select(a => a.UsesRemaining).SequenceEqual([0, 1]));
         e = Edit(e, s => { s.Phase = Phase.Dynasty; s.PriorityPlayerId = 0; });
         Accept(e, new("endDynasty", 0, e.Version));
         Check(e.State.Cards[id].GrantedAbilities.Single().Duration == GrantDuration.Permanent);
+        Check(View(e, id).GrantedAbilities!.Single().UsesRemaining == 1, "the permanent copy remains");
     }
     private static void PublicViews()
     {
@@ -196,7 +198,7 @@ internal static class AbilityGrantTests
     private static void UsageLimits()
     {
         var s = Table(); var card = Add(s, "training-crane-samurai");
-        card.GrantedAbilities = [new("horibe-bow", "a", "Permanent"), new("horibe-straighten", "b", "Permanent"), new("mochitoko-negate", "c", "Permanent"), new("elite-sentry-straighten", "d", "Permanent")];
+        card.GrantedAbilities = [new("horibe-bow", "a", "Permanent"), new("horibe-straighten", "a", "Permanent"), new("mochitoko-negate", "c", "Permanent"), new("elite-sentry-straighten", "d", "Permanent")];
         card.AbilityUses["horibe-bow-straighten"] = s.TurnNumber;
         var e = MatchEngine.FromTestState(s);
         var grants = View(e, card.Id).GrantedAbilities!;

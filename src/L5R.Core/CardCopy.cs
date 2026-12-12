@@ -139,9 +139,10 @@ public sealed partial class MatchEngine
     private string[] CopyableKeywords(CardInstance source, CardInstance receiver) =>
         CurrentKeywordList(source).Where(keyword => !Keyword(receiver, keyword) && !KeywordGainBlocked(receiver, keyword)).ToArray();
 
-    private string[] CopyableAbilityIds(CardInstance source, CardInstance receiver)
+    // `stacking`: a permanent copy is a further copy of an ability the receiver already has, used separately (issue #1515, core rules: abilities given to a card stack).
+    private string[] CopyableAbilityIds(CardInstance source, CardInstance receiver, bool stacking = false)
     {
-        var has = AbilityIdsOf(receiver).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> has = stacking ? [] : AbilityIdsOf(receiver).ToHashSet(StringComparer.Ordinal);
         return CurrentAbilityIds(source).Where(id => AbilityCatalog.All.TryGetValue(id, out var ability) && CopyableAbility(ability) && !has.Contains(id)).ToArray();
     }
 

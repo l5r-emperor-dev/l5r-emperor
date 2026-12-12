@@ -314,7 +314,8 @@ public sealed partial class MatchEngine
                     var performer = Card(command.PerformerId!);
                     // The performer is destroyed as the cost; his Force is counted as it stood (without his Items), as the core rules' Blood Wave ruling counts a destroyed Personality's Force.
                     AddPermanentModifier(target!, source!.Id, id, "Force", CardForce(performer));
-                    foreach (var abilityId in CopyableAbilityIds(performer, target!)) GrantAbility(target!, abilityId, id, GrantDuration.Permanent, performer.DefinitionId, Definition(performer).Name);
+                    // Issue #1515: the Strategy card is the source, so a second Coalescence (or one copying an ability the target already has) gives a further copy, used separately.
+                    foreach (var abilityId in CopyableAbilityIds(performer, target!, stacking: true)) GrantAbility(target!, abilityId, source!.Id, GrantDuration.Permanent, performer.DefinitionId, Definition(performer).Name);
                     GrantAdditionalAction(player.Id, null);
                     return false;
                 }
