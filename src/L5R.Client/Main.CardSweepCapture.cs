@@ -197,20 +197,30 @@ public partial class Main
         if (truth.Length == 0) { SweepResult(probeKey, def, "*", position, seat, new() { ["C1"] = "N/A" }, "PASS", [], "The engine offers this card nothing here (no click path needed)"); return; }
         var actions = truth.GroupBy(SweepActionKey).ToArray();
         // One walk to Cancel (C5), then one to Confirm (C8), for the first action the card's click starts; further actions are reached through the card's other entries.
+        SweepResetPresentation();
         await LoadSupportFixture(fx.Engine, seat); await WaitReactionCapture(); await EventFrames(10);
         var cancelWalk = await SweepWalkOnce(def, fx.Engine, fx.CardId, seat, truth, position, probeKey, cancel: true);
         if (!cancelWalk.ReachedConfirm) return; // the walk stopped on a defect (recorded); a confirm walk would repeat it
         if (SweepFixture(def, seat, placement, scene) is not { } fx2) return;
+        SweepResetPresentation();
         await LoadSupportFixture(fx2.Engine, seat); await WaitReactionCapture(); await EventFrames(10);
         await SweepWalkOnce(def, fx2.Engine, fx2.CardId, seat, SweepCardOptions(fx2.Engine, seat, fx2.CardId), position, probeKey, cancel: false, previous: cancelWalk.Walk);
         _ = actions;
+    }
+
+    // Between cases, as a new game would: a duel arena a previous case's play opened is closed, and nothing stays drafted or selected. Not an action for the player.
+    private void SweepResetPresentation()
+    {
+        if (MatchDuelOpen) { RestoreMatchTable(); DisposeMatchDuel(); }
+        _matchDuelFlow.Reset();
+        _chosen = null; _playPrompt = null; _selected = null; _sources.Clear();
     }
 
     private Button[] SweepButtons(Node root, Func<Button, bool> pick) => StabilizationButtons(root).Where(b => IsInstanceValid(b) && b.IsVisibleInTree() && pick(b)).ToArray();
     private static bool HasMeta(Button b, string meta) => b.HasMeta(meta);
 
     private Button? SweepConfirm() => SweepButtons(_decisionActions, b => !b.Disabled && b.Name != "FlowBack" && !b.Text.StartsWith("Cancel", StringComparison.Ordinal) && !b.Text.Contains("Back", StringComparison.Ordinal)
-        && !b.Text.StartsWith("Review", StringComparison.Ordinal) && b.GetMetaList().Count == 0).FirstOrDefault()
+        && !b.Text.StartsWith("Review", StringComparison.Ordinal) && !b.Text.StartsWith("Inspect", StringComparison.Ordinal) && b.Text.Trim().Length > 0 && b.GetMetaList().Count == 0).FirstOrDefault()
         ?? SweepButtons(_inspector, b => !b.Disabled && b.Text is "Confirm play" or "Play Reaction").FirstOrDefault();
     private Button? SweepCancel() => SweepButtons(_decisionActions, b => b.Text.StartsWith("Cancel", StringComparison.Ordinal)).LastOrDefault() ?? SweepButtons(_inspector, b => b.Text.StartsWith("Cancel", StringComparison.Ordinal)).LastOrDefault();
 
@@ -223,7 +233,13 @@ public partial class Main
         var repro = new List<string> { $"Position {position}, seat {seat}", "Click the card" };
         string actionKey = "*";
         void Fail(string code, string severity, string title, string exp, string actual, string cls, string confidence = "high")
-        { checks[code] = "FAIL"; findings.Add(SweepFinding(code, severity, def, actionKey, position, seat, title, exp, actual, [.. repro, .. walk.Clicks], cls, confidence)); }
+        {
+            checks[code] = "FAIL";
+            var shot = $"shots/{def.Id}.{position.Replace('/', '.')}.s{seat}.{code}.png";
+            try { System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_sweepOut, "shots")); GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_sweepOut, shot)); } catch { shot = ""; }
+            actual += $" [state: busy={_session.Busy} presentation={PresentationBusy} held={_playHeld} pending={View.PendingChoice?.Type} priority={View.PriorityPlayerId} viewer={View.ViewerId} phase={View.Phase} screenshot={shot}]";
+            findings.Add(SweepFinding(code, severity, def, actionKey, position, seat, title, exp, actual, [.. repro, .. walk.Clicks], cls, confidence));
+        }
         void Pass(string code) => checks.TryAdd(code, "PASS");
 
         // Start: the card itself, as a player clicks it (its visible edge when it lies under another card).
@@ -270,7 +286,7 @@ public partial class Main
             if (_chosen is null && confirm is null)
             {
                 // The card was selected; its actions are listed in the sidebar (AddCardActions): press the entry whose label begins one of the engine's options.
-                var entry = SweepButtons(_inspector, b => !b.Disabled && b.GetMetaList().Count == 0 && truth.Any(o => b.Text.Length > 6 && (o.Label.StartsWith(b.Text[..Math.Min(18, b.Text.Length)], StringComparison.Ordinal) || b.Text.Contains(o.Label[..Math.Min(18, o.Label.Length)], StringComparison.Ordinal)))).FirstOrDefault();
+                var entry = SweepButtons(_inspector, b => !b.Disabled && b.GetMetaList().Count == 0 && (b.Text.StartsWith(def.Name, StringComparison.Ordinal) && !b.Text.StartsWith("Inspect", StringComparison.Ordinal) || truth.Any(o => b.Text.Length > 6 && (o.Label.StartsWith(b.Text[..Math.Min(18, b.Text.Length)], StringComparison.Ordinal) || b.Text.Contains(o.Label[..Math.Min(18, o.Label.Length)], StringComparison.Ordinal))))).FirstOrDefault();
                 if (entry is not null && !pickedRows.Contains("entry:" + entry.Text)) { pickedRows.Add("entry:" + entry.Text); await SweepPress(entry, walk, "entry"); continue; }
                 Fail("C1", "S2", "No click path from the card to its play", "Every play the engine allows starts from a click on the card or its sidebar entry (brief C1).",
                     $"After clicking the card nothing was drafted or offered. Selected: {_selected?.Id ?? "nothing"} (card {cardId}). Sidebar buttons: {string.Join(" | ", SweepButtons(_inspector, b => !b.Disabled).Select(b => b.Text.Split('\n')[0]).Take(8))}. Engine offers: {string.Join(" | ", truth.Take(3).Select(o => o.Label))}", "client:no-click-path");
@@ -317,6 +333,13 @@ public partial class Main
                 if (group is not null) { await SweepPress(group, walk, "target"); continue; } // a multi-target group opened from the sidebar, then its cards are clicked
             }
             if (confirm is null && payments.Length > paid) { await SweepPress(payments[paid++], walk, "payment"); continue; }
+            if (confirm is null && _chosen is not null)
+            {
+                // A decision chooser's answers ("How do you pay?": Bow him / Discard the Imperial Favor) are plain buttons: the first not yet tried.
+                var plain = SweepButtons(_inspector, b => !b.Disabled && b.GetMetaList().Count == 0 && b.Text.Trim().Length > 0 && !b.Text.StartsWith("Inspect", StringComparison.Ordinal) && !b.Text.StartsWith("Play instead", StringComparison.Ordinal)
+                    && pickedRows.Add("plain:" + b.Text)).FirstOrDefault();
+                if (plain is not null) { await SweepPress(plain, walk, "choice"); continue; }
+            }
             break;
         }
         if (confirm is null)
