@@ -214,7 +214,8 @@ public partial class Main
         if (MatchDuelOpen) { RestoreMatchTable(); DisposeMatchDuel(); }
         _matchDuelFlow.Reset();
         _chosen = null; _playPrompt = null; _selected = null; _sources.Clear();
-        foreach (var d in GetChildren().OfType<ConfirmationDialog>()) d.QueueFree(); // a question a previous case's play left open
+        foreach (var d in GetChildren().OfType<AcceptDialog>()) d.QueueFree(); // a question or pile view a previous case left open
+        _closeFallenGallery?.Invoke(); // the fallen-cards gallery a click on a clan plaque opens
     }
 
     // A confirmation the play raises after its commit ("Pay 0 gold?"), answered by a click on its accept button as a player would.
