@@ -4045,6 +4045,110 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261213-214933-852.json",
+      "sha256": "1720f3987089155751888c626f29883bb6bf2386a1f370abd3a1d25a6a6b1508",
+      "commands": 132,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "Mendon (note for the four 2026-12-13 evening games): known misplays. Definitely missed opportunities to draw cards as actions when my hand was low. Misplayed the Ring of Void when an opponent had fewer cards than I did; also, as Dragon (the 22:02 Dragon Destruction game), I should have played the Ring of Void first, then the Celestial Sword, so I could draw and play the Ring for free. In general, final assaults against the last province should be all in.",
+      "practice": {
+        "yourDeck": "Classic Lion",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-220251-478.json",
+      "sha256": "e857d9ac3228068031ee136db06978210abb1a1ed14beb5c7392d2a50311547a",
+      "commands": 186,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "Mendon (note for the four 2026-12-13 evening games): known misplays. Definitely missed opportunities to draw cards as actions when my hand was low. Misplayed the Ring of Void when an opponent had fewer cards than I did; also, as Dragon (the 22:02 Dragon Destruction game), I should have played the Ring of Void first, then the Celestial Sword, so I could draw and play the Ring for free. In general, final assaults against the last province should be all in.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-221516-439.json",
+      "sha256": "0a09a871c94dd8bef39f9f53beed004d2158a7a118a9d1242aa60f1dde11e58b",
+      "commands": 174,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "Mendon (note for the four 2026-12-13 evening games): known misplays. Definitely missed opportunities to draw cards as actions when my hand was low. Misplayed the Ring of Void when an opponent had fewer cards than I did; also, as Dragon (the 22:02 Dragon Destruction game), I should have played the Ring of Void first, then the Celestial Sword, so I could draw and play the Ring for free. In general, final assaults against the last province should be all in.",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-222630-608.json",
+      "sha256": "9ba1b97238b70a1e0ecd21b5b8efc2a7c20298b790f04171918d89b2846edfd4",
+      "commands": 164,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "Mendon (note for the four 2026-12-13 evening games): known misplays. Definitely missed opportunities to draw cards as actions when my hand was low. Misplayed the Ring of Void when an opponent had fewer cards than I did; also, as Dragon (the 22:02 Dragon Destruction game), I should have played the Ring of Void first, then the Celestial Sword, so I could draw and play the Ring for free. In general, final assaults against the last province should be all in.",
+      "practice": {
+        "yourDeck": "Allan Lion MCA",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
