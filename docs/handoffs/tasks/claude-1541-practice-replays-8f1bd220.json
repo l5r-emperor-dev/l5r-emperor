@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 4 practice games from 2026-12-13 to replays/games (corpus 155). Mendon's misplay note on the 08:36 Monastery game (Fire tokens).",
+  "validation": "check_replays.py: 155 plain exports. ReplayCheck: 155 replays, every card and every move legal. --decks tables in PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1541",
+  "branch": "claude/1541-practice-replays",
+  "updated": "2026-12-13T08:53:37.127358+00:00"
+}
