@@ -3941,6 +3941,110 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261213-081543-242.json",
+      "sha256": "6b64ced631615bc1b97911f315f215e5b74a3b1a679e049be550feacbe4496ca",
+      "commands": 221,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        },
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Lion Legacy",
+        "opponentDeck": "Dragon Destruction",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-081906-881.json",
+      "sha256": "2c42fe62d243a339cef577d45ac919a9379845b851ffef62e80947148daf8408",
+      "commands": 69,
+      "turns": 7,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 86,
+          "fingerprint": "3569b1c95f56"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Lion Legacy",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-083631-105.json",
+      "sha256": "b867f3753e7d5e030dc061993b962e9a4f26b3fe832bb86c50a31238f7c906d6",
+      "commands": 222,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "Mendon: known misplay. Playing the Monastery I forgot to grant Fire tokens to some of my Tattooed Personalities; good discipline is to always use the Limited ability to give a Personality a Fire token when possible.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261213-084636-093.json",
+      "sha256": "41ca213e348a522d5ade432b36ffbea0654dbdc4a5f88a5b8a5c42976446610a",
+      "commands": 132,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Dragon Enlightenment",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
