@@ -33,7 +33,8 @@ public sealed partial class MatchState
     /// 4: an after-action window opened in the Engage window sets it aside and gives it back (issue #1511).
     /// 5: a recycled Strategy or Event grants its ability again, even to the same Personality, as a further copy (issue #1524).
     /// 6: a trait without "may" is applied by the engine, never offered as a Reaction (issue #1533, MandatoryTraits.cs).
-    /// 7: a trait without "may" that needs a choice may not be passed while it can be used (issue #1538, MandatoryTraits.cs).</summary>
+    /// 7: a trait without "may" that needs a choice may not be passed while it can be used (issue #1538, MandatoryTraits.cs).
+    /// 8: Two Hands' additional actions admit a Strategy its Kensai performs (issue #1540, TwoHandsStrategies.cs).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -41,7 +42,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 7;
+    public const int CurrentRulesRevision = 8;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

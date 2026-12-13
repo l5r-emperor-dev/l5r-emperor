@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Two Hands' two additional Battle actions also admit a Strategy the chosen Kensai performs (Mendon's ruling R-109), from rules revision 8; the held-action box says so.",
+  "validation": "check.sh --skip-client passed (all stages); two-hands suite 3/3; ReplayCheck 151 replays legal; client Release build 0 warnings. Not run: native graphical check of the held-action box; Windows graphical check.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1540",
+  "branch": "claude/1540-two-hands",
+  "updated": "2026-12-13T08:48:37.485803+00:00"
+}

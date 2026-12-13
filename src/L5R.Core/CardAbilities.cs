@@ -5029,13 +5029,13 @@ public sealed partial class MatchEngine
     // player's own cards) or Two Hands' shape (a specific set: "from cards in his unit"). Two Hands'
     // own restriction blocks future GRANTS, not the use of ones already sitting here.
     private void GrantAdditionalAction(int playerId, string[]? scopeCardIds, bool fromDiscard = false, int? battle = null, bool anyDiscardTiming = false, string? rangedTargetId = null, string? performerId = null, bool baseAbilityOnly = false,
-        string? requiredActionKeyword = null, string? tag = null, string? id = null, bool mandatory = false, string[]? scopeAbilityIds = null)
+        string? requiredActionKeyword = null, string? tag = null, string? id = null, bool mandatory = false, string[]? scopeAbilityIds = null, string? strategyPerformerId = null)
     {
         if (_state.NoNewAdditionalActionsThisBattle) { EmitBarred(playerId, "Taking a new additional Battle action", _state.NoNewAdditionalActionsBy ?? "Two Hands"); return; }
         if (MechAGrantLocked(playerId, battle)) { EmitBarred(playerId, "Taking another additional Battle action", "One Action, Two Strikes"); return; } // One Action, Two Strikes (issue #501, EmperorMechA.cs): "You will not take any other additional Battle actions this battle."
         // Issue #1333: the source is the card of the ability resolving now -- the last ability this player used (its abilityUsed event).
         var sourceCardId = _state.Events.LastOrDefault(e => e.Type == "abilityUsed" && e.PlayerId == playerId)?.CardId;
-        _state.AdditionalActions.Add(new(playerId, scopeCardIds, fromDiscard, battle, anyDiscardTiming, rangedTargetId, performerId, baseAbilityOnly, requiredActionKeyword, tag, id, mandatory, scopeAbilityIds, SourceCardId: sourceCardId));
+        _state.AdditionalActions.Add(new(playerId, scopeCardIds, fromDiscard, battle, anyDiscardTiming, rangedTargetId, performerId, baseAbilityOnly, requiredActionKeyword, tag, id, mandatory, scopeAbilityIds, SourceCardId: sourceCardId, StrategyPerformerId: strategyPerformerId));
         Emit("additionalActionGranted", $"{Player(playerId).Name} may take an additional {(anyDiscardTiming ? "" : "Battle ")}action.", playerId);
     }
     // Ring of Air ("After you resolve your third or later Spell or Kiho action in one turn from cards with different titles") and Ring of Water ("...your fourth or later Battle action in one
@@ -5130,7 +5130,7 @@ public sealed partial class MatchEngine
         // A grant for playing this very card from a discard pile (Daigotsu Bofana - exp) goes first: it is the permission the play
         // was validated against, and an unscoped grant must not be spent in its place.
         // Koshin Keep (Stronghold pass, issue #486 batch 1): a grant restricted to a Ranged Attack on one card is spent only by that Attack (and by nothing when no command is given).
-        var grant = _state.AdditionalActions.Where(g => g.PlayerId == playerId && GrantUsableNow(g) && (g.ScopeCardIds is null || cardId is not null && g.ScopeCardIds.Contains(cardId)) && RangedTargetGrantMatches(g, command) && (g.RangedTargetId is null || command is not null) && PerformerGrantMatches(g, command))
+        var grant = _state.AdditionalActions.Where(g => g.PlayerId == playerId && GrantUsableNow(g) && (g.ScopeCardIds is null || cardId is not null && (g.ScopeCardIds.Contains(cardId) || StrategyPerformerGrantMatches(g, cardId, command))) && RangedTargetGrantMatches(g, command) && (g.RangedTargetId is null || command is not null) && PerformerGrantMatches(g, command))
             .OrderByDescending(g => g.FromDiscard).ThenByDescending(g => g.Tag is not null || g.RequiredActionKeyword is not null).ThenByDescending(g => g.RangedTargetId is not null).ThenByDescending(g => g.PerformerId is not null).ThenByDescending(g => g.ScopeAbilityIds is not null).ThenByDescending(g => g.ScopeCardIds is not null).FirstOrDefault();
         if (grant is null) return false;
         _state.AdditionalActions.Remove(grant);
@@ -8366,8 +8366,8 @@ public sealed partial class MatchEngine
                 {
                     var kensai = Card(command.PerformerId!);
                     var unit = new[] { kensai.Id }.Concat(Attachments(kensai.Id).Select(a => a.Id)).ToArray();
-                    GrantAdditionalAction(player.Id, unit);
-                    GrantAdditionalAction(player.Id, unit);
+                    GrantAdditionalAction(player.Id, unit, strategyPerformerId: TwoHandsStrategies ? kensai.Id : null);
+                    GrantAdditionalAction(player.Id, unit, strategyPerformerId: TwoHandsStrategies ? kensai.Id : null);
                     _state.NoNewAdditionalActionsThisBattle = true; _state.NoNewAdditionalActionsBy = "Two Hands";
                     break;
                 }

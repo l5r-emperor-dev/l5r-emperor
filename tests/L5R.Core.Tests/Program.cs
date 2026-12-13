@@ -5369,15 +5369,13 @@ static void AdditionalActionPrimitive()
         var e = MatchEngine.FromTestState(s);
         Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: twoHands.Id, PerformerId: kensai.Id, AbilityId: "two-hands-grant"));
         Check(e.State.NoNewAdditionalActionsThisBattle);
-        // Again! is a different card, outside Two Hands' own scope -- an unrelated action, so it also
-        // forfeits Two Hands' still-unused grants (same rule proven above), on top of never adding one
-        // of its own. Its OTHER effects (the Weapon-ability reset here; the Kensai's own straighten is
-        // already proven above) still fully apply -- only the grant itself is suppressed.
+        // Again! is a Strategy the Kensai performs, so it takes one of Two Hands' two actions (issue #1540, R-109), and adds no grant of its own.
+        // Its OTHER effects (the Weapon-ability reset here; the Kensai's own straighten is already proven above) still fully apply -- only the grant itself is suppressed.
         Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: again.Id, PerformerId: kensai.Id, AbilityId: "again-boost"));
         Check(!e.State.Cards[weapon.Id].AbilityUses.ContainsKey("training-weapon-attack"), "Again!'s Weapon-ability reset still applies");
         // Issue #1115: the grant that never arrives is not silent -- the player is told which card withheld it.
         Check(e.State.Events.Any(ev => ev.Type == BarNotice.EventType && ev.PlayerId == 0 && ev.Message == "Taking a new additional Battle action is barred by Two Hands."), "Two Hands tells the player it withheld Again!'s grant");
-        Check(!e.State.AdditionalActions.Any(g => g.PlayerId == 0), "Again!'s own grant is suppressed by Two Hands' restriction");
+        Equal(e.State.AdditionalActions.Count(g => g.PlayerId == 0), 1, "Again! took one of Two Hands' actions, and its own grant is suppressed by Two Hands' restriction");
     }
     {
         // Effortless Counterattack's Reaction (issue #181): negates a Battle action taken as an
