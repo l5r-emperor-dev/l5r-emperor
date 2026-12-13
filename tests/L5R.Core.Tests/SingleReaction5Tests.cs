@@ -1294,29 +1294,25 @@ internal static partial class SingleReaction5Tests
             }
             var e = Rig(r, true, 4, out var rika, out var performer, out var cards);
             var force = e.CardForceForTest(rika.Id);
-            var used = 0; GameCommand? first = null;
+            // Issue #1533 (Mendon: a trait with no "may" is not optional): the +1F applies by itself after each of her controller's Bushido Virtue actions, three times per turn.
             for (var i = 0; i < cards.Length; i++)
             {
                 e = Batch336Support.Edit(e, st => { st.PriorityPlayerId = r; st.ConsecutivePasses = 0; });
                 Accept(e, Enabled(e, r, "training-performer-boost", cards[i].Id, performer.Id).Command!);
-                if (i < 3) Eq(e.State.PendingChoice?.Type, "afterActionResolvedReaction", "her own Bushido Virtue action opens the window");
-                else { Check(!CanUse(e, r, ability, rika.Id), "the fourth time this turn she is not offered it"); continue; }
-                var cmd = i == 0 ? InWindow(e, "afterActionResolvedReaction", r, ability, rika.Id) : Enabled(e, r, ability, rika.Id).Command!;
-                first ??= cmd;
-                Accept(e, cmd); used++;
-                Settle(e, "afterActionResolvedReaction");
+                Check(e.State.PendingChoice?.Type != "afterActionResolvedReaction" && !CanUse(e, r, ability, rika.Id), "no window opens for the trait, and it is never offered");
+                Eq(e.CardForceForTest(rika.Id), force + Math.Min(i + 1, 3), $"action {i + 1}: +1F each time, three times per turn");
             }
-            Eq(used, 3, $"seat {r}: three times per turn");
-            Eq(e.CardForceForTest(rika.Id), force + 3, "+1F each time");
+            var first = new GameCommand("useAbility", r, e.Version, CardId: rika.Id, AbilityId: ability);
+            Reject(e, first);
             // Not for a non-Bushido-Virtue action of her own controller, nor another player's Bushido Virtue action.
             var plain = Rig(r, false, 1, out var r2, out var p2, out var c2);
             Accept(plain, Enabled(plain, r, "training-performer-boost", c2[0].Id, p2.Id).Command!);
-            Check(!CanUse(plain, r, ability, r2.Id), "the action carried no Bushido Virtue keyword");
+            Eq(plain.CardForceForTest(r2.Id), CardCatalog.Get(def).Force, "no +1F: the action carried no Bushido Virtue keyword");
             var foes = Rig(a, true, 1, out var r3, out var p3, out var c3);
             Accept(foes, Enabled(foes, a, "training-performer-boost", c3[0].Id, p3.Id).Command!);
-            Check(!CanUse(foes, r, ability, r3.Id), "another player's Bushido Virtue action does not count");
+            Eq(foes.CardForceForTest(r3.Id), CardCatalog.Get(def).Force, "no +1F: another player's Bushido Virtue action does not count");
             var quiet = Rig(r, true, 1, out var r4, out _, out _);
-            NeverOpened(quiet, r, ability, r4.Id, first! with { CardId = r4.Id });
+            NeverOpened(quiet, r, ability, r4.Id, first with { CardId = r4.Id });
         }
     }
 

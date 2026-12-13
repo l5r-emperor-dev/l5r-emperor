@@ -27,7 +27,7 @@ internal static class CardWave566Tests
     public static void Run(TestRunner runner) => runner.Run("card-wave-566", [
         ("Published shape: every wired card carries its own stats, keywords, abilities, text and art, and is in its wave's manifest", PublishedShape),
         ("Fury of the Sea: a Water wielder is not bowed, a non-Water one is; the opponent's sole unit at the battlefield moves home", FuryOfTheSeaScenario),
-        ("Tempest of Flame: attaches to a Fire or Void Shugenja paying 1 less Gold, gives him +2F, and its Battle action bows him for a Ranged 5 Attack", TempestOfFlameScenario),
+        ("Tempest of Flame: attaches to any Shugenja, paying 1 less Gold for a Fire or Void one, gives him +2F, and its Battle action bows him for a Ranged 5 Attack", TempestOfFlameScenario),
         ("A Warrior's Wisdom: the target Monk gets a Force bonus equal to his Chi and an additional Battle action is granted", WarriorsWisdomScenario),
         ("Desperate Mediation: each player moves one of his own Personalities home, in turn order, and the acting player gains Honor equal to the count", DesperateMediationScenario),
         ("Game of Sincerity: both Personalities are dishonored, the target's controller loses 2 Honor, and neither contributes Force this battle", GameOfSincerityScenario),
@@ -112,12 +112,13 @@ internal static class CardWave566Tests
         Eq(e.State.Cards[spell.Id].Zone, Zone.Attached, "Tempest of Flame attached (3 Gold: 4 printed - 1 for a Fire Shugenja)");
         Eq(e.CardForceForTest(shugenja.Id), 4, "the Fire Shugenja's printed 2F plus Tempest of Flame's own +2F");
 
-        // A non-Fire, non-Void Shugenja may not attach it at all (Equip's own Require).
+        // Issue #1533 (Mendon): the Fire or Void clause is only a discount. A Water Shugenja takes it, at the printed 4 Gold.
         var s2 = Table(Phase.Action, 0);
         var water = Add(s2, "training-water-shugenja", 0, Zone.Home);
         var spell2 = Add(s2, TempestOfFlame, 0, Zone.Hand);
         var e2 = MatchEngine.FromTestState(s2);
-        Batch336Support.Rejection(e2, new GameCommand("equip", 0, e2.Version, CardId: spell2.Id, SourceIds: e2.PaymentOptions(0, 4).First().SourceIds, TargetId: water.Id));
+        Accept(e2, new GameCommand("equip", 0, e2.Version, CardId: spell2.Id, SourceIds: e2.PaymentOptions(0, 4).First().SourceIds, TargetId: water.Id));
+        Eq(e2.State.Cards[spell2.Id].AttachedTo, water.Id, "Tempest of Flame attaches to a Water Shugenja at its printed cost");
 
         // Its Battle action bows the Shugenja for a Ranged 5 Attack (the Spell already attached).
         var s3 = Table(Phase.Battle, 0);

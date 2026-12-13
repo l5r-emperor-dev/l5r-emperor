@@ -4887,6 +4887,21 @@ static void FollowerWave3Cards()
         Check(!e.State.Cards[host.Id].Bowed && !e.State.Cards[otherFollower.Id].Bowed, "Straightens the whole unit: wielder and every attachment");
     }
     {
+        // Elite Sentry's scan (issue #1533): "Battle/Open: Even if this card is bowed: Straighten this card's unit." -- usable while the Sentry itself is bowed, and once per turn
+        // (the Oracle text's "Tireless" is not on the scan; there is no erratum).
+        var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0;
+        var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0, bowed: true);
+        var sentry = Add(s, "oracle-l5r-2304", 0, Zone.Attached, province: 0, attachedTo: host.Id, bowed: true);
+        Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var e = MatchEngine.FromTestState(s);
+        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: sentry.Id, AbilityId: "elite-sentry-straighten"));
+        Check(!e.State.Cards[host.Id].Bowed && !e.State.Cards[sentry.Id].Bowed, "A bowed Elite Sentry straightens its unit, itself included");
+        e.State.Cards[host.Id].Bowed = true; e.State.Cards[sentry.Id].Bowed = true;
+        Accept(e, new GameCommand("pass", 1, e.Version));
+        Check(!e.QueryActions(0).Any(o => o.Enabled && o.Command?.AbilityId == "elite-sentry-straighten"), "Once per turn: not offered again after its use, even when the unit is bowed again");
+        Check(!e.Execute(new GameCommand("useAbility", 0, e.Version, CardId: sentry.Id, AbilityId: "elite-sentry-straighten")).Accepted, "Once per turn: a second use the same turn is refused");
+    }
+    {
         // Furugaro: destroys itself and gives the target Fudo two Charging tokens.
         var s = MatchEngine.CreateEconomyScenario().State; s.Phase = Phase.Action; s.PriorityPlayerId = 0; s.ActivePlayerId = 0;
         var host = Add(s, "training-crane-samurai", 0, Zone.Home);
@@ -7497,9 +7512,10 @@ static void LionClanPersonalityReview()
         var e = MatchEngine.FromTestState(s);
         var payment = e.PaymentOptions(0, 7).First();
         Accept(e, new GameCommand("purchase", 0, e.Version, CardId: cardId, SourceIds: payment.SourceIds));
-        Equal(e.State.PendingChoice?.Type, "entryReaction");
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "tsudoken-exp2-entry"));
+        // Issue #1533: a trait with no "may" -- the Honor is lost as the Personality enters play; nothing is offered.
         Equal(e.State.Players[0].Honor, honorBefore - 3, "Loses 3 Honor");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "No entering-play window for the trait");
+        Check(!e.Execute(new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "tsudoken-exp2-entry")).Accepted, "The trait is not a command");
 
         var s2 = StrongholdBattle("oracle-l5r-1218"); s2.ActivePlayerId = 0;
         var tsudoken2 = Add(s2, "oracle-l5r-10458", 0, Zone.Battlefield, province: 0, bowed: true);
@@ -7516,9 +7532,10 @@ static void LionClanPersonalityReview()
         var e = MatchEngine.FromTestState(s);
         var payment = e.PaymentOptions(0, 4).First();
         Accept(e, new GameCommand("purchase", 0, e.Version, CardId: cardId, SourceIds: payment.SourceIds));
-        Equal(e.State.PendingChoice?.Type, "entryReaction");
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "nojima-entry"));
+        // Issue #1533: a trait with no "may" -- the Honor is lost as the Personality enters play; nothing is offered.
         Equal(e.State.Players[0].Honor, honorBefore - 1, "Loses 1 Honor");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "No entering-play window for the trait");
+        Check(!e.Execute(new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "nojima-entry")).Accepted, "The trait is not a command");
     }
     {
         // Ikoma Aimi, Experienced (issue #198): "Political Limited" maps onto the existing Limited
@@ -7542,9 +7559,10 @@ static void LionClanPersonalityReview()
         var e = MatchEngine.FromTestState(s);
         var payment = e.PaymentOptions(0, 7).First();
         Accept(e, new GameCommand("purchase", 0, e.Version, CardId: cardId, SourceIds: payment.SourceIds));
-        Equal(e.State.PendingChoice?.Type, "entryReaction");
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "ayumi-entry"));
+        // Issue #1533: a trait with no "may" -- the Honor is lost as the Personality enters play; nothing is offered.
         Equal(e.State.Players[0].Honor, honorBefore - 2, "Loses 2 Honor");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "No entering-play window for the trait");
+        Check(!e.Execute(new GameCommand("useAbility", 0, e.Version, CardId: cardId, AbilityId: "ayumi-entry")).Accepted, "The trait is not a command");
     }
     {
         // Ikoma Masumi (issue #198): target an enemy card without attachments: bow it.

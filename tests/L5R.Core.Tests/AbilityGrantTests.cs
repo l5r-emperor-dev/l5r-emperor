@@ -198,7 +198,7 @@ internal static class AbilityGrantTests
     private static void UsageLimits()
     {
         var s = Table(); var card = Add(s, "training-crane-samurai");
-        card.GrantedAbilities = [new("horibe-bow", "a", "Permanent"), new("horibe-straighten", "a", "Permanent"), new("mochitoko-negate", "c", "Permanent"), new("elite-sentry-straighten", "d", "Permanent")];
+        card.GrantedAbilities = [new("horibe-bow", "a", "Permanent"), new("horibe-straighten", "a", "Permanent"), new("mochitoko-negate", "c", "Permanent"), new("kaname-ranged-attack", "d", "Permanent")]; // an unlimited ability (Elite Sentry's straighten was, until issue #1533)
         card.AbilityUses["horibe-bow-straighten"] = s.TurnNumber;
         var e = MatchEngine.FromTestState(s);
         var grants = View(e, card.Id).GrantedAbilities!;

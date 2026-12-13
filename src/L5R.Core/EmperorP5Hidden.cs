@@ -421,3 +421,42 @@ public sealed partial class MatchEngine
         EngineHooks.Looks.Register("EmperorP5Looks", 400, static () => EmperorP5Looks.All);
     }
 }
+
+// Issue #1533: every offered target that is a face-down province card is named by its place ("hidden-p{owner}-province{n}", the id every view gives it), never its real
+// id -- Merchant Outpost's and Shosuro Hawado's "target a card in a province" listed the hidden card's own id, which no view holds (the client could not draw the row and
+// failed), and which told the opponent the identity of a hidden card. A command naming the place is the card there; a real id is still accepted (recorded replays, Border
+// Keep's own precedent, issue #586). Only TargetId is translated: Petty Squabbles' CardIds already name places and are checked as such (ValidatePettyTargets).
+public sealed partial class MatchEngine
+{
+    private Dictionary<string, string>? HiddenProvinceIdsByCard()
+    {
+        Dictionary<string, string>? map = null;
+        foreach (var player in _state.Players)
+            foreach (var province in player.Provinces)
+                if (!province.Destroyed && province.CardId is { } id && _state.Cards.TryGetValue(id, out var card) && !card.FaceUp)
+                    (map ??= new(StringComparer.Ordinal))[id] = HiddenProvinceId(player.Id, province.Index);
+        return map;
+    }
+
+    private ActionOption[] WithHiddenProvinceTargets(ActionOption[] options)
+    {
+        if (HiddenProvinceIdsByCard() is not { } hidden) return options;
+        string Masked(string id) => hidden.TryGetValue(id, out var place) ? place : id;
+        for (var i = 0; i < options.Length; i++)
+        {
+            var o = options[i];
+            var names = o.TargetIds?.Any(hidden.ContainsKey) == true || o.Command?.TargetId is { } t && hidden.ContainsKey(t) || o.TargetGold?.Keys.Any(hidden.ContainsKey) == true;
+            if (!names) continue;
+            options[i] = o with
+            {
+                TargetIds = o.TargetIds?.Select(Masked).ToArray(),
+                Command = o.Command is { TargetId: { } target } command ? command with { TargetId = Masked(target) } : o.Command,
+                TargetGold = o.TargetGold?.ToDictionary(kv => Masked(kv.Key), kv => kv.Value, StringComparer.Ordinal),
+            };
+        }
+        return options;
+    }
+
+    private GameCommand WithProvinceCardTarget(GameCommand command) =>
+        command.TargetId is { } target && target.StartsWith("hidden-p", StringComparison.Ordinal) && HiddenProvinceIdsByCard()?.FirstOrDefault(kv => kv.Value == target).Key is { } real ? command with { TargetId = real } : command;
+}

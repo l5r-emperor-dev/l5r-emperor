@@ -52,7 +52,7 @@ internal static partial class MultiWindowReaction1Tests
 
     // ---- entering-play windows ----------------------------------------------------------------------------------------------------------------------------------------------
     // A Personality bought from player 0's province 0 in the Dynasty Phase, leaving its entering-play window open.
-    private static (MatchEngine E, string Id) Buy(string def, Action<MatchState>? tweak = null, int gold = 14)
+    private static (MatchEngine E, string Id) Buy(string def, Action<MatchState>? tweak = null, int gold = 14, bool window = true)
     {
         var s = MatchEngine.CreateEconomyScenario().State;
         s.Players[0].Clan = "Dragon"; s.Players[0].Honor = 30;
@@ -62,7 +62,7 @@ internal static partial class MultiWindowReaction1Tests
         var e = MatchEngine.FromTestState(s);
         var option = e.QueryActions(0).First(a => a.Type == "purchase" && a.CardId == entering.Id && a.Enabled && a.Command is { ClanDiscount: false });
         Accept(e, option.Command!);
-        Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
+        if (window) Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
         return (e, entering.Id);
     }
 
@@ -82,13 +82,13 @@ internal static partial class MultiWindowReaction1Tests
     {
         const string ability = "tsudoken-exp2-entry";
         var def = Def(ability, "Akodo Tsudoken");
-        var (e, id) = Buy(def);
-        // "After Tsudoken enters play, lose 3 Honor" is a trait the engine takes in the entry window (like Ayumi's), as his controller's command.
-        var command = InWindow(e, "entryReaction", 0, ability, id);
-        var honor = Honor(e, 0);
-        Accept(e, command);
-        Eq(Honor(e, 0), honor - 3, "the 3 Honor was lost");
-        Check(!CanUse(e, 0, ability, id), "taken once for this entry");
+        var (e, id) = Buy(def, window: false);
+        // "After Tsudoken enters play, lose 3 Honor" is a trait with no "may" (issue #1533, Mendon: not optional): lost as he enters play, never offered.
+        Eq(Honor(e, 0), 30 - 3, "the 3 Honor was lost as he entered play");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "no entering-play window for the trait");
+        Check(!CanUse(e, 0, ability, id) && !CanUse(e, 1, ability, id), "never offered");
+        var command = new GameCommand("useAbility", 0, e.Version, CardId: id, AbilityId: ability);
+        Reject(e, command);
         // At home with no window: not offered, refused; his Open straighten is independent.
         var h = AtHome(def, out var t, (s, c) => Add(s, "training-lion-samurai", 0, Zone.Home, bowed: true));
         NeverOpened(h, 0, ability, t.Id, command with { CardId = t.Id });
@@ -226,13 +226,15 @@ internal static partial class MultiWindowReaction1Tests
     }
 
     // An Item equipped in the Action phase from hand, leaving its entering-play window open.
-    private static (MatchEngine E, CardInstance Sword, CardInstance Host) Equip(string def, string clanKeyword)
+    private static (MatchEngine E, CardInstance Sword, CardInstance Host) Equip(string def, string clanKeyword) => Equip(def, clanKeyword, out _);
+    private static (MatchEngine E, CardInstance Sword, CardInstance Host) Equip(string def, string clanKeyword, out int honorBefore)
     {
         var s = Table(Phase.Action, 0); s.PriorityPlayerId = 0;
         var host = Kw(Add(s, "training-crane-samurai", 0, Zone.Home), clanKeyword);
         var sword = Add(s, def, 0, Zone.Hand);
         Gold(s, 0, 6);
         var e = MatchEngine.FromTestState(s);
+        honorBefore = e.State.Players[0].Honor;
         var equip = e.QueryActions(0).Single(a => a.Type == "equip" && a.CardId == sword.Id);
         Check(equip.Command is not null, "equip offered: " + equip.Reason);
         Accept(e, equip.Command! with { TargetId = host.Id });
@@ -243,11 +245,13 @@ internal static partial class MultiWindowReaction1Tests
     {
         const string ability = "celestial-sword-crane-honor";
         var def = Def(ability);
-        var (e, sword, host) = Equip(def, "Crane Clan");
-        var command = InWindow(e, "entryReaction", 0, ability, sword.Id);
-        var honor = Honor(e, 0);
-        Accept(e, command);
+        var (e, sword, host) = Equip(def, "Crane Clan", out var honor);
+        // Issue #1533: "After this card enters play: Gain 2 Honor" has no "may", so it is applied as the sword enters play, never offered.
         Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "no entering-play window for the trait");
+        Check(!CanUse(e, 0, ability, sword.Id), "never offered");
+        var command = new GameCommand("useAbility", 0, e.Version, CardId: sword.Id, AbilityId: ability);
+        Reject(e, command);
         // Priority passed on after the window; with the sword simply standing in play its Open action is independent of the Reaction.
         var t = Table(Phase.Action, 0); t.PriorityPlayerId = 0;
         var wielder = Kw(Add(t, "training-crane-samurai", 0, Zone.Home), "Crane Clan");
@@ -1460,13 +1464,13 @@ internal static partial class MultiWindowReaction1Tests
         ("Strong Defenses: -3 to a Ranged or Melee Attack in the attack window only; its Battle +5F still works", StrongDefenses),
         ("Trusting Instinct: -2 to a Ranged or Melee Attack in the attack window only; its Battle move still works", TrustingInstinct),
         ("Training attack reactor: negates a pending Attack in the attack window only; its boost Reaction is independent", TrainingAttackNegate),
-        ("Akodo Tsudoken: his entering-play trait (lose 3 Honor) is offered to his controller in the entry window only; his straighten action is independent", TsudokenEntry),
+        ("Akodo Tsudoken: his entering-play trait (lose 3 Honor) applies as he enters play and is never offered; his straighten action is independent", TsudokenEntry),
         ("Asako Izuna: the three entering-play Reactions are offered to his controller only in the entry window, dishonor and keyword the target, and share one use", IzunaEntry),
         ("Asako Kikugoro: the entering-play look at the top two Dynasty cards is offered to his controller in the entry window only", KikugoroEntry),
         ("Kitsuki Horume: gain/lose 1 Honor for either chosen player, offered to his controller in the entry window only", HorumeEntry),
         ("Kitsune Yuko: Invest 2 Gold for 1 Honor in the entry window only; her Limited bow still works", YukoEntry),
         ("Iweko Seiken: the entering-play recruit of a cheaper non-Unique Samurai only in the entry window; his Open favor action is independent", SeikenEntry),
-        ("Celestial Sword of the Crane: 2 Honor on entering play, only in the entry window; its Open action works after", CraneSwordEntry),
+        ("Celestial Sword of the Crane: 2 Honor applied on entering play, never offered; its Open action works after", CraneSwordEntry),
         ("Celestial Sword of the Scorpion: choose a player to lose 2 Honor on entering play, only in the entry window; its Battle bow works independently", ScorpionSwordEntry),
     ]);
 }

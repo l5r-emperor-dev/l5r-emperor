@@ -222,7 +222,8 @@ internal static class TargetedActionReactionTests
     private static void UseLimitParity()
     {
         // The exemptions ValidateAbility used to spell out as an id list (issue #335 moved them onto the definitions).
-        var formerlyExempt = new[] { "tactical-advantage", "equip-battle", "training-ashigaru-boost", "ashigaru-elite-boost", "elite-sentry-straighten", "kharmic-discard",
+        var formerlyExempt = new[] { "tactical-advantage", "equip-battle", "training-ashigaru-boost", "ashigaru-elite-boost", "kharmic-discard", // Elite Sentry's straighten is once per turn again (issue #1533: its scan has no Tireless)
+           
             "neiru-equip", "naval-invasion",
             "wl-searing-siege-attack" /* "Repeatable" -- issue #674 */ };
         foreach (var (id, ability) in AbilityCatalog.All)

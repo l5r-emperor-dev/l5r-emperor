@@ -702,7 +702,7 @@ internal static class WlPersTornTests
         for (var guard = 0; guard < 4 && !CanUse(e1, 0, "wlpt-shaocheng-turn", sh.Id) && e1.State.PendingChoice is not null; guard++)
             Accept(e1, new("declineReaction", e1.State.PriorityPlayerId, e1.Version));
         var option = Enabled(e1, 0, "wlpt-shaocheng-turn", sh.Id);
-        Check(option.TargetIds!.Contains(lion.Id) && option.TargetIds.Contains(unique.Id) && option.TargetIds.Contains(holding.Id), "a card in any province, face down or not, either player's");
+        Check(new[] { lion, unique, holding }.All(c => option.TargetIds!.Contains(Batch336Support.Placed(e1, c.Id))), "a card in any province, face down (by its place) or not, either player's");
         Check(!option.TargetIds.Contains(sh.Id), "not a card in play");
         var lionProvince = lion.ProvinceIndex!.Value;
         Accept(e1, Offer(e1, 0, "wlpt-shaocheng-turn", sh.Id, lion.Id));

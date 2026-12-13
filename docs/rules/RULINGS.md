@@ -163,6 +163,13 @@ If Stalwart (or another negation) stops the bow, the "After the next time (this 
 - **Date:** 2026-10-25
 - **Source:** Mendon — [decision](../decisions/2026-10-25-celestial-audit.md). Issue #1114.
 
+### R-108 — Tempest of Flame attaches to any Shugenja; Fire or Void pays 1 less
+"Attaches to a Fire or Void Shugenja paying 1 less Gold" is a discount, not a restriction: it may attach to any Shugenja, and costs 3 on a Fire or Void one.
+
+- **Cards/primitives:** Tempest of Flame (oracle-l5r-7866); `MatchEngine.Equip` (the Fire/Void requirement removed), `GoldQuotes.EquipGoldCost` (discount unchanged). Tests: `card-wave-566` (TempestOfFlameScenario).
+- **Date:** 2026-12-12
+- **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issue #1533.
+
 ## Search and look
 
 ### R-011 — Ordered searches take from the first named location only
@@ -313,6 +320,13 @@ if he is dishonorable, then move him home).
 - **Cards/primitives:** Wanted for Questioning (oracle-l5r-9208).
 - **Date:** 2026-09-30
 - **Source:** Mendon's ruling in issue #566's card-wave pass, resolving the rules-lane question tools/content/ee_p6_blockers.json had recorded for it.
+
+### R-107 — A trait that does not say "may" is not optional
+A triggered trait (no "Reaction:" designator) whose text has no "may" happens by itself when its trigger occurs; it is not offered to its controller to take or decline. Akodo Shihiro's "Before (each time)…" bonus is one.
+
+- **Cards/primitives:** `MandatoryTraits.cs`: Akodo Nojima, Ikoma Ayumi, Akodo Tsudoken (exp 2), the Celestial Swords' and The Ancestral Sword of Hantei's entry Honor, Akodo Shihiro, Matsu Rika. Mandatory traits that need a choice (Celestial Sword of the Scorpion, Thick Marsh, Bayushi Makubesu, The Spider's Web) are not yet changed. Extends R4 (TraitReactions: a trait is not a Reaction).
+- **Date:** 2026-12-12
+- **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issue #1533.
 
 ## Regret, Embracing Virtue and attaching several cards from a discard pile
 
@@ -870,3 +884,10 @@ Dislodge the Foe's "Move them all to the current battlefield" moves every chosen
 - **Cards/primitives:** Dislodge the Foe (oracle-l5r-2024); `MoveSpec.PerformingSlotAndTarget` (MoveDestinations.cs), also listed by `ActionMovers` (TargetWindows.cs) and validated together by `ValidatePerformersTogether`. Tests: `second-city-rulings` (DislodgeTheFoe), the native `check-variant-steps-ui` Dislodge steps.
 - **Date:** 2026-12-04
 - **Source:** Mendon, issue #1462: "They should all move, the selected tacticians AND the targeted enemy personality."
+
+### R-106 — Elite Sentry reads as its scan: no Tireless, once per turn
+The Oracle text's "Tireless" is not on the Second City scan and there is no erratum. Its "Battle/Open: Even if this card is bowed: Straighten this card's unit." is usable while the Follower is bowed and once per turn; its destroy ability is limited to battle.
+
+- **Cards/primitives:** Elite Sentry (oracle-l5r-2304); `elite-sentry-straighten` (`Tireless`, default once per turn). Tests: core Program.cs (Elite Sentry scan block).
+- **Date:** 2026-12-12
+- **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issue #1533.

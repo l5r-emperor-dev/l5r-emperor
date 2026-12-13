@@ -11,7 +11,7 @@ internal static class ReactionWindowSettleTests
 
     public static void Run(TestRunner runner) => runner.Run("reaction-window-settle", [
         ("Satoshi's Dual Warfans: after its entering-play draw the window closes at once, with no Pass offered to anyone", WarfansDrawClosesWindow),
-        ("Celestial Sword of the Crane: after its entering-play Honor gain the window closes at once, with no Pass offered to anyone", CraneSwordHonorClosesWindow),
+        ("Celestial Sword of the Crane: its entering-play Honor gain applies by itself, with no window and no Pass offered to anyone", CraneSwordHonorClosesWindow),
         ("An Attack window: a Reaction that leaves nobody another one closes the window and the Attack resolves", AttackReactionClosesWindow),
         ("An Attack window: a legal follow-up Reaction of the other player is offered to them, not auto-passed, and the player with none is not asked to pass", AttackFollowUpGoesToOtherPlayer),
         ("An Attack window passed by the only player holding a Reaction closes after that one pass", AttackPassNeedsNoSecondPass),
@@ -62,10 +62,10 @@ internal static class ReactionWindowSettleTests
         var honor = Honor(e, 0);
         Check(equip.Command is not null, "equip offered: " + equip.Reason);
         Accept(e, equip.Command! with { TargetId = crane.Id });
-        Eq(e.State.PendingChoice?.Type, "entryReaction");
-        Accept(e, Enabled(e, 0, "celestial-sword-crane-honor").Command!);
+        // Issue #1533: the Honor gain is a trait with no "may": applied as the sword enters play, with no window to settle at all.
         Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play");
-        NothingToPass(e, "after the Honor gain");
+        Check(e.State.PendingChoice is null, "no window opened for the trait");
+        Check(!OffersPass(e, 0) && !OffersPass(e, 1), "nobody is offered a Pass reaction");
     }
 
     // Player 1 attacks player 0's Personality (a Melee/Ranged Attack from a Strategy); player 0 holds Precision (one Reaction: its two halves share one use), and optionally a second Reaction fixture.

@@ -79,9 +79,15 @@ internal static class Batch336Support
     public static bool CanUse(MatchEngine e, int player, string ability, string? cardId = null, string? performerId = null) =>
         Options(e, player, ability, cardId, performerId).Any(a => a.Enabled);
 
+    // Issue #1533: the id an offer names a card by -- a face-down province card by its place ("hidden-p{owner}-province{n}", as every view names it), any other card by its id.
+    public static string Placed(MatchEngine e, string cardId) =>
+        e.State.Cards.TryGetValue(cardId, out var c) && c is { Zone: Zone.Province, FaceUp: false, ProvinceIndex: { } index } && e.State.Players[c.OwnerId].Provinces[index].CardId == cardId
+            ? $"hidden-p{c.OwnerId}-province{index}" : cardId;
+
     // The offered command with a chosen single target, exactly the way the client retargets an option.
     public static GameCommand Offer(MatchEngine e, int player, string ability, string cardId, string targetId, string? performerId = null)
     {
+        targetId = Placed(e, targetId);
         var option = Options(e, player, ability, cardId, performerId).FirstOrDefault(a => a.Enabled && (a.TargetIds?.Contains(targetId) ?? false));
         Check(option is not null, $"{ability} on {cardId} against {targetId} was not offered to player {player}: "
             + string.Join("; ", Options(e, player, ability, cardId, performerId).Select(a => $"{a.Label} [{a.Enabled}] {a.Reason}")));

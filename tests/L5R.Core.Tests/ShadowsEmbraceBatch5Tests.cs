@@ -134,8 +134,7 @@ internal static class ShadowsEmbraceBatch5Tests
         Check(equip.TargetIds!.Contains(crab.Id) && !equip.TargetIds.Contains(crane.Id), "will only attach to a Crab Clan Personality");
         var honor = Honor(e, 0);
         Accept(e, equip.Command! with { TargetId = crab.Id });
-        Accept(e, Opt(e, 0, "celestial-sword-crab-honor").Command!);
-        Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play");
+        Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play"); // issue #1533: a trait with no "may", applied, never offered
         Eq(e.CardForceForTest(crab.Id), 2 + 1 + 2, "printed +1F, and +1F for each of the two Crab Clan Personalities");
         // Even if this card is bowed: straighten this unit.
         var follower = Add(s, "training-follower", 0, Zone.Attached, parent: crab.Id);

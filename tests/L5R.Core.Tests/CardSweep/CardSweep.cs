@@ -24,6 +24,14 @@ internal static class CardSweep
     public static int Sweep(string[] args)
     {
         string Arg(string name, string fallback = "") { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+        if (args.Contains("--traits")) // every ability modelled as a reaction that the card prints as a trait, with the card's text (triage of optional vs mandatory)
+        {
+            foreach (var def in CardCatalog.PlayableFromDecks.OrderBy(d => d.Name))
+                foreach (var a in def.Abilities ?? [])
+                    if (TraitReactions.Is(a)) Console.WriteLine($"{a}\t{def.Name}\t{def.Id}\t{AbilityCatalog.All[a].Timing}\t{def.Text.Replace('\n', ' ')}");
+            return 0;
+        }
+        if (args.Contains("--dump")) return Dump(Arg("--cards").Split(',', StringSplitOptions.RemoveEmptyEntries));
         _out = Arg("--out", "artifacts/card-validation/engine");
         _run = Path.GetFileName(_out.TrimEnd('/'));
         Directory.CreateDirectory(_out);
@@ -51,6 +59,28 @@ internal static class CardSweep
         }
         _results.Dispose(); _findings.Dispose();
         Console.WriteLine($"CARD_SWEEP done in {clock.Elapsed:hh\\:mm\\:ss}");
+        return 0;
+    }
+
+    // --dump --cards id,id: what the engine offers each card in each generic position, with every target's zone, owner and facing (for triage, not a check).
+    private static int Dump(string[] ids)
+    {
+        foreach (var id in ids)
+        {
+            var def = CardCatalog.Get(id);
+            Console.WriteLine($"== {def.Name} ({id})");
+            foreach (var pos in Positions(def, 0))
+                foreach (var o in CardOptions(pos.Engine, 0, pos.CardId))
+                {
+                    Console.WriteLine($"  [{pos.Name}] {AbilityKey(o)} enabled={o.Enabled} label={o.Label} reason={o.Reason}");
+                    var c = o.Command;
+                    Console.WriteLine($"      command: performer={c?.PerformerId} target={c?.TargetId} cardIds={string.Join(",", c?.CardIds ?? [])} player={c?.TargetPlayerId} province={c?.Province}");
+                    foreach (var t in o.TargetIds ?? [])
+                        Console.WriteLine(pos.Engine.State.Cards.TryGetValue(t, out var tc)
+                            ? $"      target {t}: {CardCatalog.Get(tc.DefinitionId).Name} zone={tc.Zone} owner={tc.OwnerId} faceUp={tc.FaceUp} province={tc.ProvinceIndex}"
+                            : $"      target {t}: NOT A CARD IN STATE");
+                }
+        }
         return 0;
     }
 

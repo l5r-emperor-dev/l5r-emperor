@@ -67,6 +67,7 @@ public sealed partial class MatchEngine
         WlAfterActionResolved(abilityId, playerId, sourceId); // issue #674 (WlSpellsRings.cs): The Thunderer's Protection bows the action's performers after it resolves
         WlPersTornActionDone(abilityId, playerId, sourceId); // Moshi Ira (issue #674, WlPersTorn.cs): the -3F owed once the action targeting his unit has resolved
         AfterMechAActionResolved(abilityId, playerId, sourceId); // issue #501 (EmperorMechA.cs): Beyond the Line's draw "after the action's resolution"; Momoko's waiver is spent
+        ApplyAfterActionTraits(abilityId, playerId, sourceId); // issue #1533: Matsu Rika's trait
         ApplyAgonyOfHerGaze(abilityId, playerId); // issue #503 (EmperorP2.cs): The Agony of Her Gaze's trait, before any Reaction to the same moment
         var affected = _state.CurrentActionAffected;
         FireEndWatches(affected, playerId, abilityId); // P8 (ActionEffectWatch.cs): the watches that want the whole record, and the end of every watch of this action
@@ -138,6 +139,7 @@ public sealed partial class MatchEngine
     // Each Reaction's own condition once the window is open (the trigger check in ValidateAbility calls this).
     private bool AfterActionResolvedApplies(CardInstance source, string abilityId, int playerId)
     {
+        if (MandatoryTraits.Is(abilityId)) return false; // issue #1533: applied by ApplyAfterActionTraits, never offered
         if (_state.LastResolvedAction is not { } facts || source.OwnerId != playerId) return false;
         if (FactApplies(source, abilityId, playerId, facts) is { } factApplies) return factApplies; // P6 (AfterFacts.cs): a fact's window offers only the Reactions that name it, and an action's only the others
         if (WlRingsAfterActionApplies(abilityId, playerId, facts) is { } wlRings) return wlRings; // issue #699 (WlRings.cs): "After your Ring enters play"

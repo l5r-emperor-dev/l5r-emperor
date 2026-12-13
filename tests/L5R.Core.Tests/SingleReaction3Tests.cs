@@ -1012,7 +1012,7 @@ internal static partial class SingleReaction3Tests
 
     // ---- entering-play Reactions ("After X enters play") ---------------------------------------------------------------------------------------------------------------------------------------
     // A Personality bought from `owner`'s province 0 in his own Dynasty Phase, leaving its entering-play window open. Player 1 is made the Dynasty player for his seat.
-    private static (MatchEngine E, string Id) Buy(int owner, string def, Action<MatchState>? tweak = null, int gold = 14)
+    private static (MatchEngine E, string Id) Buy(int owner, string def, Action<MatchState>? tweak = null, int gold = 14, bool window = true)
     {
         var s = MatchEngine.CreateEconomyScenario().State;
         s.ActivePlayerId = owner; s.PriorityPlayerId = owner;
@@ -1026,7 +1026,7 @@ internal static partial class SingleReaction3Tests
         var option = purchases.FirstOrDefault(a => a.Enabled && a.Command is { ClanDiscount: false }) ?? purchases.FirstOrDefault(a => a.Enabled);
         Check(option is not null, $"{def} is not purchasable: " + string.Join("; ", purchases.Select(a => $"[{a.Enabled}] {a.Reason}")));
         Accept(e, option!.Command!);
-        Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
+        if (window) Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
         return (e, entering.Id);
     }
 
@@ -1045,12 +1045,13 @@ internal static partial class SingleReaction3Tests
         var def = Def(ability);
         foreach (var owner in new[] { 0, 1 })
         {
-            var (e, id) = Buy(owner, def);
-            var honor = Honor(e, owner);
-            var command = InWindow(e, owner, ability, id);
-            Accept(e, command);
-            Eq(Honor(e, owner), honor - 2, $"owner {owner}: lose 2 Honor, once");
-            Check(!CanUse(e, owner, ability, id), "taken once for this entry");
+            // Issue #1533: a trait with no "may" -- the 2 Honor is lost as she enters play, never offered.
+            var (e, id) = Buy(owner, def, window: false);
+            Settle(e); // a Proclaim window comes first (Mendon's ruling: Proclaim, then the entering effects); the trait applies once it closes
+            Eq(Honor(e, owner), 30 - 2, $"owner {owner}: lose 2 Honor as she enters play");
+            Check(e.State.PendingChoice?.Type != "entryReaction" && !CanUse(e, owner, ability, id) && !CanUse(e, 1 - owner, ability, id), "never offered");
+            var command = new GameCommand("useAbility", owner, e.Version, CardId: id, AbilityId: ability);
+            Reject(e, command);
             var h = AtHome(def, owner, out var ayumi);
             NeverOpened(h, owner, ability, ayumi.Id, command with { CardId = ayumi.Id });
         }

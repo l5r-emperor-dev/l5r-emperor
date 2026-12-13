@@ -247,6 +247,22 @@
     ]
    }
   },
+  "oracle-l5r-2304.jpg": {
+   "abilities": {
+    "elite-sentry-destroy": [
+     135,
+     719,
+     616,
+     785
+    ],
+    "elite-sentry-straighten": [
+     135,
+     795,
+     616,
+     862
+    ]
+   }
+  },
   "oracle-l5r-2721.jpg": {
    "abilities": {
     "promo-fudo-charge": [

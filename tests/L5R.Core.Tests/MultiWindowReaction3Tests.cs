@@ -14,8 +14,8 @@ internal static partial class MultiWindowReaction3Tests
         ("Training choose-a-player personality (entry Reaction): training-choose-player-lose in the entry window only, to its owner only", TrainingChoosePlayerLose),
         ("Daigotsu Aya (entry Reaction + Open actions): the Dark Virtue is fetched in her entry window only; her Open keyword actions still work in the Action phase", AyaEntryDarkVirtue),
         ("Doji Razan (entry Invest Reaction + Limited): Invest 1 Gold gives +1C in the entry window only; the Limited destroy of a Fudo card is independent", RazanInvest),
-        ("Celestial Sword of the Mantis (entry Reaction + Battle actions): +2 Honor in the entry window after Equip only; the Battle Force action still works", MantisSwordHonor),
-        ("The Ancestral Sword of Hantei (entry Reaction + Battle): +2 Honor in the entry window after Equip only; the Battle bow action still works", HanteiSwordHonor),
+        ("Celestial Sword of the Mantis (entry trait + Battle actions): +2 Honor applied on Equip, never offered; the Battle Force action still works", MantisSwordHonor),
+        ("The Ancestral Sword of Hantei (entry trait + Battle): +2 Honor applied on Equip, never offered; the Battle bow action still works", HanteiSwordHonor),
         ("Know No Fear (targeted-by-action): a Battle action that bows the Samurai opens the window for his controller, the bowing is negated; not offered to the actor, with no action pending, or for a non-Samurai; the Fear half is the sibling Reaction", KnowNoFearNegateMove),
         ("The Loyalty of the Scorpion (targeted-by-action): a bowing Battle action on a Scorpion opens the window, the performing Scorpion is destroyed and the bow negated; not offered outside it; the destroy half is not offered for a bow", LoyaltyScorpionBow),
         ("Isawa Sakonoko (targeted-by-action, bow Sakonoko): his ally's destruction is negated when a Battle action targets the ally at his battlefield; not to the actor, not at another location, not in the plain Battle phase", SakonokoNegate),
@@ -186,23 +186,20 @@ internal static partial class MultiWindowReaction3Tests
         var e = MatchEngine.FromTestState(s2);
         var equip = e.QueryActions(0).First(a => a.Type == "equip" && a.CardId == item2.Id && a.Enabled).Command! with { TargetId = h2.Id };
         equip = equip with { SourceIds = e.PaymentOptions(0, CardCatalog.Get(sword).GoldCost).First().SourceIds };
+        var honor = Honor(e, 0); var theirs = Honor(e, 1);
         Accept(e, equip);
-        Eq(Window(e), "entryReaction", "Equip opened the entering-play window");
-        Check(!CanUse(e, 1, reaction, item2.Id), "not offered to the opponent");
-        var cmd = Enabled(e, 0, reaction, item2.Id).Command!;
-        Reject(e, cmd with { PlayerId = 1, ExpectedVersion = e.Version });
-        var honor = Honor(e, 0);
-        Accept(e, cmd);
-        Eq(Honor(e, 0), honor + 2, "gained 2 Honor");
-        Close(e);
-        Closed(e, reaction, item2.Id, cmd, "after the entry window closed", 0, 1);
+        // Issue #1533 (Mendon: "If a trait doesn't say 'may' it is not optional"): the Honor is gained as the sword enters play, for its controller; no window, nothing offered.
+        Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play"); Eq(Honor(e, 1), theirs, "only its controller");
+        Check(Window(e) != "entryReaction", "no entering-play window for the trait");
+        foreach (var p in new[] { 0, 1 }) Check(!CanUse(e, p, reaction, item2.Id), $"never offered to player {p}");
+        Reject(e, Use(e, 0, reaction, item2.Id));
         // Independent Battle action of the same card.
         var b = Table(Phase.Battle, 1);
         var bh = Add(b, hostIdentity, 1, Zone.Battlefield, province: 0);
         var targets = otherSetup(b, bh);
         var bi = Add(b, sword, 1, Zone.Attached, province: 0, parent: bh.Id);
         var f = MatchEngine.FromTestState(b);
-        Check(!CanUse(f, 1, reaction, bi.Id), "the entry Reaction is not a Battle action");
+        Check(!CanUse(f, 1, reaction, bi.Id), "the entry trait is not a Battle action");
         Check(CanUse(f, 1, otherAbility, bi.Id), $"{otherAbility} is independent of the Reaction");
     }
 

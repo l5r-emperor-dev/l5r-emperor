@@ -311,14 +311,15 @@ internal static class Wave821CardTests
         Check(e.QueryActions(1).Count(o => o.Enabled) == 0 || e.QueryActions(1).All(o => o.Type != "useAbility"), "the other player has nothing to take here");
         var option = Creates(e).Single();
         var named = option.TargetIds ?? [];
-        Check(named.Length >= 4 && named.Contains(faceDown) && named.Contains(faceUp), "every province card of his can be named, face-up or face-down");
-        Check(named.All(id => e.State.Cards[id].Zone == Zone.Province && e.State.Cards[id].OwnerId == 0), "only the player's own province cards");
+        const string faceDownPlace = "hidden-p0-province0"; // issue #1533: a face-down province card is offered by its place, never its id
+        Check(named.Length >= 4 && named.Contains(faceDownPlace) && !named.Contains(faceDown) && named.Contains(faceUp), "every province card of his can be named, face-up or face-down (by its place)");
+        Check(named.All(id => id.StartsWith("hidden-p0-province", StringComparison.Ordinal) || e.State.Cards[id].Zone == Zone.Province && e.State.Cards[id].OwnerId == 0), "only the player's own province cards");
         NoChange(e, Paid(e, option.Command! with { TargetId = e.State.Players[1].Provinces[0].CardId }), "a card in the other player's province");
         NoChange(e, option.Command! with { TargetId = faceDown, SourceIds = [] }, "unpaid");
         // First use: the face-down card.
         var shownBefore = e.State.Cards[faceDown].FaceUp;
         var eventsBefore = e.State.Events.Count; // the scenario's own setup events may have named the card; only what the action logs matters
-        Accept(e, Paid(e, option.Command! with { TargetId = faceDown }));
+        Accept(e, Paid(e, option.Command! with { TargetId = faceDownPlace }));
         Eq(e.State.Cards[faceDown].Zone, Zone.RemovedFromGame, "the card is removed from the game");
         Eq(e.State.Cards[faceDown].FaceUp, false, "it stays face-down: it was never revealed");
         Check(e.State.Players[0].Provinces[0].CardId is not null && e.State.Players[0].Provinces[0].CardId != faceDown, "the province refilled");
