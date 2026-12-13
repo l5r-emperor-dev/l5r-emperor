@@ -269,14 +269,14 @@ public sealed partial class MatchEngine
             case EmperorP2Abilities.KeireiMove:
                 return KeireiMoves(ability, command, player, source!, consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
             case EmperorP2Abilities.HonestAssessment:
-            {
-                var performer = Card(command.PerformerId!);
-                if (target is not null && InPlay(target)) BowByEffect(target, player.Id);
-                // "Gain 1 Honor, or 3 Honor if your Family Honor is 9 or less" (a dishonorable performer is rehonored instead: core rules, Dishonor).
-                var amount = player.Honor <= 9 ? 3 : 1;
-                GainHonorFromPerformer(performer, amount, Definition(source!).Name);
-                return false;
-            }
+                {
+                    var performer = Card(command.PerformerId!);
+                    if (target is not null && InPlay(target)) BowByEffect(target, player.Id);
+                    // "Gain 1 Honor, or 3 Honor if your Family Honor is 9 or less" (a dishonorable performer is rehonored instead: core rules, Dishonor).
+                    var amount = player.Honor <= 9 ? 3 : 1;
+                    GainHonorFromPerformer(performer, amount, Definition(source!).Name);
+                    return false;
+                }
             case EmperorP2Abilities.UruwashiiNegateMove:
                 NegateEffects(Card(source!.AttachedTo!), "move");
                 Emit("uruwashiiNegatesMove", $"{Definition(source).Name}: {Definition(Card(source.AttachedTo!)).Name}'s movement from the action's effects is negated.", player.Id, source.Id);
@@ -297,26 +297,26 @@ public sealed partial class MatchEngine
                 Emit("nakanoForce", $"{Definition(source).Name} has +3F this turn while he is in an army of Siege Personalities.", player.Id, source.Id);
                 return false;
             case EmperorP2Abilities.BrothersInBattle:
-            {
-                var brothers = SlotCards(command, "samurai").Select(c => c.Id).ToArray();
-                P2.BrothersGroups.Add(new(brothers, _state.TurnNumber));
-                Emit("brothersInBattle", $"{Definition(source!).Name}: {string.Join(", ", brothers.Select(b => Definition(Card(b)).Name))} each have +1F and \"Battle: Ranged 4 Attack\" this turn while in an army with one or more of the others.", player.Id, source!.Id);
-                return false;
-            }
+                {
+                    var brothers = SlotCards(command, "samurai").Select(c => c.Id).ToArray();
+                    P2.BrothersGroups.Add(new(brothers, _state.TurnNumber));
+                    Emit("brothersInBattle", $"{Definition(source!).Name}: {string.Join(", ", brothers.Select(b => Definition(Card(b)).Name))} each have +1F and \"Battle: Ranged 4 Attack\" this turn while in an army with one or more of the others.", player.Id, source!.Id);
+                    return false;
+                }
             case EmperorP2Abilities.KillingIntentStraighten:
             case EmperorP2Abilities.KillingIntentStraightenHome:
-            {
-                var performer = Card(command.PerformerId!);
-                Straighten(performer);
-                if (id == EmperorP2Abilities.KillingIntentStraightenHome && InPlay(performer)) MoveHome(performer, false);
-                return false;
-            }
+                {
+                    var performer = Card(command.PerformerId!);
+                    Straighten(performer);
+                    if (id == EmperorP2Abilities.KillingIntentStraightenHome && InPlay(performer)) MoveHome(performer, false);
+                    return false;
+                }
             case EmperorP2Abilities.ChampionRevenge:
-            {
-                var yojimbo = Card(command.PerformerId!);
-                for (var i = 0; i < 3; i++) CreateToken(yojimbo, "Revenge", source!.Id, "Force", 1);
-                return false;
-            }
+                {
+                    var yojimbo = Card(command.PerformerId!);
+                    for (var i = 0; i < 3; i++) CreateToken(yojimbo, "Revenge", source!.Id, "Force", 1);
+                    return false;
+                }
             case EmperorP2Abilities.TurningAwayRaise:
             case EmperorP2Abilities.TurningAwayLower:
                 if (CurrentProvinceIndex() is int turningProvince)
@@ -326,13 +326,13 @@ public sealed partial class MatchEngine
                 GrantSpirit(Card(command.PerformerId!), "Ninja", EmperorP2Abilities.ShadowsSwitch, source!.Id, player.Id);
                 return false;
             case EmperorP2Abilities.ShadowsSwitch:
-            {
-                var switchPlan = SwitchPlan(command);
-                if (SwitchBlocked(switchPlan, Definition(source!).Name)) return false;
-                foreach (var (mover, to) in switchPlan) { if (to is int province) TryMoveToBattlefield(mover, province); else MoveHome(mover, false); }
-                Emit("locationsSwitched", $"{Definition(source!).Name}: {Definition(switchPlan[0].Card).Name} and {Definition(switchPlan[1].Card).Name} switched locations.", player.Id, source!.Id);
-                return false;
-            }
+                {
+                    var switchPlan = SwitchPlan(command);
+                    if (SwitchBlocked(switchPlan, Definition(source!).Name)) return false;
+                    foreach (var (mover, to) in switchPlan) { if (to is int province) TryMoveToBattlefield(mover, province); else MoveHome(mover, false); }
+                    Emit("locationsSwitched", $"{Definition(source!).Name}: {Definition(switchPlan[0].Card).Name} and {Definition(switchPlan[1].Card).Name} switched locations.", player.Id, source!.Id);
+                    return false;
+                }
             case EmperorP2Abilities.MinaDestroy:
                 MinaDestroys(command, player, source!, target!);
                 return false;
