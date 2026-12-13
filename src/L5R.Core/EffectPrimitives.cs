@@ -50,7 +50,7 @@ public static class EffectPrimitiveFixtures
     {
         // Shinjo Kinto - exp2's shape: "Target two Personalities at different locations controlled by the same player. Switch their locations." (Sudden Movement's two slots.)
         all[Switch] = new("Battle", "Training: target two Personalities of one player at different locations: switch their locations", "slots",
-            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location")]);
+            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location") { NarrowedBy = "first" }]);
         // Befriend the Tides' shape, on a Spell: "Bow this card: Move this Shugenja from the current battlefield to an adjacent battlefield."
         all[MoveWielderAdjacent] = new("Battle", "Training: bow this card: move this Shugenja to an adjacent unresolved battlefield", "none", Costs: ActionCost.BowSource,
             Move: new(MoveSpec.Wielder, MoveSpec.AdjacentUnresolved));

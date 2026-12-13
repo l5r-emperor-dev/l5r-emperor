@@ -116,12 +116,16 @@ public partial class Main
             };
             _inspector.AddChild(picker);
         }
+        // Issue #1536 (The Second City): "a face-down card in a Province" is a province target. The province is the player's to pick (Choose clears Core's first legal one), so the
+        // list is drawn here as it is for any other card, and Confirm waits for it.
+        var needsProvince = IsProvinceTarget(action) && command.Province is null;
+        if (IsProvinceTarget(action)) RenderProvincePicker(action);
         AddSupportCost(card, command.AbilityId, _inspector);
-        if (targets.Length > 0 || performers.Length > 1) RenderFlowSummary(action);
+        if (targets.Length > 0 || performers.Length > 1 || IsProvinceTarget(action) && !needsProvince) RenderFlowSummary(action);
         AddFlowBack(action);
         var (cost, ready) = RenderGoldPanel(action);
         var confirm = SidebarSkin.Button(cost > 0 ? $"Confirm action · {cost} Gold" : "Confirm action", () => _ = Submit(command with { SourceIds = _sources.ToArray() }), true);
-        confirm.Disabled = !action.Enabled || _session.Busy || !ready;
+        confirm.Disabled = !action.Enabled || _session.Busy || !ready || needsProvince;
         _decisionActions.AddChild(confirm); _decisionActions.AddChild(SidebarSkin.Button("Cancel action", CancelChoice));
     }
 

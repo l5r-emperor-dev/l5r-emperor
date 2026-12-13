@@ -3758,7 +3758,7 @@ public static class AbilityCatalog
         // player (the rules lead's 2026-09-19 ruling, MovesToBattle).
         ["sudden-movement-focus"] = new("FocusEffect", "As a Focus Effect: After this duel ends, give its winner +3F", "none"),
         ["sudden-movement-switch"] = new("Battle", "Target two Personalities controlled by the same player at different locations: Switch their locations. If they moved, straighten their units", "slots",
-            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location")],
+            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location") { NarrowedBy = "first" }],
             MovesToBattle: true),
         // Tactical Assault (oracle-l5r-9934, a Tactical card): "Battle: Choose your performing unbowed Tactician and target an enemy card without attachments: Destroy it."
         // -- Ikoma Masumi's own enemy-card-without-attachments (a Follower, or a Personality with no attachments).

@@ -33,6 +33,10 @@ public sealed record TargetSlot(string Id, string Category, string Label, int Mi
     public Func<MatchEngine, IReadOnlyList<CardInstance>, bool>? CrossConstraint { get; init; }
     /// <summary>The words shown when <see cref="CrossConstraint"/> refuses a selection.</summary>
     public string? CrossConstraintReason { get; init; }
+    /// <summary>Issue #1536: this slot's legal cards depend on the one card chosen for the earlier slot named here ("another Personality of the same player's, at a different location"; Suiteiru no
+    /// Oni's hosts, never the Personality destroyed). The offer then carries, for each candidate of that slot, the cards of this one that are legal beside it
+    /// (<see cref="TargetSlotOption.NarrowedCandidates"/>), so a viewer never lets a pair be confirmed that the engine refuses.</summary>
+    public string? NarrowedBy { get; init; }
     public bool IsPlayer => Category == TargetSlotKinds.Player;
     /// <summary>The slot names a Province (either player's, face-up or face-down) rather than a card or a player (Benediction, issue #699): its selection is a province owner and index.</summary>
     public bool IsProvince => Category == TargetSlotKinds.Province;
@@ -62,10 +66,12 @@ public sealed record ProvinceSlotChoice(int Owner, int Index);
 /// (BranchCondition) and OptionLabels lists what the acting player will then be offered, so a viewer can say so beforehand.
 /// PlaceKeys (issue #1448): set when every card chosen across the slots that carry them must stand at one place (Dislodge the Foe's Tacticians and the Personality opposing
 /// them, ValidatePerformersTogether): each candidate's place, as an opaque key. Cards whose keys differ can never be chosen together, so a viewer narrows the later choices to
-/// the place of the first card chosen without re-deriving the rule.</summary>
+/// the place of the first card chosen without re-deriving the rule.
+/// NarrowedBy and NarrowedCandidates (issue #1536): set when this slot's legal cards depend on the one card chosen for the earlier slot NarrowedBy. NarrowedCandidates maps each candidate
+/// of that slot to the cards of this one that are legal beside it; once that card is chosen, a viewer offers only those (CardIds stays every card legal beside some choice).</summary>
 public sealed record TargetSlotOption(string Slot, string Label, string Kind, int Min, int Max, string[] CardIds, int[] PlayerIds,
     string Timing = TargetSlotTimings.UpFront, string? Condition = null, string[]? OptionLabels = null, ProvinceSlotChoice[]? ProvinceChoices = null, bool NotPrimary = false,
-    Dictionary<string, string>? PlaceKeys = null);
+    Dictionary<string, string>? PlaceKeys = null, string? NarrowedBy = null, Dictionary<string, string[]>? NarrowedCandidates = null);
 
 public static class TargetSlotTimings
 {
@@ -258,8 +264,11 @@ public sealed partial class MatchEngine
                 if (refused is null) legal.Add(candidate.Id);
                 else refusals[refused] = refusals.GetValueOrDefault(refused) + 1;
             }
+            var narrowed = slot.NarrowedBy is { } earlierSlot && options.FirstOrDefault(o => o.Slot == earlierSlot) is { Kind: TargetSlotKinds.Card } earlier
+                ? NarrowedSlotCandidates(prototype, ability, slot, chosen, earlier, legal) : null;
             options.Add(new(slot.Id, slot.Label, TargetSlotKinds.Card, slot.Min, slot.Max, legal.ToArray(), [], NotPrimary: slot.Performing || slot.CostOnly,
-                PlaceKeys: ability is { Move.MovesPerformingSlot: true } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null));
+                PlaceKeys: ability is { Move.MovesPerformingSlot: true } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null,
+                NarrowedBy: narrowed is null ? null : slot.NarrowedBy, NarrowedCandidates: narrowed));
             if (!slot.ProbeDefaultOnlyForLaterSlots) offered.Add((slot.Id, legal.ToArray()));
             if (legal.Count < slot.Min) complete = false;
             else if (slot.Min > 0)
@@ -284,6 +293,29 @@ public sealed partial class MatchEngine
         var error = refusals.Count == 0 ? null : refusals.OrderByDescending(r => r.Value).First().Key;
         if (!complete) return (options.ToArray(), null, error ?? "No legal target.");
         return (options.ToArray(), NormalizeSlotCommand(prototype with { Selections = chosen.ToArray() }), null);
+    }
+
+    // Issue #1536: for each candidate of the earlier slot, the cards of this slot that are legal beside it, judged as the submission is (the slot's own check and its cross-constraint, with
+    // that card as the earlier slot's whole selection). The pool is this slot's offered cards plus the earlier slot's: a card left out of the offer only because the default earlier choice
+    // excluded it (Suiteiru no Oni's default Personality to destroy, as a host) is legal beside another choice.
+    private Dictionary<string, string[]> NarrowedSlotCandidates(GameCommand prototype, AbilityDefinition ability, TargetSlot slot, List<SlotSelection> chosen, TargetSlotOption earlier, IReadOnlyCollection<string> legal)
+    {
+        var pool = legal.Concat(earlier.CardIds).Distinct(StringComparer.Ordinal).ToArray();
+        var map = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (var pick in earlier.CardIds)
+        {
+            var selections = chosen.Any(c => c.Slot == earlier.Slot) ? chosen.Select(c => c.Slot == earlier.Slot ? c with { CardIds = [pick] } : c).ToArray() : [.. chosen, new SlotSelection(earlier.Slot, [pick])];
+            var probe = prototype with { Selections = selections };
+            map[pick] = pool.Where(id => SlotCardRejection(probe, ability, slot, id) is null && CrossConstraintHolds(slot, selections, id)).ToArray();
+        }
+        return map;
+    }
+
+    private bool CrossConstraintHolds(TargetSlot slot, SlotSelection[] earlier, string candidate)
+    {
+        if (slot.CrossConstraint is not { } cross) return true;
+        try { return cross(this, [.. earlier.SelectMany(s => s.CardIds ?? []).Select(Card), Card(candidate)]); }
+        catch (RuleViolation) { return false; }
     }
 
     // The default selection, plus one variant per alternative single choice of each earlier card slot. Bounded: a table with many

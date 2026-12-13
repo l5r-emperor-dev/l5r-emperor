@@ -28,3 +28,11 @@ These traits were not reviewed, and stay as they were:
 - the Invest traits (paying is the controller's choice);
 - the traits that say "may";
 - the other traits whose text has not been reviewed against this ruling: Band of Brothers, Goju Kaxt, Hantei XVI, Iuchi Shaocheng, Kakita Kae, Sengmai, Shard of the Great Death's Bones, Shinjo Hayan, The Governor's Estate, The Ivory Sword, The Tachikaze, Words of Consecration and Goju Asuka.
+
+## Follow-up: target pickers (issue #1536)
+
+Mendon, on the sweep's "an answer is pre-selected" finding: "The pre-selection is fine. If there are multiple legal performers, I should always be able to choose a different one." Three defects were confirmed by hand and fixed:
+
+- **Dependent second targets** (Sudden Movement, Iuchi Karasu, Shinjo Kinto - exp2, the Ninja switch, Suiteiru no Oni). A slot whose legal cards depend on the card chosen for an earlier slot declares it (`TargetSlot.NarrowedBy`). Its offer now carries `TargetSlotOption.NarrowedBy` and `NarrowedCandidates`: for each candidate of the earlier slot, the cards legal beside it. Once that card is chosen, the client offers only those, drops a later choice that no longer fits, and does not enable Confirm on a pair the engine refuses. `CardIds` is unchanged (every card legal beside some choice).
+- **A Reaction's performer in a multi-target draft** (Seeking the Truth). In a Reaction window the performer step is not asked first, and the multi-target picker drew no performer list. It now draws the Reaction performer list (and takes a click on another legal performer on the table) whenever there are several.
+- **A province target on a Region or Celestial** (The Second City). The support-card draft now draws the province list and keeps Confirm disabled until a province is chosen.

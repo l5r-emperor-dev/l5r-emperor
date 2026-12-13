@@ -67,13 +67,19 @@ public partial class Main
     /// <summary>The candidates a slot offers now: Core's legal cards, narrowed to the place of the cards already chosen when the slot must stand with them. A chosen card stays, so it can be removed.</summary>
     private IEnumerable<string> MultiOffered(TargetSlotOption slot)
     {
-        if (slot.PlaceKeys is not { } places || MultiPlace is not { } place) return slot.CardIds;
         var chosen = _multiCards.GetValueOrDefault(slot.Slot) ?? [];
-        return slot.CardIds.Where(id => chosen.Contains(id) || places.GetValueOrDefault(id) == place);
+        var pool = MultiLegalPool(slot).Concat(chosen.Where(id => !MultiLegalPool(slot).Contains(id))).ToArray();
+        if (slot.PlaceKeys is not { } places || MultiPlace is not { } place) return pool;
+        return pool.Where(id => chosen.Contains(id) || places.GetValueOrDefault(id) == place);
     }
+    /// <summary>Issue #1536: the cards Core says are legal for this slot beside the one card chosen for the slot it depends on (Sudden Movement's second Personality, Suiteiru no Oni's hosts);
+    /// before that card is chosen, every card legal beside some choice.</summary>
+    private string[] MultiLegalPool(TargetSlotOption slot) =>
+        slot is { NarrowedBy: { } earlier, NarrowedCandidates: { } narrowed } && _multiCards.GetValueOrDefault(earlier) is [var pick] && narrowed.TryGetValue(pick, out var legal) ? legal : slot.CardIds;
     /// <summary>After a change, drop any chosen card that no longer stands with the first one chosen (a Personality opposing Tacticians that were swapped for others elsewhere).</summary>
     private void MultiKeepTogether()
     {
+        foreach (var slot in MultiUpFront.Where(s => s.NarrowedCandidates is not null)) _multiCards.GetValueOrDefault(slot.Slot)?.RemoveAll(id => !MultiLegalPool(slot).Contains(id)); // issue #1536
         if (MultiPlace is not { } place) return;
         foreach (var slot in MultiUpFront.Where(s => s.PlaceKeys is not null))
             _multiCards.GetValueOrDefault(slot.Slot)?.RemoveAll(id => slot.PlaceKeys!.GetValueOrDefault(id) != place);
@@ -125,7 +131,7 @@ public partial class Main
     {
         if (!MultiTargetActive || !DecisionCanSubmit || _multiDraftKey != MultiKey) return;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == slotId && s.Kind == TargetSlotKinds.Card);
-        if (slot?.CardIds.Contains(id) != true) return;
+        if (slot is null || !MultiLegalPool(slot).Contains(id) && _multiCards.GetValueOrDefault(slotId)?.Contains(id) != true) return;
         if (!MultiOffered(slot).Contains(id)) { SetNotice("Every card chosen for this action must stand at the same battlefield as the first one."); return; }
         if (MultiStepped && !MultiStepOpen(slot)) { SetNotice("Finish the earlier step first."); return; }
         var selected = _multiCards[slotId];
@@ -149,6 +155,8 @@ public partial class Main
         if (!MultiTargetActive) return false;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot && s.Kind == TargetSlotKinds.Card);
         if (slot is not null && MultiOffered(slot).Contains(card.Id)) { ToggleMultiCard(slot.Slot, card.Id); return true; }
+        // Issue #1536: a Reaction's other legal performer, clicked on the table, performs instead (no group takes him as a target).
+        if (ReactionFlowOwnsControls && !MultiOpenCardSlots(card.Id).Any() && ReactionPerformerClicks().TryGetValue(card.Id, out var perform)) { if (_chosen?.Command?.PerformerId != card.Id) perform(); return true; }
         // Issue #969: a card that only another open group accepts switches to that group (a card both groups accept stays a choice for the player).
         var others = MultiOpenCardSlots(card.Id).Where(s => s.Slot != _multiActiveSlot).ToArray();
         if (others.Length == 1) { ToggleMultiCard(others[0].Slot, card.Id); return true; }
@@ -253,6 +261,8 @@ public partial class Main
         explanation.AddChild(Palette.Wrapped(label, 18));
         if (action.Command.PerformerId is { } id && FindCard(id) is { } performing)
             explanation.AddChild(Palette.Wrapped("Performer: " + ShortName(performing), 16, Palette.PaperDim));
+        // Issue #1536 (Seeking the Truth): in a Reaction window the performer step is not asked first (PerformerStepActive), so with several legal performers the pre-selected one is changed here.
+        if (ReactionFlowOwnsControls) RenderReactionPerformers();
         var stepped = MultiStepped; var destination = MultiDestinationProvince;
         var steps = MultiUpFront.Count() + (destination is null ? 0 : 1);
         _inspector.AddChild(Palette.Wrapped(stepped ? "One step at a time: choose on the board or below. Click a chosen card again to remove it." : "Choose on the board or below. Click a chosen card again to remove it.", 16, Palette.PaperDim));
@@ -385,7 +395,7 @@ public partial class Main
         var face = new DecisionSourceFace(target, 190); face.Pressed += () => InspectAttackCard(target); LinkToTable(face, target.Id); _inspector.AddChild(face);
     }
     private bool MultiSelectionsAllowed(ActionOption option) => option.Slots is not null && option.Slots.Where(s => s.Timing == TargetSlotTimings.UpFront).All(s =>
-        s.Kind == TargetSlotKinds.Card ? _multiCards.TryGetValue(s.Slot, out var selected) && selected.Count >= s.Min && selected.Count <= s.Max && selected.All(s.CardIds.Contains) :
+        s.Kind == TargetSlotKinds.Card ? _multiCards.TryGetValue(s.Slot, out var selected) && selected.Count >= s.Min && selected.Count <= s.Max && selected.All(MultiLegalPool(s).Contains) :
         s.Kind == TargetSlotKinds.Province ? _multiProvinces.TryGetValue(s.Slot, out var province) ? s.ProvinceChoices?.Any(c => c.Owner == province.Owner && c.Index == province.Index) == true : s.Min == 0 :
         _multiPlayers.TryGetValue(s.Slot, out var player) ? s.PlayerIds.Contains(player) : s.Min == 0);
     private void FocusMultiTargets()

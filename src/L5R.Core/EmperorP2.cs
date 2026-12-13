@@ -147,7 +147,7 @@ public static class EmperorP2Abilities
         // The switch is Sudden Movement's (The Shadow's Embrace pass, issue #476 batch 4): both movements or neither. Unlike that Strategy it is the Ninja's own ability, performed by him at the
         // battle with his player's presence (not Absent: a reading for Mendon).
         all[ShadowsSwitch] = new("Battle", "Ninja Battle: Target two Personalities controlled by the same player at different locations: Switch their locations", "slots", ActionKeywords: ["Ninja"],
-            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location")]);
+            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location") { NarrowedBy = "first" }]);
         // Isawa Mina (oracle-l5r-3861, Embers of War): "Battle: Target an attachment or token at the current battlefield: Destroy it. If this destroyed a card or token, give Mina two +1F Fire tokens."
         // The target is a card at the current battlefield: an attachment (Choice "card") or the card holding the token (Choice "token:<id>").
         all[MinaDestroy] = new("Battle", "Target an attachment or token at the current battlefield: Destroy it. If this destroyed a card or token, give Mina two +1F Fire tokens", MinaTarget);
