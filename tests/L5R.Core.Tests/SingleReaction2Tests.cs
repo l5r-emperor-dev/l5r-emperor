@@ -47,6 +47,8 @@ internal static partial class SingleReaction2Tests
 
     private static void Closed(MatchEngine e, int owner, string ability, string cardId, GameCommand command, string? performerId = null)
     {
+        // Issue #1538: a trait without "may" that can be used holds its window: it is not passed away, so the window does not close.
+        if (MandatoryTraits.NeedsChoice(ability)) { var held = e.Clone(); Settle(held); Check(held.State.PendingChoice is not null, ability + ": a trait without \"may\" let its window be passed"); return; }
         var closed = e.Clone();
         Settle(closed);
         Check(closed.State.PendingChoice is null, ability + ": the window did not close");

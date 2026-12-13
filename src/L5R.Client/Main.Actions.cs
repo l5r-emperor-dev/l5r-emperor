@@ -454,6 +454,8 @@ public partial class Main
                 // A target-derived cost is part of the choice: each target's own engine quote leads the label.
                 var price = action.TargetGold?.TryGetValue(id, out var priced) == true ? $" · {priced.Cost} Gold" : "";
                 if (StolenRow(action, id) is { } stolen) { picker.AddItem(stolen.Text, id, stolen.Wrap); continue; } // issue #1356
+                // Issue #1538: a face-down province card (named by its place, #1533) is shown as the province picker shows it, with no Force the viewer cannot know.
+                if (card.Definition is null && card.Zone == Zone.Province && card.ProvinceIndex is int hiddenAt) { picker.AddItem((card.OwnerId == View.ViewerId ? "Your " : "Opponent's ") + ProvinceLabel(card.OwnerId, hiddenAt) + price, id); continue; }
                 picker.AddItem($"{ShortName(card)}{price} · {card.Force} F{(card.Bowed ? " · bowed" : "")}", id);
             }
             picker.Selected = target is null ? -1 : Array.IndexOf(targets, target);

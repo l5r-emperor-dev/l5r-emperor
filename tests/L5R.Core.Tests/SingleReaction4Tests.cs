@@ -87,11 +87,14 @@ internal static partial class SingleReaction4Tests
         var command = targetId is null ? option!.Command! : option!.Command! with { TargetId = targetId };
         Check(!CanUse(e, 1 - owner, ability, cardId), ability + " is listed enabled for the other player");
         Reject(e, command with { PlayerId = 1 - owner });
-        var closed = e.Clone();
-        Settle(closed);
-        Check(closed.State.PendingChoice is null, ability + ": the window did not close");
-        Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone();
+            Settle(closed);
+            Check(closed.State.PendingChoice is null, ability + ": the window did not close");
+            Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         return command;
     }
 
@@ -335,9 +338,12 @@ internal static partial class SingleReaction4Tests
         Check(e.State.PendingChoice?.Type == "entryReaction", "the entry window is open");
         Check(!CanUse(e, 1, ability, shard.Id), "not listed for the other player");
         Reject(e, command with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, shard.Id), "not offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, shard.Id), "not offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         var before = e.State.Cards.Keys.ToHashSet();
         Accept(e, command);
         var birds = Created(e, before);
@@ -1423,9 +1429,12 @@ internal static partial class SingleReaction4Tests
         var pay = e.PaymentOptions(0, 2).First().SourceIds;
         var command = new GameCommand("useAbility", 0, e.Version, CardId: mastering.Id, AbilityId: ability, TargetId: spell.Id, SourceIds: pay);
         Reject(e, command with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, mastering.Id), "not offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, mastering.Id), "not offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         Accept(e, command);
         Check(pay.All(id => e.State.Cards[id].Bowed), "the Gold was paid from those sources");
         var m = e.State.Cards[mastering.Id];

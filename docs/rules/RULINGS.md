@@ -324,9 +324,9 @@ if he is dishonorable, then move him home).
 ### R-107 — A trait that does not say "may" is not optional
 A triggered trait (no "Reaction:" designator) whose text has no "may" happens by itself when its trigger occurs; it is not offered to its controller to take or decline. Akodo Shihiro's "Before (each time)…" bonus is one.
 
-- **Cards/primitives:** `MandatoryTraits.cs`: Akodo Nojima, Ikoma Ayumi, Akodo Tsudoken (exp 2), the Celestial Swords' and The Ancestral Sword of Hantei's entry Honor, Akodo Shihiro, Matsu Rika. Mandatory traits that need a choice (Celestial Sword of the Scorpion, Thick Marsh, Bayushi Makubesu, The Spider's Web) are not yet changed. Extends R4 (TraitReactions: a trait is not a Reaction).
-- **Date:** 2026-12-12
-- **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issue #1533.
+- **Cards/primitives:** `MandatoryTraits.cs`: Akodo Nojima, Ikoma Ayumi, Akodo Tsudoken (exp 2), the Celestial Swords' and The Ancestral Sword of Hantei's entry Honor, Akodo Shihiro, Matsu Rika. A trait that needs a choice stays in its window with its picker, but its controller may not pass the window while it can be used (`MandatoryTraits.NeedsChoice`, rules revision 7): Celestial Sword of the Scorpion, Thick Marsh, Bayushi Makubesu, Band of Brothers, Shard of the Great Death's Bones, Goju Kaxt, Hantei XVI, Iuchi Shaocheng, Sengmai, The Ivory Sword, Words of Consecration. With no legal choice the trait does not resolve and is skipped. Hantei XVI's search must take a qualifying card. The Spider's Web says "may" and stays optional, as does Invest. Extends R4 (TraitReactions: a trait is not a Reaction). Tests: `mandatory-choice-traits`.
+- **Date:** 2026-12-12; choices 2026-12-13
+- **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issues #1533, #1538.
 
 ## Regret, Embracing Virtue and attaching several cards from a discard pile
 

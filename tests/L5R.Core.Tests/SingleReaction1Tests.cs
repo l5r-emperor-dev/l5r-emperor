@@ -40,11 +40,14 @@ internal static partial class SingleReaction1Tests
         if (complete is not null) command = complete(command);
         Check(!CanUse(e, 1 - owner, ability, cardId), ability + " is listed enabled for the other player");
         Reject(e, command with { PlayerId = 1 - owner });
-        var closed = e.Clone();
-        Settle(closed);
-        Check(closed.State.PendingChoice is null, ability + ": the window did not close");
-        Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone();
+            Settle(closed);
+            Check(closed.State.PendingChoice is null, ability + ": the window did not close");
+            Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         return command;
     }
 

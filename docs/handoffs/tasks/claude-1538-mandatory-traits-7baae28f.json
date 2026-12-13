@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Sweep follow-up (#1538): from rules revision 7 a trait without 'may' that needs a choice (Celestial Sword of the Scorpion, Thick Marsh, Bayushi Makubesu, Band of Brothers, Shard of the Great Death's Bones, Goju Kaxt, Hantei XVI, Iuchi Shaocheng, Sengmai, The Ivory Sword, Words of Consecration) holds its window: the pass is listed disabled with the reason and refused while it can be used; with no legal choice it is skipped (Mendon). The 13 unreviewed traits were read against their printed text: the 'may' ones stay optional, Hayan's discard and Asuka's straighten negation were already automatic, Invest stays optional (Mendon). Face-down targets read 'Opponent's Province N · Face down'. The client shows the held window's reason; the entry window text says such a trait must be resolved.",
+  "validation": "check.sh --skip-client: all stages pass (incl. format); new suite mandatory-choice-traits 3/3; 8 older card suites updated from 'decline' to 'the window is held'; ReplayCheck 151 legal (recorded games keep revision <=6); native client card sweep on Thick Marsh, Celestial Sword of the Scorpion, Band of Brothers, Iuchi Shaocheng, Sengmai, Merchant Outpost, Shosuro Hawado: all PASS, no error lines; held-window screenshot reviewed (Thick Marsh).",
+  "remaining": "Hantei XVI: the player chooses which pile to search; an empty pile ends the search even if the other holds a match. No Windows graphical check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1538",
+  "branch": "claude/1538-mandatory-traits",
+  "updated": "2026-12-13T07:19:05.155555+00:00"
+}
