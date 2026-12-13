@@ -58,7 +58,7 @@ internal static partial class SingleReaction1Tests
 
     // ---- entering-play windows ----------------------------------------------------------------------------------------------------------------------------------------------
     // A Personality bought from player 0's province 0 in the Dynasty Phase, leaving its entering-play window open.
-    private static (MatchEngine E, string Id) Buy(string def, Action<MatchState>? tweak = null, int gold = 14)
+    private static (MatchEngine E, string Id) Buy(string def, Action<MatchState>? tweak = null, int gold = 14, bool window = true)
     {
         var s = MatchEngine.CreateEconomyScenario().State;
         s.Players[0].Clan = "Dragon"; s.Players[0].Honor = 30;
@@ -68,7 +68,7 @@ internal static partial class SingleReaction1Tests
         var e = MatchEngine.FromTestState(s);
         var option = e.QueryActions(0).First(a => a.Type == "purchase" && a.CardId == entering.Id && a.Enabled && a.Command is { ClanDiscount: false });
         Accept(e, option.Command!);
-        Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
+        if (window) Check(e.State.PendingChoice?.Type is "entryReaction" or "proclaim", $"{def} bought, but the window is {e.State.PendingChoice?.Type}");
         return (e, entering.Id);
     }
 
@@ -98,7 +98,7 @@ internal static partial class SingleReaction1Tests
     }
 
     public static void Run(TestRunner runner) => runner.Run("single-reaction-1", [
-        ("Akodo Nojima: the entering-play Reaction loses 1 Honor for its controller only, once, inside the window", NojimaEntry),
+        ("Akodo Nojima: the entering-play trait loses 1 Honor for its controller as he enters play, never offered", NojimaEntry),
         ("Band of Brothers: the entering-play Reaction creates and attaches a 1F Follower to each of one or two own Personalities, in the window only", BandOfBrothers),
         ("Kitsune Kichi: the entering-play Reaction creates the 3F/2C/3PH Mantis Badger at home, in the window only", KichiBadger),
         ("Village Guardian: the entering-play Reaction draws one card per player who has had a province destroyed, in the window only", VillageGuardian),
@@ -146,12 +146,12 @@ internal static partial class SingleReaction1Tests
     {
         const string ability = "nojima-entry";
         var def = Def(ability);
-        var (e, id) = Buy(def);
-        var command = InWindow(e, "entryReaction", 0, ability, id);
-        var honor = Honor(e, 0);
-        Accept(e, command);
-        Eq(Honor(e, 0), honor - 1, "After Nojima enters play, lose 1 Honor");
-        Check(!CanUse(e, 0, ability, id), "taken once for this entry");
+        // Issue #1533 (Mendon: "If a trait doesn't say 'may' it is not optional"): the Honor is lost as Nojima enters play, never offered.
+        var (e, id) = Buy(def, window: false);
+        Eq(Honor(e, 0), 30 - 1, "After Nojima enters play, lose 1 Honor");
+        Check(e.State.PendingChoice?.Type != "entryReaction" && !CanUse(e, 0, ability, id) && !CanUse(e, 1, ability, id), "never offered");
+        var command = new GameCommand("useAbility", 0, e.Version, CardId: id, AbilityId: ability);
+        Reject(e, command);
         var h = AtHome(def, out var nojima);
         NeverOpened(h, 0, ability, nojima.Id, command with { CardId = nojima.Id });
     }

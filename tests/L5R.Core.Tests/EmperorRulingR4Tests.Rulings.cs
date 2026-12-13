@@ -36,11 +36,9 @@ internal static partial class EmperorRulingR4Tests
         Eq(overconfident.State.Players[1].Hand.Count, hand + 1, "and the card was drawn");
 
         // A trait modelled as a Reaction (Ikoma Ayumi's "After Ayumi enters play, lose 2 Honor.") is not barred; a printed Reaction (Kitsuki Horume's) is.
+        // Issue #1533: with no "may" it is not even optional -- it applies as she enters play.
         var ayumi = Purchased(Ayumi, true);
-        var ayumiCard = ayumi.State.Cards.Values.Single(c => c.DefinitionId == Ayumi);
-        var lost = Honor(ayumi, 0);
-        Accept(ayumi, new GameCommand("useAbility", 0, ayumi.Version, CardId: ayumiCard.Id, AbilityId: "ayumi-entry"));
-        Eq(Honor(ayumi, 0), lost - 2, "the trait applied under Cherry Blossom Festival");
+        Eq(Honor(ayumi, 0), 20 - 2, "the trait applied under Cherry Blossom Festival");
         var horume = Purchased(Horume, true);
         var horumeCard = horume.State.Cards.Values.Single(c => c.DefinitionId == Horume);
         Check(Rejection(horume, new GameCommand("useAbility", 0, horume.Version, CardId: horumeCard.Id, AbilityId: "horume-gain", TargetPlayerId: 0)).Contains("Cherry Blossom"), "Horume's printed Reaction is refused");

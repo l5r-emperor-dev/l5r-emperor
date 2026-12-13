@@ -1,0 +1,30 @@
+# Rulings from the card validation sweep
+
+Issue #1533. The card validation sweep (#1530, run `20261212-1818-14d16b77`) raised the following questions, and Mendon answered them on 2026-12-12.
+
+## Rulings
+
+1. **Elite Sentry.** "The card text does not match Oracle text and has no errata note. Use the scan text, which does not include the tireless element. The action straightening its unit even if bowed is once per turn." And: "other ability is limited to battle."
+   - Scan text (Second City): "Battle: Target an enemy card without attachments: Destroy it. Battle/Open: Even if this card is bowed: Straighten this card's unit."
+2. **Traits.** "Akodo Shihiro's text is a trait is not optional. It occurs automatically." And: "If a trait doesn't say 'may' it is not optional."
+3. **Tempest of Flame.** "May attach to any shugenja. If it is attaching to a Fire or Void Shugenja, it's cost is 3. The refusal is wrong."
+4. **Face-down province targets.** The engine offered the real id of a face-down province card, which no view holds (Merchant Outpost, Shosuro Hawado). Mendon: "The engine shouldn't offer it." The cards themselves target face-down province cards, so the decision is narrower: the engine names such a target by its place, the id every view already gives it, and never by the card's id.
+
+## What changed
+
+- **Elite Sentry.** `elite-sentry-straighten` is `Tireless` (usable while the Follower is bowed) and once per turn. It is no longer unlimited. Its label follows the scan, and it has a box on the scan (`ability-regions.json`, `overrides.json`).
+- **Traits applied by the engine** (`MandatoryTraits.cs`). These are applied when their trigger happens and are never offered. A command to use one is refused.
+  - The entry Honor changes: Akodo Nojima, Ikoma Ayumi, Akodo Tsudoken (exp 2), the seven Celestial Swords' "Gain 2 Honor", and The Ancestral Sword of Hantei. They go through `ApplyMandatoryEntryEffects`, after any Proclaim window, per the earlier ruling.
+  - Akodo Shihiro's +1F: just before another player's action resolves (`RunAbilityEffects`).
+  - Matsu Rika's +1F: after her controller's Bushido Virtue action resolves, three times per turn.
+- **Tempest of Flame.** Equip no longer requires a Fire or Void Shugenja. The 1 Gold discount for one is unchanged.
+- **Face-down province targets.** Every offered target that is a face-down province card is `hidden-p<owner>-province<n>`, and a command naming that place is the card there. A real id is still accepted, so recorded replays keep their meaning (issue #586 set the same convention for Border Keep).
+
+## Not yet done
+
+These are mandatory traits that need a choice: Celestial Sword of the Scorpion (choose a player), Thick Marsh (choose an enemy card), Bayushi Makubesu (where his Followers go) and The Spider's Web (which Weapon). They are still offered as Reactions, because the engine has no prompt yet that the player cannot decline.
+
+These traits were not reviewed, and stay as they were:
+- the Invest traits (paying is the controller's choice);
+- the traits that say "may";
+- the other traits whose text has not been reviewed against this ruling: Band of Brothers, Goju Kaxt, Hantei XVI, Iuchi Shaocheng, Kakita Kae, Sengmai, Shard of the Great Death's Bones, Shinjo Hayan, The Governor's Estate, The Ivory Sword, The Tachikaze, Words of Consecration and Goju Asuka.

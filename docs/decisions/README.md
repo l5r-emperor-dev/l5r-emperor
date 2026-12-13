@@ -144,3 +144,4 @@ interpretation this register's decision docs already settled.
 - [A removed printed keyword is covered on the card art](2026-11-24-removed-keyword-cover.md) — accepted (Mendon): while a Personality has lost a printed keyword (Clan alignment, Ninja, any other) it is painted over in the surrounding paper colour so it appears not to be there.
 
 - [Copies of one ability on a card are used separately](2026-12-12-stacked-ability-copies.md) — core rules (Abilities stack): each printed or granted copy of an ability (Spirit of the Scout twice, Spiritual Coalescence) is used once a turn (issue #1515).
+- [Rulings from the card validation sweep](2026-12-13-sweep-rulings.md) — Elite Sentry reads as its scan (once per turn), a trait without "may" is not optional (Shihiro, entry Honor traits, Matsu Rika), Tempest of Flame attaches to any Shugenja, face-down province targets are named by place (issue #1533).

@@ -218,7 +218,7 @@ internal static class GempukkuPassTests
         var targetId = enemyProvince.CardId!;
         Check(!e.State.Cards[targetId].FaceUp, "the enemy province card starts face-down");
         var deckBefore = e.State.Players[1].DynastyDeck.Count;
-        Accept(e, Offer(e, 0, "hawado-exp2-discard", hawado.Id, targetId));
+        Accept(e, Offer(e, 0, "hawado-exp2-discard", hawado.Id, "hidden-p1-province0")); // issue #1533: a face-down province card is offered by its place
         Eq(e.State.Cards[targetId].Zone, Zone.DynastyDiscard, "the targeted card was discarded");
         Check(e.State.Cards[targetId].FaceUp, "and is face-up in the discard pile");
         var refill = e.State.Players[1].Provinces[0].CardId;
@@ -231,13 +231,18 @@ internal static class GempukkuPassTests
     // ordered (deck-list order before the fix), so build the state with the dictionary deliberately in descending id order.
     private static void HawadoTargetsAreOrderedById()
     {
-        var s = Table(Phase.Action, 0);
-        var hawado = Add(s, Hawado, 0, Zone.Home);
-        s.Cards = s.Cards.OrderByDescending(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value);
-        var e = MatchEngine.FromTestState(s);
-        var targets = Batch336Support.Options(e, 0, "hawado-exp2-discard", hawado.Id).SelectMany(o => o.TargetIds ?? []).ToArray();
+        string[] Targets(bool descending)
+        {
+            var s = Table(Phase.Action, 0);
+            var hawado = Add(s, Hawado, 0, Zone.Home);
+            if (descending) s.Cards = s.Cards.OrderByDescending(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value);
+            var e = MatchEngine.FromTestState(s);
+            return Batch336Support.Options(e, 0, "hawado-exp2-discard", hawado.Id).SelectMany(o => o.TargetIds ?? []).ToArray();
+        }
+        var targets = Targets(descending: true);
         Check(targets.Length > 1, "Hawado is offered several province cards");
-        Check(targets.SequenceEqual(targets.OrderBy(t => t, StringComparer.Ordinal)), "targets are listed in id order: " + string.Join(", ", targets));
+        // Issue #1533: face-down cards are offered by their place, so the list mixes places and ids; its order still does not depend on the dictionary's.
+        Check(targets.SequenceEqual(Targets(descending: false)), "the same order whatever the dictionary order: " + string.Join(", ", targets));
     }
 
     private static void NegishiShield()

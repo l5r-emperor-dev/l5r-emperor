@@ -259,6 +259,7 @@ public sealed partial class MatchEngine
         // Issue #1394 (E2): a command is all or nothing, including the work done after it is accepted (the after-accepted sweeps and "pass all battles", which can run further commands).
         // ExecuteOne never changes the state it starts from, so that state is the snapshot to go back to if anything after acceptance fails.
         var before = _state; var recorded = _commands.Count;
+        command = WithProvinceCardTarget(command); // issue #1533: a target named by its place ("hidden-p1-province2") is the face-down card there
         var result = ExecuteOne(command);
         if (!result.Accepted) return result;
         try
@@ -518,8 +519,8 @@ public sealed partial class MatchEngine
     // "After this X enters play" (core rules): a card's own Reaction fires every time it is placed
     // into a player's home, either standalone or as an attachment -- from a province, a hand, or (once
     // a card returns cards from there) a discard pile. Only "removed from the game" is permanent.
-    private static string? EntryReactionAbility(CardInstance card) =>
-        (Definition(card).Abilities ?? []).FirstOrDefault(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play");
+    private string? EntryReactionAbility(CardInstance card) =>
+        (Definition(card).Abilities ?? []).FirstOrDefault(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play" && !AppliedTrait(a));
 
     // Opens the entering card's own "after entering play" Reaction, if it has one; every entry point
     // (Purchase, Equip, a played Terrain) calls this. Repeatable each time the card enters play, not
@@ -553,6 +554,7 @@ public sealed partial class MatchEngine
     // opening a second window on top of, and thereby clobbering, the first.
     private void ApplyMandatoryEntryEffects(int playerId, CardInstance card)
     {
+        ApplyMandatoryEntryTraits(playerId, card); // issue #1533: a trait with no "may" (Nojima's Honor loss, a Celestial Sword's Honor gain) is applied, never offered
         P3NoteEntry(card); // Easy Persuasion (issue #503): a Personality entered play, with what was paid for him
         // Destined keyword (core rules): a mandatory Fate-deck draw every time a card carrying it
         // enters play -- unconditional, not an opt-in Reaction, so it fires here unconditionally
@@ -2176,9 +2178,8 @@ public sealed partial class MatchEngine
         Require((target.OwnerId == command.PlayerId || def.Effect == "cultist-infiltrator") && (inBattle ? AtBattle(target) : target.Zone == Zone.Home) && Definition(target).Type == CardType.Personality,
             inBattle ? "Choose your Personality at the current battlefield." : def.Effect == "cultist-infiltrator" ? "Choose a Personality at home." : "Choose your Personality at home.");
         Require(def.AttachRequiresKeyword is null || KeywordOrHuman(target, def.AttachRequiresKeyword), $"Will only attach to a {def.AttachRequiresKeyword} Personality.");
-        // Tempest of Flame (issue #566): "Attaches to a Fire or Void Shugenja" -- an OR of two keywords, which the single-string AttachRequiresKeyword above cannot
-        // express, so it is its own separate, Effect-keyed check (the same shape as the cultist-infiltrator override just below).
-        Require(def.Effect != "tempest-of-flame" || Keyword(target, "Fire") || Keyword(target, "Void"), "Will only attach to a Fire or Void Shugenja.");
+        // Tempest of Flame: "Attaches to a Fire or Void Shugenja paying 1 less Gold" is a discount, not a restriction (issue #1533, Mendon): it attaches to any Shugenja, and costs
+        // 1 less on a Fire or Void one (GoldQuotes.cs).
         Require(def.AttachExcludesKeyword is null || !KeywordOrHuman(target, def.AttachExcludesKeyword), $"Will not attach to a {def.AttachExcludesKeyword} Personality.");
         Require(def.AttachRequiresName is null || Definition(target).Name == def.AttachRequiresName, $"Only attaches to {def.AttachRequiresName}.");
         Require(def.Type != CardType.Follower || def.HonorRequirement is null || IgnoresFollowerHonorRequirement(target) || CardPersonalHonor(target) >= def.HonorRequirement || RoninIgnoresHonorRequirement(card, command.PlayerId), "The Personality does not meet this Follower's Personal Honor Requirement.");

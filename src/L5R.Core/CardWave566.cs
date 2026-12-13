@@ -33,7 +33,7 @@ public static class CardWave566Abilities
             "none", Performer: "own-unbowed-wielder-at-battle");
 
         // Tempest of Flame (oracle-l5r-7866, a Fire Void Spell): "Attaches to a Fire or Void Shugenja paying 1 less Gold. This Personality has +2F. Battle: Bow this
-        // Shugenja: Ranged 5 Attack." The attach restriction/discount are Effect-keyed edits to Equip/EquipGoldCost (MatchEngine.cs/GoldQuotes.cs, mirroring the existing
+        // Shugenja: Ranged 5 Attack." It attaches to any Shugenja (issue #1533, Mendon: the Fire or Void clause is a discount only); the discount is an Effect-keyed edit to EquipGoldCost (MatchEngine.cs/GoldQuotes.cs, mirroring the existing
         // Purify the Soul/Katagi precedents); the static +2F is a registered PersonalityForce hook (mirroring Strength of the Tsunami's own tsunami-force term) below.
         all["tempest-of-flame-attack"] = new("Battle", "Bow this Shugenja: Ranged 5 Attack", "attack", Performer: "own-wielder", Costs: [new(CostVerb.Bow, CostSubject.Wielder)]);
 

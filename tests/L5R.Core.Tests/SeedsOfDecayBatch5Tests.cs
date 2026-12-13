@@ -243,9 +243,9 @@ internal static class SeedsOfDecayBatch5Tests
         var honor = Honor(e, 0);
         Accept(e, EquipCommand(e, 0, sword, mantis));
         Eq(ForceOf(e, mantis), 2 + 1 + 2, "printed +1F and +1F for each of the two Mantis Personalities controlled");
-        Eq(e.State.PendingChoice?.Type, "entryReaction", "the entry Honor is offered");
-        Accept(e, e.QueryActions(0).First(a => a.Type == "useAbility" && a.Enabled && a.Command!.AbilityId == "celestial-sword-mantis-honor").Command!);
+        // Issue #1533: the entry Honor is a trait with no "may": gained as the sword enters play, never offered.
         Eq(Honor(e, 0), honor + 2, "gained 2 Honor on entering play");
+        Check(e.State.PendingChoice?.Type != "entryReaction" && !e.QueryActions(0).Any(a => a.Command?.AbilityId == "celestial-sword-mantis-honor"), "the entry Honor is not offered");
         // Battle: the Force half at zero Gold gives +2F, then the attack half is spent with it (one printed action).
         var t = Table(Phase.Battle, 1);
         var host = Add(t, "training-seeds5-mantis-samurai", 1, Zone.Battlefield, province: 0);

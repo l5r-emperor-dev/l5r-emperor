@@ -80,6 +80,7 @@ internal static partial class SingleReaction4Tests
     {
         Check(e.State.PendingChoice?.Type == windowType || windowType == "entryReaction" && e.State.PendingChoice?.Type == "proclaim", ability + ": the window is " + e.State.PendingChoice?.Type);
         if (e.State.PriorityPlayerId != owner && e.State.PendingChoice is not null) Accept(e, new GameCommand("declineReaction", e.State.PriorityPlayerId, e.Version));
+        if (targetId is not null) targetId = Batch336Support.Placed(e, targetId); // issue #1533: a face-down province card is offered by its place
         var options = Options(e, owner, ability, cardId, performerId);
         var option = options.FirstOrDefault(o => o.Enabled && (targetId is null || (o.TargetIds?.Contains(targetId) ?? false) || o.Command?.TargetId == targetId));
         Check(option is not null, $"{ability} on {cardId} was not offered enabled to player {owner} (pending {e.State.PendingChoice?.Type}, priority {e.State.PriorityPlayerId}; options: {string.Join("|", options.Select(o => o.Enabled + " " + o.Reason))})" + (targetId is null ? "" : " against " + targetId) + ": " + string.Join("; ", e.QueryActions(owner).Select(a => $"{a.Type}:{a.Label}[{a.Enabled}] {a.Reason}")));
@@ -373,7 +374,7 @@ internal static partial class SingleReaction4Tests
         });
         var command = InWindow(e, "entryReaction", 0, ability, id, null, victimId);
         var targets = Enabled(e, 0, ability, id).TargetIds!;
-        Check(targets.Contains(victimId) && !targets.Contains(id), "a card in a province, face down, not a card in play");
+        Check(targets.Contains(Batch336Support.Placed(e, victimId)) && !targets.Contains(id), "a card in a province, face down (by its place), not a card in play");
         Check(!e.State.Cards[victimId].FaceUp, "the target starts face down");
         Accept(e, command);
         Eq(e.State.Cards[victimId].Zone, Zone.Dead, "a non-Unique Personality is discarded and becomes dead");

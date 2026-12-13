@@ -319,11 +319,12 @@ internal static partial class EmperorRemainingATests
         Check(!CanUse(e, 0, "aramoro-discard", card.Id, plain.Id), "a Personality who is neither a Saboteur nor a Ninja may not perform");
         Check(CanUse(e, 0, "aramoro-discard", card.Id, ninja.Id) && CanUse(e, 0, "aramoro-discard", card.Id, saboteur.Id), "a Ninja (bowed) and a Saboteur may perform");
         var option = Batch336Support.Options(e, 0, "aramoro-discard", card.Id, saboteur.Id).First(o => o.Enabled);
-        Check(option.TargetIds!.Contains(victimCard.Id), "either player's province card may be chosen, face-down included");
+        var victimTarget = victimCard.FaceUp ? victimCard.Id : $"hidden-p{victimCard.OwnerId}-province{victimCard.ProvinceIndex}"; // issue #1533: a face-down card is offered by its place
+        Check(option.TargetIds!.Contains(victimTarget), "either player's province card may be chosen, face-down included");
         var honor = Honor(e, 0);
         var owner = victimCard.OwnerId;
         var province = e.State.Players[owner].Provinces.Single(p => p.CardId == victimCard.Id);
-        Accept(e, option.Command! with { TargetId = victimCard.Id });
+        Accept(e, option.Command! with { TargetId = victimTarget });
         Eq(e.State.Cards[victimCard.Id].Zone, Zone.DynastyDiscard, "the card was discarded");
         Check(e.State.Cards[victimCard.Id].FaceUp, "face-up in the discard pile");
         var refilled = e.State.Players[owner].Provinces.Single(p => p.Index == province.Index).CardId;

@@ -10,8 +10,8 @@ internal static partial class MultiWindowReaction2Tests
 {
     public static void Run(TestRunner runner) => runner.Run("multi-window-reaction-2", [
         ("Asako Izuna: izuna-shadowlands is offered to her buyer in the entry window only, dishonors the legal target and gives Shadowlands", Izuna),
-        ("Celestial Sword of the Lion: the +2 Honor entry Reaction opens on Equip for its controller only; the Battle create action is unaffected", SwordLion),
-        ("Celestial Sword of the Unicorn: the +2 Honor entry Reaction opens on Equip for its controller only; the Battle bow action is unaffected", SwordUnicorn),
+        ("Celestial Sword of the Lion: its +2 Honor entry trait applies on Equip for its controller only, never offered; the Battle create action is unaffected", SwordLion),
+        ("Celestial Sword of the Unicorn: its +2 Honor entry trait applies on Equip for its controller only, never offered; the Battle bow action is unaffected", SwordUnicorn),
         ("Hida Yamadera: the refill Reaction is offered after entering from a province only and refills it face-up; her Battle bow is unaffected", Yamadera),
         ("Otomo Demiyah: demiyah-gain is offered in the entry window to her buyer only, for either player", Demiyah),
         ("Shosuro Ryoken: ryoken-dishonor is offered in the entry window to his buyer only and dishonors the target", Ryoken),
@@ -134,26 +134,27 @@ internal static partial class MultiWindowReaction2Tests
         Quiet(Def("izuna-shadowlands"), "izuna-shadowlands", "izuna-kolat", "izuna-ninja");
     }
 
-    private static MatchEngine Equipped(string sword, string wielderDef, out CardInstance card, out CardInstance wielder, Phase phase = Phase.Action)
+    private static MatchEngine Equipped(string sword, string wielderDef, out CardInstance card, out CardInstance wielder, out int[] honorBefore, Phase phase = Phase.Action)
     {
         var s = Table(phase, 0); Gold(s, 0);
         wielder = Add(s, wielderDef, 0, Zone.Home); Kw(wielder, CardCatalog.Get(sword).AttachRequiresKeyword!);
         card = Add(s, sword, 0, Zone.Hand);
         var e = MatchEngine.FromTestState(s);
+        honorBefore = [Honor(e, 0), Honor(e, 1)];
         Accept(e, new("equip", 0, e.Version, CardId: card.Id, SourceIds: e.PaymentOptions(0, CardCatalog.Get(sword).GoldCost).First().SourceIds, TargetId: wielder.Id));
         return e;
     }
 
+    // Issue #1533 (Mendon: "If a trait doesn't say 'may' it is not optional"): the sword's "After this card enters play: Gain 2 Honor" is applied as it is equipped, for its
+    // controller only, and is never offered as a Reaction.
     private static void SwordEntry(string ability, string wielderDef, string battleAbility)
     {
         var def = Def(ability);
-        var e = Equipped(def, wielderDef, out var sword, out _);
+        var e = Equipped(def, wielderDef, out var sword, out _, out var before);
         Eq(e.State.Cards[sword.Id].Zone, Zone.Attached, "equipped");
-        Check(!On(e, 1, ability, sword.Id), "not to the other player");
-        var honor = Honor(e, 0); var theirs = Honor(e, 1);
-        Accept(e, Enabled(e, 0, ability, sword.Id).Command!);
-        Eq(Honor(e, 0), honor + 2, "gained 2 Honor"); Eq(Honor(e, 1), theirs, "only for its controller");
-        Check(!On(e, 0, ability, sword.Id), "spent");
+        Eq(Honor(e, 0), before[0] + 2, "gained 2 Honor as it entered play"); Eq(Honor(e, 1), before[1], "only for its controller");
+        Check(e.State.PendingChoice?.Type != "entryReaction", "no entering-play window for the trait");
+        foreach (var p in new[] { 0, 1 }) Check(!On(e, p, ability, sword.Id), $"never offered to player {p}");
         Quiet(def, ability);
         // The sword's Battle action works on its own in a battle.
         var b = Table(Phase.Battle, 0);
@@ -161,7 +162,7 @@ internal static partial class MultiWindowReaction2Tests
         var attached = Add(b, def, 0, Zone.Attached, province: 0, parent: wielder.Id);
         var enemy = Add(b, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
         var be = MatchEngine.FromTestState(b);
-        Check(!On(be, 0, ability, attached.Id), "the Reaction is not a Battle-phase action");
+        Check(!On(be, 0, ability, attached.Id), "the trait is not a Battle-phase action");
         Accept(be, battleAbility.EndsWith("create") ? Use(be, 0, battleAbility, attached.Id) : Offer(be, 0, battleAbility, attached.Id, enemy.Id));
     }
 

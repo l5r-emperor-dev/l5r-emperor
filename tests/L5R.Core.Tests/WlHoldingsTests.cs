@@ -438,9 +438,10 @@ internal static class WlHoldingsTests
         var theirUp = s.Cards[s.Players[1].Provinces[1].CardId!]; theirUp.FaceUp = true;
         var e = MatchEngine.FromTestState(s);
         var own = Enabled(e, 0, "wl-merchant-outpost-own", outpost.Id);
-        Check(own.TargetIds!.Contains(mineDown.Id) && !own.TargetIds.Contains(mineUp.Id) && !own.TargetIds.Contains(theirDown.Id), "your own face-down province cards only");
+        string P(CardInstance c) => Batch336Support.Placed(e, c.Id); // issue #1533: a face-down province card is offered by its place
+        Check(own.TargetIds!.Contains(P(mineDown)) && !own.TargetIds.Contains(mineUp.Id) && !own.TargetIds.Contains(P(theirDown)), "your own face-down province cards only");
         var enemy = Enabled(e, 0, "wl-merchant-outpost-enemy", outpost.Id);
-        Check(enemy.TargetIds!.Contains(theirDown.Id) && !enemy.TargetIds.Contains(theirUp.Id) && !enemy.TargetIds.Contains(mineDown.Id), "another player's face-down province cards only");
+        Check(enemy.TargetIds!.Contains(P(theirDown)) && !enemy.TargetIds.Contains(theirUp.Id) && !enemy.TargetIds.Contains(P(mineDown)), "another player's face-down province cards only");
         Reject(e, Use(e, 0, "wl-merchant-outpost-own", outpost.Id, theirDown.Id));
         Reject(e, Use(e, 0, "wl-merchant-outpost-enemy", outpost.Id, mineDown.Id));
         Reject(e, Use(e, 0, "wl-merchant-outpost-enemy", outpost.Id, theirUp.Id));

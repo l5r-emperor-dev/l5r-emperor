@@ -118,12 +118,11 @@ internal static class HonorAndTreacheryPassTests
         var e = MatchEngine.FromTestState(s);
         int ShihiroForce(MatchEngine engine) => engine.GetView(0).Players[0].Army.Single(c => c.Id == shihiro.Id).Force;
         var baseForce = ShihiroForce(e);
-        // Another player's Battle action resolving at his own battlefield: +1F, unlimited, not consumed by a first use.
-        // The Reaction opens a before-action-resolves window (a Target "none" self-boost, so accepting its own offer applies it) before the enemy's action resolves.
+        // Another player's Battle action resolving at his own battlefield: +1F. Issue #1533 (Mendon: a trait with no "may" is not optional): it applies by itself as the
+        // action resolves -- no window opens for it and it is never offered.
         Accept(e, Use(e, 1, "training-bow-at-battle", enemy.Id, shihiro.Id));
-        Check(e.State.PendingChoice?.Type == "beforeActionReaction", "the Reaction window opens");
-        Accept(e, e.QueryActions(0).First(o => o.Type == "useAbility" && o.Enabled && o.Command?.AbilityId == "shihiro-boost").Command!);
-        while (e.State.PendingChoice?.Type == "beforeActionReaction") Accept(e, new("declineReaction", e.State.PriorityPlayerId, e.Version));
+        Check(e.State.PendingChoice?.Type != "beforeActionReaction", "no window opens for the trait");
+        Check(!e.QueryActions(0).Any(o => o.Command?.AbilityId == "shihiro-boost"), "never offered");
         Check(ShihiroForce(e) == baseForce + 1, "+1F after one of another player's actions resolved at his battlefield");
     }
 

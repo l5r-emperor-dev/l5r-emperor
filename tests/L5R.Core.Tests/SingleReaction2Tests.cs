@@ -119,7 +119,7 @@ internal static partial class SingleReaction2Tests
         ("Itoku (Exp): after an action bowed your non-Void Ring its controller straightens it and may use its abilities an additional time; not a Void Ring, not the opponent", ItokuRing),
         ("I Cast Two Shadows: after an action moved your Ninja Personality home you (only) move him to a different battlefield; not a non-Ninja, not the same battlefield", CastTwoShadows),
         ("Deep Snows: after a Battle action resolves (either player's) with no Terrain at the battlefield its owner puts it into play there; not with a Terrain, not after an Open action", DeepSnowsEnter),
-        ("Akodo Shihiro: before each of another player's actions resolves during a battle at his battlefield its controller gives him +1F until the turn ends; not his own action, not the Action phase, not another battlefield", ShihiroBoost),
+        ("Akodo Shihiro: before each of another player's actions resolves during a battle at his battlefield he gets +1F until the turn ends, by himself (a trait); not his own action, not the Action phase, not another battlefield", ShihiroBoost),
         ("Fallow Lands: after a Melee or Ranged Attack at its own province is targeted its defending controller (only) gives it -2 strength; not as the attacker, not another province", FallowLandsReduce),
         ("He's Mine!: before your target Personality enters a duel you bow him and your unbowed Samurai at the same location enters instead and bows after; only the reactor, not bowed, not elsewhere, no duel", HesMineSubstitute),
         ("Kitsuki Yataku: after an action targets a Samurai and would create a refusable challenge bowing him stops the Samurai's controller refusing; not a plain action, not a non-Samurai", YatakuNoRefuse),
@@ -1227,10 +1227,10 @@ internal static partial class SingleReaction2Tests
             for (var use = 1; use <= 2; use++)
             {
                 var (bw, ab) = use == 1 ? (b1, a1) : (b2, a2);
+                // Issue #1533 (Mendon: a trait with no "may" is not optional): the +1F applies by itself as the action resolves; no window, never offered.
                 Accept(e, Offer(e, 1, ab, bw.Id, mine.Id));
-                Eq(Window(e), "beforeActionReaction", $"{l.Name} action {use}: the window opens before the action resolves");
-                Check(!e.State.Cards[mine.Id].Bowed || use == 2, "the action is still held");
-                Accept(e, InWindow(e, 0, ability, shihiro.Id));
+                Check(Window(e) != "beforeActionReaction", $"{l.Name} action {use}: no window opens for the trait");
+                Check(!CanUse(e, 0, ability, shihiro.Id), "never offered");
                 Eq(Force(e, shihiro.Id), printed + use, $"each time: +1F ({use})");
                 Settle(e);
                 if (e.State.PriorityPlayerId != 1) Accept(e, new GameCommand("pass", e.State.PriorityPlayerId, e.Version));
@@ -1240,7 +1240,8 @@ internal static partial class SingleReaction2Tests
             // His own controller's action, an action outside a battle and a battle at another battlefield: no window.
             var t = Setup(l); Put(t, def, 0, l); var foe = Put(t, "training-lion-samurai", 1, l); var (ob, oab) = Bower(t, l, 0); t.PriorityPlayerId = 0;
             var te = MatchEngine.FromTestState(t);
-            Accept(te, Offer(te, 0, oab, ob.Id, foe.Id)); NoWindow(te, 0, ability, "his own controller's action");
+            var own = te.State.Cards.Values.Single(c => c.DefinitionId == def); var ownForce = Force(te, own.Id);
+            Accept(te, Offer(te, 0, oab, ob.Id, foe.Id)); NoWindow(te, 0, ability, "his own controller's action"); Eq(Force(te, own.Id), ownForce, "no +1F for his own controller's action");
             var u = Setup(l); u.UnresolvedBattlefields = [0, 1]; Add(u, def, 0, Zone.Battlefield, province: 1); var m3 = Put(u, "training-crane-samurai", 0, l); var (b3, a3) = Bower(u, l);
             var ue = MatchEngine.FromTestState(u);
             Accept(ue, Offer(ue, 1, a3, b3.Id, m3.Id)); NoWindow(ue, 0, ability, "the battle is at another battlefield");

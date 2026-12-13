@@ -676,9 +676,10 @@ public static class AbilityCatalog
         // bonus at once (see the execution case), reusing province adjacency (AdjacentProvinces).
         ["moto-gunso-boost"] = new("Battle", "Give each of your other Followers at the current battlefield and at each adjacent battlefield +1F", "none"),
         ["elite-sentry-destroy"] = new("Battle", "Destroy a target enemy card without attachments", "enemy-card-without-attachments", RequireNoAttachments: true), // issue #1426: an attached Item or Spell too
-        // Tireless (see the usage-dedupe exemption): straightens the Follower's OWN unit (its wielder
-        // and every attachment), not a separately-chosen target -- Target "none", resolved from source.
-        ["elite-sentry-straighten"] = new("BattleOrOpen", "Straighten this Follower's unit", "none", UsesPerTurn: AbilityUseLimit.Unlimited),
+        // The scan (Second City): "Battle/Open: Even if this card is bowed: Straighten this card's unit." -- usable while the Follower is bowed (Tireless), once per turn like any
+        // ability (issue #1533, Mendon: the scan text, not the Oracle "Tireless", and no errata). It straightens the Follower's OWN unit (its wielder and every attachment), not a
+        // separately-chosen target -- Target "none", resolved from source.
+        ["elite-sentry-straighten"] = new("BattleOrOpen", "Even if this card is bowed: Straighten this card's unit", "none", Tireless: true),
         ["furugaro-charge"] = new("Limited", "Destroy this Follower to target a Fudo Personality: give him two Charging tokens", "own-personality-with-keyword", RequiredKeywords: ["Fudo"], Costs: [new(CostVerbs.Sacrifice)]),
         // Hunter of Harmony (issue #190): "remove this card from the game" as a Limited ability's own
         // cost -- same shape as furugaro-charge's self-destruction above, just RemoveFromGame instead
@@ -4418,6 +4419,7 @@ public sealed partial class MatchEngine
     // window that is open now, or the command's own single target.
     private bool BeforeActionReactionApplies(CardInstance card, string abilityId, GameCommand command, string? affectedId = null)
     {
+        if (AppliedTrait(abilityId)) return false; // issue #1533: applied by ApplyBeforeActionTraits, never offered
         affectedId ??= ReactionAffectedId(command);
         // Issue #373 fixtures: they react to another player's action whatever it targets, an action that names no card included.
         if (abilityId is "training-negate-untargeted-action" or "training-negate-honor-gain")
@@ -5478,6 +5480,7 @@ public sealed partial class MatchEngine
     /// <summary>The first reason ValidateAbility would refuse the command, or null when it would accept it.</summary>
     private string? TryValidateAbility(GameCommand command, AbilityDefinition? slotAbility = null)
     {
+        command = WithProvinceCardTarget(command); // issue #1533: an offered place id is the face-down card there
         try { return ValidateAbilityResult(command, slotAbility); }
         catch (RuleViolation e) { return e.Message; }
     }
@@ -5512,6 +5515,7 @@ public sealed partial class MatchEngine
         var id = command.AbilityId ?? "";
         var __valid0 = AbilityCatalog.All.TryGetValue(id, out var ability);
         if (!__valid0) return "Unknown ability.";
+        if (AppliedTrait(id)) return "This trait applies by itself; it is not an action."; // issue #1533
         if (slotAbility is not null) ability = slotAbility;
         ability = RulebookAbility(ability!, id, command); // P19 (issue #717, RulebookModifiers.cs): a rulebook action's timing / Absent as the performer's modifiers leave them
         RequireNotBarredFromTargeting(command, ability!);
@@ -7696,6 +7700,7 @@ public sealed partial class MatchEngine
         var source = command.CardId is null ? null : Card(command.CardId);
         var target = command.TargetId is null ? null : Card(command.TargetId);
         var uses = source?.AbilityUses ?? player.AbilityUses;
+        ApplyBeforeActionTraits(command); // issue #1533: Akodo Shihiro's trait, as the action is about to resolve
         // Deception Revealed (Mendon's R4 ruling): the Rings this action bows, as a cost or as an effect, are those bowed after this point -- read before it pays anything.
         var ringsBowedAtStart = _state.Cards.Values.Where(c => c.Bowed && Definition(c).Type == CardType.Ring).Select(c => c.Id).ToList();
         _state.CurrentActionRingsBefore = ringsBowedAtStart;

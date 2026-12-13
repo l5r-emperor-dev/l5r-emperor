@@ -24,7 +24,7 @@ internal static partial class MultiWindowReaction4Tests
     private static GameCommand Paid(MatchEngine e, int player, int cost, GameCommand command) => command with { SourceIds = e.PaymentOptions(player, cost).First().SourceIds };
 
     // Player 0 recruits `def` from province 0 in the Dynasty phase (the real entering-play path); returns the engine with the entering-play window open.
-    private static (MatchEngine E, string Id) Enter(string def, int cost, Action<MatchState>? setup = null)
+    private static (MatchEngine E, string Id) Enter(string def, int cost, Action<MatchState>? setup = null, bool window = true)
     {
         var s = MatchEngine.CreateEconomyScenario().State;
         var id = s.Players[0].Provinces[0].CardId!;
@@ -33,7 +33,7 @@ internal static partial class MultiWindowReaction4Tests
         setup?.Invoke(s);
         var e = MatchEngine.FromTestState(s);
         Accept(e, new("purchase", 0, e.Version, CardId: id, SourceIds: e.PaymentOptions(0, cost).First().SourceIds));
-        Eq(Window(e), "entryReaction", "the entering-play window is open");
+        if (window) Eq(Window(e), "entryReaction", "the entering-play window is open");
         return (e, id);
     }
 
@@ -102,12 +102,11 @@ internal static partial class MultiWindowReaction4Tests
 
     private static void SkinDonorHonorLoss()
     {
-        var (e, id) = Enter("training-skin-donor", 3);
-        var honor = Honor(e, 0);
-        Check(!CanUse(e, 1, "tsudoken-exp2-entry", id), "not offered to the other player");
-        Accept(e, Enabled(e, 0, "tsudoken-exp2-entry", id).Command!);
-        Eq(Honor(e, 0), honor - 3, "lost 3 Honor");
-        Check(!CanUse(e, 0, "tsudoken-exp2-entry", id), "spent: not offered again");
+        // Issue #1533 (Mendon: "If a trait doesn't say 'may' it is not optional"): the 3 Honor is lost as he enters play; the trait is never offered.
+        var (e, id) = Enter("training-skin-donor", 3, window: false);
+        Eq(Honor(e, 0), 20 - 3, "lost 3 Honor as he entered play");
+        Check(Window(e) != "entryReaction", "no entering-play window for the trait");
+        Check(!CanUse(e, 0, "tsudoken-exp2-entry", id) && !CanUse(e, 1, "tsudoken-exp2-entry", id), "never offered");
         Outside("training-skin-donor", "tsudoken-exp2-entry");
         // His Open actions are independent of the Reaction: bow a Personality in an Action phase, either player's turn.
         foreach (var player in new[] { 0, 1 })
@@ -176,27 +175,26 @@ internal static partial class MultiWindowReaction4Tests
 
     // ---- Celestial Swords: entering play by equipping in the Action phase ---------------------------------------------------------------------------
 
-    private static (MatchEngine E, CardInstance Sword, CardInstance Wielder) Equipped(string sword, string clan)
+    private static (MatchEngine E, CardInstance Sword, CardInstance Wielder) Equipped(string sword, string clan, out int honorBefore)
     {
         var s = Table(Phase.Action, 0); s.PriorityPlayerId = 0;
         var wielder = Kw(Add(s, "training-crane-samurai", 0, Zone.Home), clan);
         var card = Add(s, sword, 0, Zone.Hand);
         Gold(s, 0, 8);
         var e = MatchEngine.FromTestState(s);
+        honorBefore = e.State.Players[0].Honor;
         var equip = e.QueryActions(0).Single(a => a.Type == "equip" && a.CardId == card.Id);
         Accept(e, equip.Command! with { TargetId = wielder.Id });
-        Eq(Window(e), "entryReaction", "the sword's entering-play window is open");
         return (e, card, wielder);
     }
 
     private static void SwordHonor(string sword, string clan, string ability)
     {
-        var (e, card, _) = Equipped(sword, clan);
-        var honor = Honor(e, 0);
-        Check(!CanUse(e, 1, ability, card.Id), "not offered to the other player");
-        Accept(e, Enabled(e, 0, ability, card.Id).Command!);
-        Eq(Honor(e, 0), honor + 2, "gained 2 Honor");
-        Check(!CanUse(e, 0, ability, card.Id), "spent: not offered again");
+        // Issue #1533: "After this card enters play: Gain 2 Honor" has no "may": gained as the sword is equipped, for its controller; never offered.
+        var (e, card, _) = Equipped(sword, clan, out var honor);
+        Eq(Honor(e, 0), honor + 2, "gained 2 Honor as it entered play");
+        Check(Window(e) != "entryReaction", "no entering-play window for the trait");
+        Check(!CanUse(e, 0, ability, card.Id) && !CanUse(e, 1, ability, card.Id), "never offered");
         Outside(sword, ability, (s, battle) =>
         {
             var host = Add(s, "training-crane-samurai", 0, battle ? Zone.Battlefield : Zone.Home, province: battle ? 0 : null);
@@ -1303,11 +1301,11 @@ internal static partial class MultiWindowReaction4Tests
         ("Kitsuki Jakuei (own-won-duel): take the Imperial Favor after winning a duel; his Political bow still works", JakueiFavor),
         ("Kitsu Tamasine (own-enters-play): offered to her controller only in the entering-play window, creates the Lion Ancestor; her Battle boost still works", TamasineCreate),
         ("Togashi Hiroto (own-enters-play): four Fire tokens in the entering-play window only; his Battle bow still works", HirotoTokens),
-        ("Training skin donor / Tsudoken entry (own-enters-play): lose 3 Honor in the entering-play window only; his Open bow works for either player", SkinDonorHonorLoss),
+        ("Training skin donor / Tsudoken entry (own-enters-play): lose 3 Honor as he enters play, never offered; his Open bow works for either player", SkinDonorHonorLoss),
         ("Asako Izuna (own-enters-play): dishonor and Kolat a legal enemy Personality in her entering-play window only; the three keyword choices share one use", IzunaKolat),
         ("The Broken Man (own-enters-play, Invest 5): two +1F tokens in the entering-play window only; his Earth Battle bow still works", BrokenManInvest),
         ("Yasuki Tsujiken (own-enters-play): marks a Holding in the entering-play window only; his Open straighten still works", TsujikenWatch),
-        ("Celestial Sword of the Crab (own-enters-play): 2 Honor when equipped, in the entering-play window only; its straighten works in Battle and Action", CrabSwordHonor),
-        ("Celestial Sword of the Phoenix (own-enters-play): 2 Honor when equipped, in the entering-play window only; its Battle/Open return still works", PhoenixSwordHonor),
+        ("Celestial Sword of the Crab (own-enters-play): 2 Honor applied when equipped, never offered; its straighten works in Battle and Action", CrabSwordHonor),
+        ("Celestial Sword of the Phoenix (own-enters-play): 2 Honor applied when equipped, never offered; its Battle/Open return still works", PhoenixSwordHonor),
     ]);
 }

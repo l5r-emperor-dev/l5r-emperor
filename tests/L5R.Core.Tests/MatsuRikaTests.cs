@@ -14,8 +14,8 @@ internal static class MatsuRikaTests
 
     public static void Run(TestRunner runner) => runner.Run("matsu-rika", [
         ("Published shape: Matsu Rika is the printed Personality (F2/C3/PH3, Cost 5, Lion Clan/Lion's Pride/Paragon/Samurai) with her own Reaction and ships her art", PublishedShape),
-        ("Her Reaction is offered after her own controller's Bushido Virtue action resolves, and gives her +1F -- not for a non-Bushido-Virtue action of her own controller's, and not for another player's Bushido Virtue action", ReactionFiresForOwnBushidoVirtueAction),
-        ("The Reaction is capped at three times per turn: once already used three times, a fourth qualifying action does not offer it again", CappedAtThreeUsesPerTurn),
+        ("Her trait gives her +1F by itself after her own controller's Bushido Virtue action resolves -- not for a non-Bushido-Virtue action of her own controller's, and not for another player's Bushido Virtue action", ReactionFiresForOwnBushidoVirtueAction),
+        ("The trait is capped at three times per turn: once applied three times, a fourth qualifying action gives nothing", CappedAtThreeUsesPerTurn),
     ]);
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
@@ -43,8 +43,8 @@ internal static class MatsuRikaTests
         var e = MatchEngine.FromTestState(s);
         var before = e.GetView(0).Players[0].Army.Single(c => c.Id == rika.Id).Force;
         Accept(e, Enabled(e, 0, "training-performer-boost", strategy.Id, performerId: performer.Id).Command!);
-        Eq(e.State.PendingChoice?.Type, "afterActionResolvedReaction", "the window opens for her own Bushido Virtue action");
-        Accept(e, Enabled(e, 0, "rika-bushido-virtue-bonus", rika.Id).Command!);
+        // Issue #1533 (Mendon: a trait with no "may" is not optional): applied by itself once the action resolved; no window, never offered.
+        Check(e.State.PendingChoice?.Type != "afterActionResolvedReaction" && !CanUse(e, 0, "rika-bushido-virtue-bonus", rika.Id), "no window opens for the trait");
         Eq(e.GetView(0).Players[0].Army.Single(c => c.Id == rika.Id).Force, before + 1, "+1F after her controller's own Bushido Virtue action resolved");
 
         // Control: not for a non-Bushido-Virtue action of her own controller's.
@@ -53,8 +53,9 @@ internal static class MatsuRikaTests
         var plainStrategy = Add(s2, "training-performer-strategy", 0, Zone.Hand);
         var performer2 = Add(s2, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
         var e2 = MatchEngine.FromTestState(s2);
+        var before2 = e2.GetView(0).Players[0].Army.Single(c => c.Id == rika2.Id).Force;
         Accept(e2, Enabled(e2, 0, "training-performer-boost", plainStrategy.Id, performerId: performer2.Id).Command!);
-        Check(!CanUse(e2, 0, "rika-bushido-virtue-bonus", rika2.Id), "not offered: the action carried no Bushido Virtue keyword");
+        Eq(e2.GetView(0).Players[0].Army.Single(c => c.Id == rika2.Id).Force, before2, "no +1F: the action carried no Bushido Virtue keyword");
 
         // Control: not for another player's Bushido Virtue action (checked directly against the condition's own PlayerId comparison,
         // the same isolation AkodoKobiTests' own-Battle-action control uses, since constructing player 1's own legal Battle action here
@@ -77,13 +78,12 @@ internal static class MatsuRikaTests
         var rika = Add(s, Rika, 0, Zone.Battlefield, province: 0);
         var strategy = Add(s, "training-performer-strategy", 0, Zone.Hand);
         GiveKeyword(strategy, "Bushido Virtue");
+        var performer = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
         rika.AbilityUses["rika-bushido-virtue-bonus"] = s.TurnNumber;
         rika.AbilityUses["count:rika-bushido-virtue-bonus"] = s.TurnNumber * 1024 + 3;
-        var e = Edit(MatchEngine.FromTestState(s), st =>
-        {
-            st.LastResolvedAction = new ResolvedActionFacts { AbilityId = "training-performer-boost", PlayerId = 0, SourceId = strategy.Id, Affected = [] };
-            st.PendingChoice = new("afterActionResolvedReaction", 0, null, "After that action's resolution: you may use a Reaction, or pass.", 0);
-        });
-        Check(!CanUse(e, 0, "rika-bushido-virtue-bonus", rika.Id), "not offered: already used three times this turn");
+        var e = MatchEngine.FromTestState(s);
+        var before = e.GetView(0).Players[0].Army.Single(c => c.Id == rika.Id).Force;
+        Accept(e, Enabled(e, 0, "training-performer-boost", strategy.Id, performerId: performer.Id).Command!);
+        Eq(e.GetView(0).Players[0].Army.Single(c => c.Id == rika.Id).Force, before, "no +1F: already applied three times this turn");
     }
 }

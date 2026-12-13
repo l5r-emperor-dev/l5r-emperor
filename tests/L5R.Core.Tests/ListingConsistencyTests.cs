@@ -46,7 +46,8 @@ internal static partial class ListingConsistencyTests
                                 Examined++;
                                 var offered = options.Any(o => o.CardId == source.Id && o.Command!.AbilityId == id
                                     && (performer is null || o.Command.PerformerId == performer.Id || o.Label.Contains($"({performer.Id})"))
-                                    && (target is null || o.Command.TargetId == target.Id || o.TargetIds?.Contains(target.Id) == true));
+                                    && (target is null || o.Command.TargetId == target.Id || o.TargetIds?.Contains(target.Id) == true
+                                        || target is { Zone: Zone.Province, FaceUp: false } && o.TargetIds?.Contains($"hidden-p{target.OwnerId}-province{target.ProvinceIndex}") == true)); // issue #1533: offered by its place
                                 if (!offered) gaps.Add(new(card.Name, id, scenario, performer is null ? "" : CardCatalog.Get(performer.DefinitionId).Name, target is null ? "" : CardCatalog.Get(target.DefinitionId).Name));
                             }
                     }
