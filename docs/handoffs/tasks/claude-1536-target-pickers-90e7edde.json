@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Target pickers (#1536): dependent second targets now narrowed by an engine-published per-choice candidate map (TargetSlot.NarrowedBy, TargetSlotOption.NarrowedBy/NarrowedCandidates; Sudden Movement, Iuchi Karasu, Shinjo Kinto exp2, the Ninja switch, Suiteiru no Oni); a Reaction's performer list is drawn in the multi-target draft (Seeking the Truth); the Region/Celestial draft draws the province list and waits for it (The Second City). Card sweep harness presses a support card's 'Use … ability…' entry.",
+  "validation": "check.sh --skip-client: all stages pass; new suite narrowed-slots 2/2 (every listed pair accepted, every unlisted pair refused); ReplayCheck 151 legal; client card sweep (mouse, 1280x800, seat 0) on Sudden Movement, Iuchi Karasu, Shinjo Kinto, Suiteiru no Oni, The Second City: all PASS, no error lines; Seeking the Truth: performer list drawn and changeable (pre-selection accepted by Mendon).",
+  "remaining": "None; ready for review. Not done: Windows graphical check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1536",
+  "branch": "claude/1536-target-pickers",
+  "updated": "2026-12-13T06:01:15.722015+00:00"
+}

@@ -70,7 +70,7 @@ public static class Wave734Abilities
         all[TsukeDuel] = new("Limited", "Fire Limited, Bow this card: Tsuke challenges a target Personality. Both players must focus at least once in the duel. Destroy the duel's loser",
             "enemy-personality", IssuesDuel: true, Costs: ActionCost.BowSource, ActionKeywords: ["Fire"]);
         all[KarasuSwitch] = new("Battle", "Home Battle: Target two Personalities at any location controlled by the same player. Switch their locations. Straighten each one of them that is not Fallen or Nonhuman", "slots", Home: true,
-            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location")]);
+            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location") { NarrowedBy = "first" }]);
         all[Barrier] = new("Battle", "Battle: Destroy this card and target an attacking Personality: Give him Elite. He does not contribute Force while unbowed. If this Shugenja is Air, gain 2 Honor", "attacking-personality",
             Costs: [new(CostVerbs.Sacrifice)]);
         all[ReadyDefenses] = new("Open", "Open: Choose your performing Personality and target a province: While at the province's battlefields, other players' Personalities and Followers have -1F and, if your performer is a Tactician, your Personalities and Followers have +1F",

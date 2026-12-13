@@ -70,7 +70,7 @@ public static class Wave741Abilities
         all[TsukauCopy] = new("Open", "Ninja Open: Once per game, target a non-Unique Human Personality. Tsukau permanently copies his Force, one of his keywords, and one of his base abilities which does not itself copy abilities",
             NonUniqueHuman, OncePerGame: true, CopiesAbilities: true, ActionKeywords: ["Ninja"]);
         all[KintoSwitch] = new("Battle", "Battle: Target two Personalities at different locations controlled by the same player. Switch their locations. After they move, straighten their units if you do not control them", "slots",
-            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location")]);
+            Slots: [new("first", "personality-with-switch-partner", "A Personality"), new("second", "personality-same-controller-as-first-elsewhere", "Another Personality of the same player's, at a different location") { NarrowedBy = "first" }]);
         var (spellSlot, destroySpell) = EffectPrimitiveCosts.DestroyOwnAttachment(CardType.Spell);
         all[TsuchiyaStalwart] = new("Battle", "Battle: If Tsuchiya is defending, destroy one of his Spells: Give him Stalwart and a Force bonus equal to his current Force", "slots", Slots: [spellSlot], Costs: [destroySpell]);
         all[WatersteelCopy] = new("Open", "Water Open: Target a non-Unique Weapon attached to this Personality. Copy an ability on it that does not itself copy ability, to this Weapon (until the turn ends)", WeaponOfWielder,
