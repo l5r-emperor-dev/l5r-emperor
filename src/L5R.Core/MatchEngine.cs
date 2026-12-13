@@ -519,8 +519,8 @@ public sealed partial class MatchEngine
     // "After this X enters play" (core rules): a card's own Reaction fires every time it is placed
     // into a player's home, either standalone or as an attachment -- from a province, a hand, or (once
     // a card returns cards from there) a discard pile. Only "removed from the game" is permanent.
-    private static string? EntryReactionAbility(CardInstance card) =>
-        (Definition(card).Abilities ?? []).FirstOrDefault(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play" && !MandatoryTraits.Is(a));
+    private string? EntryReactionAbility(CardInstance card) =>
+        (Definition(card).Abilities ?? []).FirstOrDefault(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play" && !AppliedTrait(a));
 
     // Opens the entering card's own "after entering play" Reaction, if it has one; every entry point
     // (Purchase, Equip, a played Terrain) calls this. Repeatable each time the card enters play, not

@@ -37,10 +37,13 @@ public static class MandatoryTraits
 
 public sealed partial class MatchEngine
 {
+    /// <summary>The trait is applied by the engine and never offered: from rules revision 6 (issue #1533). A game recorded before it took them as Reactions, and replays that way.</summary>
+    private bool AppliedTrait(string abilityId) => _state.RulesRevision >= 6 && MandatoryTraits.Is(abilityId);
+
     // From ApplyMandatoryEntryEffects: every entry trait of the card that entered, each time it enters.
     private void ApplyMandatoryEntryTraits(int playerId, CardInstance card)
     {
-        foreach (var id in (Definition(card).Abilities ?? []).Where(MandatoryTraits.IsEntry))
+        foreach (var id in (Definition(card).Abilities ?? []).Where(id => MandatoryTraits.IsEntry(id) && AppliedTrait(id)))
         {
             var change = MandatoryTraits.EntryHonorChange(id);
             GainHonor(playerId, change, Definition(card).Name, card);
@@ -51,6 +54,7 @@ public sealed partial class MatchEngine
     // From RunAbilityEffects, before the action's own effects: Akodo Shihiro's +1F for every action another player takes during a battle at his battlefield.
     private void ApplyBeforeActionTraits(GameCommand command)
     {
+        if (!AppliedTrait(MandatoryTraits.ShihiroBoost)) return;
         if (command.AbilityId is null || !AbilityCatalog.All.TryGetValue(command.AbilityId, out var acting) || !IsAction(acting)) return;
         foreach (var shihiro in _state.Cards.Values.Where(c => InPlay(c) && c.OwnerId != command.PlayerId && c.Zone == Zone.Battlefield && _state.CurrentBattleProvince == c.ProvinceIndex
                      && (Definition(c).Abilities ?? []).Contains(MandatoryTraits.ShihiroBoost)).OrderBy(c => c.Id, StringComparer.Ordinal).ToList())
@@ -63,6 +67,7 @@ public sealed partial class MatchEngine
     // From FinishActionEffectTrackingCore, once an action has resolved: Matsu Rika's +1F after her controller's Bushido Virtue action, three times per turn.
     private void ApplyAfterActionTraits(string abilityId, int playerId, string? sourceId)
     {
+        if (!AppliedTrait(MandatoryTraits.RikaBonus)) return;
         if (!AbilityCatalog.All.TryGetValue(abilityId, out var acting) || !IsAction(acting)) return;
         if (!ActionCarriesKeyword(acting, sourceId is null ? null : Card(sourceId), "Bushido Virtue")) return;
         var bonus = AbilityCatalog.All[MandatoryTraits.RikaBonus];

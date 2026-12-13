@@ -4419,7 +4419,7 @@ public sealed partial class MatchEngine
     // window that is open now, or the command's own single target.
     private bool BeforeActionReactionApplies(CardInstance card, string abilityId, GameCommand command, string? affectedId = null)
     {
-        if (MandatoryTraits.Is(abilityId)) return false; // issue #1533: applied by ApplyBeforeActionTraits, never offered
+        if (AppliedTrait(abilityId)) return false; // issue #1533: applied by ApplyBeforeActionTraits, never offered
         affectedId ??= ReactionAffectedId(command);
         // Issue #373 fixtures: they react to another player's action whatever it targets, an action that names no card included.
         if (abilityId is "training-negate-untargeted-action" or "training-negate-honor-gain")
@@ -5515,7 +5515,7 @@ public sealed partial class MatchEngine
         var id = command.AbilityId ?? "";
         var __valid0 = AbilityCatalog.All.TryGetValue(id, out var ability);
         if (!__valid0) return "Unknown ability.";
-        if (MandatoryTraits.Is(id)) return "This trait applies by itself; it is not an action."; // issue #1533
+        if (AppliedTrait(id)) return "This trait applies by itself; it is not an action."; // issue #1533
         if (slotAbility is not null) ability = slotAbility;
         ability = RulebookAbility(ability!, id, command); // P19 (issue #717, RulebookModifiers.cs): a rulebook action's timing / Absent as the performer's modifiers leave them
         RequireNotBarredFromTargeting(command, ability!);

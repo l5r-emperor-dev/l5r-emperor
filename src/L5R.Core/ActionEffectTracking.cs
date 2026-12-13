@@ -139,7 +139,7 @@ public sealed partial class MatchEngine
     // Each Reaction's own condition once the window is open (the trigger check in ValidateAbility calls this).
     private bool AfterActionResolvedApplies(CardInstance source, string abilityId, int playerId)
     {
-        if (MandatoryTraits.Is(abilityId)) return false; // issue #1533: applied by ApplyAfterActionTraits, never offered
+        if (AppliedTrait(abilityId)) return false; // issue #1533: applied by ApplyAfterActionTraits, never offered
         if (_state.LastResolvedAction is not { } facts || source.OwnerId != playerId) return false;
         if (FactApplies(source, abilityId, playerId, facts) is { } factApplies) return factApplies; // P6 (AfterFacts.cs): a fact's window offers only the Reactions that name it, and an action's only the others
         if (WlRingsAfterActionApplies(abilityId, playerId, facts) is { } wlRings) return wlRings; // issue #699 (WlRings.cs): "After your Ring enters play"

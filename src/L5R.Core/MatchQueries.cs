@@ -270,7 +270,7 @@ public sealed partial class MatchEngine
                 var enteringCard = Card(pending.CardId);
                 // Every "own enters play" Reaction the card prints (issue #389: Horume's gain AND lose; before, only the first was listed). One that shares a
                 // once-per-window usage key with another (Horume's "gain or lose") is used once for the pair.
-                foreach (var reactionId in (Definition(enteringCard).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play" && !MandatoryTraits.Is(a)))
+                foreach (var reactionId in (Definition(enteringCard).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "own-enters-play" && !AppliedTrait(a)))
                 {
                     var used = enteringCard.AbilityUses.ContainsKey(AbilityCatalog.All[reactionId].UsageKey ?? reactionId);
                     // A multi-target entering-play Reaction (Bayushi Makubesu, issue #453: "one or two of your Personalities"): the slot offer an ordinary ability gets.
