@@ -91,11 +91,14 @@ internal static partial class SingleReaction6Tests
         var command = targetId is null ? option!.Command! : option!.Command! with { TargetId = targetId };
         Check(!CanUse(e, 1 - owner, ability, cardId), ability + " is listed enabled for the other player");
         Reject(e, command with { PlayerId = 1 - owner });
-        var closed = e.Clone();
-        Settle(closed);
-        Check(closed.State.PendingChoice is null, ability + ": the window did not close");
-        Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone();
+            Settle(closed);
+            Check(closed.State.PendingChoice is null, ability + ": the window did not close");
+            Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         return command;
     }
 
@@ -191,9 +194,12 @@ internal static partial class SingleReaction6Tests
             Reject(e, command(short4.SourceIds));
             Eq(Snapshot(e), before, "an underpayment changed nothing");
         }
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, follower.Id), "no longer offered once the window is declined");
-        Reject(closed, command(pay.SourceIds) with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, follower.Id), "no longer offered once the window is declined");
+            Reject(closed, command(pay.SourceIds) with { ExpectedVersion = closed.Version });
+        }
         Accept(e, command(pay.SourceIds));
         Eq(e.CardForceForTest(follower.Id), force + 2, "two +1F tokens: +2 Force");
         Eq(e.State.Cards[follower.Id].Tokens.Count(t => t.Stat == "Force" && t.Amount == 1), 2, "exactly two +1F tokens");
@@ -369,9 +375,12 @@ internal static partial class SingleReaction6Tests
         var pay = e.PaymentOptions(0, 3).First();
         Check(CanUse(e, 0, ability, follower.Id) && !CanUse(e, 1, ability, follower.Id), "offered to its controller only");
         Reject(e, command(pay.SourceIds) with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, follower.Id), "gone with the window");
-        Reject(closed, command(pay.SourceIds) with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, follower.Id), "gone with the window");
+            Reject(closed, command(pay.SourceIds) with { ExpectedVersion = closed.Version });
+        }
         Accept(e, command(pay.SourceIds));
         Eq(e.CardForceForTest(follower.Id), force + 1, "one +1F token");
         Eq(e.State.Cards[follower.Id].Tokens.Count(t => t.Stat == "Force" && t.Amount == 1), 1);
@@ -395,9 +404,12 @@ internal static partial class SingleReaction6Tests
         var pay = e.PaymentOptions(0, 2).First().SourceIds; // the Follower's printed Gold Cost, paid like an ordinary Equip
         var cmd = command(pay);
         Reject(e, cmd with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, watcher.Id), "gone with the window");
-        Reject(closed, cmd with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, watcher.Id), "gone with the window");
+            Reject(closed, cmd with { ExpectedVersion = closed.Version });
+        }
         Accept(e, cmd);
         Eq(e.State.Cards[watcher.Id].Zone, Zone.Attached, "attached from hand");
         Eq(e.State.Cards[watcher.Id].AttachedTo, entered.Id, "to the Personality as it entered");
@@ -534,9 +546,12 @@ internal static partial class SingleReaction6Tests
             Check(slot.CardIds.Contains(battleStrategy.Id) && !slot.CardIds.Contains(openStrategy.Id), "only the non-Unique BATTLE Strategy in the discard pile is offered");
             var command = open.Command! with { Selections = [Pick("strategy", battleStrategy.Id)], TargetId = null };
             Reject(e, command with { PlayerId = 1 - owner });
-            var closed = e.Clone(); Settle(closed);
-            Check(!CanUse(closed, owner, ability, card.Id, scout.Id), "gone once the window is declined");
-            Reject(closed, command with { ExpectedVersion = closed.Version });
+            if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+            {
+                var closed = e.Clone(); Settle(closed);
+                Check(!CanUse(closed, owner, ability, card.Id, scout.Id), "gone once the window is declined");
+                Reject(closed, command with { ExpectedVersion = closed.Version });
+            }
             Accept(e, command);
             Check(e.State.Players[owner].Hand.Contains(battleStrategy.Id), "the Battle Strategy returned to the hand");
             Check(e.State.Players[1].Provinces[0].Reconnaissance[owner], "Reconnaissance at the battlefield");

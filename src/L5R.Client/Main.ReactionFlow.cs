@@ -144,6 +144,13 @@ public partial class Main
 
     private void RenderReactionDecline()
     {
+        // Issue #1538: a trait without "may" that can be used holds the window; Core lists the pass disabled with why, and the player sees that instead of a pass button.
+        if (_chosen is null && View.ReactionPresentation is { DeclineLabel.Length: > 0 } && !HasContextualReactionDecline
+            && Actions.FirstOrDefault(a => a.Type == "declineReaction" && !a.Enabled && a.Reason is { Length: > 0 }) is { } held)
+        {
+            var why = Palette.Wrapped(held.Reason!, 16, Palette.Gold); why.Name = "ReactionDeclineHeld"; _decisionActions.AddChild(why);
+            return;
+        }
         if (!HasContextualReactionDecline || _chosen is not null && !GenericDecisionActive) return;
         if (Actions.FirstOrDefault(a => a.Type == "declineReaction" && a.Enabled && a.Command is not null) is { } decline)
         {

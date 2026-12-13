@@ -49,7 +49,7 @@ internal static class CreatedProxies677Tests
         ("Shinjo Tselu - exp2: Limited, 2 Gold attaches a 1F Cavalry Follower to your target Personality; unpaid it is refused", TseluCavalry),
         ("Goju Kaxt: other Ninja in his army have +1F (not himself, not a non-Ninja, not at home, not the enemy's)", KaxtNinjaForce),
         ("Goju Kaxt: destroyed by an action, alone or with his Personality, he creates Kaxt with his controller's Clan at home or at the battlefield, once; a later action that destroys his old host offers nothing", KaxtCreatesKaxt),
-        ("Shard of the Great Death's Bones: entering play loses 2 Honor; three Birds of Prey are dealt to one to three of your Personalities; optional as a trait", ShardBirds),
+        ("Shard of the Great Death's Bones: entering play loses 2 Honor; three Birds of Prey are dealt to one to three of your Personalities; not optional (no \"may\")", ShardBirds),
         ("Yojimbo of Earth: Earth Limited, bowing the Spell, attaches a Clay Yojimbo to your Shugenja without Followers only", YojimboOfEarthFollower),
         ("Ashalan Ambush: Limited, 8 Gold creates the Ashalan at home and the Strategy is discarded; unpaid it is refused", AshalanAmbushCreates),
         ("New Cavalry Tactics: an Engage action for 3 Gold; two Little Elephants on your target Personality, three on a Commander", CavalryTacticsElephants),
@@ -692,8 +692,11 @@ internal static class CreatedProxies677Tests
             Eq(e.State.PendingChoice?.Type, "afterActionResolvedReaction", "the after-action window is open");
             Check(CanUse(e, 0, CreatedProxies677Abilities.KaxtCreateHome, kaxt.Id), "destroyed as an attachment, he is offered his trait");
             Eq(e.State.Cards[kaxt.Id].LastHostId, host.Id, "the engine remembers the Personality he was attached to");
+            // A trait without "may" (issue #1538): the window is not passed while it can be used, so he creates Kaxt.
+            Check(Batch336Support.MandatoryHeld(e, CreatedProxies677Abilities.KaxtCreateHome), "Kaxt's trait holds its window");
+            Accept(e, Batch336Support.Enabled(e, 0, CreatedProxies677Abilities.KaxtCreateHome, kaxt.Id).Command!);
             Passing(e, x => x.State.PendingChoice is null && x.State.PriorityPlayerId == 1);
-            Eq(Of(e, Kaxt).Length, 0, "declined: no Kaxt");
+            Eq(Of(e, Kaxt).Length, 1, "used: one Kaxt");
             Accept(e, Batch336Support.Offer(e, 1, "training-destroy-no-attachments", second.Id, host.Id));
             Eq(e.State.Cards[host.Id].Zone, Zone.Dead, "his old Personality is destroyed by a later action");
             Check(!CanUse(e, 0, CreatedProxies677Abilities.KaxtCreateHome, kaxt.Id) && !CanUse(e, 0, CreatedProxies677Abilities.KaxtCreateBattle, kaxt.Id), "nothing is offered for the later action");
@@ -731,8 +734,9 @@ internal static class CreatedProxies677Tests
             Eq(e.State.PendingChoice?.Type, "entryReaction", "its entering-play window is open");
             if (hosts == 0)
             {
-                Accept(e, new GameCommand("declineReaction", 0, e.Version));
-                Eq(Of(e, BirdOfPrey).Length, 0, "declined: no Followers");
+                // A trait without "may" (issue #1538): its window is not passed while it can be used.
+                Check(Batch336Support.MandatoryHeld(e, CreatedProxies677Abilities.ShardCreate), "the Shard's trait holds its window");
+                Reject(e, new GameCommand("declineReaction", 0, e.Version));
                 continue;
             }
             NoChange(e, Use(e, 0, CreatedProxies677Abilities.ShardCreate, shard.Id, null, Pick("hosts", enemy.Id)), "an enemy Personality");

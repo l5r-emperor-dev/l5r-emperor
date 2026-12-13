@@ -726,11 +726,14 @@ internal static class WlPersTornTests
         Accept(e3, Offer(e3, 0, "wlpt-shaocheng-turn", sh3.Id, holding3.Id));
         Check(e3.State.Cards[holding3.Id].FaceUp && e3.State.Cards[holding3.Id].Zone == Zone.Province, "a Holding is turned face up and stays");
 
-        // Declined (a Reaction is optional), and not offered with the card out of its entry.
+        // A trait without "may" (issue #1538): once offered, its window is not passed; and it is not an action a Personality in play may take later.
         var e4 = Scenario(out var sh4, out var lion4, out _, out _);
         Accept(e4, PurchaseFromProvince(e4, 0, sh4.Id));
+        for (var guard = 0; guard < 4 && !CanUse(e4, 0, "wlpt-shaocheng-turn", sh4.Id) && e4.State.PendingChoice is not null; guard++)
+            Accept(e4, new("declineReaction", e4.State.PriorityPlayerId, e4.Version));
+        Check(Batch336Support.MandatoryHeld(e4, "wlpt-shaocheng-turn"), "Shaocheng's trait holds its window");
+        Accept(e4, Offer(e4, 0, "wlpt-shaocheng-turn", sh4.Id, lion4.Id));
         Settle(e4);
-        Check(!e4.State.Cards[lion4.Id].FaceUp, "declined: nothing is turned");
         Check(!CanUse(e4, 0, "wlpt-shaocheng-turn", sh4.Id), "and it is not an action a Personality in play may take later");
     }
 

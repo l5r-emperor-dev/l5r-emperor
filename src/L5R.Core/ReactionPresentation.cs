@@ -6,8 +6,8 @@ public sealed partial class MatchEngine
     // ReactionWindowOffers here: choosing a button label from the opponent's eligibility would reveal it before they act.
     private static (string Title, string Context, string Status)? ReactionMoment(string type) => type switch
     {
-        "proclaim" => ("After entry", "Proclaim and entry responses", "The card entered play. Proclaim and any entry Reactions are optional."),
-        "entryReaction" or "p3EntryReaction" => ("After entry", "Entry responses", "The card entered play. Any entry Reactions are optional."),
+        "proclaim" => ("After entry", "Proclaim and entry responses", "The card entered play. Proclaim and entry Reactions are optional; a trait that does not say \"may\" must be resolved."),
+        "entryReaction" or "p3EntryReaction" => ("After entry", "Entry responses", "The card entered play. Entry Reactions are optional; a trait that does not say \"may\" must be resolved."),
         "attackReaction" => ("Respond to the attack", "The pending attack", "The attack is waiting for responses before it resolves."),
         "beforeActionReaction" or "unimpeachableNameReaction" => ("Respond to the action", "The pending action", "The action is waiting for responses before its effects resolve."),
         "additionalActionReaction" => ("Respond to the additional action", "The pending additional action", "The additional action is waiting for responses before it resolves."),

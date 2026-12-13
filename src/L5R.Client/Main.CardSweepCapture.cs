@@ -433,7 +433,17 @@ public partial class Main
         }
         return (walk, Done(true));
 
-        bool Done(bool reached) { Record(); return reached; }
+        bool Done(bool reached)
+        {
+            // Issue #1538: a play that leaves its own trait holding a Reaction window (a trait without "may") keeps a picture of the held window as evidence.
+            if (_decisionActions.FindChild("ReactionDeclineHeld", true, false) is Label held)
+            {
+                var shot = $"shots/{def.Id}.{position.Replace('/', '.')}.s{seat}.held.png";
+                try { System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_sweepOut, "shots")); GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_sweepOut, shot)); } catch { }
+                GD.Print($"CARD_SWEEP_HELD {def.Id} {position}: {held.Text}");
+            }
+            Record(); return reached;
+        }
         string Record()
         {
             checks.TryAdd("C9", "NOT_RUN");

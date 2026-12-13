@@ -7,6 +7,22 @@ using L5R.Core;
 internal static class Batch336Support
 {
     public static void Check(bool ok, string message = "Assertion failed") { if (!ok) throw new Exception(message); }
+
+    /// <summary>Issue #1538: for a trait without "may" that needs a choice, its window cannot be passed while it can be used. Passes on a copy until a pass is refused (true: the trait held
+    /// its window, the check the caller's "closed window" assertions stand for). False for every other ability: the caller checks the window closes as before.</summary>
+    public static bool MandatoryHeld(MatchEngine e, string ability)
+    {
+        if (!MandatoryTraits.NeedsChoice(ability)) return false;
+        var copy = e.Clone();
+        for (var guard = 0; guard < 12 && copy.State.PendingChoice is not null; guard++)
+        {
+            var passed = copy.Execute(new GameCommand("declineReaction", copy.State.PriorityPlayerId, copy.Version));
+            if (passed.Accepted) continue;
+            Check(passed.Error!.Contains(MandatoryTraits.PassBarred, StringComparison.Ordinal), $"{ability}: the pass was refused for another reason: {passed.Error}");
+            return true;
+        }
+        throw new Exception($"{ability}: a trait without \"may\" let its window be passed");
+    }
     public static void Eq<T>(T actual, T expected, string message = "Values differ") => Check(EqualityComparer<T>.Default.Equals(actual, expected), $"{message}: expected {expected}; got {actual}");
 
     public static CardInstance Add(MatchState s, string def, int owner, Zone zone, bool bowed = false, int? province = null, string? parent = null)

@@ -22,7 +22,7 @@ public sealed partial class MatchEngine
         // A query may still seed derived data lazily (PrintedHoldsSeeded), so the match is not byte-identical afterwards; what matters is that no Gold payment token
         // changes during the call, and VerifyQueryScopeForTests recomputes every remembered list at each reuse to prove that.
         _queryScopeDepth++;
-        try { return WithHiddenProvinceTargets(WithNewTargetFlags(WithPlayerChoiceDefaults(WithReactionFocus(QueryActionsUnscoped(playerId), playerId), playerId))); } // issue #1533: a face-down province card is offered by its place // issue #1380 (ReactionFocus.cs): a Reaction names the cards it answers for
+        try { return WithMandatoryTraitPasses(WithHiddenProvinceTargets(WithNewTargetFlags(WithPlayerChoiceDefaults(WithReactionFocus(QueryActionsUnscoped(playerId), playerId), playerId)))); } // issue #1533: a face-down province card is offered by its place // issue #1380 (ReactionFocus.cs): a Reaction names the cards it answers for
         finally { if (--_queryScopeDepth == 0) { _paymentTokenMemo = null; _quoteMemo = null; } }
     }
 

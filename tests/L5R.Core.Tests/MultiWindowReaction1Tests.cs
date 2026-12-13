@@ -34,11 +34,14 @@ internal static partial class MultiWindowReaction1Tests
         var command = targetId is null ? option!.Command! : option!.Command! with { TargetId = targetId };
         Check(!CanUse(e, 1 - owner, ability, cardId), ability + " is listed enabled for the other player");
         Reject(e, command with { PlayerId = 1 - owner });
-        var closed = e.Clone();
-        Settle(closed);
-        Check(closed.State.PendingChoice is null, ability + ": the window did not close");
-        Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone();
+            Settle(closed);
+            Check(closed.State.PendingChoice is null, ability + ": the window did not close");
+            Check(!CanUse(closed, owner, ability, cardId, performerId), ability + " is still offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         return command;
     }
 
@@ -107,9 +110,12 @@ internal static partial class MultiWindowReaction1Tests
             var offer = Offer(e, 0, ability, id, victim.Id);
             Check(!CanUse(e, 1, ability, id), "the other player is offered Izuna's Reaction");
             Reject(e, offer with { PlayerId = 1 });
-            var closed = e.Clone(); Settle(closed);
-            Check(!CanUse(closed, 0, ability, id), ability + " is offered after the window closed");
-            Reject(closed, offer with { ExpectedVersion = closed.Version });
+            if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+            {
+                var closed = e.Clone(); Settle(closed);
+                Check(!CanUse(closed, 0, ability, id), ability + " is offered after the window closed");
+                Reject(closed, offer with { ExpectedVersion = closed.Version });
+            }
             Accept(e, offer);
             Check(e.State.Cards[victim.Id].Dishonorable, ability + ": the target was dishonored");
             Check(e.State.Cards[victim.Id].GrantedKeywords.Any(k => k.Keyword == keyword), ability + ": permanently gave " + keyword);
@@ -157,9 +163,12 @@ internal static partial class MultiWindowReaction1Tests
                 var option = Options(e, 0, ability, id).FirstOrDefault(o => o.Enabled && o.Command!.TargetPlayerId == chosen) ?? throw new Exception($"{ability} for player {chosen} not offered in {e.State.PendingChoice?.Type}: " + string.Join("; ", e.QueryActions(0).Select(a => a.Type + ":" + a.Label + (a.Enabled ? "" : " off " + a.Reason))));
                 Check(!CanUse(e, 1, ability, id), "the other player is offered Horume's Reaction");
                 Reject(e, option.Command! with { PlayerId = 1 });
-                var closed = e.Clone(); Settle(closed);
-                Check(!CanUse(closed, 0, ability, id), ability + " offered after the window closed");
-                Reject(closed, option.Command! with { ExpectedVersion = closed.Version });
+                if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+                {
+                    var closed = e.Clone(); Settle(closed);
+                    Check(!CanUse(closed, 0, ability, id), ability + " offered after the window closed");
+                    Reject(closed, option.Command! with { ExpectedVersion = closed.Version });
+                }
                 var before = Honor(e, chosen);
                 Accept(e, option.Command!);
                 Eq(Honor(e, chosen), before + delta, $"{ability} on player {chosen}");
@@ -211,9 +220,12 @@ internal static partial class MultiWindowReaction1Tests
         var command = option.Command! with { TargetId = cheap.Id };
         Check(!CanUse(e, 1, ability, id), "the other player is offered Seiken's recruit");
         Reject(e, command with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, id), "offered after the window closed");
-        Reject(closed, command with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, id), "offered after the window closed");
+            Reject(closed, command with { ExpectedVersion = closed.Version });
+        }
         var honor = Honor(e, 0);
         Accept(e, command);
         Check(e.State.Cards[cheap.Id].Zone is Zone.Home or Zone.Battlefield, "the Samurai was recruited into play");
@@ -276,9 +288,12 @@ internal static partial class MultiWindowReaction1Tests
         var lose = options.First(o => o.Command!.TargetPlayerId == 1).Command!;
         Check(!CanUse(e, 1, ability, sword.Id), "the other player is offered the Reaction");
         Reject(e, lose with { PlayerId = 1 });
-        var closed = e.Clone(); Settle(closed);
-        Check(!CanUse(closed, 0, ability, sword.Id), "offered after the window closed");
-        Reject(closed, lose with { ExpectedVersion = closed.Version });
+        if (!MandatoryHeld(e, ability)) // issue #1538: a trait without "may" holds its window
+        {
+            var closed = e.Clone(); Settle(closed);
+            Check(!CanUse(closed, 0, ability, sword.Id), "offered after the window closed");
+            Reject(closed, lose with { ExpectedVersion = closed.Version });
+        }
         var theirs = Honor(e, 1);
         Accept(e, lose);
         Eq(Honor(e, 1), theirs - 2, "the chosen player lost 2 Honor");

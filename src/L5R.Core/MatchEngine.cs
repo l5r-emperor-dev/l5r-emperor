@@ -289,6 +289,7 @@ public sealed partial class MatchEngine
         if (command.PlayerId is < 0 or > 1) return Reject("Unknown player.");
         if (command.ExpectedVersion != _state.Version) return Reject("The board has changed. Refresh before acting.");
         if (_state.WinnerId is not null) return Reject("The match has finished.");
+        if (MandatoryTraitPassRefusal(command) is { } owedTrait) return Reject(owedTrait); // issue #1538: a trait without "may" that can be used is not passed
         var original = _state;
         // Ten Thousand Temples (issue #492, group F): the answer to an Honor loss decision replays the command that reached it, from the state it started in, with the decisions made so far.
         var execute = command; MatchState? cleanBase = null;

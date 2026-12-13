@@ -153,10 +153,10 @@ internal static class TfGearTests
         Accept(e2, Enabled(e2, 0, TfGearAbilities.BandCreate, band2.Id).Command! with { TargetId = null, Selections = [Pick("hosts", host2.Id)] });
         Eq(e2.State.Cards.Values.Count(c => c.DefinitionId == Conscripts && c.AttachedTo == host2.Id), 1, "a single chosen Personality receives a single Follower");
         Eq(e2.State.Cards.Values.Count(c => c.DefinitionId == Conscripts), 1);
-        // It is a Reaction: it may be declined.
+        // A trait without "may" (issue #1538): its window is not passed while it can be used.
         var (e3, _, _, _, _) = BandInPlay();
-        Accept(e3, Decline(e3));
-        Eq(e3.State.Cards.Values.Count(c => c.DefinitionId == Conscripts), 0, "declining creates nothing");
+        Check(Batch336Support.MandatoryHeld(e3, TfGearAbilities.BandCreate), "Band of Brothers holds its window");
+        Reject(e3, Decline(e3));
     }
 
     // ---- Camel Mounts ---------------------------------------------------------------------------------------------------------------------------------------------------------
