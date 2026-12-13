@@ -123,6 +123,13 @@ Hidden Falls Dojo is the one Recon Limited/Open ability that targets a province.
 - **Date:** 2026-09-25
 - **Source:** [Mechanics batch](../decisions/2026-09-25-mechanics-batch.md)
 
+### R-109 — Two Hands' actions include Strategies the Kensai performs
+Two Hands' "two additional Battle actions from cards in his unit" may also be taken with Strategies from the hand that the chosen Kensai performs. The player takes both before the opponent acts. A Strategy another Personality performs is an ordinary action and ends them.
+
+- **Cards/primitives:** Two Hands (oracle-l5r-10175); `AdditionalActionGrant.StrategyPerformerId`, `StrategyPerformerGrantMatches` (TwoHandsStrategies.cs), from rules revision 8. Tests: `two-hands`.
+- **Date:** 2026-12-13
+- **Source:** Mendon, issue #1540: "Two hands needs to grant 2 actions to a player in sequence after it is played before the opponent gets to take an action." Asked what may take them: his unit plus his Strategies.
+
 ## Costs and payment
 
 ### R-008 — Equip (Limited) attaches Spells, Followers and Items

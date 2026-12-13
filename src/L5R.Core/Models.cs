@@ -680,7 +680,9 @@ public sealed record AdditionalActionGrant(int PlayerId, string[]? ScopeCardIds,
     // Primitive P17 (issue #721, AdditionalActionScope.cs) -- appended LAST, passed by name: the grant is spent only by a command that uses one of these abilities (Mirumoto Kalen - exp's second printed ability).
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? ScopeAbilityIds = null,
     // Issue #1333 -- appended LAST, passed by name: the card whose ability made the grant, for the holder's "Take an Additional Action Using ..." box.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SourceCardId = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SourceCardId = null,
+    // Issue #1540 -- appended LAST, passed by name: a Strategy this Personality performs also spends the grant, beside the ScopeCardIds (Two Hands: "from cards in his unit", Mendon's ruling).
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StrategyPerformerId = null);
 
 /// <summary>A discard a player owes: they choose the card from their hand (Times of Strife, Daigotsu Bofana - exp's entry).
 /// Reason names the card or rule in the prompt and the event.</summary>

@@ -49,3 +49,10 @@ Mendon, 2026-12-13: "if there are no legal targets an automatic effect does not 
   - Invest stays optional.
 - **Not done:** Hantei XVI's search lets the player choose which pile to search. If the chosen pile has no qualifying card, the search ends with nothing even when the other pile has one.
 - **Face-down targets** in the sidebar's target list read as the province picker does ("Opponent's Province 2 · Face down"), with no Force.
+
+## Follow-up: Two Hands (issue #1540)
+
+Mendon, 2026-12-13, after playing Two Hands on Mirumoto Gobashi: it "needs to grant 2 actions to a player in sequence after it is played before the opponent gets to take an action." His second action was a Strategy from his hand, which the engine treated as an ordinary action: it ended the two actions and passed priority. Asked what may take them, he chose the Kensai's unit plus the Strategies he performs.
+
+- **From rules revision 8**, a Strategy the chosen Kensai performs takes one of Two Hands' actions, as a card in his unit does, and the player keeps priority for the other. A Strategy another Personality performs still ends them. A game recorded earlier replays as played.
+- The held-action box reads "any cards in his unit, or a Strategy he performs, may act".

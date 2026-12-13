@@ -57,7 +57,7 @@ public partial class Main
             {
                 var left = held.Count >= 2 ? "Up to Two Actions" : "One More Action";
                 return new($"Take {left} from \"{personality.Definition!.Name}\"'s Unit",
-                    $"{source}: any cards in his unit may act ({held.Count} left). Other actions give no new additional actions this battle.", personality.Id);
+                    $"{source}: any cards in his unit{(held.HisStrategies ? ", or a Strategy he performs," : "")} may act ({held.Count} left). Other actions give no new additional actions this battle.", personality.Id);
             }
             if (personality is not null) return new($"Take an Additional Action Using \"{personality.Definition!.Name}\"", source == personality.Definition.Name ? $"{personality.Definition.Name} must perform it.{decline}" : $"{source}: {personality.Definition.Name} must perform it.{decline}", personality.Id);
             if (cards.Length == 1 && cards[0]!.Zone == Zone.Attached && cards[0]!.Definition is { } attached)
