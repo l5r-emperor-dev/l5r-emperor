@@ -14,6 +14,7 @@ public partial class Main
     private VBoxContainer _sidebarNormal = null!, _availableList = null!;
     private ScrollContainer _availableMenu = null!;
     private ActionOption? _availableDraftAtOpen;
+    private readonly Dictionary<int, ActionOption> _availableOptions = []; // each menu line's option, by the key its control carries (the replay check reads it)
 
     // The toggle, then two columns in the same place: the usual sidebar (returned, for the rest of the build to fill) and the Action menu, one shown at a time.
     private VBoxContainer BuildAvailableActions(VBoxContainer side)
@@ -89,7 +90,7 @@ public partial class Main
         _availableToggle.Text = _availableOpen ? "Return to sidebar" : rows.Length > 0 ? $"Show available actions ({rows.Length})" : "Show available actions";
         _availableMenu.Visible = _availableOpen; _sidebarNormal.Visible = !_availableOpen;
         if (!_availableOpen) return;
-        Palette.Clear(_availableList);
+        Palette.Clear(_availableList); _availableOptions.Clear();
         _availableList.AddChild(Palette.Text("AVAILABLE ACTIONS", 12, Palette.Gold));
         var when = View.PendingChoice is not null ? View.ReactionPresentation?.Title ?? "Reaction window" : HumanPhase(View.Phase) + (BattleTracker.InBattle(View.Phase) && View.CurrentBattleProvince is int p ? $" · Province {p + 1}" : "");
         var title = Palette.Wrapped(when, 24); title.AddThemeFontOverride("font", SidebarSkin.Bold); _availableList.AddChild(title);
@@ -131,6 +132,7 @@ public partial class Main
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop, MouseDefaultCursorShape = Control.CursorShape.PointingHand, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TooltipText = row.Option.Label };
         var normal = new StyleBoxFlat { BgColor = new Color(1, 1, 1, .035f), ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6, BorderWidthLeft = 3, BorderColor = Palette.Gold with { A = .55f } };
         var hover = (StyleBoxFlat)normal.Duplicate(); hover.BgColor = Palette.Gold with { A = .16f }; hover.BorderColor = Palette.Gold;
+        var key = _availableOptions.Count; _availableOptions[key] = row.Option; panel.SetMeta("available_option", key);
         panel.AddThemeStyleboxOverride("panel", normal);
         panel.MouseEntered += () => panel.AddThemeStyleboxOverride("panel", hover);
         panel.MouseExited += () => panel.AddThemeStyleboxOverride("panel", normal);
