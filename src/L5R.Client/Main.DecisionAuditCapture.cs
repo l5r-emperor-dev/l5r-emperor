@@ -21,7 +21,7 @@ public partial class Main
     }
 
     // General chrome, never the answer to a decision (and some would leave the match).
-    private static readonly Regex AuditChrome = new(@"^(Concede.*|Return to main menu|Main menu|Start another practice|Shown cards.*|Inspect.*|Open gallery|Dead.*|Pass device.*|Menu|Settings|Rules|Help|Clear selection|Cancel.*|← Back.*|Back.*)$");
+    private static readonly Regex AuditChrome = new(@"^(Concede.*|Return to main menu|Show available actions.*|Return to sidebar|Main menu|Start another practice|Shown cards.*|Inspect.*|Open gallery|Dead.*|Pass device.*|Menu|Settings|Rules|Help|Clear selection|Cancel.*|← Back.*|Back.*)$");
     private static readonly Regex AuditConfirm = new(@"^(Confirm.*|Yes|Proceed|Done.*|OK|Okay|Play.*|Commit.*)");
 
     private static string DecisionKey(PendingChoice p, IEnumerable<ActionOption> offered) =>
