@@ -4149,6 +4149,240 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261214-090343-626.json",
+      "sha256": "13c276e2abfed9f25ccfad5d651c0c9a27e6db4d5c3a7f7700b56297c1203977",
+      "commands": 140,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Allan Unicorn",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-092435-757.json",
+      "sha256": "48354b21c131d9fa55a88851b46682b8a1f2d47d762b119ffe5be0fb244abac1",
+      "commands": 133,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Pillars of Virtue",
+          "cards": 88,
+          "fingerprint": "ddae4dcf70e4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 84,
+          "fingerprint": "641886035dc1"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Enlightenment",
+        "opponentDeck": "Classic Lion",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-095621-590.json",
+      "sha256": "662ab89d06223885ed0d4f7f82482a933e2322a03d1eba4041223a08445b1bff",
+      "commands": 189,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 84,
+          "fingerprint": "1fdf300d8e3d"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Phoenix Talons",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-145659-003.json",
+      "sha256": "cd652016399ddb5e9d585ba1d74a5537d7d4493014f7f76a6fe6b0738e3bb233",
+      "commands": 191,
+      "turns": 13,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-161335-768.json",
+      "sha256": "1cedd307ae7db1c1a0ab3eba643ee652e5f1debee49d920fbbce7096787fe158",
+      "commands": 196,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Kitsune",
+          "cards": 85,
+          "fingerprint": "7c1bd727ff95"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Spirits",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-163443-431.json",
+      "sha256": "0c7c9c414e92d7f719862df4349e1975f93611e00c59fa1246a1137a47a9ecda",
+      "commands": 207,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Steel Soul Dojo",
+          "cards": 83,
+          "fingerprint": "d6c23492dc06"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Spider Conquer",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-165219-619.json",
+      "sha256": "4862c2046884b12a6388337a00e631b0d2740d3b508a0f2b3145ef7ca2b47796",
+      "commands": 248,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Kitsune",
+          "cards": 85,
+          "fingerprint": "7c1bd727ff95"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Spirits",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-170502-928.json",
+      "sha256": "bf7b0c84cd3cf90c4c642a008160cb140ce920ccf56318885a39164e5225fae0",
+      "commands": 180,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Kitsune",
+          "cards": 85,
+          "fingerprint": "7c1bd727ff95"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 84,
+          "fingerprint": "1fdf300d8e3d"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Mantis Spirits",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-171504-371.json",
+      "sha256": "6607d52d7222ab6b79fb20a43059e3690b9b596f0f33934fdd775d3dbc192e48",
+      "commands": 158,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Library of Rebirth",
+          "cards": 84,
+          "fingerprint": "1fdf300d8e3d"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Phoenix Talons",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
