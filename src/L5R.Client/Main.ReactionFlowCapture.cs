@@ -343,6 +343,7 @@ public partial class Main
             if (_captureMode.Contains("cardsweep")) { await CaptureCardSweep(seat); return; } // issue #1530: the card validation sweep (Main.CardSweepCapture.cs)
             if (_captureMode.Contains("armor")) { await CaptureArmorOfTheHeavens(seat); return; }
             if (_captureMode.Contains("words")) { await CaptureWordsDefaultFlow(seat); return; } // issue #1388 (Main.PlayerDefaultCapture.cs)
+            if (_captureMode.Contains("available")) { await CaptureAvailableActions(seat); return; } // issue #1549 (Main.AvailableActionsCapture.cs)
             if (_captureMode.Contains("passall")) { await CapturePassAllAfterReactions(seat); return; } // issue #1511 (Main.PassAllCapture.cs)
             if (_captureMode.Contains("equipbox")) { await CaptureEquipBattleBox(seat); return; } // issue #1517 (Main.EquipBoxCapture.cs)
             if (_captureMode.Contains("battleplay")) { await CaptureBattleSelectPlay(seat); return; } // issue #1519 (Main.BattleSelectCapture.cs)

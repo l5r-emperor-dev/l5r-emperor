@@ -505,6 +505,7 @@ public partial class Main : Node
         inspectorPanel.AddThemeStyleboxOverride("panel", SidebarSkin.Surface());
         var side = new VBoxContainer(); side.AddThemeConstantOverride("separation", 10); inspectorPanel.AddChild(side);
         _seatLabel = Palette.Text("", 13, Palette.Gold); _seatLabel.Visible = false; side.AddChild(_seatLabel);
+        side = BuildAvailableActions(side); // issue #1549 (Main.AvailableActions.cs): the usual sidebar goes in a column the Action menu can replace
         _sidebarHeader = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }; side.AddChild(new SidebarScroll { MaxHeight = 250 }); side.GetChild<SidebarScroll>(-1).AddChild(_sidebarHeader);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; side.AddChild(scroll);
         _inspector = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }; _inspector.AddThemeConstantOverride("separation", 10); scroll.AddChild(_inspector);
@@ -626,7 +627,7 @@ public partial class Main : Node
         ObserveCopyResults();
         FrameDynasty(); // before the End Dynasty button is built
         OpenPreselectedPurchase(); // issue #1455
-        RenderTimeline(); RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); FrameNewBattle(); FrameReactionTarget();
+        RenderTimeline(); RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); FrameNewBattle(); FrameReactionTarget(); RenderAvailableActions();
         RenderBattleFeedback();
         ObserveShownCards();
     }
