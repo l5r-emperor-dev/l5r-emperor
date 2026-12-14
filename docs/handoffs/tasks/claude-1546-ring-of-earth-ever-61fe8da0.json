@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ring of Earth and False Ring of Air count enemy units that were ever at the battlefield (destroyed or moved before the resolution), from rules revision 9 (R-110). Pass all battles already left the recruit window to the player.",
+  "validation": "check.sh --skip-client passed (all stages); ring-of-earth-opposed 3/3; ReplayCheck 159 replays legal. Not run: Windows graphical check; Mendon's own game not available to replay.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1546",
+  "branch": "claude/1546-ring-of-earth-ever",
+  "updated": "2026-12-14T09:25:34.708451+00:00"
+}

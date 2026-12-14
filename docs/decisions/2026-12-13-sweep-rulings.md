@@ -56,3 +56,10 @@ Mendon, 2026-12-13, after playing Two Hands on Mirumoto Gobashi: it "needs to gr
 
 - **From rules revision 8**, a Strategy the chosen Kensai performs takes one of Two Hands' actions, as a card in his unit does, and the player keeps priority for the other. A Strategy another Personality performs still ends them. A game recorded earlier replays as played.
 - The held-action box reads "any cards in his unit, or a Strategy he performs, may act".
+
+## Follow-up: Ring of Earth after an opposed battle (issue #1546)
+
+Mendon, 2026-12-14: after winning a battle in which he was opposed and lost no Personalities, with Pass all battles taken, he was not offered Ring of Earth. "Ring entering play conditions being met should trigger the enter play condition and disrupt the pass all battles command. Pass all battles ONLY should pass engage reactions and the first battle action of a battle."
+
+- The engine already opened the after-battle recruit window under Pass all battles and waited for the player. Pass all battles declines only the Engage Reactions.
+- The fault was the condition: "ever any enemy units at that battlefield" was read from the armies left at the resolution, so an enemy destroyed by a battle action before it withheld the Ring. From rules revision 9 each player's facing of enemy units is recorded before and after every command of the battle (R-110). False Ring of Air's "ever a unit on the opposing side" reads the same record. A game recorded earlier replays as played.

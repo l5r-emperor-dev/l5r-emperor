@@ -425,6 +425,7 @@ public sealed partial class MatchEngine
         if (command.Type is not ("declineReaction" or "pass") && !(command.Type == "useAbility" && AbilityCatalog.All.TryGetValue(command.AbilityId ?? "", out var appliedAbility) && appliedAbility.Timing == "Reaction")) _state.ReactionsTakenThisTrigger.Clear();
         var twistWasActive = _state.TwistOfFateActive; // Twist of Fate (issue #492, group D): the additional action ends with the first command taken during it that leaves nothing open.
         var suspendedBefore = _state.SuspendedWindows.Count;
+        NoteBattleOpposition(); // issue #1546: who has faced enemy units at this battlefield, before the command can remove them
         ApplyCore(command);
         if (_honorReplayCommand is not null) return; // an Honor-change window just closed: Execute runs the command it set aside again.
         var resumed = ResumeIdleSuspendedWindow() || _state.SuspendedWindows.Count < suspendedBefore;
@@ -437,6 +438,7 @@ public sealed partial class MatchEngine
         P4CommandTail(); // Scars of War (issue #503, EmperorP4Watches.cs): "after each time it bows".
         OpenEmperorP6QueuedDecision(); // Issue #503 (EmperorP6.cs): Suikihime's leaves-play watch; the refill decisions owed by the command.
         PassAllBattlesTail(); // "Pass all battles" (issue #628): the flags last only while battles are being fought
+        NoteBattleOpposition(); // issue #1546: and after it, for units it brought to a battlefield (a battle it began)
         UnbowCardsInPiles(); // issue #1491 (Mendon): dead and discarded cards are not bowed
         EnterRevealedCelestials(); // issue #644: a Celestial turned face up anywhere enters play at once
         OpenP3EntryWindow(); // Easy Persuasion (issue #503): the window after a Personality entered play, for either player
@@ -1816,8 +1818,8 @@ public sealed partial class MatchEngine
             // Ring recruitment (issue #194): checked with this resolution's own facts, before the
             // per-battle flags below reset. False Ring of Air and Ring of Earth require an outright
             // win (Ring of Earth also needs none of the winner's Personalities destroyed during the battle); Ring of Fire does not (see the tie branch below).
-            GrantRingRecruit(Player(attacker), d.Length > 0, "false-ring-of-air-recruit");
-            GrantRingRecruit(Player(attacker), d.Length > 0 && !Player(attacker).PersonalityDestroyedThisBattle, "ring-of-earth-recruit");
+            GrantRingRecruit(Player(attacker), EverOpposed(attacker, d), "false-ring-of-air-recruit");
+            GrantRingRecruit(Player(attacker), EverOpposed(attacker, d) && !Player(attacker).PersonalityDestroyedThisBattle, "ring-of-earth-recruit");
             GrantRingRecruit(Player(attacker), destroyedDefenders > 0 || destroyedProvince, "ring-of-fire-recruit");
         }
         else if (defenderWon)
@@ -1825,8 +1827,8 @@ public sealed partial class MatchEngine
             var destroyedAttackers = DestroyUnits(TfResolutionDestroyable(a, false));
             destroyedByPlayer[defender] = destroyedAttackers; losers.Add(attacker);
             if (GainResolutionHonor(defender, d, ResolutionHonor(defender, attacker, destroyedAttackers * 2), "Battle victory")) CheckEarthFlowsBonus(defender, d);
-            GrantRingRecruit(Player(defender), a.Length > 0, "false-ring-of-air-recruit");
-            GrantRingRecruit(Player(defender), a.Length > 0 && !Player(defender).PersonalityDestroyedThisBattle, "ring-of-earth-recruit");
+            GrantRingRecruit(Player(defender), EverOpposed(defender, a), "false-ring-of-air-recruit");
+            GrantRingRecruit(Player(defender), EverOpposed(defender, a) && !Player(defender).PersonalityDestroyedThisBattle, "ring-of-earth-recruit");
             GrantRingRecruit(Player(defender), destroyedAttackers > 0, "ring-of-fire-recruit");
         }
         else if (a.Length > 0 && d.Length > 0)
@@ -1972,7 +1974,7 @@ public sealed partial class MatchEngine
         // Force redirection (issue #216) is "for the duration of the battle," same reasoning.
         _state.ForceRedirects.Clear();
         // Ring of Water's own recruitment condition (issue #194) is battle-scoped, same reasoning.
-        foreach (var p in _state.Players) { p.TerrainPlayedThisBattle = false; p.TerrainDestroyedThisBattle = false; p.PersonalityDestroyedThisBattle = false; }
+        foreach (var p in _state.Players) { p.TerrainPlayedThisBattle = false; p.TerrainDestroyedThisBattle = false; p.PersonalityDestroyedThisBattle = false; p.EnemyUnitsEverAtBattle = false; }
         if (_state.WinnerId is not null) return;
         // Overconfident (issue #223): a chance to react to anything this battle's own resolution
         // (DestroyUnits, above) just killed, before the battle actually closes out. Deferred here,
