@@ -433,6 +433,9 @@ public sealed class PlayerState
     public List<string> BattleActionTitles { get; set; } = [];
     // Ring of Earth's recruitment condition: one of this player's Personalities was destroyed while in play during this battle; cleared when the battle ends.
     public bool PersonalityDestroyedThisBattle { get; set; }
+    // Issue #1546: Ring of Earth's and False Ring of Air's "if there were ever any enemy units at that battlefield": an enemy unit was at the current battlefield at some point of this battle,
+    // seen before and after every command (BattleOpposition.cs); cleared when the battle ends.
+    public bool EnemyUnitsEverAtBattle { get; set; }
     // Moshi Madoka - exp (Gempukku pass, issue #461): "If you have attached a card from your hand this turn" -- set wherever a card leaves the hand to become an attachment, reset every StartTurn.
     public bool AttachedFromHandThisTurn { get; set; }
     // Emperor Edition remaining-cards pass (issue #492), group F. Alter History: "until the game ends, he may ignore Honor Requirements when bringing Personalities into play". Benefices of the Emperor:

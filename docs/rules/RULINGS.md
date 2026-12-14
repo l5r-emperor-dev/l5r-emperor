@@ -199,6 +199,13 @@ windows close.
 - **Date:** 2026-09-25
 - **Source:** [Rend the Soul, No Hiding Place, the Ring searches](../decisions/2026-09-25-rend-no-hiding-place-ring-search.md)
 
+### R-110 — "Ever any enemy units" counts units gone before the resolution
+Ring of Earth's "if there were ever any enemy units at that battlefield" and False Ring of Air's "ever a unit on the opposing side" count an enemy unit that was at the battlefield at any point of the battle, including one destroyed or moved away by a battle action before the resolution. A met Ring condition opens its after-battle window even when its player has taken Pass all battles, which passes only Engage Reactions and battle actions.
+
+- **Cards/primitives:** Ring of Earth (oracle-l5r-6334), False Ring of Air; `PlayerState.EnemyUnitsEverAtBattle`, `NoteBattleOpposition`, `EverOpposed` (BattleOpposition.cs), from rules revision 9. Tests: `ring-of-earth-opposed`.
+- **Date:** 2026-12-14
+- **Source:** Mendon, issue #1546: "Ring entering play conditions being met should trigger the enter play condition and disrupt the pass all battles command. Pass all battles ONLY should pass engage reactions and the first battle action of a battle."
+
 ## Duels and focus
 
 ### R-013 — A Focus Effect is not an action
