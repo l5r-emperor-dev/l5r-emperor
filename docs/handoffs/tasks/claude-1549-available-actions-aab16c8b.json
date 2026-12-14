@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Show available actions (#1549): a sidebar toggle replaces the sidebar with an Action menu listing every action available now in any phase or window, grouped by where the card is (battlefield, hand, home, provinces, dead pile, discard piles), with the sidebar's pass/end-phase buttons under Or. Clicking a line begins that action; its targets, payment and Play continue in the sidebar. Hidden in tutorials. Design approved by Mendon from native screenshots.",
+  "validation": "bash tools/check-available-actions-ui.sh menu replay: PASS (menu in battle incl. Daigotsu Yutaka's dead-pile return, Engage window, Action, Dynasty, opponent deciding; replay of practice-20261208-164520-262.json, 270 commands, all 135 of Mendon's commands begun from the menu by click and wheel scroll, final digest matches; menu open +~2 ms per sidebar render, closed 0.02 ms, <=76 nodes, no orphan nodes, memory equal to a menu-less run within noise). Native checks PASS: reaction-flow (13 specs incl. 1280x800 layout), board, table-click, direct-play, ui-consolidation, decision-audit. check-battle-sequence-ui.sh fails at its override scenario identically on unmodified main e5574886 (pre-existing, not this change). macOS only; no Windows graphical playtest.",
+  "remaining": "None; ready for review. Pre-existing battle-sequence native check failure on main (override scenario) is left for Mendon to decide whether to file.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1549",
+  "branch": "claude/1549-available-actions",
+  "updated": "2026-12-14T20:43:19.268326+00:00"
+}

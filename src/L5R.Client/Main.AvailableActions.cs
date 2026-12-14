@@ -81,6 +81,9 @@ public partial class Main
     private void RenderAvailableActions()
     {
         if (_availableMenu is null) return;
+        // A lesson's coach points at the usual sidebar; the menu is not part of the tutorials.
+        _availableToggle.Visible = _session.Tutorial is null;
+        if (_session.Tutorial is not null) _availableOpen = false;
         // An action begun from the menu (or from the table) continues in the usual sidebar: its targets, payment and confirmation are there.
         if (_availableOpen && _chosen is not null && !ReferenceEquals(_chosen, _availableDraftAtOpen)) _availableOpen = false;
         var rows = AvailableRows();

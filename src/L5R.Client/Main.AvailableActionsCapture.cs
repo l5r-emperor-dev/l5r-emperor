@@ -13,6 +13,7 @@ public partial class Main
         var battle = PublishedPhaseTable(seat, Phase.Battle);
         SupportFixtureCard(battle, 10086, seat, Zone.Dead); // Daigotsu Yutaka
         await ShowAvailable(ReactionCaptureEngine(battle), seat, "-battle");
+        SupportRequire(AvailableRows().Any(r => r.Group == "Your dead pile" && r.Title == "Daigotsu Yutaka" && r.Cost == "7 Gold"), "Daigotsu Yutaka's return from the dead pile is not in the menu"); // the case that started issue #1549
         await ClickAvailable("If Yutaka is dead", "-battle-yutaka");
 
 
@@ -39,6 +40,7 @@ public partial class Main
         // 5. The opponent holds priority.
         var waiting = PublishedPhaseTable(seat, Phase.Action); waiting.PriorityPlayerId = 1 - seat;
         await ShowAvailable(ReactionCaptureEngine(waiting), seat, "-waiting");
+        SupportRequire(AvailableRows().Length == 0 && !MenuLines().Any(), "The menu offers actions while the opponent holds priority");
 
         // 6. Closed: the toggle alone, with its count.
         var closed = PublishedPhaseTable(seat, Phase.Battle); SupportFixtureCard(closed, 10086, seat, Zone.Dead);
@@ -54,7 +56,7 @@ public partial class Main
         await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Action)), seat, c => c.Zone == Zone.Home && c.OwnerId == seat && c.Definition?.Type == CardType.Personality, "-selected-action");
         await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Dynasty)), seat, c => c.Zone == Zone.Home && c.OwnerId == seat && c.Definition?.Type == CardType.Holding, "-selected-dynasty-holding");
         await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Dynasty)), seat, c => c.Zone == Zone.Province && c.OwnerId == seat && c.FaceUp, "-selected-dynasty-province");
-        GD.Print("AVAILABLE_ACTIONS_PASS: captured battle, engage, action, dynasty, waiting and closed");
+        GD.Print("AVAILABLE_ACTIONS_PASS: the menu replaced the sidebar and began its actions in battle (Yutaka from the dead pile), the Engage window, the Action and Dynasty phases; empty while the opponent decides");
         GetTree().Quit();
     }
 
