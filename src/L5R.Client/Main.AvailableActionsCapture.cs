@@ -28,6 +28,11 @@ public partial class Main
 
         // 3. Action phase and 4. Dynasty phase, from the same real decks.
         await ShowAvailable(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Action)), seat, "-action");
+        await ClickAvailable("Equip", "-action-equip");
+        await ShowAvailable(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Action)), seat, "-action-again");
+        await ClickAvailable("Perform", "-action-strategy");
+        await ShowAvailable(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Action)), seat, "-action-again");
+        await ClickAvailable("Once-per-game", "-action-keep");
         await ShowAvailable(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Dynasty)), seat, "-dynasty");
         await ClickAvailable("Buy", "-dynasty-buy");
 
@@ -39,6 +44,16 @@ public partial class Main
         var closed = PublishedPhaseTable(seat, Phase.Battle); SupportFixtureCard(closed, 10086, seat, Zone.Dead);
         await LoadSupportFixture(ReactionCaptureEngine(closed), seat); _availableOpen = false; RenderAvailableActions(); await EventFrames(10);
         await SupportCapture("-closed");
+        // The usual sidebar (menu closed) with a card selected, in each phase.
+        await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Battle)), seat, c => c.Zone == Zone.Battlefield && c.OwnerId == seat && c.Definition?.Type == CardType.Personality, "-selected-battle");
+        var engage2 = ReactionCaptureTable(seat, Phase.BattleSelection);
+        SupportFixtureCard(engage2, "training-scout-samurai", seat, Zone.Battlefield, 0); SupportFixtureCard(engage2, "training-lion-samurai", 1 - seat, Zone.Battlefield, 0);
+        SupportFixtureCard(engage2, 8639, seat, Zone.Hand); SupportFixtureCard(engage2, 10135, seat, Zone.Hand);
+        var engage2Engine = ReactionCaptureEngine(engage2); ReactionCaptureAccept(engage2Engine, new GameCommand("selectBattle", seat, engage2Engine.Version, Province: 0));
+        await SelectedSidebar(engage2Engine, seat, c => c.Zone == Zone.Battlefield && c.OwnerId == seat, "-selected-engage");
+        await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Action)), seat, c => c.Zone == Zone.Home && c.OwnerId == seat && c.Definition?.Type == CardType.Personality, "-selected-action");
+        await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Dynasty)), seat, c => c.Zone == Zone.Home && c.OwnerId == seat && c.Definition?.Type == CardType.Holding, "-selected-dynasty-holding");
+        await SelectedSidebar(ReactionCaptureEngine(PublishedPhaseTable(seat, Phase.Dynasty)), seat, c => c.Zone == Zone.Province && c.OwnerId == seat && c.FaceUp, "-selected-dynasty-province");
         GD.Print("AVAILABLE_ACTIONS_PASS: captured battle, engage, action, dynasty, waiting and closed");
         GetTree().Quit();
     }
@@ -51,6 +66,17 @@ public partial class Main
         SupportRequire(_availableMenu.Visible && !_sidebarNormal.Visible, "The Action menu did not replace the sidebar");
         await SupportCapture(suffix);
         GD.Print($"AVAILABLE {suffix}: {string.Join(" | ", AvailableRows().Select(r => $"{r.Group}: {r.Title} — {r.Detail} {r.Cost}"))}");
+    }
+
+    // Loads the position with the menu closed and clicks the first of the player's cards that matches, as a player selecting it.
+    private async Task SelectedSidebar(MatchEngine engine, int seat, Func<CardView, bool> pick, string suffix)
+    {
+        _availableOpen = false;
+        await LoadSupportFixture(engine, seat);
+        var tile = _tiles.First(t => pick(t.Card));
+        await SupportClick(tile); await EventFrames(16);
+        await SupportCapture(suffix);
+        GD.Print($"AVAILABLE {suffix}: selected {tile.Card.Definition?.Name}; chosen {_chosen?.Type}");
     }
 
     // Clicks the first menu line whose words begin so: the menu gives way to the usual sidebar, with that action drafted.
