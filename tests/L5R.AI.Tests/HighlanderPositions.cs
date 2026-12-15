@@ -67,10 +67,17 @@ internal static class HighlanderPositions
         var lines = new List<string>(); long lastEvent = game.State.Events.LastOrDefault()?.Sequence ?? -1;
         int agree = 0, choices = 0, searched = 0, over = 0, refused = 0;
         var start = game.GetView(0);
-        lines.Add(JsonSerializer.Serialize(new
+        lines.Add(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            header = true, game = Path.GetFileName(replayPath), humanStronghold = start.Players[0].Stronghold.Definition?.Name, botStronghold = start.Players[1].Stronghold.Definition?.Name,
-            humanDeck = replay.Practice?.YourDeck, botDeck = replay.Practice?.OpponentDeck, botLevel = replay.Practice?.BotLevel, commands = replay.Commands.Length, search
+            ["header"] = true,
+            ["game"] = Path.GetFileName(replayPath),
+            ["humanStronghold"] = start.Players[0].Stronghold.Definition?.Name,
+            ["botStronghold"] = start.Players[1].Stronghold.Definition?.Name,
+            ["humanDeck"] = replay.Practice?.YourDeck,
+            ["botDeck"] = replay.Practice?.OpponentDeck,
+            ["botLevel"] = replay.Practice?.BotLevel,
+            ["commands"] = replay.Commands.Length,
+            ["search"] = search
         }, Line));
         for (var index = 0; index < replay.Commands.Length; index++)
         {
@@ -91,10 +98,27 @@ internal static class HighlanderPositions
             var hardCardType = answer?.CardId is { } hid && game.State.Cards.TryGetValue(hid, out var hcard) && CardCatalog.Cards.TryGetValue(hcard.DefinitionId, out var hdef) ? hdef.Type.ToString() : null;
             var record = new Dictionary<string, object?>
             {
-                ["i"] = index, ["seat"] = seat, ["turn"] = view.TurnNumber, ["phase"] = view.Phase.ToString(), ["active"] = view.ActivePlayerId, ["type"] = command.Type, ["cardType"] = cardType,
-                ["played"] = played, ["hard"] = hard, ["hardType"] = answer?.Type, ["hardCardType"] = hardCardType, ["agree"] = same, ["forced"] = forced, ["options"] = offered.Length,
-                ["searched"] = didSearch, ["overLimit"] = overLimit, ["ms"] = (int)timer.Elapsed.TotalMilliseconds, ["look"] = looks.Length == 0 ? null : looks,
-                ["p"] = Chance(view), ["pBot"] = Chance(botView), ["f"] = Features(view),
+                ["i"] = index,
+                ["seat"] = seat,
+                ["turn"] = view.TurnNumber,
+                ["phase"] = view.Phase.ToString(),
+                ["active"] = view.ActivePlayerId,
+                ["type"] = command.Type,
+                ["cardType"] = cardType,
+                ["played"] = played,
+                ["hard"] = hard,
+                ["hardType"] = answer?.Type,
+                ["hardCardType"] = hardCardType,
+                ["agree"] = same,
+                ["forced"] = forced,
+                ["options"] = offered.Length,
+                ["searched"] = didSearch,
+                ["overLimit"] = overLimit,
+                ["ms"] = (int)timer.Elapsed.TotalMilliseconds,
+                ["look"] = looks.Length == 0 ? null : looks,
+                ["p"] = Chance(view),
+                ["pBot"] = Chance(botView),
+                ["f"] = Features(view),
             };
             // During an attack: each Personality in an army (seat, Province, the unit's Force, bowed) and the defender's Province Strengths, so a battle's paper odds at its start
             // can be set beside its result. Public facts only.
@@ -111,7 +135,20 @@ internal static class HighlanderPositions
             lines.Add(JsonSerializer.Serialize(record, Line));
         }
         var end = game.GetView(0);
-        lines.Add(JsonSerializer.Serialize(new { footer = true, winner = end.WinnerId, reason = end.VictoryReason, turn = end.TurnNumber, digest = game.Digest(), finalDigest = replay.FinalDigest, refused, choices, agree, searched, overLimit = over }, Line));
+        lines.Add(JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["footer"] = true,
+            ["winner"] = end.WinnerId,
+            ["reason"] = end.VictoryReason,
+            ["turn"] = end.TurnNumber,
+            ["digest"] = game.Digest(),
+            ["finalDigest"] = replay.FinalDigest,
+            ["refused"] = refused,
+            ["choices"] = choices,
+            ["agree"] = agree,
+            ["searched"] = searched,
+            ["overLimit"] = over
+        }, Line));
         var path = Path.Combine(outDir, Path.GetFileNameWithoutExtension(replayPath) + ".jsonl"); var temp = path + ".part";
         File.WriteAllLines(temp, lines); File.Move(temp, path, overwrite: true);
         return $"{Path.GetFileName(replayPath)}: winner {end.WinnerId}, {choices} choices, Hard agrees {agree}, searched {searched}, over limit {over}{(refused > 0 ? ", REFUSED" : "")}";
