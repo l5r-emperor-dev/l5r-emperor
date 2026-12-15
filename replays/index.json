@@ -4383,6 +4383,188 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261214-222754-271.json",
+      "sha256": "c2c159379460022ed563277f6248ee247229d075f67fa051b26b4fcdce545e0e",
+      "commands": 183,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Towers of the Yogo",
+          "cards": 88,
+          "fingerprint": "33deca3173c9"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual.",
+      "practice": {
+        "yourDeck": "Scorpion Lethargy",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-224239-762.json",
+      "sha256": "d3ae427265fd292b9f8246f19f7dd7edf9c8f144cb516ae92314db6d298fc813",
+      "commands": 229,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Unicorn Maidens",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-225500-383.json",
+      "sha256": "319259a7c3104f64780f8bfcd9c47addf5c668935defc038902bdcc63f2434a3",
+      "commands": 174,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual.",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-231517-305.json",
+      "sha256": "c53b305ae43f5b3cbb3f8953d64d9e75ea1c705049e97a8f9c8f57da74e6fb26",
+      "commands": 291,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual. In one of the two Unicorn Maidens games that night (23:15 or 23:32 UTC) he passed on the Chrysanthemum Blossom reaction; neither he nor the bot should ever pass it.",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Scottish Lion Deck",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-233233-502.json",
+      "sha256": "aa823e4752f3d1d7cfade7f5d911eff6920b65d53237bcdc03f3941142bb407d",
+      "commands": 233,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Plains of the Maiden",
+          "cards": 84,
+          "fingerprint": "ff5b7c806a38"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual. In one of the two Unicorn Maidens games that night (23:15 or 23:32 UTC) he passed on the Chrysanthemum Blossom reaction; neither he nor the bot should ever pass it.",
+      "practice": {
+        "yourDeck": "Unicorn Maidens",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-233742-402.json",
+      "sha256": "5249a39cf4def001831d78399c48d436ca3e8e110e926d781fd7daf0f43c0469",
+      "commands": 102,
+      "turns": 7,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual.",
+      "practice": {
+        "yourDeck": "Allan Lion MCA",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261214-234610-387.json",
+      "sha256": "cdcabfc7f4035c1c49e92ba7dc9254fb4f0566959fbd99aa1eb0a603f66a289b",
+      "commands": 138,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Eternal Victory Dojo",
+          "cards": 83,
+          "fingerprint": "413945d8cc48"
+        },
+        {
+          "stronghold": "Koshin Keep",
+          "cards": 91,
+          "fingerprint": "e34a224a65df"
+        }
+      ],
+      "note": "Late-night session: Mendon was rushing to get the last seven games in, so some of his plays were sloppier than usual.",
+      "practice": {
+        "yourDeck": "Allan Lion MCA",
+        "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [

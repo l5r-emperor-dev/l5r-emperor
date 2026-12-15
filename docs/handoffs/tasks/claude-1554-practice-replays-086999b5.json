@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added 7 practice replays from the evening of 2026-12-14 (corpus 175) with Mendon's note; every pool Stronghold now at both targets.",
+  "validation": "check_replays.py: 175 plain exports; ReplayCheck: 175 replays, every card and every move legal; --decks tables regenerated (0 still needed).",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1554",
+  "branch": "claude/1554-practice-replays",
+  "updated": "2026-12-15T00:07:40.541883+00:00"
+}
