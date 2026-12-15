@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Added Mendon's Mantis Spirits (Kyuden Kitsune) deck to the bot's pool (preloaded-decks.json); it joins after the held-out set like the #1335 decks. No bot behaviour change.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed (incl. DeckWorkshopTests shipped-deck count 20, bot tournament holdout unchanged).",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1558",
+  "branch": "claude/1558-pool-mantis-spirits",
+  "updated": "2026-12-15T16:37:02.460046+00:00"
+}
