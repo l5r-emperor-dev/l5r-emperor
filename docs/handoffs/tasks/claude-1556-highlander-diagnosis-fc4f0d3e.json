@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 1-2 (#1556): brief (docs/bots/HIGHLANDER_BRIEF.md) and roadmap rename from Toth-Amon; human-compare searches as in play at both seats (L5R_HUMAN_SEARCH, L5R_HUMAN_SEATS); bulk extractor --filter highlander-extract; held-out fifth (34 of 158 games); diagnosis of the 124 diagnosis-set games (docs/bots/experiments/2026-12-15-highlander-diagnosis.md) with ranked loss patterns, the bot's wins, agreement, card-class rule proposals, 41 games flagged for review, and the measured replay benchmark; upload-replays skill reports the benchmark.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. highlander-extract over 124 games (29.3 min, 3 jobs): every game replayed to its recorded or re-verified final state; Hard searched 5,032 times, 25 over the 10 s limit. human-compare smoke on practice-20261213-081906-881 with search on (11 searches, seat 1 reproduced 21/21) and off. No client change.",
+  "remaining": "Interview Mendon on the ranked patterns with screenshots; then choose Highlander's architecture. Not done: counterfactual playouts at turning points; the 5 dishonor losses; agreement on the held-out fifth.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1556",
+  "branch": "claude/1556-highlander-diagnosis",
+  "updated": "2026-12-15T02:18:58.449263+00:00"
+}

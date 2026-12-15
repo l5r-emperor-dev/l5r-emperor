@@ -11,6 +11,10 @@ using L5R.Core;
 //   L5R_HUMAN_REPLAY=<practice-....json>   the exported replay (required)
 //   L5R_HUMAN_OUT=<path>                   the log (default artifacts/bots/human/<replay name>.compare.log)
 //   L5R_HUMAN_BOT=contender|<arm>          the comparison bot for seat 0 (default contender; any BotTournament arm, e.g. champion)
+//   L5R_HUMAN_SEARCH=0                     the fast mode: the comparison bot gets no sampler, so a searching bot (hard, conan) decides by its rules alone. By default
+//                                          (issue #1556) it gets a sampler of the match for its seat, as the practice client gives Hard (Main.ChooseHard), and searches as in play
+//   L5R_HUMAN_SEATS=0|both                 compare seat 0 only, or also the bot's own seat (default both, issue #1556): a second memory of the same arm, with no Archetype as in the
+//                                          practice client (BotLevels.NewMemory), is asked at every seat-1 decision and its answer written beside the logged one
 //   L5R_HUMAN_CHECKCHAMP=1                 also check that a fresh Champion in seat 1 picks each logged seat-1 command (a stepping sanity check)
 //   L5R_HUMAN_PROBE=<i,j,...>              before each of these (0-based) commands, whichever seat acts: list its offered options and the Force of each unit in play, and ask a
 //                                          fresh L5R_HUMAN_PROBE_BOT (default conan, rules from L5R_C2) with a Sampler for that seat, logging its lookahead (issue #1216)
@@ -78,11 +82,13 @@ internal static class HumanReplayCompare
         var notes = new List<string>();
         if (replay.ContentVersion != MatchEngine.ContentVersion) notes.Add($"replay content {replay.ContentVersion}, engine {MatchEngine.ContentVersion}: rebuilt anyway, stops at the first refused command");
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion }); // the match exactly as MatchEngine.Replay sets it up (custom decks, idle battle passes)
-        var bot = maker(); var champion = new BotContext();
+        var bot = maker(); var champion = new BotContext(); var own = maker();
         if (replay.CustomDecks is { Length: 2 } decks) bot.Archetype = DeckArchetypeTests.Of(decks[0]);
+        var search = Env("L5R_HUMAN_SEARCH") != "0"; var bothSeats = (Env("L5R_HUMAN_SEATS") ?? "both") == "both";
+        if (search) { bot.Sampler = s => game.Sample(0, s); own.Sampler = s => game.Sample(1, s); } // issue #1556: as Main.ChooseHard gives Hard its sampler
 
         var log = new StringBuilder(); long lastEvent = -1; var lastTurn = -1;
-        int decisions = 0, choices = 0, diffs = 0, botNone = 0, champChecked = 0, champMismatch = 0, executed = 0;
+        int decisions = 0, choices = 0, diffs = 0, botNone = 0, champChecked = 0, champMismatch = 0, executed = 0, ownChoices = 0, ownDiffs = 0, searches = 0, overLimit = 0;
         var byPhase = new SortedDictionary<string, int[]>(StringComparer.Ordinal); // phase -> [decisions, choices, diffs]
         var byType = new SortedDictionary<string, int[]>(StringComparer.Ordinal); // the human's command type -> [choices, diffs]
         var champLines = new List<string>();
@@ -155,7 +161,18 @@ internal static class HumanReplayCompare
                         botLine += string.Concat(offered.Select(a => $"       offered {a.Type}{(a.Command is { } c ? ": " + Format(c) : "")}{(a.TargetIds is { Length: > 0 } t ? " targets=" + t.Length : "")}\n"));
                 }
             }
-            else if (checkChampion)
+            else if (bothSeats)
+            {
+                var offered = game.QueryActions(seat).Where(a => a.Enabled && a.Type != "concede").ToArray();
+                var forced = offered is [{ Command: { } only }] && Key(only) == Key(command);
+                var answer = Ask(game, seat, own, roundTrip: false); // the client feeds its bot the live view and actions (MatchSession.StepPracticeOpponent)
+                if (!forced)
+                {
+                    ownChoices++; var differs = answer is null || Key(answer) != Key(command); if (differs) ownDiffs++;
+                    botLine = $"    >> {botArm} (seat {seat}): {(answer is null ? "(no command)" : Format(answer))}{(differs ? "   [DIFF]" : "")}\n";
+                }
+            }
+            if (seat != 0 && checkChampion)
             {
                 var answer = Ask(game, seat, champion, roundTrip: false); champChecked++; // the client feeds its bot the live view and actions (MatchSession.StepPracticeOpponent)
                 if (answer is null || Key(answer) != Key(command)) { champMismatch++; if (champLines.Count < 20) champLines.Add($"T{v0.TurnNumber} {phase}: logged {Format(command)} | champion {(answer is null ? "(no command)" : Format(answer))}"); }
@@ -170,7 +187,7 @@ internal static class HumanReplayCompare
         }
 
         var end = game.GetView(0);
-        var header = $"# human (seat 0, {end.Players[0].Stronghold.Definition?.Name}) vs champion (seat 1, {end.Players[1].Stronghold.Definition?.Name}); replay {Path.GetFileName(replayPath)}; seed {replay.Seed}; " +
+        var header = $"# human (seat 0, {end.Players[0].Stronghold.Definition?.Name}) vs {replay.Practice?.BotLevel ?? "the practice bot"} (seat 1, {end.Players[1].Stronghold.Definition?.Name}); replay {Path.GetFileName(replayPath)}; seed {replay.Seed}; " +
                      $"comparison bot {botArm}; {executed}/{replay.Commands.Length} commands; winner {end.WinnerId?.ToString() ?? "none"}{(end.VictoryReason is null ? "" : " by " + end.VictoryReason)} on turn {end.TurnNumber}; " +
                      $"Honor {string.Join("/", end.Players.Select(p => p.Honor))} provinces {string.Join("/", end.Players.Select(p => p.Provinces.Count(q => !q.Destroyed)))}\n";
         var summary = new StringBuilder();
@@ -180,6 +197,9 @@ internal static class HumanReplayCompare
         summary.AppendLine("by the human's command:");
         foreach (var (type, c) in byType) summary.AppendLine($"  {type}: choices {c[0]}, DIFF {c[1]}");
         if (checkChampion) { summary.AppendLine($"seat-1 check: the champion re-chose {champChecked} logged seat-1 commands, mismatches {champMismatch}"); foreach (var l in champLines) summary.AppendLine("  " + l); }
+        if (bothSeats) summary.AppendLine($"seat-1 decisions with a real choice {ownChoices}; {botArm} at seat 1 chose differently from the logged move at {ownDiffs}{(ownChoices == 0 ? "" : $" ({100.0 * ownDiffs / ownChoices:F0}%)")}");
+        foreach (var l in bot.LookLog.Concat(own.LookLog)) { if (l.Contains("ms ")) searches++; if (l.Contains("over the limit")) overLimit++; }
+        summary.AppendLine(search ? $"search: on (sampler at each seat); searches {searches}, over the time limit {overLimit}" : "search: off (L5R_HUMAN_SEARCH=0)");
         foreach (var n in notes) summary.AppendLine("NOTE " + n);
         var plans = bot.PlanLog.Count == 0 ? "" : $"\n## {botArm} plans\n" + string.Join("\n", bot.PlanLog) + "\n";
         var dir = Path.GetDirectoryName(Path.GetFullPath(outPath)); if (dir is not null) Directory.CreateDirectory(dir);
