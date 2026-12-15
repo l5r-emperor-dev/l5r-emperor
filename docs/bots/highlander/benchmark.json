@@ -1,0 +1,123 @@
+{
+ "positions": "artifacts/bots/highlander/positions (the 124 diagnosis-set games, extracted 2026-12-15)",
+ "kinds": {
+  "attack": {
+   "decisions": 770,
+   "games": 124,
+   "strongholds": 16,
+   "majority": 0.558,
+   "acrossDecks": 0.844,
+   "withinDecks": 0.864,
+   "gap": 0.019,
+   "curve": [
+    {
+     "trainingGames": 10,
+     "acrossDecks": 0.822
+    },
+    {
+     "trainingGames": 20,
+     "acrossDecks": 0.826
+    },
+    {
+     "trainingGames": 40,
+     "acrossDecks": 0.83
+    },
+    {
+     "trainingGames": 60,
+     "acrossDecks": 0.834
+    },
+    {
+     "trainingGames": 80,
+     "acrossDecks": 0.847
+    },
+    {
+     "trainingGames": 100,
+     "acrossDecks": 0.851
+    },
+    {
+     "trainingGames": 124,
+     "acrossDecks": 0.844
+    }
+   ]
+  },
+  "buy": {
+   "decisions": 1802,
+   "games": 124,
+   "strongholds": 16,
+   "majority": 0.528,
+   "acrossDecks": 0.6,
+   "withinDecks": 0.608,
+   "gap": 0.008,
+   "curve": [
+    {
+     "trainingGames": 10,
+     "acrossDecks": 0.581
+    },
+    {
+     "trainingGames": 20,
+     "acrossDecks": 0.604
+    },
+    {
+     "trainingGames": 40,
+     "acrossDecks": 0.593
+    },
+    {
+     "trainingGames": 60,
+     "acrossDecks": 0.592
+    },
+    {
+     "trainingGames": 80,
+     "acrossDecks": 0.605
+    },
+    {
+     "trainingGames": 100,
+     "acrossDecks": 0.6
+    },
+    {
+     "trainingGames": 124,
+     "acrossDecks": 0.6
+    }
+   ]
+  },
+  "defend": {
+   "decisions": 163,
+   "games": 84,
+   "strongholds": 16,
+   "majority": 0.994,
+   "acrossDecks": 1.0,
+   "withinDecks": 1.0,
+   "gap": 0.0,
+   "curve": [
+    {
+     "trainingGames": 10,
+     "acrossDecks": 1.0
+    },
+    {
+     "trainingGames": 20,
+     "acrossDecks": 1.0
+    },
+    {
+     "trainingGames": 40,
+     "acrossDecks": 1.0
+    },
+    {
+     "trainingGames": 60,
+     "acrossDecks": 1.0
+    },
+    {
+     "trainingGames": 80,
+     "acrossDecks": 1.0
+    },
+    {
+     "trainingGames": 84,
+     "acrossDecks": 1.0
+    }
+   ]
+  }
+ },
+ "target": {
+  "games": 300,
+  "strongholds": 30,
+  "why": "Measured 2026-12-15 on 124 games and 16 Strongholds: a position-level heuristic (attack or not) fitted on other Strongholds is within 2 points of one fitted with the same Stronghold, and its learning curve is flat after about 80 games, so position-level heuristics are already not deck-specific. Card-level choices (which card to buy or play) cannot be predicted from position features (purchases 60% against a 53% baseline) and were not measured; for them the interview's estimate of 300 games across 30 Strongholds with 8-10 games each stands until card-aware features measure it."
+ }
+}

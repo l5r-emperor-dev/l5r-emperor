@@ -38,7 +38,7 @@ How this is measured:
 | Champion | The Easy practice level (`new BotContext()`) | The baseline every bot is measured from | Shipped |
 | Contender | Champion + turn planner, triage, tuned rules (`docs/bots/CONTENDER.md`) | About 67% against the Champion | Done. The Moderate practice level since 2026-11-11. Tuning paused (Mendon, 2026-11-10) |
 | Conan | Contender + lookahead search over sampled worlds (`docs/bots/CONAN.md`) | **80% against the Contender** | In progress, see below. The Hard practice level since 2026-11-11 (`BotContext.HardRules`) |
-| Toth-Amon | The next bot, built on Conan | **80% against Conan** | Not started. Begins when Conan reaches 80% |
+| Highlander | The next Hard bot (`docs/bots/HIGHLANDER_BRIEF.md`; formerly called Toth-Amon) | **80% against the most recent Conan**, a target; Mendon's own play is the judge | Diagnosis started 2026-12-15 (#1556). Conan's 80% gate was dropped |
 
 Rules for every rung (Mendon, 2026-11-10):
 - A bot must follow the comprehensive rules and must never inspect hidden information. The sampler (`MatchEngine.Sample`) is its only window onto hidden cards, and `HiddenSampleTests` must keep passing.
@@ -151,12 +151,13 @@ Step 2 is complete and merged (PRs #1223, #1234, #1235): the Read (ledger, belie
 - **The zero-cost `Payable` bug** (#1211): a card costing nothing counts as unpayable. The fix changed 41 of 728 games, net −1. Awaiting Mendon's call.
 - **The Broken Alliance issue** draft is unfiled.
 
-## Toth-Amon (after Conan reaches 80%)
+## Highlander (since 2026-12-15)
 
-Toth-Amon starts from Conan's final settings and is measured against Conan the same way: fresh blocks, paired games and the frozen pool. The pool keeps the Contender and the Champion as guards. Likely directions, carried over from the brief's later items:
-- a learned value function;
-- information-set search instead of independent worlds;
-- search over Action-phase and purchase decisions;
-- an opponent model fitted to Conan's own habits, from public information only.
+Toth-Amon is renamed Highlander and no longer waits for Conan to reach 80% against the Contender. Mendon's 152 wins in 158 games against Hard are the evidence it starts from. Its brief, `docs/bots/HIGHLANDER_BRIEF.md`, records his decisions of 2026-12-15:
+- the target is 80% against the most recent Conan, with his own play as the judge;
+- the bot may know the opponent's decklist contents through the sampler, as Conan does, but never where a hidden card is;
+- card-specific rules are allowed, in one numbered registry;
+- a per-deck memory of cards seen is deferred until nothing else raises the win rate;
+- the diagnosis of his Hard games comes before any choice of architecture.
 
-The same rules apply: the comprehensive rules, no hidden information, card-agnostic logic.
+The rules for every rung above still apply, except that card-specific rules are now allowed for Highlander.
