@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander architecture brief drafted for Mendon's decision (docs/bots/HIGHLANDER_ARCHITECTURE.md): what Hard is, why it cannot do what the diagnosis and interviews ask, what earlier campaigns established, four options, a recommended shape (search kept; new score, battle ledger, second playout opponent, numbered rule registry), build order, measurement, five decisions and risks. Mendon's amendment to the round 3 summary recorded verbatim.",
+  "validation": "Documentation only; no code changed, so no build or test run. Figures taken from the diagnosis, CONAN.md, CONTENDER.md and CONAN_STRATEGY_BRIEF.md. collab audit --working run.",
+  "remaining": "Nothing is chosen or built. Mendon decides the five points in section 8 before any implementation.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1566",
+  "branch": "claude/1566-highlander-architecture",
+  "updated": "2026-12-16T16:59:33.246676+00:00"
+}

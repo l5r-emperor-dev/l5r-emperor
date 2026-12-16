@@ -149,6 +149,8 @@ public static class RuleRegistry
         F("trades", "attack", "UseTradeAttacks: trade attacks"),
         F("battlepolicy", "battle", "UseBattlePolicy: the issue #788 battle policy"),
         F("noplanner", "plan", "UsePlanner off: the champion's turn without a plan"),
+        R("hold", "battle", "Highlander stage 0: ahead on paper, nothing that costs Gold or a card from hand is played; the bot passes and keeps its answers"),
+        R("holdall", "battle", "with hold, abilities in play are held as well"),
         F("notriage", "battle", "UsePlannerTriage off"),
         F("notargets", "battle", "TriageTargets off: no target ranking"),
         F("noprinted", "battle", "TriagePrintedFirst off: hand cards before printed abilities"),

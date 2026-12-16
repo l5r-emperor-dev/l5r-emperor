@@ -62,6 +62,8 @@ internal static class BotTournament
         ["c2"] = () => BotContext.Contender(rules: (Environment.GetEnvironmentVariable("L5R_C2") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), // issue #1185 tuning: the Contender plus the rules named in L5R_C2
         ["conan"] = () => BotContext.Conan(rules: (Environment.GetEnvironmentVariable("L5R_C2") is { Length: > 0 } c ? c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : null)), // issue #1206: the Contender with battle lookahead (rules from L5R_C2 when set)
         ["hard"] = () => BotContext.Hard(), // issue #1214: Conan exactly as the practice Hard level plays it (the Contender's tuned rules, look, lkDef, lkVar, lkPlan)
+        ["highlander"] = () => BotContext.Highlander(HighlanderDecisions.RulesFrom("L5R_HL_RULES")), // issue #1568: Highlander (Hard plus the stages measured so far), with the rules under test from L5R_HL_RULES
+        ["holder"] = () => BotContext.Holder(HighlanderDecisions.RulesFrom("L5R_HOLDER_RULES")), // issue #1568: the sparring opponent, the Contender that holds its answers when ahead
         ["contender+attack"] = () => BotContext.Contender(attack: true),
         ["contender+discard"] = () => BotContext.Contender(discard: true),
         ["contender+reserve"] = () => BotContext.Contender(reserve: true),

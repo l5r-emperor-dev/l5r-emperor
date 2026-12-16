@@ -7,6 +7,7 @@ internal static class TriageTests
     public static readonly (string Name, Action Test)[] Tests = [
         ("Triage (issue #1185): a Tactician that has not used its tactical ability outranks a plain unit and a spent Tactician as a bow target; the champion picks the biggest body", TargetOrder),
         ("Triage (issue #1185): no Gold is spent on a battle that is comfortably won against units with nothing left to spring, a free printed ability still is, and an unspent Tactician keeps the spending on", NoWaste),
+        ("Highlander stage 0 (issue #1568): the sparring rule holds a costly answer while ahead on paper, even against a unit that can still spring something, and plays it once behind; holdall also holds a free ability", Hold),
     ];
 
     private static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
@@ -59,5 +60,23 @@ internal static class TriageTests
         Check(Chose(won, free: true, triage()) == "useAbility", "the same bow for no Gold is played: it costs nothing");
         var springing = Fight(20, 4, 5, Tactician("t1", "Tactician One", 2));
         Check(Chose(springing, free: false, triage()) == "useAbility", "an unspent Tactician with cards in their hand can still spring something: the bow is played");
+    }
+
+    private static void Hold()
+    {
+        var costly = new GoldQuote(2, "Printed", "", null, []);
+        string Chose(MatchView v, bool free, BotContext memory)
+        {
+            var bow = BattlePolicyTests.Use(v, "training-bow-at-battle", "own-main", null, ["enemy-main", "t1"]);
+            if (!free) bow = bow with { Gold = costly };
+            return TrainingOpponent.Choose(v, [BattlePolicyTests.Pass(v), bow], memory).Command?.Type ?? "none";
+        }
+        var ahead = Fight(12, 4, 5, Tactician("t1", "Tactician One", 2)); // 12 against 6 with Strength 5: ahead by one, and their Tactician is unspent
+        Check(Chose(ahead, free: false, BotContext.Contender()) == "useAbility", "the Contender spends on a battle it leads by one");
+        Check(Chose(ahead, free: false, BotContext.Holder()) == "pass", "the holder keeps the costly bow while it is ahead");
+        Check(Chose(ahead, free: true, BotContext.Holder()) == "useAbility", "the holder still uses a free ability in play");
+        Check(Chose(ahead, free: true, BotContext.Holder(["holdall"])) == "pass", "with holdall the free ability is held as well");
+        var behind = Fight(8, 4, 5, Tactician("t1", "Tactician One", 2)); // 8 against 6 with Strength 5: the Province does not fall
+        Check(Chose(behind, free: false, BotContext.Holder()) == "useAbility", "behind on paper the holder plays its answer");
     }
 }

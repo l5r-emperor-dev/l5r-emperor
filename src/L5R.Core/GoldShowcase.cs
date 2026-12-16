@@ -6,7 +6,7 @@ public sealed partial class MatchEngine
     /// native client, one per cost kind. They are ordinary engine states (nothing is faked in the client), built
     /// only for the scripted capture/smoke harness: no menu, room or deck can reach them.
     /// "fixed": Kharmic's fixed 2 Gold ability. "derived": Equip (Battle) with three Spells priced 0, 1 and 2
-    /// (the cost follows the target). "variable": a player-chosen amount ("pay zero or more Gold"). "profits": Profits, Coin Pouch and an Item to equip (issue #667).</summary>
+    /// (the cost follows the target). "variable": a player-chosen amount ("pay zero or more Gold"). "profits": Profits, Coin Pouch and an Item to equip (issue #667). "riders": Kharmic's 2 Gold with an opponent's Marketplace lent to you by Black Riders (issue #1570).</summary>
     public static MatchEngine CreateGoldPaymentShowcase(string kind)
     {
         var s = CreateEconomyScenario().State;
@@ -22,6 +22,7 @@ public sealed partial class MatchEngine
         // the payment panel several sources and alternative payments to choose between.
         s.Cards[s.Players[0].StrongholdId].DefinitionId = "oracle-l5r-1218";
         for (var i = 0; i < 4; i++) Add("training-marketplace", 0, Zone.Home);
+        CardInstance? lent = null;
         switch (kind)
         {
             case "fixed":
@@ -60,9 +61,22 @@ public sealed partial class MatchEngine
                 Add("training-courtier-personality", 0, Zone.Home);
                 Add("oracle-l5r-6490", 0, Zone.Hand);
                 break;
+            case "riders":
+                {
+                    // The #1570 fix: Black Riders has lent the opponent's Marketplace (Gold Cost 2, the Follower's Force), so it is one of your Gold sources and must be clickable on the table like your own.
+                    var province = s.Cards[s.Players[0].Provinces[0].CardId!];
+                    province.DefinitionId = "training-kharmic-dynasty"; province.FaceUp = true;
+                    Add("training-kharmic-fate", 0, Zone.Hand);
+                    var host = Add("training-crane-samurai", 0, Zone.Home);
+                    var riders = Add("oracle-l5r-10892", 0, Zone.Attached); riders.AttachedTo = host.Id; riders.FaceUp = true;
+                    lent = Add("training-marketplace", 1, Zone.Home);
+                    break;
+                }
             default:
                 throw new ArgumentException("Unknown Gold payment showcase.", nameof(kind));
         }
-        return FromTestState(s);
+        var engine = FromTestState(s);
+        if (lent is not null && !engine.LendProducer(engine.State.Cards[lent.Id], 0)) throw new InvalidOperationException("The Black Riders showcase could not lend its Holding.");
+        return engine;
     }
 }

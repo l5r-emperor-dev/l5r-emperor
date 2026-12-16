@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 0: Mendon's five architecture decisions recorded; BotContext.Highlander() and the highlander arm (equal to Hard); the sparring rule hold/holdall and the holder arm; 19 interview positions as on-demand decision tests; an on-demand tool measuring an arm's rules against Mendon's recorded Battle actions. Baseline: Highlander passes 1 of 19 decision tests; hold raises same-move agreement with his Battle actions from 32.4% to 40.0%.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed, including the new triage/Hold regression. highlander-decisions run with the highlander arm (1 of 19, 0.7 min); highlander-agree run on the 124 diagnosis games (1.3 min). No client change, so no client build or visual check. No arena game played.",
+  "remaining": "The baseline arena run on a fresh block is not started; Mendon is told first. Stage 1 (cards in battle) not begun. Nothing player-visible changed.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1568",
+  "branch": "claude/1568-highlander-stage0",
+  "updated": "2026-12-16T17:22:56.162735+00:00"
+}

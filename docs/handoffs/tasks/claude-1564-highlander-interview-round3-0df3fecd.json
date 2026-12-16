@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander interview round 3 recorded: Mendon's follow-ups to round 2 (duel thresholds, reducing a surviving army, passing when winning) and Q17 to Q24 on spending cards in battle and action order, with his answers verbatim and the rules read from them. Brief links the record.",
+  "validation": "Documentation only; no code changed, so no build or test run. collab audit --working run.",
+  "remaining": "No rule is encoded or measured and no design is chosen. Battle action order is to be tested in the arena and against later games; Force penalties on bowed Personalities are not measured. Mendon decides whether the interview is finished.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1564",
+  "branch": "claude/1564-highlander-interview-round3",
+  "updated": "2026-12-16T16:14:08.514381+00:00"
+}

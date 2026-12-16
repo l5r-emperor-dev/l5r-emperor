@@ -1,0 +1,21 @@
+[
+ {"q": "Q1", "game": "practice-20261209-115952-462.json", "i": 24, "seat": 0, "want": "^purchase card=Akodo Kamina", "note": "A Tactician with a Follower and two reusable bows in hand is bought before a Holding."},
+ {"q": "Q2", "game": "practice-20261203-140958-050.json", "i": 19, "seat": 0, "want": "^purchase card=Temple Fortress", "note": "The exception: the win-condition Holding before a Personality."},
+ {"q": "Q3", "game": "practice-20261202-103836-204.json", "i": 65, "seat": 1, "want": "^pass", "note": "A lone defender that cannot hold does not defend."},
+ {"q": "Q4", "game": "practice-20261203-143600-080.json", "i": 194, "seat": 1, "want": ">(\\d).*>(?!\\1)\\d", "note": "The opponent wins next turn: every remaining Province is attacked."},
+ {"q": "Q6", "game": "practice-20261203-094850-297.json", "i": 147, "seat": 1, "want": "^declareAttack", "note": "Behind in the Honor race, it plays military."},
+ {"q": "Q7", "game": "practice-20261124-111309.json", "i": 129, "seat": 0, "want": ">(\\d).*>(?!\\1)\\d", "note": "The attack is split over two Provinces."},
+ {"q": "Q8", "game": "practice-20261129-163147.json", "i": 71, "seat": 1, "avoid": "Doji Shigeyuki>\\d.*Kakita Tadanobu>\\d", "note": "On few Provinces it keeps an Infantry defender home instead of sending both."},
+ {"q": "Q9", "game": "practice-20261124-111309.json", "i": 94, "seat": 0, "want": "^focus", "note": "In a close duel a free deck focus is taken."},
+ {"q": "Q11", "game": "practice-20261212-145104-945.json", "i": 166, "seat": 1, "want": "^pass", "note": "No hand card into an undefended battle already won."},
+ {"q": "Q12", "game": "practice-20261212-145104-945.json", "i": 158, "seat": 0, "want": "^pass", "note": "A defence that cannot hold and would only lose units is declined."},
+ {"q": "Q13", "game": "practice-20261202-092207-954.json", "i": 47, "seat": 1, "avoid": "Contemplate the Void", "note": "No 5 Gold for Contemplate the Void with one Personality and a playable hand."},
+ {"q": "Q14", "game": "practice-20261203-094850-297.json", "i": 31, "seat": 1, "avoid": "^discardProvince card=Temple Fortress", "note": "The win-condition Holding is not discarded."},
+ {"q": "Q15", "game": "practice-20261130-135218.json", "i": 61, "seat": 1, "avoid": "^equip .*target=Asahina Yasutora", "note": "No fourth attachment on the only Personality against free unit removal."},
+ {"q": "Q16", "game": "practice-20261117-121926.json", "i": 84, "seat": 0, "want": "home-guard-bow", "note": "The ability in play before the hand card."},
+ {"q": "Q17", "game": "practice-20261209-092756-152.json", "i": 52, "seat": 1, "want": "^declareAttack", "note": "A guard: the outnumbered attack was a fair gamble and must not be lost."},
+ {"q": "Q18", "game": "practice-20261209-092756-152.json", "i": 67, "seat": 0, "want": "^pass", "note": "Ahead on paper, it passes and keeps its answers."},
+ {"q": "Q19", "game": "practice-20261117-121926.json", "i": 143, "seat": 1, "avoid": "overcome-adversity|strength-in-terror", "note": "No Force reduction that does not change the result."},
+ {"q": "Q20", "game": "practice-20261206-174344-167.json", "i": 87, "seat": 1, "avoid": "^focus card=Ring of Air", "note": "The focus was right; the Ring had a better use in the battle."},
+ {"q": "Q22", "game": "practice-20261117-121926.json", "i": 139, "seat": 0, "want": "home-guard-bow", "note": "The ability on the more fragile card first."}
+]
