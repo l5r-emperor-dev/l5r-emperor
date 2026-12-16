@@ -10,7 +10,7 @@ public partial class Main
         // explicit Cancel action, so this cannot silently discard a draft.
         if (_chosen is not null || _session.Busy) return;
         _playPrompt = null;
-        _selected = null;
+        _selected = null; ResetUnderBrowse(); // issue #1572: the host shows its own face again
         _selectedHomeReminder = null;
         HighlightHomeReminders();
         _assignmentUnit = null;

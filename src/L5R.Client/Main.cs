@@ -725,7 +725,9 @@ public partial class Main : Node
         { ResetDecisionSelection(); _chosen = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null; }
         // A misclick during a reviewed action must not silently discard its target or payment.
         if (_chosen is not null) { SetNotice("That card is not a legal target. Cancel the current action to inspect it."); return; }
+        if (BrowseUnder(card) || AttachBrowsed(card)) return; // issue #1572: the cards under The Tachikaze, shown in turn; a Personality clicked while one is shown starts its attach
         if (_selected?.Id == card.Id) { DeselectCard(); return; }
+        ResetUnderBrowse();
         _selectedHomeReminder = null; HighlightHomeReminders();
         _selected = card; _sources.Clear(); _playPrompt = null; _selectedGeneration = _session.Generation; // issue #1519
         var assign = Actions.FirstOrDefault(a => a.Enabled && a.Type is "attack" or "assignDefense" && a.TargetIds?.Contains(card.Id) == true);
@@ -735,7 +737,7 @@ public partial class Main : Node
             ProvincePresentation.Slots(View.Players.Single(p => p.Id == card.OwnerId).Provinces.Single(p => p.Index == index)).Length > 1;
         if (purchase is not null && !multiSlot) Choose(purchase);
         else if (BeginBattleSelectPlay(card)) { RenderInspector(); RenderPhaseActions(); Highlight(); } // issue #1519: a battle play is offered at once (Main.BattleSelectPlay.cs)
-        else if (StartInPlayAbility(card)) { } // issue #954: the first click on a card in play with one usable ability starts it; hovering inspects
+        else if (UnderCards(card.Id).Length == 0 && StartInPlayAbility(card)) { } // issue #954; issue #1572: a card with cards under it is selected to show them, its actions stay in the sidebar: the first click on a card in play with one usable ability starts it; hovering inspects
         else { BeginDirectPlay(card); RenderInspector(); RenderPhaseActions(); Highlight(); }
     }
 
@@ -752,6 +754,7 @@ public partial class Main : Node
         var supportTargets = SupportDraftChoices().SelectMany(a => a.TargetIds ?? []).ToHashSet();
         var performerClicks = PerformerClicks(); var reactionSources = ReactionSourceCardIds();
         var focusCards = FocusTableCards(); var focusChosen = DraftFocus is { } draftFocus ? FocusChosen(draftFocus)?.CardId : null; // issue #1380
+        var browsedTargets = BrowsedAttachTargets();
         var heldActionCards = HeldActionCardIds(); // issue #1333: the card a held first or additional action must come from
         var tutorialPointed = TutorialPointed();
         foreach (var tile in _tiles)
@@ -773,15 +776,17 @@ public partial class Main : Node
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
             tile.LegalTarget |= focusCards.Contains(tile.Card.Id); // issue #1380: the cards a Reaction answers for
+            tile.LegalTarget |= browsedTargets.Contains(tile.Card.Id); // issue #1572: the Personalities the Follower shown on The Tachikaze can be attached to
             tile.ChosenTarget |= focusChosen == tile.Card.Id;
             tile.LegalTarget |= AlternativeCostCards().Contains(tile.Card.Id); // a hand card a discard way to pay may spend (Akodo Kamina)
             tile.DecisionSelected |= _reviewingAlternativeCost && _decisionSelection?.Command?.CardIds?.Contains(tile.Card.Id) == true;
-            tile.LegalTarget |= MultiTargetActive && MultiUpFront.Any(s => s.Slot == _multiActiveSlot && MultiOffered(s).Contains(tile.Card.Id)) || MultiTargetActive && MultiOpenCardSlots(tile.Card.Id).Any(); // issue #969: every open group's candidates
+            // Issue #969: every open group's candidates; issue #1572: a host for the cards under it.
+            tile.LegalTarget |= MultiTargetActive && MultiUpFront.Any(s => s.Slot == _multiActiveSlot && MultiOffered(s).Contains(tile.Card.Id)) || MultiTargetActive && MultiOpenCardSlots(tile.Card.Id).Any() || MultiStandInLegal(tile.Card.Id);
             if (StrongholdOwner(tile.Card) is int strongholdOwner) tile.LegalTarget |= PlayerTargetLegal(strongholdOwner);
-            tile.ChosenTarget = StrongholdOwner(tile.Card) is int chosenPlayer && PlayerTargetChosen(chosenPlayer) || _chosen?.Command?.TargetId == tile.Card.Id || ProvinceRefreshActive && _refreshSelected.Contains(tile.Card.Id) || _assignments.ContainsKey(tile.Card.Id) || MultiTargetActive && MultiSelectedIds.Contains(tile.Card.Id);
+            tile.ChosenTarget = StrongholdOwner(tile.Card) is int chosenPlayer && PlayerTargetChosen(chosenPlayer) || _chosen?.Command?.TargetId == tile.Card.Id || ProvinceRefreshActive && _refreshSelected.Contains(tile.Card.Id) || _assignments.ContainsKey(tile.Card.Id) || MultiTargetActive && MultiSelectedIds.Contains(tile.Card.Id) || MultiStandInChosen(tile.Card.Id);
             tile.SelectedSource = _sources.Contains(tile.Card.Id) || _sources.Any(id => id.StartsWith(tile.Card.Id + "#", StringComparison.Ordinal)); tile.QueueRedraw(); // a payment token ("<card>#reaction") marks its card
         }
-        HighlightPlayers(); HighlightPiles();
+        HighlightPlayers(); HighlightPiles(); ApplyUnderFaces(); // issue #1572
         foreach (var (key, button) in _provinceButtons)
         {
             var legal = _chosen is { Type: "attack" or "assignDefense" } && key.Owner == 1 - View.ActivePlayerId && _chosen.Provinces?.Contains(key.Province) == true
@@ -887,7 +892,7 @@ public partial class Main : Node
     // The engine's own figure (CardView.GoldProduced, which also covers a Personality that can bow for Gold while a cost is being paid: Yoritomo
     // Sakuma, issue #338). The client holds no production rule of its own (issue #578); payment sources come from the quote (PaymentMethods).
     private static int Production(CardView card, PlayerView owner) => card.GoldProduced ?? 0;
-    private CardView? FindCard(string id) => (View.ResolutionArea ?? []).Select(e => e.Card).Concat(View.Players.SelectMany(p => p.Home.Concat(p.Army).Concat(p.Hand).Concat(p.Discard).Concat(p.RemovedFromGame).Concat(p.EventsInPlay ?? []).Concat(p.Celestials ?? []).Concat(p.Provinces.SelectMany(ProvincePresentation.Cards)).Append(p.Stronghold))).FirstOrDefault(c => c.Id == id);
+    private CardView? FindCard(string id) => (View.ResolutionArea ?? []).Select(e => e.Card).Concat(View.Players.SelectMany(p => p.Home.Concat(p.Army).Concat(p.Hand).Concat(p.Discard).Concat(p.RemovedFromGame).Concat(p.EventsInPlay ?? []).Concat(p.Celestials ?? []).Concat(p.Provinces.SelectMany(ProvincePresentation.Cards)).Append(p.Stronghold).Concat(p.Underneath ?? []))).FirstOrDefault(c => c.Id == id); // issue #1572: a card under a host (The Tachikaze's Followers) too
     private static string HumanPhase(Phase phase) => phase switch { Phase.AttackDeclaration => "Declare an attack", Phase.InfantryDeclaration => "Assign attackers", Phase.DefenseAssignment => "Assign defenders", Phase.BattleSelection => "Choose a battlefield", Phase.DynastyDiscard => "Dynasty · discard", _ => phase.ToString() };
     private bool _recoveringTable;
     private ulong _failedRecoveryAt;

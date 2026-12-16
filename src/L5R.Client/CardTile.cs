@@ -6,6 +6,9 @@ namespace L5R.Client;
 public partial class CardTile : Button
 {
     public CardView Card { get; private set; } = null!;
+    /// <summary>Issue #1572: the face drawn and previewed instead of the card's own (a Follower under The Tachikaze, browsed by clicking it). The tile, its clicks and its state stay the card's.</summary>
+    public CardView? ShownFace { get; set; }
+    private CardView FaceCard => ShownFace ?? Card;
     public bool Highlighted { get; set; }
     /// <summary>The tutorial's pointer (issue #935): a soft gold pulse around the card the lesson is talking about. Never selects or enables anything.</summary>
     public bool Pointed { get; set; }
@@ -397,7 +400,7 @@ public partial class CardTile : Button
     public Control CreateReadingPreview()
     {
         LastPreviewCardId = Card.Id;
-        return LastPreviewControl = CardPreview.Create(Card, ContextHelp, ContextualGoldProduction, GetTree().Root.GetVisibleRect().Size.Y / 1080f, TokenSourceName);
+        return LastPreviewControl = CardPreview.Create(FaceCard, ContextHelp, ContextualGoldProduction, GetTree().Root.GetVisibleRect().Size.Y / 1080f, TokenSourceName);
     }
 
     public override void _Draw()
@@ -405,9 +408,9 @@ public partial class CardTile : Button
         if (Card is null || Size.X <= 1 || Size.Y <= 1) return;
         // Reserve the same square footprint in either orientation, including the transition.
         var height = FaceHeight > 0 ? FaceHeight : Math.Min(Size.X, Size.Y) - 12;
-        var original = Card.Definition is { ScenarioOnly: false } printed ? Artwork(printed) : null;
+        var original = FaceCard.Definition is { ScenarioOnly: false } printed ? Artwork(printed) : null;
         if (original is not null) { DrawPrintedFace(original); return; }
-        if (Card.Definition is null)
+        if (FaceCard.Definition is null)
         {
             _dynastyBack ??= GD.Load<Texture2D>("res://Art/original-dynasty-back.png");
             if (_dynastyBack is not null) { DrawPrintedFace(_dynastyBack); return; }
@@ -425,7 +428,7 @@ public partial class CardTile : Button
             DrawStyleBox(Palette.Box(new Color(.01f, .009f, .006f, .045f), null, 0, 3), new Rect2(new Vector2(2 + _lift * .3f, 3 + _lift * .6f), faceSize).Grow(spread));
         DrawStyleBox(Palette.Box(new Color(.012f, .01f, .006f, .48f), null, 0, 2), new Rect2(new Vector2(1.5f, 2.5f), faceSize));
         DrawRect(new Rect2(new Vector2(0, 1.4f), faceSize), new Color("b0a185"));
-        if (Card.Definition is null)
+        if (FaceCard.Definition is null)
         {
             _dynastyBack ??= GD.Load<Texture2D>("res://Art/original-dynasty-back.png");
             if (_dynastyBack is not null)
@@ -446,7 +449,7 @@ public partial class CardTile : Button
             DrawString(Palette.Body, new Vector2(0, faceSize.Y - 14), "DYNASTY", HorizontalAlignment.Center, faceSize.X, height < 110 ? 8 : 11, Palette.PaperDim);
             return;
         }
-        var d = Card.Definition;
+        var d = FaceCard.Definition!;
         if (original is not null)
         {
             // Printed borders, statistics and rules are part of the original card.
