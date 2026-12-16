@@ -158,6 +158,17 @@ Read from Q11, the follow-ups and Q17 to Q24 together; the assistant's summary, 
 4. An attack against the odds is a fair gamble when the hand gives a real chance, and a draw that trades well is acceptable; afterwards the empty hand means defence and Honor first.
 5. Order: abilities in play before hand cards when the effect is the same; the ability on the more fragile card first; destroy a whole dangerous unit in preference to bowing.
 
+### Amendment to point 4 (Mendon, after reading the summary)
+
+Mendon:
+
+> 4, or recuperate hand cards and prioritize draws from things like clan aligned draws (e.g., quartermaster's depot), ring of the void, contemplate the void, travelling peddler, etc... abilities on personalities that allow card draw.
+>
+> THen begin the architecture brief
+
+Read as: after an attack that empties the hand, the choice is defence and Honor first, or rebuilding the hand: draw sources come first (Holdings that draw for the Clan, Ring of the Void,
+Contemplate the Void, Traveling Peddler, Personalities whose abilities draw). The architecture brief is `docs/bots/HIGHLANDER_ARCHITECTURE.md`.
+
 ## Not settled
 
 - Battle action order is to be tested in the arena and against his later games; two of the four order positions here were, by his account, his own loose play or mistake (Q21, Q23).
