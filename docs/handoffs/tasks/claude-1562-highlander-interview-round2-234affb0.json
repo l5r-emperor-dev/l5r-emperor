@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander interview round 2 recorded: Q9 to Q16 (duels, the hand as a resource, declining to defend, Contemplate the Void, Temple Fortress, stacking attachments, battle action order) with Mendon's answers verbatim, the rules read from them, and a recount of hand cards spent in battle (bot 57% in battles with no Province result, Mendon 25%). Brief links the record.",
+  "validation": "Documentation only; no code changed, so no build or test run. Counts computed from the 124 diagnosis games' position records with a local script (not committed). collab audit --working run.",
+  "remaining": "No rule is encoded or measured and no design is chosen; battle action order (Q16) and the duel thresholds are unsettled. Mendon decides whether the interview is finished.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1562",
+  "branch": "claude/1562-highlander-interview-round2",
+  "updated": "2026-12-16T14:30:34.394432+00:00"
+}
