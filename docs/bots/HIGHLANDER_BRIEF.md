@@ -51,7 +51,7 @@ This Mac only. Arena and extraction runs may go in the background and overnight,
 
 1. **Tools.** `human-compare` searches as in play at both seats (`L5R_HUMAN_SEARCH`, `L5R_HUMAN_SEATS`); `--filter highlander-extract` writes every decision of every Hard game beside today's Hard choice (`tests/L5R.AI.Tests/HighlanderPositions.cs`); the held-out split (`tools/bots/highlander/holdout.py`). Done in #1556.
 2. **Diagnosis.** The recurring ways Hard loses to Mendon, ranked by the games each decided; what Conan did well in its wins; where Hard and Mendon disagree; candidate card rules as proposals; games with no clear turning point, flagged for review with Mendon; the measured replay benchmark. Report: `docs/bots/experiments/2026-12-15-highlander-diagnosis.md`.
-3. **Interview.** Mendon is interviewed on the top patterns with real game screenshots, multiple choice and free text.
+3. **Interview.** Mendon is interviewed on the top patterns with real game screenshots, multiple choice and free text. Round 1 (2026-12-15/16) is recorded in `docs/bots/interviews/2026-12-16-highlander-interview.md`.
 4. **Architecture.** Only then is it decided what Highlander is built from: more rules, deeper search, a learned evaluation, or a mix. Nothing before step 3 commits to one.
 
 ## The replay benchmark
