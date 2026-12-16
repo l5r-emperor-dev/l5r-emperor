@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Holding lent to you (Black Riders, Morito Inoue) is now clickable on the table to pay, like your own: the click-to-pay checks read the engine's payment sources instead of card ownership. New native capture gold-riders[-confirm].",
+  "validation": "tools/check-gold-payment.sh: all native Gold payment checks passed (incl. new gold-riders, gold-riders-confirm; gold-riders fails on the old code). bash tools/check.sh --skip-client: all requested checks passed.",
+  "remaining": "Not hand-played through a real Black Riders action; the fixture lends the Holding in Core.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1570",
+  "branch": "claude/1570-lent-holding-click",
+  "updated": "2026-12-16T19:18:56.413904+00:00"
+}

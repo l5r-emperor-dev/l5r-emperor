@@ -57,6 +57,7 @@ public partial class Main
             case "variable": GoldVariableCapture(stage, version); break;
             case "profits": GoldProfitsCapture(stage, version); break; // issue #667 (Main.GoldProfitsCapture.cs)
             case "scars": GoldScarsCapture(stage, version); break; // issue #1370
+            case "riders": GoldRidersCapture(stage, version); break; // issue #1570
             default: throw new InvalidOperationException("Unknown gold capture mode " + _captureMode);
         }
         RenderBoard(); ResetTableCamera();
@@ -183,6 +184,33 @@ public partial class Main
             GoldRequire(FindCard(target)?.Restrictions?.Any() == true, "the target carries no Scars of War mark.");
         }
         GD.Print($"UI_SMOKE_PASS: Scars of War: the first Holding clicked is the target, later clicks on your Holdings pay; stage='{stage}'.");
+    }
+
+    // Issue #1570 (Mendon): a Holding Black Riders lent you is listed as a Gold source, and its tile on the table is clicked to pay with it exactly like a Holding you control.
+    private void GoldRidersCapture(string stage, long version)
+    {
+        var lent = View.Players.Single(p => p.Id != View.ViewerId).Home.Single(c => c.Definition?.Id == "training-marketplace");
+        PressGold(b => b.Text.StartsWith("Pay 2 Gold, discard a Kharmic", StringComparison.Ordinal), "Kharmic action");
+        GoldPickFirstTarget();
+        var method = PaymentMethods(QuoteFor(_chosen!)!).FirstOrDefault(m => m.CardId == lent.Id);
+        GoldRequire(method is not null && lent.OwnerId != View.ViewerId, "the lent Holding is not one of the engine's payment sources.");
+        GoldRequire(_sources.Count == 0 && _paymentConfirm is { Disabled: true, Visible: false }, "the payment opened pre-selected.");
+        SelectCard(FindCard(lent.Id)!);
+        GoldRequire(_sources.Contains(method!.Id), "clicking the lent Holding on the table did not select it as a payment source.");
+        GoldRequire(SelectedProduction() >= 2 && _paymentConfirm is { Disabled: false, Visible: true }, "the lent Holding did not cover the cost and reveal Confirm.");
+        GoldRequire(_tiles.Single(t => t.Card.Id == lent.Id).Card.Bowed, "the lent Holding was not drawn bowed once chosen.");
+        SelectCard(FindCard(lent.Id)!);
+        GoldRequire(!_sources.Contains(method.Id) && _paymentConfirm is { Disabled: true, Visible: false }, "clicking the lent Holding again did not clear it.");
+        SelectCard(FindCard(lent.Id)!);
+        GoldRequire(_sources.Contains(method.Id) && View.Version == version, "choosing the lent Holding changed the match, or it did not select again.");
+        if (stage == "confirm")
+        {
+            _paymentConfirm!.EmitSignal(Button.SignalName.Pressed);
+            _uiQueue.Clear(); Render();
+            GoldRequire(View.Version == version + 1, "the engine rejected the Kharmic payment made with the lent Holding.");
+            GoldRequire(FindCardAnywhere(lent.Id)?.Bowed == true, "the lent Holding did not bow to pay.");
+        }
+        GD.Print($"UI_SMOKE_PASS: a Holding lent by Black Riders is clicked on the table to pay like your own; confirmed={stage == "confirm"}.");
     }
 
     private CardView? FindCardAnywhere(string id) => View.Players.SelectMany(p => p.Home.Concat(p.Army).Concat(p.Hand).Concat(p.Discard)).FirstOrDefault(c => c.Id == id);

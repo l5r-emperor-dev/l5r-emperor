@@ -714,7 +714,7 @@ public partial class Main : Node
         // Issue #958: while a province is being chosen, the Dynasty card or Region sitting in a province stands for that province (a card that is itself a legal target or performer was taken above).
         if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
         { SelectProvince(card.OwnerId, cardProvince); return; }
-        if (_chosen is not null && card.OwnerId == View.ViewerId && ClickablePaymentMethods(card).Length > 0)
+        if (_chosen is not null && ClickablePaymentMethods(card).Length > 0) // the engine names the sources: your own, or a Holding lent to you (Black Riders, Inoue)
         {
             if (_chosen.Type == "chooseOpponentPayment" && QuoteFor(_chosen) is { } paymentQuote && AmountFor(_chosen, paymentQuote) == 0)
             { SetNotice("Choose how much Gold to pay before selecting sources."); return; }
