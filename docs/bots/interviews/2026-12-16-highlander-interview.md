@@ -142,6 +142,13 @@ Asked what he would do in the position itself:
 
 > Q5: If you've got a bunch of personalities to recruit, saving it for one turn isn't the worst because you'll just lose honor sending him to attack this turn. However, recruiting a bunch of personalities, spreading out new attachments and attacking with everyone then puts the crab into a posture where they likely have to spend cards to defend, so saving him is reasonable. It's a tough call to advise such a losing position and probably doesn't matter much.
 
+And, after the record was first written:
+
+> Q5: recruiting personalities in favor of massively stacking attachments on a single personality is also useful. Consider how an ability that destroys a personality or unit regardless of its attachments will significantly disadvantage a position before putting more force than necessary on a personality. a 25 force asahina yutaka that gets destroyed could have been 3 personalities with 8ish force each in attachments. Individually, each of those units could threaten a province on their own. It makes sense to put attachments on a personality until they're able to destroy a province and, if facing a defender, to add one or two more for additional security, if affordable, but 25 force on a single unit is usually not a good idea (unless the personality has a powerful ability like, "will not be destroyed by opponent's card effects").
+
+Read as, for attachments: attach to a Personality until its unit can destroy a Province alone, plus one or two more when a defender is expected and they are affordable; then start the next
+Personality. More than that on one unit only when the Personality protects itself (cannot be destroyed by the opponent's card effects).
+
 Read as: the proposed rule is not confirmed. The fault was upstream: against free whole-unit removal (a Stronghold or the Imperial Favor sending a unit home), Force is spread over several
 Personalities so the defender must spend cards; one stacked unit is the wrong shape. In the position itself, waiting a turn to recruit and spread is reasonable.
 
