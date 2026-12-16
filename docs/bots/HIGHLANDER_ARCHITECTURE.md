@@ -1,6 +1,6 @@
-# Highlander: architecture brief (draft, issue #1566)
+# Highlander: architecture brief (issues #1566, #1568)
 
-**Status: a proposal for Mendon's decision. Nothing here is chosen or built.** This is step 4 of `HIGHLANDER_BRIEF.md`. It rests on the diagnosis
+**Status: decided by Mendon on 2026-12-16 (section 8). Stage 0 is built (`experiments/2026-12-16-highlander-stage0.md`); the later stages are not.** This is step 4 of `HIGHLANDER_BRIEF.md`. It rests on the diagnosis
 (`experiments/2026-12-15-highlander-diagnosis.md`) and the three interview rounds (`interviews/2026-12-16-highlander-interview*.md`). Section 8 lists the decisions that are his.
 
 ## 1. What today's Hard is
@@ -115,6 +115,19 @@ Each stage is measurable alone and can be kept or dropped alone.
    rule against imitation is about the latter, but the line is his to draw.
 4. **The score.** Fitted on self-play with terms named by the interviews, or weights set by hand from his answers and adjusted by test.
 5. **The held-out fifth.** Opened once at the end, or kept for a later comparison between Highlander versions.
+
+### Mendon's decisions, 2026-12-16
+
+Mendon:
+
+> 1. the mix above.
+> 2. cards in battle
+> 3. yes
+> 4. Your recommendation
+> 5. once at the end
+
+So: (1) the shape of section 5; (2) stage 1, cards in battle, comes first; (3) the playout opponent may be tuned until it picks his recorded moves more often; (4) the score is fitted on
+self-play with the interviews' terms, his positions being the check; (5) the held-out fifth is opened once, at the end. A later session treats these as settled.
 
 ## 9. Risks
 

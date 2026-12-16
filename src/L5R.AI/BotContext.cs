@@ -89,6 +89,12 @@ public sealed class BotContext
     // Issue #1336 (Mendon, 2026-11-24): lkStand, the search never turns a last stand into a pass (replay 115409).
     public static readonly string[] HardRules = ["lkDef", "lkVar", "lkPlan", "lkStand"];
     public static BotContext Hard() => Conan(rules: [.. TunedRules, .. HardRules]);
+    /// <summary>Issue #1568 (docs/bots/HIGHLANDER_ARCHITECTURE.md): Highlander, the bot meant to replace Hard. It starts as Hard exactly; each stage adds its rules to
+    /// <see cref="HighlanderRules"/> once measured. <c>extra</c> is for an arm under test. The caller must still supply <see cref="Sampler"/>.</summary>
+    public static readonly string[] HighlanderRules = [];
+    public static BotContext Highlander(IEnumerable<string>? extra = null) => Conan(rules: [.. TunedRules, .. HardRules, .. HighlanderRules, .. extra ?? []]);
+    /// <summary>Issue #1568: the sparring opponent, the Contender that holds its answers when ahead (rule <c>hold</c>). No search.</summary>
+    public static BotContext Holder(IEnumerable<string>? extra = null) => Contender(rules: [.. TunedRules, "hold", .. extra ?? []]);
     /// <summary>Issue #1206: a copy of the match with every card hidden from this seat redealt (MatchEngine.Sample), for a given seed; null: no lookahead. The caller supplies it, so the bot
     /// still never reads the real match: what it plays forward is a world consistent with its own view.</summary>
     public Func<ulong, MatchEngine>? Sampler { get; set; }
