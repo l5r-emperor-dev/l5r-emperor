@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander interview round 1 recorded (docs/bots/interviews/2026-12-16-highlander-interview.md): eight real positions from Mendon's Hard games, his answers verbatim, the rules read from them and the data checks he asked for. Adds the developer capture that shows a recorded practice game at a chosen command in the native client (Main.ReplayPositionCapture.cs, tools/bots/highlander/capture-positions.sh). No bot or player-visible behaviour changes.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. Client compiles. capture-positions.sh run natively on this Mac for 8 games / 11 stops, each ending REPLAY_POSITION_PASS with the images inspected. No automated test added: the capture is an opt-in developer mode.",
+  "remaining": "Mendon decides whether to hold a second round before the design is chosen. Rule 4d (which face-up card an opponent buys) is unbuilt; none of the rules is encoded or measured.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1560",
+  "branch": "claude/1560-highlander-interview",
+  "updated": "2026-12-16T13:02:12.216338+00:00"
+}
