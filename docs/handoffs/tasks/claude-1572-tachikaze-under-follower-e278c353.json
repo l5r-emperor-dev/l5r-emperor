@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Tachikaze: the Follower under it is listed in the attach's sidebar group (client card lookup now includes cards under hosts) and chosen by clicking The Tachikaze; a Holding clicked during a multi-target action pays; selecting The Tachikaze and clicking it shows each Follower's face in turn, the sidebar lists them (show, Inspect, attach), and a Personality clicked with one shown opens the attach with both chosen. Attach log names the host.",
+  "validation": "tools/check-multi-targets-ui.sh: normal, reduced, payclicks, tachikaze passed (new tachikaze capture fails on the old lookup); tools/check-gold-payment.sh passed; bash tools/check.sh --skip-client passed. Screenshots of the browse state inspected.",
+  "remaining": "Not hand-played; the fixture uses the training Follower. A first click on a host with cards under it now selects it instead of starting its single ability.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1572",
+  "branch": "claude/1572-tachikaze-under-follower",
+  "updated": "2026-12-16T19:56:19.388274+00:00"
+}
