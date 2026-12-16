@@ -140,6 +140,96 @@ public partial class Main
         GD.Print("KYUDEN_HIDA_SCOUTS: 3 Scouts from mouse clicks");
     }
 
+    // Issue #1572 (Mendon): The Tachikaze's Followers could not be chosen, neither in the sidebar nor on the table, and could not be looked at. Every step here is a click on the real client.
+    private async Task<(CardInstance Tachikaze, CardInstance Samurai, CardInstance[] Followers)> LoadTachikazeFixture(int followers)
+    {
+        var state = MatchEngine.CreatePublishedTestMatch(42).State;
+        foreach (var p in state.Players) { foreach (var id in p.Hand) state.Cards.Remove(id); p.Hand.Clear(); }
+        state.Phase = Phase.Action; state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null;
+        var tachikaze = SupportFixtureCard(state, 10270, 0, Zone.Home);
+        var samurai = SupportFixtureCard(state, 2179, 0, Zone.Home);
+        for (var i = 0; i < 3; i++) SupportFixtureCard(state, "training-marketplace", 0, Zone.Home);
+        var under = Enumerable.Range(0, followers).Select(_ => SupportFixtureCard(state, "training-follower", 0, Zone.Underneath)).ToArray();
+        foreach (var f in under) { f.HostCardId = tachikaze.Id; f.FaceUp = true; }
+        _multiFixture = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
+        await LoadSupportFixture(_multiFixture, 0); await EventFrames(10);
+        return (tachikaze, samurai, under);
+    }
+
+    private async Task PayTachikazeAndConfirm(CardInstance follower, CardInstance samurai, string what)
+    {
+        SupportRequire(MultiSelectedIds.Contains(follower.Id) && MultiSelectedIds.Contains(samurai.Id), what + ": the Follower and the Personality are not both chosen: " + string.Join(",", MultiSelectedIds) + " notice=" + _notice.Text);
+        if (QuoteFor(_chosen!) is { Cost: > 0 } quote)
+            foreach (var id in quote.Payments[0].SourceIds) await ClickMultiBoard(PaymentMethods(quote).First(m => m.Id == id).CardId);
+        SupportRequire(_paymentConfirm is { Disabled: false, Visible: true }, what + ": clicking Holdings did not cover the cost: " + _paymentConfirm?.Text + " notice=" + _notice.Text);
+        await ConfirmMulti();
+        var attached = _multiFixture.State.Cards[follower.Id];
+        SupportRequire(attached.Zone == Zone.Attached && attached.AttachedTo == samurai.Id, what + ": the Follower was not attached to the Personality (zone " + attached.Zone + ", on " + attached.AttachedTo + ")");
+    }
+
+    private CardTile TileOf(string id) => _tiles.Single(t => IsInstanceValid(t) && t.Card.Id == id);
+
+    private async Task CaptureTachikazeUnder()
+    {
+        // 1. Inside the attach: the sidebar lists the Follower under The Tachikaze, and a click on The Tachikaze on the table chooses it.
+        var (tachikaze, samurai, followers) = await LoadTachikazeFixture(1); var follower = followers[0];
+        var attach = Actions.FirstOrDefault(a => a.Enabled && a.CardId == tachikaze.Id && a.Command?.AbilityId == "w739-tachikaze-limited");
+        SupportRequire(attach is not null, "Tachikaze: the Limited attach is not offered");
+        Choose(attach!); await EventFrames(20);
+        SupportRequire(MultiTargetActive, "Tachikaze: choosing the attach did not open its target groups");
+        var slot = MultiUpFront.Single(s => s.CardIds.Contains(follower.Id)).Slot;
+        await OpenMultiGroup(slot);
+        await SupportClick(MultiFace(slot, follower.Id));
+        SupportRequire(MultiSelectedIds.Contains(follower.Id), "Tachikaze: the Follower's face in the sidebar did not choose it");
+        await OpenMultiGroup(slot); // choosing the Follower moved the sidebar on to the Personality
+        await SupportClick(MultiFace(slot, follower.Id));
+        SupportRequire(!MultiSelectedIds.Contains(follower.Id), "Tachikaze: a second click on the Follower's face did not take it back");
+        OpenMultiSlot(slot); RefreshMultiTargets();
+        SupportRequire(TileOf(tachikaze.Id).LegalTarget, "Tachikaze: The Tachikaze is not marked as a choice for the Follower under it");
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(MultiSelectedIds.Contains(follower.Id) && TileOf(tachikaze.Id).ChosenTarget, "Tachikaze: clicking The Tachikaze on the table did not choose the Follower under it: " + _notice.Text);
+        await SupportCapture("-tachikaze-follower");
+        await ClickMultiBoard(samurai.Id);
+        await PayTachikazeAndConfirm(follower, samurai, "Tachikaze (in the attach)");
+
+        // 2. Browsing: with The Tachikaze selected, each click shows the next Follower's face on its tile, then its own; the sidebar lists them. A Personality clicked while one is shown
+        //    opens the attach with both chosen, then the payment.
+        (tachikaze, samurai, followers) = await LoadTachikazeFixture(2);
+        var shownOrder = UnderCards(tachikaze.Id).Select(c => _multiFixture.State.Cards[c.Id]).ToArray(); // the order the table shows them in
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(_selected?.Id == tachikaze.Id && _chosen is null && TileOf(tachikaze.Id).ShownFace is null, "Tachikaze browse: the first click did not just select The Tachikaze (chosen=" + _chosen?.Command?.AbilityId + ")");
+        SupportRequire(StabilizationButtons(_inspector).Count(b => b.HasMeta("under_card")) == 2, "Tachikaze browse: the sidebar does not list the two Followers under it");
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[0].Id, "Tachikaze browse: the second click did not show the first Follower");
+        await SupportCapture("-tachikaze-browse");
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[1].Id, "Tachikaze browse: the third click did not show the second Follower");
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace is null && _selected?.Id == tachikaze.Id, "Tachikaze browse: the click after the last did not return to The Tachikaze");
+        await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[0].Id, "Tachikaze browse: browsing did not start again");
+        var marketplace = _multiFixture.State.Cards.Values.First(c => c.DefinitionId == "training-marketplace" && c.OwnerId == 0);
+        await ClickMultiBoard(marketplace.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace is null, "Tachikaze browse: selecting another card did not return The Tachikaze's own face");
+        await ClickMultiBoard(tachikaze.Id); await ClickMultiBoard(tachikaze.Id); await ClickMultiBoard(tachikaze.Id);
+        SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[1].Id, "Tachikaze browse: could not show the second Follower again");
+        SupportRequire(TileOf(samurai.Id).LegalTarget, "Tachikaze browse: the Personality is not marked while a Follower is shown");
+        await ClickMultiBoard(samurai.Id);
+        SupportRequire(MultiTargetActive, "Tachikaze browse: clicking the Personality with a Follower shown did not open the attach: " + _notice.Text);
+        await PayTachikazeAndConfirm(shownOrder[1], samurai, "Tachikaze (browsed, Personality clicked)");
+
+        // 3. The sidebar: a Follower's attach button opens the attach with it chosen; the Personality is then clicked on the table.
+        (tachikaze, samurai, followers) = await LoadTachikazeFixture(2);
+        await ClickMultiBoard(tachikaze.Id);
+        var button = StabilizationButtons(_inspector).FirstOrDefault(b => b.HasMeta("under_attach") && b.GetMeta("under_attach").AsString() == followers[1].Id);
+        SupportRequire(button is not null, "Tachikaze sidebar: no attach button for the second Follower: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        await SupportClick(button!);
+        SupportRequire(MultiTargetActive && MultiSelectedIds.Contains(followers[1].Id), "Tachikaze sidebar: the attach button did not open the attach with the Follower chosen");
+        await ClickMultiBoard(samurai.Id);
+        await PayTachikazeAndConfirm(followers[1], samurai, "Tachikaze (sidebar attach)");
+        GD.Print("TACHIKAZE_UNDER: chosen in the sidebar and by clicking The Tachikaze, browsed face by face, attached by a Personality click and from the sidebar");
+    }
+
     private async Task CaptureMulti()
     {
         try
@@ -147,6 +237,7 @@ public partial class Main
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
             if (_captureMode.Contains("payclicks")) { await CapturePaymentClicks(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1505 (Main.PaymentClicksCapture.cs)
             if (_captureMode.Contains("kyuden")) { await CaptureKyudenHidaScouts(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; }
+            if (_captureMode.Contains("tachikaze")) { await CaptureTachikazeUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1572
             if (_captureMode.Contains("brothers"))
             {
                 await PrepareMultiReview("brothers"); var brothers = MultiUpFront.Single(); var samurai = brothers.CardIds.Take(2).ToArray();

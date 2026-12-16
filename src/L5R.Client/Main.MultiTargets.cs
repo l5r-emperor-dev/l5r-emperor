@@ -150,19 +150,39 @@ public partial class Main
     private IEnumerable<TargetSlotOption> MultiOpenCardSlots(string cardId) => MultiUpFront.Where(s => s.Kind == TargetSlotKinds.Card && MultiOffered(s).Contains(cardId) && (!MultiStepped || MultiStepOpen(s))
         && (_multiCards.GetValueOrDefault(s.Slot)?.Contains(cardId) == true || (_multiCards.GetValueOrDefault(s.Slot)?.Count ?? 0) < s.Max));
 
+    // Issue #1572 (Mendon, The Tachikaze): a card under a host has no tile of its own, so while a group offers cards under a host, the host's tile stands for them (as a Stronghold stands for its
+    // player, issue #960). A click chooses the next one not yet chosen; once all are chosen, it takes the last one back.
+    private string[] MultiUnderOffered(string hostId, TargetSlotOption slot) => slot.Kind != TargetSlotKinds.Card ? [] :
+        View.Players.SelectMany(p => p.Underneath ?? []).Where(u => u.UnderHostId == hostId && MultiOffered(slot).Contains(u.Id)).Select(u => u.Id).ToArray();
+    private bool MultiStandInLegal(string hostId) => MultiTargetActive && MultiUpFront.Any(s => (!MultiStepped || MultiStepOpen(s)) && MultiUnderOffered(hostId, s).Length > 0);
+    private bool MultiStandInChosen(string hostId) => MultiTargetActive && MultiUpFront.Any(s => MultiUnderOffered(hostId, s).Any(id => _multiCards.GetValueOrDefault(s.Slot)?.Contains(id) == true));
+    private bool ChooseUnderHost(CardView host)
+    {
+        var slots = MultiUpFront.Where(s => (!MultiStepped || MultiStepOpen(s)) && !MultiOffered(s).Contains(host.Id) && MultiUnderOffered(host.Id, s).Length > 0)
+            .OrderBy(s => s.Slot == _multiActiveSlot ? 0 : 1).ToArray();
+        if (slots.Length == 0) return false;
+        var slot = slots[0]; var under = MultiUnderOffered(host.Id, slot); var chosen = _multiCards[slot.Slot];
+        var next = under.FirstOrDefault(id => !chosen.Contains(id));
+        var pick = next is not null && chosen.Count < slot.Max ? next : under.LastOrDefault(chosen.Contains) ?? next;
+        if (pick is not null) ToggleMultiCard(slot.Slot, pick);
+        return true;
+    }
+
     private bool SelectMultiCard(CardView card)
     {
         if (!MultiTargetActive) return false;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot && s.Kind == TargetSlotKinds.Card);
         if (slot is not null && MultiOffered(slot).Contains(card.Id)) { ToggleMultiCard(slot.Slot, card.Id); return true; }
+        if (ChooseUnderHost(card)) return true;
         // Issue #1536: a Reaction's other legal performer, clicked on the table, performs instead (no group takes him as a target).
         if (ReactionFlowOwnsControls && !MultiOpenCardSlots(card.Id).Any() && ReactionPerformerClicks().TryGetValue(card.Id, out var perform)) { if (_chosen?.Command?.PerformerId != card.Id) perform(); return true; }
         // Issue #969: a card that only another open group accepts switches to that group (a card both groups accept stays a choice for the player).
         var others = MultiOpenCardSlots(card.Id).Where(s => s.Slot != _multiActiveSlot).ToArray();
         if (others.Length == 1) { ToggleMultiCard(others[0].Slot, card.Id); return true; }
         if (others.Length > 1) { SetNotice("This card fits more than one group. Open the group you want in the sidebar, then click it."); return true; }
-        // A Gold source can still be chosen through the existing payment panel. A board click during target
-        // selection always belongs to the active group, including when the candidate is itself a Holding.
+        // A board click during target selection belongs to the groups first, including when the candidate is itself a Holding. Issue #1572: a card no group takes that pays for the action
+        // (your Holding) is chosen or cleared as a Gold source, as it is for any other action.
+        if (ClickablePaymentMethods(card).Length > 0) { CycleCardPayment(card); return true; }
         SetNotice("Choose a gold-outlined card for the active group, or open another group in the sidebar."); return true;
     }
     // A province slot (Benediction, issue #699) reuses the province picker's presentation: one list in two groups (the opponent's provinces, then your own), each row naming the province

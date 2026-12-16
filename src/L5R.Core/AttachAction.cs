@@ -202,6 +202,7 @@ public sealed partial class MatchEngine
     {
         var def = Definition(attachment);
         var fromDiscard = attachment.Zone is Zone.FateDiscard or Zone.Underneath; // P21: a card from under a host is a new entry into play like one from a discard pile
+        var underHost = attachment.Zone == Zone.Underneath && attachment.HostCardId is { } hostId && _state.Cards.TryGetValue(hostId, out var host) ? Definition(host).Name : null; // issue #1572: the log names where it came from
         if (!fromDiscard && PlayedFromHand(attachment)) { Player(attachment.OwnerId).AttachedFromHandThisTurn = true; NoteAttachedFollowerFromHand(attachment, wielder); NoteAttachedFromHandForGlory(attachment.OwnerId, attachment); }
         Player(attachment.OwnerId).Hand.Remove(attachment.Id); LeaveResolutionArea(attachment);
         if (fromDiscard)
@@ -215,6 +216,6 @@ public sealed partial class MatchEngine
         PromoPaymentAttached(attachment); // Coin Pouch (issue #667): "This card enters play bowed."
         if (def.AttachGrantsKeyword is string granted) GrantKeyword(wielder, granted, attachment.Id, "Attachment");
         if (fromDiscard) NoteAttached(player.Id, attachment, "discard"); // Issue #501 (EmperorMechD.cs): the attach log (a hand attach is logged above).
-        Emit("equipped", $"{def.Name} attached to {Definition(wielder).Name}{(fromDiscard ? " from a discard pile" : "")}.", player.Id, attachment.Id);
+        Emit("equipped", $"{def.Name} attached to {Definition(wielder).Name}{(underHost is not null ? " from under " + underHost : fromDiscard ? " from a discard pile" : "")}.", player.Id, attachment.Id);
     }
 }
