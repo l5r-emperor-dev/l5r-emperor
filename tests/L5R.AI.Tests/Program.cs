@@ -296,6 +296,7 @@ runner.Run("cavalry-open-defence", CavalryOpenDefenceTests.Tests); // issue #133
 runner.Run("bot-profile", BatchProfile.Tests); // issue #888: opt-in timing of seeded bot-vs-bot matches
 runner.Run("human-compare", HumanReplayCompare.Tests);
 runner.Run("highlander-extract", HighlanderPositions.Tests); // issue #1556: every decision of every Hard game beside today's Hard with its search
+runner.Run("highlander-decisions", HighlanderDecisions.Tests); runner.Run("highlander-agree", HighlanderDecisions.AgreeTests); // issue #1568: the interview positions as decision tests, and agreement with Mendon's Battle actions (opt-in)
 runner.Run("conan-positions", ConanPositions.Tests); // issue #1206: the decision test set from Mendon's replays (docs/bots/CONAN_STRATEGY_BRIEF.md step 1) // issue #1185: opt-in, a human practice replay beside the bot's choices
 runner.Run("effect-descriptor", EffectDescriptorTests.Tests); // issue #1206: the card-agnostic effect descriptors (step 2 of the strategy brief)
 runner.Run("read", ReadTests.Tests); // issue #1206: the Read in shadow (ledger, belief, exchange)

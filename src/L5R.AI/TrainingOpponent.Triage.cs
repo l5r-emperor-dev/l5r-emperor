@@ -63,6 +63,10 @@ public static partial class TrainingOpponent
         var source = x.Card(command.CardId);
         var inPlay = source is not null && source.OwnerId == x.Self.Id && source.Zone != Zone.Resolving && !x.Self.Hand.Any(h => h.Id == source.Id);
         var spends = (action.Gold?.Cost ?? 0) > 0 || !inPlay;
+        // Issue #1568 (Highlander stage 0, docs/bots/HIGHLANDER_ARCHITECTURE.md 5.4): the sparring rule from Mendon's interview (rounds 2 and 3: Q11, Q18, Q19). Ahead on paper at
+        // any margin, the bot keeps its answers and passes, so the opponent must act first: `hold` bars what costs Gold or a card from hand, `holdall` also the abilities in play.
+        // A Reaction is not held. The odds are read again at every action, so once the opponent takes the lead away the bot answers.
+        if (Rule(x, "hold") && odds.Satisfied && !intent.IsReaction && (spends || Rule(x, "holdall"))) return Math.Min(score, BarredScore);
         // 3. A comfortably won battle against units with nothing left to spring: do not spend Gold or a card from hand on it. A free printed ability is still worth using.
         var changesForce = intent.Rank >= EffectRank.Penalize && intent.Side != TargetSide.Own || ForceBonusOf(x, command) > 0;
         if (x.Memory.TriageWonCap && spends && changesForce && !(x.Memory.TriageSpareKills && intent.Rank == EffectRank.Destroy) && odds.Satisfied && odds.Margin >= ComfortableMargin && !EnemyCanStillSpring(x)) return Math.Min(score, BarredScore);
