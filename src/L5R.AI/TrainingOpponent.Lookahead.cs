@@ -29,6 +29,7 @@ namespace L5R.AI;
 //   lkClock   a playout that ends with the next player at 40 Honor is scored as that player's Honor win (it is checked at the start of their turn); and one that ends with the
 //             opponent within lkCl (1) rounds of 40 at the rate their Honor has climbed lately scores -lkCw (500) plus only the Provinces and Honor it took from them;
 //   hlPass    (Highlander stage 1) in a battle the bot is ahead in, passing is always one of the moves searched (Mendon: pass when winning, force the opponent to act);
+//   hlPassAll (Highlander stage 1) in every battle, passing is always one of the moves searched; nothing is barred (the ledger's useful half, block 12101);
 //   hlLedger  (Highlander stage 1, the battle ledger) in a battle, passing is always searched, and a move whose playouts end the attack exactly as passing does (the same
 //             Provinces, the same cards in play on both sides, the same winner) on every sample is dropped: a card is played only if it changes the result (Mendon's rounds 2-3);
 //   hlHand    (Highlander stage 1) the k-th card in hand is worth lkC times (1 + hlHx / k): the last cards are worth more than the first (hlHx 1, so the last card counts double);
@@ -69,9 +70,9 @@ public static partial class TrainingOpponent
         // lkStand (issue #1336, replay 115409): when the attack can take every Province the bot has left, its rules always defend (Mendon's last stand); the search may choose
         // among defences but not a pass, which its playouts can misjudge whenever the simulated attacker holds back.
         if (Rule(x, "lkStand") && candidates[0].Command.Type == "assignDefense" && LastStandApplies(x, candidates[0].Action)) searched.RemoveAll(o => IsPass(o.Command));
-        // hlPass, hlLedger (Highlander stage 1): passing joins the moves searched in a battle; under hlPass only when the bot is ahead on paper.
+        // hlPass, hlPassAll, hlLedger (Highlander stage 1): passing joins the moves searched in a battle; under hlPass only when the bot is ahead on paper.
         var ledger = x.View.Phase == Phase.Battle && Rule(x, "hlLedger");
-        if (x.View.Phase == Phase.Battle && (ledger || Rule(x, "hlPass") && x.Odds is { Satisfied: true }) && !searched.Any(o => IsPass(o.Command))
+        if (x.View.Phase == Phase.Battle && (ledger || Rule(x, "hlPassAll") || Rule(x, "hlPass") && x.Odds is { Satisfied: true }) && !searched.Any(o => IsPass(o.Command))
             && candidates.Where(c => IsPass(c.Command)).OrderBy(c => c.Command.Type == "pass" ? 0 : 1).FirstOrDefault() is { Action: not null } hold)
             searched.Add(new(hold.Action, hold.Command, "pass"));
         if (searched.Count < 2 || candidates[0].Command != searched[0].Command) return null;
