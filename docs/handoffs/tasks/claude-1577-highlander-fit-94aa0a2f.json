@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Highlander instruments from Mendon's games (#1577): TrainingOpponent.Moves and PlayOutAttack entry points (Playout split into PlayOn, no behaviour change); highlander-fit (conditional-logit fit of Material's weights to his Battle actions, 5-fold CV by game) and highlander-fork (paired playouts to game end where two arms, or Hard and his recorded move, differ).",
+  "validation": "Release build clean; highlander-fit smoke on 2 games (34 decisions) and highlander-fork smoke on 1 game (contender;plain and hard;mendon) ran. Full fit over the diagnosis set in progress.",
+  "remaining": "Full fit and hard;mendon fork results; write them up; standard checks; PR. Stage 1 (#1576) PR waits on arena batch 2.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1577",
+  "branch": "claude/1577-highlander-fit",
+  "updated": "2026-12-17T10:16:07.148859+00:00"
+}

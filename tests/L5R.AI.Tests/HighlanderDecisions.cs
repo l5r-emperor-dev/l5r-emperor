@@ -48,9 +48,9 @@ internal static class HighlanderDecisions
         })
     ];
 
-    private static int Jobs => int.TryParse(Env("L5R_HL_JOBS"), out var j) ? j : 3;
+    internal static int Jobs => int.TryParse(Env("L5R_HL_JOBS"), out var j) ? j : 3;
 
-    private static MatchEngine Load(string game, out ReplayRecord replay)
+    internal static MatchEngine Load(string game, out ReplayRecord replay)
     {
         replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(Path.Combine("replays", "games", game)), Web) ?? throw new Exception("not a replay");
         return MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
@@ -94,26 +94,37 @@ internal static class HighlanderDecisions
         return string.Join('\n', lines);
     }
 
-    private static readonly HashSet<string> BattleActionTypes = ["pass", "passAllBattles", "useAbility", "playStrategy", "equip"];
-    private static bool IsPass(GameCommand? c) => c?.Type is "pass" or "passAllBattles";
+    internal static readonly HashSet<string> BattleActionTypes = ["pass", "passAllBattles", "useAbility", "playStrategy", "equip"];
+    internal static bool IsPass(GameCommand? c) => c?.Type is "pass" or "passAllBattles";
 
     private sealed class Tally { public int N, Same, Class, HumanPass, ArmPass, Ahead, AheadHumanPass, AheadArmPass; }
 
-    private static string Agree(string spec)
-    {
-        var arms = spec.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a =>
+    /// <summary>Arms separated by ';': a tournament arm name, label:rule,rule for the Contender's tuned rules plus those, or label:+rule,rule for Highlander plus those.</summary>
+    internal static (string Label, Func<BotContext> Make)[] ArmsFrom(string spec) => spec.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a =>
         {
             var parts = a.Split(':', 2);
-            // label:+rule,rule is Highlander plus those rules (searching, with a sampler); label:rule,rule the Contender's tuned rules plus those
             var rules = parts.Length == 2 ? parts[1].TrimStart('+').Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
             Func<BotContext> make = parts.Length != 2 ? BotTournament.Arms[a]
                 : parts[1].StartsWith('+') ? () => BotContext.Highlander(rules)
                 : () => BotContext.Contender(rules: [.. BotContext.TunedRules, .. rules]);
             return (Label: parts[0], Make: make);
         }).ToArray();
-        string[] games;
-        if (Env("L5R_HL_GAMES") is { } list) games = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        else games = JsonDocument.Parse(File.ReadAllText(Path.Combine("docs", "bots", "highlander", "holdout.json"))).RootElement.GetProperty("diagnosis").EnumerateArray().Select(e => e.GetString()!).ToArray();
+
+    /// <summary>The replays asked: L5R_HL_GAMES, or the diagnosis set of docs/bots/highlander/holdout.json (never the held-out fifth).</summary>
+    internal static string[] GamesFrom() => Env("L5R_HL_GAMES") is { } list ? list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : JsonDocument.Parse(File.ReadAllText(Path.Combine("docs", "bots", "highlander", "holdout.json"))).RootElement.GetProperty("diagnosis").EnumerateArray().Select(e => e.GetString()!).ToArray();
+
+    /// <summary>A Battle action of Mendon's (seat 0) with a real choice: what the agreement counts and the weight fit asks.</summary>
+    internal static bool CountedBattle(MatchEngine game, GameCommand command)
+    {
+        var view = game.GetView(0);
+        return command.PlayerId == 0 && view.Phase == Phase.Battle && view.PendingDuel is null && BattleActionTypes.Contains(command.Type)
+            && game.QueryActions(0).Count(a => a.Enabled && a.Type != "concede") > 1;
+    }
+
+    private static string Agree(string spec)
+    {
+        var arms = ArmsFrom(spec); var games = GamesFrom();
         var tallies = arms.Select(_ => new Tally()).ToArray(); var failed = 0; var clock = System.Diagnostics.Stopwatch.StartNew();
         Parallel.ForEach(games, new ParallelOptions { MaxDegreeOfParallelism = Jobs }, name =>
         {
@@ -125,8 +136,7 @@ internal static class HighlanderDecisions
                     if (command.PlayerId == 0)
                     {
                         var view = game.GetView(0);
-                        var counted = view.Phase == Phase.Battle && view.PendingDuel is null && BattleActionTypes.Contains(command.Type)
-                            && game.QueryActions(0).Count(a => a.Enabled && a.Type != "concede") > 1;
+                        var counted = CountedBattle(game, command);
                         var ahead = counted && BattlePolicy.Assess(view) is { Satisfied: true };
                         for (var a = 0; a < arms.Length; a++)
                         {

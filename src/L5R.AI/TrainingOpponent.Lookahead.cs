@@ -311,9 +311,15 @@ public static partial class TrainingOpponent
     /// (or, for a purchase, until the bot's own next attack is over). An attack plan's infantry assignment is made as planned.</summary>
     private static (double Value, string? End) Playout(Ctx x, MatchEngine game, Option option, bool throughNextAttack, DateTime deadline)
     {
-        var me = x.View.ViewerId;
         var before = Material(x, x.View); // a sample shows its viewer exactly this view (HiddenSampleTests)
-        if (!game.Execute(option.Command).Accepted) return (double.MinValue / 4, null);
+        return PlayOn(x, game, option, throughNextAttack, deadline) is { } after ? (EndScore(x, after, before), Result(after)) : (double.MinValue / 4, null);
+    }
+
+    /// <summary>The playout itself: the option played on the redealt copy, then the Contender on both seats to the playout's end; the deciding seat's view there, or null when the option is refused.</summary>
+    private static MatchView? PlayOn(Ctx x, MatchEngine game, Option option, bool throughNextAttack, DateTime deadline)
+    {
+        var me = x.View.ViewerId;
+        if (!game.Execute(option.Command).Accepted) return null;
         var bots = new BotContext[2];
         // lkFight (step 4): the viewer's playout bot plays its battles by the Fight (family E's exchange policy, readE) instead of the Contender's battle rules
         for (var seat = 0; seat < 2; seat++) bots[seat] = seat != me && Rule(x, "lkOpp") ? new BotContext() : BotContext.Contender(rules: x.Memory.Rules.Where(r => r != "look").Concat(seat == me && Rule(x, "lkFight") && !x.Memory.Has("readE") ? ["readE"] : []));
@@ -341,8 +347,7 @@ public static partial class TrainingOpponent
             if (decision.Command is null) break;
             if (!game.Execute(decision.Command).Accepted) bots[seat].NoteRejection(game.Version, decision.Command, null);
         }
-        var after = game.GetView(me);
-        return (EndScore(x, after, before), Result(after));
+        return game.GetView(me);
     }
 
     /// <summary>A playout's end scored for the deciding seat: by ValueModel (lkVal), as a decided game, by the Honor clock (lkClock), or as the change in Material.</summary>
