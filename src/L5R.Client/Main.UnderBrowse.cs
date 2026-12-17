@@ -33,6 +33,20 @@ public partial class Main
         return true;
     }
 
+    /// <summary>Issue #1581 (Mendon): with a host selected and nothing being chosen, the wheel and the left/right arrows step through its cards both ways, the host's own face between the last
+    /// and the first.</summary>
+    private bool UnderStepReady => _chosen is null && _selected is { } host && View.PendingChoice is null && UnderCards(host.Id).Length > 0;
+
+    /// <summary>One step forward (+1) or back (-1) through the selected host's cards. False when no host with cards under it is selected.</summary>
+    private bool StepUnder(int step)
+    {
+        if (!UnderStepReady) return false;
+        var host = _selected!.Id; var states = UnderCards(host).Length + 1; // the host's own face, then each card
+        var index = _underBrowseHost == host ? _underBrowseIndex : -1;
+        ShowUnder(host, ((index + 1 + step) % states + states) % states - 1);
+        return true;
+    }
+
     private void ShowUnder(string hostId, int index)
     {
         _underBrowseHost = hostId; _underBrowseIndex = index;
@@ -108,7 +122,7 @@ public partial class Main
         if (cards.Length == 0) return;
         details.AddChild(Palette.Text($"UNDER THIS CARD ({cards.Length})", 11, Palette.Gold));
         var attaches = cards.Any(c => UnderUseOptions(host.Id, c.Id).Any(o => o.Command?.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var a) && a.Attach is not null));
-        details.AddChild(Palette.Wrapped("Click this card on the table to show each one in turn. " + (attaches ? "With one shown, click your Personality to attach it." : "With one shown, click a gold-outlined card to use it on that card."), 14, Palette.PaperDim));
+        details.AddChild(Palette.Wrapped("Click this card on the table to show each one in turn, or scroll over it or press ← → to go either way. " + (attaches ? "With one shown, click your Personality to attach it." : "With one shown, click a gold-outlined card to use it on that card."), 14, Palette.PaperDim));
         var shown = UnderBrowsed?.Id;
         for (var i = 0; i < cards.Length; i++)
         {

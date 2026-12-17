@@ -208,6 +208,7 @@ public partial class Main
         SupportRequire(TileOf(tachikaze.Id).ShownFace is null && _selected?.Id == tachikaze.Id, "Tachikaze browse: the click after the last did not return to The Tachikaze");
         await ClickMultiBoard(tachikaze.Id);
         SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[0].Id, "Tachikaze browse: browsing did not start again");
+        await RequireUnderSteps(tachikaze.Id, shownOrder.Select(c => c.Id).ToArray(), "Tachikaze steps"); // issue #1581
         var marketplace = _multiFixture.State.Cards.Values.First(c => c.DefinitionId == "training-marketplace" && c.OwnerId == 0);
         await ClickMultiBoard(marketplace.Id);
         SupportRequire(TileOf(tachikaze.Id).ShownFace is null, "Tachikaze browse: selecting another card did not return The Tachikaze's own face");
@@ -269,6 +270,9 @@ public partial class Main
         var shown = TileOf(holding.Id).ShownFace;
         SupportRequire(shown?.Definition is not null && weapons.Any(w => w.Id == shown.Id), "Hidden Weapons browse: the second click did not show a Weapon's face to its owner");
         await SupportCapture("-hidden-weapons-browse");
+        await RequireUnderSteps(holding.Id, UnderCards(holding.Id).Select(c => c.Id).ToArray(), "Hidden Weapons steps"); // issue #1581
+        shown = TileOf(holding.Id).ShownFace;
+        SupportRequire(shown is not null, "Hidden Weapons steps: no Weapon shown after stepping");
         SupportRequire(TileOf(samurai.Id).LegalTarget, "Hidden Weapons browse: the Personality is not marked while a Weapon is shown");
         await ClickMultiBoard(samurai.Id);
         await PayUnderAndConfirm(weapons.Single(w => w.Id == shown!.Id), samurai, "Hidden Weapons (browsed, Personality clicked)");
@@ -319,6 +323,43 @@ public partial class Main
         SupportRequire(false, "Foundries: no visible part of the Stronghold can be clicked");
     }
 
+    // Issue #1581: the wheel over a host and the arrow keys step through the cards under it both ways, without zooming or moving the table.
+    private async Task StepUnderInput(string hostId, string how)
+    {
+        await ReactionCaptureFocus();
+        if (how is "wheel-down" or "wheel-up")
+        {
+            var rect = TileOf(hostId).GetGlobalRect(); Vector2? at = null;
+            foreach (var fx in new[] { .5f, .7f, .85f, .95f })
+            {
+                var point = _tableSurface.ProjectCanvas(rect.Position + new Vector2(rect.Size.X * fx, rect.Size.Y * .5f));
+                PushCaptureMouse(new InputEventMouseMotion { Position = point, GlobalPosition = point }); await EventFrames(5);
+                if ((TableHovered as CardTile)?.Card.Id == hostId) { at = point; break; }
+            }
+            SupportRequire(at is not null, "Under step: the pointer cannot reach the host to scroll over it");
+            var button = how == "wheel-down" ? MouseButton.WheelDown : MouseButton.WheelUp;
+            PushCaptureMouse(new InputEventMouseButton { Position = at!.Value, GlobalPosition = at.Value, ButtonIndex = button, Pressed = true, Factor = 1 });
+            PushCaptureMouse(new InputEventMouseButton { Position = at.Value, GlobalPosition = at.Value, ButtonIndex = button, Pressed = false, Factor = 1 });
+        }
+        else { var key = how == "right" ? Key.Right : Key.Left; CameraKey(key, true); await EventFrames(2); CameraKey(key, false); }
+        await EventFrames(8);
+    }
+
+    private async Task RequireUnderSteps(string hostId, string[] order, string what)
+    {
+        var zoom = _cameraZoom; var centre = _cameraCenter; var start = TileOf(hostId).ShownFace?.Id;
+        var states = new string?[] { null }.Concat(order).ToArray(); var at = Array.IndexOf(states, start);
+        foreach (var (how, step) in new[] { ("wheel-up", -1), ("wheel-up", -1), ("wheel-down", 1), ("wheel-down", 1), ("left", -1), ("left", -1), ("right", 1), ("right", 1) }) // ends where it began
+        {
+            await StepUnderInput(hostId, how);
+            at = ((at + step) % states.Length + states.Length) % states.Length;
+            SupportRequire(TileOf(hostId).ShownFace?.Id == states[at] && _selected?.Id == hostId && _chosen is null,
+                $"{what}: {how} did not show {states[at] ?? "the host"} (shows {TileOf(hostId).ShownFace?.Id ?? "the host"})");
+        }
+        SupportRequire(Mathf.IsEqualApprox(_cameraZoom, zoom) && _cameraCenter.IsEqualApprox(centre), $"{what}: stepping moved the table (zoom {zoom}->{_cameraZoom}, centre {centre}->{_cameraCenter})");
+        GD.Print($"UNDER_STEPS: {what} stepped both ways by wheel and arrows");
+    }
+
     private async Task ShowFoundriesSpell(string stronghold, string spell)
     {
         if (_selected?.Id != stronghold) await ClickStronghold(stronghold);
@@ -338,6 +379,7 @@ public partial class Main
         await ClickStronghold(stronghold);
         SupportRequire(TileOf(stronghold).ShownFace is { } first && new[] { air.Id, earth.Id, voidSpell.Id }.Contains(first.Id), "Foundries: the second click did not show a Spell's face");
         await SupportCapture("-foundries-browse");
+        await RequireUnderSteps(stronghold, UnderCards(stronghold).Select(c => c.Id).ToArray(), "Foundries steps"); // issue #1581: over the visible strip of the Stronghold
         DeselectCard(); await EventFrames(5);
         SupportRequire(TileOf(stronghold).ShownFace is null, "Foundries: deselecting did not return the Stronghold's own face");
         var straighten = Actions.FirstOrDefault(a => a.Enabled && a.CardId == stronghold && a.Command?.AbilityId == EmperorP5ZoneAbilities.FoundriesStraighten);
