@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 0 baseline on block 12100 recorded in docs/bots/experiments/2026-12-16-highlander-stage0.md: highlander v Champion 77.5%, v Contender 69.5%, A/A v hard 45.7%, holder v hard 32.9%; holder dropped from arena runs on Mendon's decision.",
+  "validation": "Arena run of 684 games an arm (one seed, four arms together under equal load, Release build of main 893839c6); documentation-only change.",
+  "remaining": "Stage 1 (cards in battle). The A/A gap (45.7%, p = 0.026) is unexplained and is repeated on the next block. Eleven no-winner games listed for Mendon to decide on filing.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1574",
+  "branch": "claude/1574-highlander-baseline",
+  "updated": "2026-12-17T00:10:06.945438+00:00"
+}
