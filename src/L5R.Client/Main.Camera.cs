@@ -257,6 +257,12 @@ public partial class Main
             if (!mouse.Pressed) { _tableSurface.ForwardMouse(mouse); GetViewport().SetInputAsHandled(); return; }
             if (mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
             {
+                // Issue #1581: over the selected card that has cards under it, the wheel steps through them (down: next, up: back) instead of zooming.
+                if (UnderStepReady)
+                {
+                    _tableSurface.ForwardMouse(new InputEventMouseMotion { Position = mouse.Position });
+                    if (TableHovered is CardTile overHost && overHost.Card.Id == _selected?.Id && StepUnder(mouse.ButtonIndex == MouseButton.WheelDown ? 1 : -1)) { GetViewport().SetInputAsHandled(); return; }
+                }
                 var point = _tableViewport.GetGlobalTransform().AffineInverse() * mouse.Position;
                 ZoomTable(Mathf.Pow(1.12f, (mouse.ButtonIndex == MouseButton.WheelUp ? 1 : -1) * Math.Max(.1f, mouse.Factor)), point);
                 GetViewport().SetInputAsHandled(); return;
@@ -298,6 +304,8 @@ public partial class Main
             }
             var focus = GetViewport().GuiGetFocusOwner() ?? TableFocus;
             if (focus is LineEdit or TextEdit) return;
+            // Issue #1581: with a card that has cards under it selected, left and right step through them; up and down still move the table.
+            if (key.Keycode is Key.Left or Key.Right && StepUnder(key.Keycode == Key.Right ? 1 : -1)) { GetViewport().SetInputAsHandled(); return; }
             if (focus is not null && _world.IsAncestorOf(focus) && key.Keycode is Key.Left or Key.Right or Key.Up or Key.Down) ReleaseTableFocus();
             if (key.Keycode == Key.Home || key.Keycode == Key.C && !key.CtrlPressed && !key.MetaPressed && !key.AltPressed) // C: back to the starting view (issue #1138)
             {
@@ -327,7 +335,7 @@ public partial class Main
             _cameraDragging = false; return;
         }
         if (GetViewport().GuiGetFocusOwner() is not null || TableFocus is not null) return;
-        var direction = new Vector2((Input.IsPhysicalKeyPressed(Key.Right) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) ? 1 : 0),
+        var direction = new Vector2(UnderStepReady ? 0 : (Input.IsPhysicalKeyPressed(Key.Right) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) ? 1 : 0), // issue #1581: left/right step through the cards under a selected host
             (Input.IsPhysicalKeyPressed(Key.Down) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Up) ? 1 : 0));
         if (direction == Vector2.Zero) return;
         _cameraFitted = false;

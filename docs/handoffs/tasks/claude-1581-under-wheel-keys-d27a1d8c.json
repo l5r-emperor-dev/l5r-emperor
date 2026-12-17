@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Tachikaze, Hidden Weapons and The New Foundries: with the host selected, the scroll wheel over it (down next, up back) and the left/right arrows step through the cards under it both ways, the host's own face between the last and the first. Clicks stay one-way. The wheel elsewhere still zooms; up/down still move the table; left/right no longer pan while such a host is selected.",
+  "validation": "Native captures check-multi-targets-ui.sh all six modes pass (tachikaze, hiddenweapons, foundries now step by wheel and arrows both ways and assert the camera did not move); check-table-camera.sh passes; client builds with 0 warnings. Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1581",
+  "branch": "claude/1581-under-wheel-keys",
+  "updated": "2026-12-17T16:25:35.003783+00:00"
+}
