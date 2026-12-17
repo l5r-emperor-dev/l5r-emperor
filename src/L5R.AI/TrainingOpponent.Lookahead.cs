@@ -28,6 +28,11 @@ namespace L5R.AI;
 //             lkBB: the budget of a search played through later turns (lkB times twice lkBH);
 //   lkClock   a playout that ends with the next player at 40 Honor is scored as that player's Honor win (it is checked at the start of their turn); and one that ends with the
 //             opponent within lkCl (1) rounds of 40 at the rate their Honor has climbed lately scores -lkCw (500) plus only the Provinces and Honor it took from them;
+//   hlPass    (Highlander stage 1) in a battle the bot is ahead in, passing is always one of the moves searched (Mendon: pass when winning, force the opponent to act);
+//   hlPassAll (Highlander stage 1) in every battle, passing is always one of the moves searched; nothing is barred (the ledger's useful half, block 12101);
+//   hlLedger  (Highlander stage 1, the battle ledger) in a battle, passing is always searched, and a move whose playouts end the attack exactly as passing does (the same
+//             Provinces, the same cards in play on both sides, the same winner) on every sample is dropped: a card is played only if it changes the result (Mendon's rounds 2-3);
+//   hlHand    (Highlander stage 1) the k-th card in hand is worth lkC times (1 + hlHx / k): the last cards are worth more than the first (hlHx 1, so the last card counts double);
 //   lkBuy     a Dynasty purchase is chosen by playing the best lkBK (3) purchases (or none) out on lkBN (3) samples through the bot's next attack; the score then also
 //             counts each Holding's Gold production lkG (3) times.
 public static partial class TrainingOpponent
@@ -65,19 +70,45 @@ public static partial class TrainingOpponent
         // lkStand (issue #1336, replay 115409): when the attack can take every Province the bot has left, its rules always defend (Mendon's last stand); the search may choose
         // among defences but not a pass, which its playouts can misjudge whenever the simulated attacker holds back.
         if (Rule(x, "lkStand") && candidates[0].Command.Type == "assignDefense" && LastStandApplies(x, candidates[0].Action)) searched.RemoveAll(o => IsPass(o.Command));
+        // hlPass, hlPassAll, hlLedger (Highlander stage 1): passing joins the moves searched in a battle; under hlPass only when the bot is ahead on paper.
+        var ledger = x.View.Phase == Phase.Battle && Rule(x, "hlLedger");
+        if (x.View.Phase == Phase.Battle && (ledger || Rule(x, "hlPassAll") || Rule(x, "hlPass") && x.Odds is { Satisfied: true }) && !searched.Any(o => IsPass(o.Command))
+            && candidates.Where(c => IsPass(c.Command)).OrderBy(c => c.Command.Type == "pass" ? 0 : 1).FirstOrDefault() is { Action: not null } hold)
+            searched.Add(new(hold.Action, hold.Command, "pass"));
         if (searched.Count < 2 || candidates[0].Command != searched[0].Command) return null;
-        if (Search(x, sampler, searched, (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4), dynasty) is not { } values) return null;
+        var results = ledger ? new string?[searched.Count][] : null;
+        if (Search(x, sampler, searched, (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4), dynasty, results) is not { } values) return null;
+        if (results is not null) Ledger(x, searched, values, results);
         var best = Enumerable.Range(0, searched.Count).MaxBy(i => values[i]);
         return best > 0 && values[best] > values[0] + Knob(x, "lkM", 0) ? (searched[best].Command, searched[best].Action) : null;
     }
+
+    /// <summary>hlLedger: a move that ends the attack exactly as passing does on every sample it was played on changes nothing but the cards it spends, and is not chosen.</summary>
+    private static void Ledger(Ctx x, List<Option> options, double[] values, string?[][] results)
+    {
+        var pass = options.FindIndex(o => IsPass(o.Command));
+        if (pass < 0 || results[pass] is not { Length: > 0 } held) return;
+        for (var i = 0; i < options.Count; i++)
+            if (i != pass && results[i] is { Length: > 0 } r && r.Length == held.Length && r.Zip(held).All(p => p.First is not null && p.First == p.Second))
+            {
+                values[i] = double.MinValue / 8;
+                x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version}: {options[i].Label} ends the attack as passing does; not played");
+            }
+    }
+
+    /// <summary>hlLedger: the result of an attack as a playout ends it: the winner, both sides' standing Provinces and every card in play on either side.</summary>
+    private static string Result(MatchView view) => $"{view.WinnerId}|" + string.Join("|", view.Players.OrderBy(p => p.Id).Select(p =>
+        string.Join(",", p.Provinces.Where(q => !q.Destroyed).Select(q => q.Index).Order()) + ":" + string.Join(",", p.Home.Concat(p.Army)
+            .Where(c => c.Definition?.Type is CardType.Personality or CardType.Follower or CardType.Item or CardType.Spell).Select(c => c.Id).Order(StringComparer.Ordinal))));
 
     /// <summary>lkStand: the last-stand rules apply here, as in the Contender's defence (CavalryLastStandPlan, LastStandProvince).</summary>
     private static bool LastStandApplies(Ctx x, ActionOption defend) =>
         CavalryLastStandPlan(x, defend, null) is not null || LastStandProvince(x, defend.Provinces ?? x.Self.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null;
 
     /// <summary>The mean value of each option over the same redealt samples (a paired comparison), logged with the time it took; null when it ran past its time limit (lkT).</summary>
-    private static double[]? Search(Ctx x, Func<ulong, MatchEngine> sampler, IReadOnlyList<Option> options, int samples, bool throughNextAttack = false)
+    private static double[]? Search(Ctx x, Func<ulong, MatchEngine> sampler, IReadOnlyList<Option> options, int samples, bool throughNextAttack = false, string?[][]? results = null)
     {
+        var ends = results is null ? null : options.Select(_ => new List<string?>()).ToArray();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var sums = new double[options.Count]; var counts = new int[options.Count];
         var live = Enumerable.Range(0, options.Count).ToList();
@@ -94,7 +125,7 @@ public static partial class TrainingOpponent
                 var seed = (ulong)x.View.Version * 1_000_003UL + (ulong)s * 7919UL + (ulong)x.View.ViewerId;
                 // A round is added only once every live candidate has played this sample, so a search cut short (lkAny) still compares like with like.
                 var round = live.ToDictionary(i => i, i => SafePlayout(x, sampler, seed, options[i], throughNextAttack, deadline));
-                foreach (var (i, value) in round) { sums[i] += value; counts[i]++; }
+                foreach (var (i, (value, end)) in round) { sums[i] += value; counts[i]++; ends?[i].Add(end); }
                 rounds++;
             }
         }
@@ -109,6 +140,7 @@ public static partial class TrainingOpponent
             return null;
         }
         var values = Enumerable.Range(0, options.Count).Select(i => live.Contains(i) ? sums[i] / counts[i] : double.MinValue / 8).ToArray();
+        if (results is not null) for (var i = 0; i < options.Count; i++) results[i] = live.Contains(i) ? [.. ends![i]] : [];
         x.Memory.ThinkMs.Add(clock.Elapsed.TotalMilliseconds);
         x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version} {clock.Elapsed.TotalMilliseconds:0}ms {x.Memory.LookWork}w: {string.Join(" | ", options.Select((o, i) => $"{o.Label} {values[i]:0.0}"))} -> {Array.IndexOf(values, values.Max())}");
         return values;
@@ -269,19 +301,19 @@ public static partial class TrainingOpponent
     // ---- playouts -----------------------------------------------------------------------------------------------------------------------------------------------------
 
     // A redealt copy can hold a combination the real match never reaches (a card where its owner's deck could not have put it); a playout the engine cannot finish is no evidence either way.
-    private static double SafePlayout(Ctx x, Func<ulong, MatchEngine> sampler, ulong seed, Option option, bool throughNextAttack, DateTime deadline)
+    private static (double Value, string? End) SafePlayout(Ctx x, Func<ulong, MatchEngine> sampler, ulong seed, Option option, bool throughNextAttack, DateTime deadline)
     {
         try { return Playout(x, sampler(seed), option, throughNextAttack, deadline); }
-        catch (Exception e) when (e is not BotDeadlineException) { x.Memory.LookLog.Add($"playout failed: {e.GetType().Name}: {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("L5R."))?.Trim()}"); return 0; }
+        catch (Exception e) when (e is not BotDeadlineException) { x.Memory.LookLog.Add($"playout failed: {e.GetType().Name}: {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("L5R."))?.Trim()}"); return (0, null); }
     }
 
     /// <summary>The value, to the deciding seat, of playing the option on one redealt copy and letting the Contender play both seats until the attack is over
     /// (or, for a purchase, until the bot's own next attack is over). An attack plan's infantry assignment is made as planned.</summary>
-    private static double Playout(Ctx x, MatchEngine game, Option option, bool throughNextAttack, DateTime deadline)
+    private static (double Value, string? End) Playout(Ctx x, MatchEngine game, Option option, bool throughNextAttack, DateTime deadline)
     {
         var me = x.View.ViewerId;
         var before = Material(x, x.View); // a sample shows its viewer exactly this view (HiddenSampleTests)
-        if (!game.Execute(option.Command).Accepted) return double.MinValue / 4;
+        if (!game.Execute(option.Command).Accepted) return (double.MinValue / 4, null);
         var bots = new BotContext[2];
         // lkFight (step 4): the viewer's playout bot plays its battles by the Fight (family E's exchange policy, readE) instead of the Contender's battle rules
         for (var seat = 0; seat < 2; seat++) bots[seat] = seat != me && Rule(x, "lkOpp") ? new BotContext() : BotContext.Contender(rules: x.Memory.Rules.Where(r => r != "look").Concat(seat == me && Rule(x, "lkFight") && !x.Memory.Has("readE") ? ["readE"] : []));
@@ -310,6 +342,13 @@ public static partial class TrainingOpponent
             if (!game.Execute(decision.Command).Accepted) bots[seat].NoteRejection(game.Version, decision.Command, null);
         }
         var after = game.GetView(me);
+        return (EndScore(x, after, before), Result(after));
+    }
+
+    /// <summary>A playout's end scored for the deciding seat: by ValueModel (lkVal), as a decided game, by the Honor clock (lkClock), or as the change in Material.</summary>
+    private static double EndScore(Ctx x, MatchView after, double before)
+    {
+        var me = after.ViewerId;
         // lkVal: the end state is scored as the learned chance of winning, in percent (ValueModel); a decided game is 100 or 0.
         if (Rule(x, "lkVal")) return after.WinnerId is { } decided ? decided == me ? 100 : 0 : 100 / (1 + Math.Exp(-ValueModel.Logit(after)));
         if (after.WinnerId is { } winner) return winner == me ? 1000 : -1000;
@@ -343,11 +382,13 @@ public static partial class TrainingOpponent
         // lkPS: a Province is worth more the fewer remain (losing the last of four costs four times the first); lkHS: each point of Honor past lkHT (30) counts lkHx (3) more, as the Honor win nears.
         var scarce = Rule(x, "lkPS"); var steep = Rule(x, "lkHS"); double threshold = Knob(x, "lkHT", 30), extra = Knob(x, "lkHx", 3);
         double Provinces(int n) => scarce ? Enumerable.Range(1, n).Sum(k => 4.0 / k) : n;
+        var hand = Rule(x, "hlHand"); var handExtra = Knob(x, "hlHx", 1);
+        double Cards(int n) => hand ? Enumerable.Range(1, n).Sum(k => 1 + handExtra / k) : n; // hlHand: the k-th card is worth 1 + hlHx / k cards
         double Side(PlayerView p, bool mine) =>
             province * (mine && intent == PlanIntent.Defend || !mine && intent == PlanIntent.Attack ? lean : 1) * Provinces(p.Provinces.Count(q => !q.Destroyed))
             + (steep ? honor * extra * Math.Max(0, p.Honor - threshold) : 0)
             + unit * (mine && intent == PlanIntent.Develop ? lean : 1) * p.Home.Concat(p.Army).Where(c => c.Definition?.Type is CardType.Personality or CardType.Follower or CardType.Item).Sum(c => c.Definition!.GoldCost + Math.Max(0, c.Definition.Force))
-            + honor * p.Honor + card * p.HandCount
+            + honor * p.Honor + card * Cards(p.HandCount)
             + gold * p.Home.Where(c => c.Definition?.Type == CardType.Holding).Sum(c => c.Definition!.GoldProduction);
         return Side(view.Players.Single(p => p.Id == view.ViewerId), true) - Side(view.Players.Single(p => p.Id != view.ViewerId), false);
     }
