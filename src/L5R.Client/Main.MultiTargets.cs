@@ -153,7 +153,7 @@ public partial class Main
     // Issue #1572 (Mendon, The Tachikaze): a card under a host has no tile of its own, so while a group offers cards under a host, the host's tile stands for them (as a Stronghold stands for its
     // player, issue #960). A click chooses the next one not yet chosen; once all are chosen, it takes the last one back.
     private string[] MultiUnderOffered(string hostId, TargetSlotOption slot) => slot.Kind != TargetSlotKinds.Card ? [] :
-        View.Players.SelectMany(p => p.Underneath ?? []).Where(u => u.UnderHostId == hostId && MultiOffered(slot).Contains(u.Id)).Select(u => u.Id).ToArray();
+        UnderCards(hostId).Where(u => MultiOffered(slot).Contains(u.Id)).Select(u => u.Id).ToArray(); // issue #1578: a Stronghold for the Spells under it (The New Foundries)
     private bool MultiStandInLegal(string hostId) => MultiTargetActive && MultiUpFront.Any(s => (!MultiStepped || MultiStepOpen(s)) && MultiUnderOffered(hostId, s).Length > 0);
     private bool MultiStandInChosen(string hostId) => MultiTargetActive && MultiUpFront.Any(s => MultiUnderOffered(hostId, s).Any(id => _multiCards.GetValueOrDefault(s.Slot)?.Contains(id) == true));
     private bool ChooseUnderHost(CardView host)
