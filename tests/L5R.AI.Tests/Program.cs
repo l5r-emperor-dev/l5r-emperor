@@ -293,6 +293,7 @@ runner.Run("michi-stall", MichiStallReplayTests.Tests); // issue #967
 runner.Run("prudence", PrudenceTests.Tests); // issue #902: Mendon's bot notes
 runner.Run("cavalry-defense", CavalryDefenseTests.Tests); // issue #946: defending against the attacker's possible Cavalry
 runner.Run("cavalry-open-defence", CavalryOpenDefenceTests.Tests); // issue #1336: replay 115409's Cavalry attack and last stand
+runner.Run("battle-ledger", BattleLedgerTests.Tests); // issue #1576: Highlander stage 1, the battle ledger at interview position Q18
 runner.Run("bot-profile", BatchProfile.Tests); // issue #888: opt-in timing of seeded bot-vs-bot matches
 runner.Run("human-compare", HumanReplayCompare.Tests);
 runner.Run("highlander-extract", HighlanderPositions.Tests); // issue #1556: every decision of every Hard game beside today's Hard with its search
