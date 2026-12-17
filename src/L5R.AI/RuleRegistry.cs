@@ -197,6 +197,10 @@ public static class RuleRegistry
         R("lkMix", "search", "with lkBuy, the best Holding and the best Personality are always searched"),
         K("lkBH", "search", "turns a purchase playout runs ahead (2)"),
         R("lkClock", "search", "a playout ending with the next player at 40 Honor is their win; one within lkCl rounds of it scores -lkCw"),
+        R("hlPass", "search", "Highlander stage 1: in a battle the bot is ahead in on paper, passing is always searched"),
+        R("hlLedger", "search", "Highlander stage 1, the battle ledger: passing is always searched in a battle, and a move that ends the attack as passing does on every sample is not played"),
+        R("hlHand", "search", "Highlander stage 1: the k-th card in hand is worth lkC times (1 + hlHx / k) in the search's score"),
+        K("hlHx", "search", "hlHand's extra worth of the last card (1)"),
         K("lkCl", "search", "lkClock's rounds (1)"),
         K("lkCw", "search", "lkClock's penalty (500)"),
         // ---- the Read (docs/bots/CONAN_STRATEGY_BRIEF.md section 4) ----

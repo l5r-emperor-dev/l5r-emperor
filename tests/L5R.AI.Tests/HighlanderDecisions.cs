@@ -12,12 +12,13 @@ using L5R.Core;
 // expected to miss most of them.
 //   L5R_HL_DECISIONS=1        run it
 //   L5R_HL_ARM=<arm>          the tournament arm asked (default highlander; hard for the baseline)
-//   L5R_HL_JOBS=<n>           games side by side (default 3)
+//   L5R_HL_JOBS=<n>           games side by side (default 3); L5R_HL_LOG=1 prints the search's log lines under each asked position
 //   dotnet run -c Release --project tests/L5R.AI.Tests -- --filter highlander-decisions
 //
 // highlander-agree: how often an arm, by its rules alone, picks Mendon's recorded Battle action in the diagnosis games, and how often it passes where he passes. This is
 // the check on the sparring opponent (the brief's 5.4): a playout opponent is only useful if it behaves more like him than the Contender does.
-//   L5R_HL_AGREE=<spec>       arms separated by ';': a tournament arm name, or label:rule,rule for the Contender's tuned rules plus those
+//   L5R_HL_AGREE=<spec>       arms separated by ';': a tournament arm name, label:rule,rule for the Contender's tuned rules plus those, or label:+rule,rule for Highlander plus
+//                             those (a searching arm gets a sampler of the replayed game, as in the arena)
 //                             (for example  contender;hold:hold;holdall:hold,holdall)
 //   L5R_HL_GAMES=<a,b,...>    only these replay files (default: the diagnosis set of docs/bots/highlander/holdout.json)
 //   dotnet run -c Release --project tests/L5R.AI.Tests -- --filter highlander-agree
@@ -74,9 +75,12 @@ internal static class HighlanderDecisions
                     var command = replay.Commands[index];
                     if (memories.TryGetValue(command.PlayerId, out var memory))
                     {
+                        var seen = memory.LookLog.Count;
                         var answer = HumanReplayCompare.Ask(game, command.PlayerId, memory, roundTrip: false);
                         var move = answer is null ? "(none)" : HumanReplayCompare.Describe(game, answer);
-                        foreach (var d in wanted[index].Where(d => d.Seat == command.PlayerId)) results[d.Q] = (Passes(d, move), move);
+                        // L5R_HL_LOG=1: the search's own lines for an asked position, under its result
+                        var log = Env("L5R_HL_LOG") == "1" ? string.Concat(memory.LookLog.Skip(seen).Select(l => "\n        " + l)) : "";
+                        foreach (var d in wanted[index].Where(d => d.Seat == command.PlayerId)) results[d.Q] = (Passes(d, move), move + log);
                     }
                     if (!game.Execute(command).Accepted) throw new Exception($"command {index} refused");
                 }
@@ -100,9 +104,11 @@ internal static class HighlanderDecisions
         var arms = spec.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a =>
         {
             var parts = a.Split(':', 2);
-            Func<BotContext> make = parts.Length == 2
-                ? () => BotContext.Contender(rules: [.. BotContext.TunedRules, .. parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)])
-                : BotTournament.Arms[a];
+            // label:+rule,rule is Highlander plus those rules (searching, with a sampler); label:rule,rule the Contender's tuned rules plus those
+            var rules = parts.Length == 2 ? parts[1].TrimStart('+').Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
+            Func<BotContext> make = parts.Length != 2 ? BotTournament.Arms[a]
+                : parts[1].StartsWith('+') ? () => BotContext.Highlander(rules)
+                : () => BotContext.Contender(rules: [.. BotContext.TunedRules, .. rules]);
             return (Label: parts[0], Make: make);
         }).ToArray();
         string[] games;
@@ -113,7 +119,7 @@ internal static class HighlanderDecisions
         {
             try
             {
-                var game = Load(name, out var replay); var memories = arms.Select(a => a.Make()).ToArray(); var local = arms.Select(_ => new Tally()).ToArray();
+                var game = Load(name, out var replay); var memories = arms.Select(a => { var m = a.Make(); if (m.Has("look")) m.Sampler = sample => game.Sample(0, sample); return m; }).ToArray(); var local = arms.Select(_ => new Tally()).ToArray();
                 foreach (var command in replay.Commands)
                 {
                     if (command.PlayerId == 0)
