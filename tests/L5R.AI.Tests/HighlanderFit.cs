@@ -98,7 +98,9 @@ internal static class HighlanderFit
             // passing and passing every remaining battle end this battle the same way; his pass is matched by either
             bool IsHis(GameCommand c) => HumanReplayCompare.Key(c) == humanKey || HighlanderDecisions.IsPass(c) && HighlanderDecisions.IsPass(human);
             if (!commands.Any(IsHis)) commands.Add(human);
-            commands = commands.Where((c, i) => !HighlanderDecisions.IsPass(c) || IsHis(c) || !commands.Take(i).Any(HighlanderDecisions.IsPass)).ToList();
+            // one pass only: his, if he passed, else the first offered
+            var keptPass = commands.FirstOrDefault(c => HighlanderDecisions.IsPass(c) && IsHis(c)) ?? commands.FirstOrDefault(HighlanderDecisions.IsPass);
+            commands = commands.Where(c => !HighlanderDecisions.IsPass(c) || ReferenceEquals(c, keptPass)).ToList();
             if (commands.Count < 2) return null;
             var sums = commands.Select(_ => new double[RawNames.Length]).ToArray(); var used = 0;
             for (var s = 0; s < samples; s++)
@@ -141,6 +143,8 @@ internal static class HighlanderFit
         var path = Env("L5R_HL_FIT_DATA") ?? Path.Combine("artifacts", "bots", "hl-fit.jsonl");
         var data = File.Exists(path) ? File.ReadAllLines(path).Select(l => JsonSerializer.Deserialize<Position>(l)!).ToList() : Extract(path);
         var (names, of) = TermSet(Env("L5R_HL_FIT_TERMS") ?? "diff");
+        // one pass a decision (data extracted before the pass was deduplicated flags both pass and passAllBattles as his)
+        data = data.Select(p => p with { Moves = p.Moves.Where((m, i) => !IsPassText(m.Text) || !p.Moves.Take(i).Any(o => IsPassText(o.Text))).ToArray() }).ToList();
         var rows = data.Select(p => (p.Game, X: p.Moves.Select(m => of(m.Terms)).ToArray(), Y: Array.FindIndex(p.Moves, m => m.Mendon), First: p.Moves.Select(m => m.Rank).ToArray())).Where(r => r.Y >= 0).ToArray();
         var lines = new List<string> { $"  {rows.Length} decisions, {rows.Average(r => r.X.Length):0.0} moves each, {rows.Select(r => r.Game).Distinct().Count()} games; terms {Env("L5R_HL_FIT_TERMS") ?? "diff"} ({path})" };
 
@@ -166,6 +170,8 @@ internal static class HighlanderFit
         lines.Add($"  cross-validated (5 folds by game): ranks his move first {Pct(held, rows.Length)}; mean log-likelihood {heldLik / rows.Length:0.000}");
         return string.Join('\n', lines);
     }
+
+    private static bool IsPassText(string text) => text is "pass" or "passAllBattles" || text.StartsWith("pass ") || text.StartsWith("passAllBattles ");
 
     private static string Pct(double a, int b) => b == 0 ? "n/a" : $"{100.0 * a / b:0.0}%";
 
