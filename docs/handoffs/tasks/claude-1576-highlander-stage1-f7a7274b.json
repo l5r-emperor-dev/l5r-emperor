@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 1 (#1576): hlPass, hlPassAll, hlLedger, hlHand switches in the battle search; hlPass adopted into BotContext.HighlanderRules after two arena blocks against Hard (+1.5 points pooled, p=0.033); hlLedger shelved (-3.9), hlPassAll and hlHand null. Agreement tool scores searching arms; battle-ledger regression test; experiment write-up; architecture brief records Mendon's no-guard-checks decision.",
+  "validation": "Arena blocks 12101 and 12102 (684 games an arm, paired against plain highlander v hard, Release builds d5222bcb and 449f4226); decision tests and agreement as in the write-up; bash tools/check.sh --part ai passed.",
+  "remaining": "None for stage 1; next: weight fit and fork test (#1577), then stage 2.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1576",
+  "branch": "claude/1576-highlander-stage1",
+  "updated": "2026-12-17T15:24:52.360124+00:00"
+}
