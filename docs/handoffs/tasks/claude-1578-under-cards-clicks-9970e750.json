@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Cards under a host work like The Tachikaze for Hidden Weapons and The New Foundries: browse faces by clicking the host, sidebar list with Inspect and a button per action, a table click while one is shown starts the action (Personality for an Equip, Shugenja for an Air/Water Spell, enemy target for an Earth/Fire Spell). The New Foundries' Spells (no host id) belong to the Stronghold. Fixed: any useAbility whose command carried CardIds (a spent cost card) was shown as Border Keep's province refresh with Confirm disabled; now only abilities that target provinces are.",
+  "validation": "Native captures pass: multi-targets normal, reduced, payclicks, tachikaze, hiddenweapons (new), foundries (new); check-gold-payment; bash tools/check.sh --skip-client all passed. Foundries capture fails on main (no Spell list under the Stronghold). Not hand-played.",
+  "remaining": "In a battle the Stronghold sits mostly behind the left battle summaries; it is clickable only on its visible strip (pre-existing layout, not changed). Shinsei's Tomb is not wired, so not covered.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1578",
+  "branch": "claude/1578-under-cards-clicks",
+  "updated": "2026-12-17T12:18:23.536432+00:00"
+}
