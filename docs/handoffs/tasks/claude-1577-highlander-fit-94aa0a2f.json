@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander instruments from Mendon's games (#1577): --filter highlander-fit (conditional-logit fit of Material's weights to his Battle actions) and --filter highlander-fork (paired playouts to game end where two arms, or Hard and his recorded move, differ); TrainingOpponent.Moves/PlayOutAttack entry points (Playout split into PlayOn, no change in play). Results in docs/bots/experiments/2026-12-17-highlander-fit.md: fitted weights (card 16, Province 42, Honor 2.5) explain his choices better but lose in the fork test (-2.1 points), not taken to the arena; Hard's purchases are the largest cost against his moves (757 positions, p=0.007).",
+  "validation": "bash tools/check.sh --part ai passed; full fit over 124 diagnosis games (1,843 decisions); agreement, fork base-v-fit (424 positions) and hard-v-mendon (5,747 positions) runs as recorded.",
+  "remaining": "None for the instruments. Next: purchases (stage 3), screened with highlander-fork.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1577",
+  "branch": "claude/1577-highlander-fit",
+  "updated": "2026-12-17T20:37:00.421984+00:00"
+}

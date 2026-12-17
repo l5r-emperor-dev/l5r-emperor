@@ -26,9 +26,7 @@ public static partial class TrainingOpponent
         memory.Observe(view);
         if (memory.UsePlannerTriage) memory.NoteBattleActions(view); // issue #1185: what each performer has already used this turn
         if (memory.Has("read")) memory.NoteRead(view); // issue #1206: the Read in shadow mode (docs/bots/CONAN_STRATEGY_BRIEF.md section 4); it drives nothing
-        var self = view.Players.Single(p => p.Id == view.ViewerId);
-        var opponent = view.Players.Single(p => p.Id != view.ViewerId);
-        var x = new Ctx(view, self, opponent, BotProfile.Assess(self, memory.DeckAveragePersonalHonor), memory, AllCards(view)) { Actions = actions, Odds = BattlePolicy.Assess(view) };
+        var x = NewCtx(view, actions, memory);
         memory.Consulted = memory.CountFires ? new HashSet<string>(StringComparer.Ordinal) : null; // issue #1206 (fire counters): the rules this decision consults
         if (Decide(x) is not { } decided) { memory.Consulted = null; return new(null, "No complete legal action was supplied for this decision."); }
         if (memory.CountFires) CountFires(x, memory, decided.Chosen.Command);
@@ -150,7 +148,7 @@ public static partial class TrainingOpponent
     public static string? DescribeFight(MatchView view, ActionOption[] actions, BotContext memory)
     {
         var self = view.Players.Single(p => p.Id == view.ViewerId); var opponent = view.Players.Single(p => p.Id != view.ViewerId);
-        var x = new Ctx(view, self, opponent, BotProfile.Assess(self, memory.DeckAveragePersonalHonor), memory, AllCards(view)) { Actions = actions, Odds = BattlePolicy.Assess(view) };
+        var x = NewCtx(view, actions, memory);
         if (ReadFight(x) is not { } fight) return null;
         return $"fight: {fight.Plan.Pick ?? "pass"} ({fight.Plan.Why}) | {fight.Position} | {fight.Plan.Standing}; {fight.Plan.Reach}\n    " + string.Join("\n    ", fight.Plan.Log)
             + (actions.Where(a => a.Enabled && a.Type is "useAbility" or "playStrategy" && a.Command is not null && !fight.Options.Any(o => o.Key == FightKey(a.Command))).Select(a => $"{a.Type}/{a.Command!.AbilityId} card={a.Command.CardId} target={a.Command.TargetId}").ToArray() is { Length: > 0 } unread ? "\n    not read: " + string.Join("; ", unread) : "");
@@ -262,6 +260,12 @@ public static partial class TrainingOpponent
         public TurnPlan? Plan { get; init; }
         public int MaxHand => Self.HandLimit?.Maximum ?? 8;
         public CardView? Card(string? id) => id is not null && Cards.TryGetValue(id, out var c) ? c : null;
+    }
+
+    private static Ctx NewCtx(MatchView view, ActionOption[] actions, BotContext memory)
+    {
+        var self = view.Players.Single(p => p.Id == view.ViewerId);
+        return new(view, self, view.Players.Single(p => p.Id != view.ViewerId), BotProfile.Assess(self, memory.DeckAveragePersonalHonor), memory, AllCards(view)) { Actions = actions, Odds = BattlePolicy.Assess(view) };
     }
 
     private static Dictionary<string, CardView> AllCards(MatchView view)
