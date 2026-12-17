@@ -6,13 +6,18 @@ namespace L5R.Client;
 // Issue #1572 (Mendon, The Tachikaze): the cards under a host (its Followers) have no tile of their own. With the host selected, each further click on it shows the next one's face on its tile,
 // and the click after the last shows the host again; selecting another card or deselecting the host shows the host. The sidebar lists them, each to show or inspect. A Personality clicked while
 // a Follower is shown starts the host's attach with both chosen, so the next step is the payment. Only presentation: what may be attached, to whom and for how much is the engine's.
+// Issue #1578 (Mendon): every card that keeps cards under it works the same way. Hidden Weapons (its face-down Weapons, equipped like The Tachikaze's Followers) and The New Foundries (the Spells
+// under its owner's Stronghold, which carry no host id). A Foundries Spell pays for an action instead of being attached: with one shown, a click on a card that action may take (a Shugenja for
+// an Air or Water Spell, an Attack's target for an Earth or Fire one) starts it with the Spell and that card chosen; a Void Spell's draw is started from its sidebar row.
 public partial class Main
 {
     private string? _underBrowseHost;
     private int _underBrowseIndex = -1;
     private Window? _underInspection;
 
-    private CardView[] UnderCards(string hostId) => View.Players.SelectMany(p => p.Underneath ?? []).Where(u => u.UnderHostId == hostId).ToArray();
+    /// <summary>The cards under a host: those that name it, and for a Stronghold the cards under it that name no host (The New Foundries' Spells).</summary>
+    private CardView[] UnderCards(string hostId) => View.Players.SelectMany(p => (p.Underneath ?? [])
+        .Where(u => u.UnderHostId == hostId || u.UnderHostId is null && p.Stronghold.Id == hostId)).ToArray();
 
     /// <summary>The card under the selected host whose face its tile shows now, or null when the host shows its own.</summary>
     private CardView? UnderBrowsed => _underBrowseHost is { } host && _selected?.Id == host && _underBrowseIndex >= 0 && UnderCards(host) is var cards && _underBrowseIndex < cards.Length ? cards[_underBrowseIndex] : null;
@@ -25,6 +30,20 @@ public partial class Main
         if (_chosen is not null || View.PendingChoice is not null || _selected?.Id != card.Id || UnderCards(card.Id) is not { Length: > 0 } cards) return false;
         var index = _underBrowseHost == card.Id ? _underBrowseIndex : -1;
         ShowUnder(card.Id, index + 1 >= cards.Length ? -1 : index + 1);
+        return true;
+    }
+
+    /// <summary>Issue #1581 (Mendon): with a host selected and nothing being chosen, the wheel and the left/right arrows step through its cards both ways, the host's own face between the last
+    /// and the first.</summary>
+    private bool UnderStepReady => _chosen is null && _selected is { } host && View.PendingChoice is null && UnderCards(host.Id).Length > 0;
+
+    /// <summary>One step forward (+1) or back (-1) through the selected host's cards. False when no host with cards under it is selected.</summary>
+    private bool StepUnder(int step)
+    {
+        if (!UnderStepReady) return false;
+        var host = _selected!.Id; var states = UnderCards(host).Length + 1; // the host's own face, then each card
+        var index = _underBrowseHost == host ? _underBrowseIndex : -1;
+        ShowUnder(host, ((index + 1 + step) % states + states) % states - 1);
         return true;
     }
 
@@ -47,48 +66,63 @@ public partial class Main
         }
     }
 
-    /// <summary>A Personality clicked while a Follower under the selected host is shown: the host's attach whose groups take both opens with both chosen, then the payment. False when not.</summary>
-    private bool AttachBrowsed(CardView personality)
+    /// <summary>The host's enabled actions that may use this card under it: a group that takes it (The Tachikaze, Hidden Weapons, The New Foundries' straightening), or the card paid as the
+    /// action's cost (The New Foundries' Attack and draw: one offered action per Spell).</summary>
+    private ActionOption[] UnderUseOptions(string hostId, string underId) => Actions.Where(a => a.Enabled && a.CardId == hostId && a.Command is not null
+        && (a.Slots is { } slots && slots.Any(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(underId)) || a.Command.CardIds is [var paid] && paid == underId)).ToArray();
+
+    /// <summary>The cards a click on the table would use this option on with the card under the host: another group's candidates, or the targets of an action it pays for.</summary>
+    private static IEnumerable<string> UnderUseTargets(ActionOption option, string underId) => option.Slots is { } slots
+        ? slots.Where(s => s.Kind == TargetSlotKinds.Card && !s.CardIds.Contains(underId)).SelectMany(s => s.CardIds)
+        : option.TargetIds ?? [];
+
+    /// <summary>A card clicked while a card under the selected host is shown: the host's action that may use both opens with both chosen (then the payment, or more choices). False when not.</summary>
+    private bool AttachBrowsed(CardView card)
     {
         if (_chosen is not null || View.PendingChoice is not null || UnderBrowsed is not { } under || _underBrowseHost is not { } hostId) return false;
-        var option = Actions.FirstOrDefault(a => a.Enabled && a.CardId == hostId && a.Command is not null && a.Slots is { } slots
-            && slots.Any(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(under.Id))
-            && slots.Any(s => s.Kind == TargetSlotKinds.Card && !s.CardIds.Contains(under.Id) && s.CardIds.Contains(personality.Id)));
+        var option = UnderUseOptions(hostId, under.Id).FirstOrDefault(a => UnderUseTargets(a, under.Id).Contains(card.Id));
         if (option is null) return false;
         ResetUnderBrowse();
-        Choose(option);
+        StartUseUnder(under, option);
+        if (option.Slots is null) { if (_chosen is not null) ChooseTarget(card.Id); return true; } // the Attack it pays for: the clicked card is its target
         if (!MultiTargetActive) return true; // a performer is asked first: the groups wait for it
-        var followerSlot = MultiUpFront.First(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(under.Id)).Slot;
-        var personalitySlot = MultiUpFront.First(s => s.Kind == TargetSlotKinds.Card && s.Slot != followerSlot && s.CardIds.Contains(personality.Id)).Slot;
-        ToggleMultiCard(followerSlot, under.Id);
-        ToggleMultiCard(personalitySlot, personality.Id);
+        var otherSlot = MultiUpFront.First(s => s.Kind == TargetSlotKinds.Card && !s.CardIds.Contains(under.Id) && s.CardIds.Contains(card.Id)).Slot;
+        ToggleMultiCard(otherSlot, card.Id);
         return true;
     }
 
-    /// <summary>The host's enabled attach actions that may take this card under it (The Tachikaze: its Limited one, or its Battle one in a battle).</summary>
-    private ActionOption[] UnderAttachOptions(string hostId, string underId) => Actions.Where(a => a.Enabled && a.CardId == hostId && a.Command is not null && a.Slots is { } slots
-        && slots.Any(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(underId))).ToArray();
-
-    /// <summary>The Personalities a click would attach the shown card to: highlighted on the table while it is shown.</summary>
+    /// <summary>The cards a click would use the shown card on: highlighted on the table while it is shown.</summary>
     private HashSet<string> BrowsedAttachTargets() => _chosen is null && UnderBrowsed is { } under && _underBrowseHost is { } hostId
-        ? UnderAttachOptions(hostId, under.Id).SelectMany(a => a.Slots!.Where(s => s.Kind == TargetSlotKinds.Card && !s.CardIds.Contains(under.Id)).SelectMany(s => s.CardIds)).ToHashSet() : [];
+        ? UnderUseOptions(hostId, under.Id).SelectMany(a => UnderUseTargets(a, under.Id)).ToHashSet() : [];
 
-    /// <summary>The sidebar's attach button: the action opens with this card chosen, so the next click (table or sidebar) is the Personality, then the payment.</summary>
-    private void StartAttachUnder(string hostId, CardView under, ActionOption option)
+    /// <summary>Starts the action with this card under the host chosen (in its group, or already on the command as the cost it pays), so the next click is the other card, then the payment.</summary>
+    private void StartUseUnder(CardView under, ActionOption option)
     {
         ResetUnderBrowse();
         Choose(option);
-        if (!MultiTargetActive) return;
+        if (option.Slots is null || !MultiTargetActive) return;
         ToggleMultiCard(MultiUpFront.First(s => s.Kind == TargetSlotKinds.Card && s.CardIds.Contains(under.Id)).Slot, under.Id);
     }
 
-    /// <summary>The sidebar's list of the cards under the selected card: a click shows one on the table, Inspect opens it at reading size.</summary>
+    // A sidebar button's words: an attach names its timing and the Personality to choose; an action the card pays for names the effect.
+    private static string UnderUseLabel(string name, ActionOption option)
+    {
+        if (option.Command?.AbilityId is not { } id || !AbilityCatalog.All.TryGetValue(id, out var ability)) return $"{name}: {option.Label}";
+        if (ability.Attach is { } attach)
+            return $"{(attach.Types?.Contains(CardType.Item) == true ? "Equip" : "Attach")} {name} · {(ability.Timing.Contains("Battle", StringComparison.Ordinal) ? "Battle" : "Limited")}: choose the Personality";
+        var effect = ability.Label[(ability.Label.IndexOf(": ", StringComparison.Ordinal) + 1)..].Trim();
+        var choose = option.Slots is not null ? " (choose them)" : option.TargetIds is { Length: > 0 } ? " (choose the target)" : "";
+        return $"Discard {name}: {effect}{choose}";
+    }
+
+    /// <summary>The sidebar's list of the cards under the selected card: a click shows one on the table, Inspect opens it at reading size, and each action that may use it has a button.</summary>
     private void AddUnderList(VBoxContainer details, CardView host)
     {
         var cards = UnderCards(host.Id);
         if (cards.Length == 0) return;
         details.AddChild(Palette.Text($"UNDER THIS CARD ({cards.Length})", 11, Palette.Gold));
-        details.AddChild(Palette.Wrapped("Click this card on the table to show each one in turn. With one shown, click your Personality to attach it.", 14, Palette.PaperDim));
+        var attaches = cards.Any(c => UnderUseOptions(host.Id, c.Id).Any(o => o.Command?.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var a) && a.Attach is not null));
+        details.AddChild(Palette.Wrapped("Click this card on the table to show each one in turn, or scroll over it or press ← → to go either way. " + (attaches ? "With one shown, click your Personality to attach it." : "With one shown, click a gold-outlined card to use it on that card."), 14, Palette.PaperDim));
         var shown = UnderBrowsed?.Id;
         for (var i = 0; i < cards.Length; i++)
         {
@@ -104,11 +138,11 @@ public partial class Main
                 inspect.CustomMinimumSize = new Vector2(110, 44); inspect.AddThemeFontSizeOverride("font_size", 15); inspect.SetMeta("under_inspect", card.Id); row.AddChild(inspect);
             }
             details.AddChild(row);
-            foreach (var option in UnderAttachOptions(host.Id, card.Id))
+            foreach (var option in UnderUseOptions(host.Id, card.Id))
             {
-                var attach = SidebarSkin.Button($"Attach {name} · {option.Command!.AbilityId switch { "w739-tachikaze-battle" => "Battle", "w739-tachikaze-limited" => "Limited", _ => option.Label }}: choose the Personality",
-                    () => StartAttachUnder(host.Id, card, option), true);
-                attach.CustomMinimumSize = new Vector2(0, 48); attach.AddThemeFontSizeOverride("font_size", 16); attach.SetMeta("under_attach", card.Id); attach.Disabled = !DecisionCanSubmit; details.AddChild(attach);
+                var use = SidebarSkin.Button(UnderUseLabel(name, option), () => StartUseUnder(card, option), true);
+                use.CustomMinimumSize = new Vector2(0, 48); use.AddThemeFontSizeOverride("font_size", 16); use.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                use.SetMeta("under_attach", card.Id); use.SetMeta("under_ability", option.Command!.AbilityId ?? ""); use.Disabled = !DecisionCanSubmit; details.AddChild(use);
             }
         }
     }

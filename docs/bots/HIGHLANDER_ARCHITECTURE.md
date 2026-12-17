@@ -101,7 +101,8 @@ Each stage is measurable alone and can be kept or dropped alone.
 
 - **Decision tests:** at each interview position Highlander must make Mendon's choice, or avoid the fault he named. These are regression tests, kept few.
 - **Arena, paired:** against the most recent Conan (commit recorded), with the test tiers and the sequential stopping rule of `CONAN_CAMPAIGN_BRIEF.md` section 4. Target 80%, not a gate.
-- **Guards:** no ground lost against the Contender or the Champion.
+- **Guards:** none in the arena. Mendon, 2026-12-17: "Let's not do Contender and champion checks. I think they're going to be a lot of wasted cycles." Each arm is measured against Hard,
+  paired game by game with a plain `highlander` run on the same block (the stage 0 baseline already shows Highlander at Hard's level against both).
 - **The sparring opponent:** Highlander against the previous Highlander, which does punish an empty hand.
 - **Agreement with Mendon:** on the diagnosis set during the work, on the held-out fifth once, at the end.
 - **Mendon's games** against the trial entry are the final judge.

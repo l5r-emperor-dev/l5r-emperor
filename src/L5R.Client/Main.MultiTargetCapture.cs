@@ -156,7 +156,7 @@ public partial class Main
         return (tachikaze, samurai, under);
     }
 
-    private async Task PayTachikazeAndConfirm(CardInstance follower, CardInstance samurai, string what)
+    private async Task PayUnderAndConfirm(CardInstance follower, CardInstance samurai, string what)
     {
         SupportRequire(MultiSelectedIds.Contains(follower.Id) && MultiSelectedIds.Contains(samurai.Id), what + ": the Follower and the Personality are not both chosen: " + string.Join(",", MultiSelectedIds) + " notice=" + _notice.Text);
         if (QuoteFor(_chosen!) is { Cost: > 0 } quote)
@@ -190,7 +190,7 @@ public partial class Main
         SupportRequire(MultiSelectedIds.Contains(follower.Id) && TileOf(tachikaze.Id).ChosenTarget, "Tachikaze: clicking The Tachikaze on the table did not choose the Follower under it: " + _notice.Text);
         await SupportCapture("-tachikaze-follower");
         await ClickMultiBoard(samurai.Id);
-        await PayTachikazeAndConfirm(follower, samurai, "Tachikaze (in the attach)");
+        await PayUnderAndConfirm(follower, samurai, "Tachikaze (in the attach)");
 
         // 2. Browsing: with The Tachikaze selected, each click shows the next Follower's face on its tile, then its own; the sidebar lists them. A Personality clicked while one is shown
         //    opens the attach with both chosen, then the payment.
@@ -208,6 +208,7 @@ public partial class Main
         SupportRequire(TileOf(tachikaze.Id).ShownFace is null && _selected?.Id == tachikaze.Id, "Tachikaze browse: the click after the last did not return to The Tachikaze");
         await ClickMultiBoard(tachikaze.Id);
         SupportRequire(TileOf(tachikaze.Id).ShownFace?.Id == shownOrder[0].Id, "Tachikaze browse: browsing did not start again");
+        await RequireUnderSteps(tachikaze.Id, shownOrder.Select(c => c.Id).ToArray(), "Tachikaze steps"); // issue #1581
         var marketplace = _multiFixture.State.Cards.Values.First(c => c.DefinitionId == "training-marketplace" && c.OwnerId == 0);
         await ClickMultiBoard(marketplace.Id);
         SupportRequire(TileOf(tachikaze.Id).ShownFace is null, "Tachikaze browse: selecting another card did not return The Tachikaze's own face");
@@ -216,7 +217,7 @@ public partial class Main
         SupportRequire(TileOf(samurai.Id).LegalTarget, "Tachikaze browse: the Personality is not marked while a Follower is shown");
         await ClickMultiBoard(samurai.Id);
         SupportRequire(MultiTargetActive, "Tachikaze browse: clicking the Personality with a Follower shown did not open the attach: " + _notice.Text);
-        await PayTachikazeAndConfirm(shownOrder[1], samurai, "Tachikaze (browsed, Personality clicked)");
+        await PayUnderAndConfirm(shownOrder[1], samurai, "Tachikaze (browsed, Personality clicked)");
 
         // 3. The sidebar: a Follower's attach button opens the attach with it chosen; the Personality is then clicked on the table.
         (tachikaze, samurai, followers) = await LoadTachikazeFixture(2);
@@ -226,8 +227,223 @@ public partial class Main
         await SupportClick(button!);
         SupportRequire(MultiTargetActive && MultiSelectedIds.Contains(followers[1].Id), "Tachikaze sidebar: the attach button did not open the attach with the Follower chosen");
         await ClickMultiBoard(samurai.Id);
-        await PayTachikazeAndConfirm(followers[1], samurai, "Tachikaze (sidebar attach)");
+        await PayUnderAndConfirm(followers[1], samurai, "Tachikaze (sidebar attach)");
         GD.Print("TACHIKAZE_UNDER: chosen in the sidebar and by clicking The Tachikaze, browsed face by face, attached by a Personality click and from the sidebar");
+    }
+
+    // Issue #1578 (Mendon): Hidden Weapons' face-down Weapons work as The Tachikaze's Followers do. Every step is a click on the real client.
+    private async Task<(CardInstance Holding, CardInstance Samurai, CardInstance[] Weapons)> LoadHiddenWeaponsFixture()
+    {
+        var state = MatchEngine.CreatePublishedTestMatch(42).State;
+        foreach (var p in state.Players) { foreach (var id in p.Hand) state.Cards.Remove(id); p.Hand.Clear(); }
+        state.Phase = Phase.Action; state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null;
+        var holding = SupportFixtureCard(state, 10574, 0, Zone.Home);
+        var samurai = SupportFixtureCard(state, 2179, 0, Zone.Home);
+        for (var i = 0; i < 3; i++) SupportFixtureCard(state, "training-marketplace", 0, Zone.Home);
+        var weapons = Enumerable.Range(0, 2).Select(_ => SupportFixtureCard(state, "training-weapon", 0, Zone.Underneath)).ToArray();
+        foreach (var w in weapons) { w.HostCardId = holding.Id; w.FaceUp = false; }
+        _multiFixture = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
+        await LoadSupportFixture(_multiFixture, 0); await EventFrames(10);
+        return (holding, samurai, weapons);
+    }
+
+    private async Task CaptureHiddenWeaponsUnder()
+    {
+        // 1. Inside the Equip: a click on Hidden Weapons on the table chooses a Weapon under it.
+        var (holding, samurai, weapons) = await LoadHiddenWeaponsFixture();
+        var equip = Actions.FirstOrDefault(a => a.Enabled && a.CardId == holding.Id && a.Command?.AbilityId == Wave739Abilities.HiddenLimited);
+        SupportRequire(equip is not null, "Hidden Weapons: the Limited Equip is not offered");
+        Choose(equip!); await EventFrames(20);
+        SupportRequire(MultiTargetActive && TileOf(holding.Id).LegalTarget, "Hidden Weapons: the Equip did not open with the Holding marked for the Weapons under it");
+        await ClickMultiBoard(holding.Id);
+        var chosen = weapons.FirstOrDefault(w => MultiSelectedIds.Contains(w.Id));
+        SupportRequire(chosen is not null, "Hidden Weapons: clicking the Holding did not choose a Weapon under it: " + _notice.Text);
+        await ClickMultiBoard(samurai.Id);
+        await PayUnderAndConfirm(chosen!, samurai, "Hidden Weapons (in the Equip)");
+
+        // 2. Browsing: its owner sees each face-down Weapon's face in turn; a Personality clicked while one is shown opens the Equip with both chosen.
+        (holding, samurai, weapons) = await LoadHiddenWeaponsFixture();
+        await ClickMultiBoard(holding.Id);
+        SupportRequire(_selected?.Id == holding.Id && _chosen is null, "Hidden Weapons browse: the first click did not just select the Holding");
+        SupportRequire(StabilizationButtons(_inspector).Count(b => b.HasMeta("under_card")) == 2, "Hidden Weapons browse: the sidebar does not list the two Weapons");
+        await ClickMultiBoard(holding.Id);
+        var shown = TileOf(holding.Id).ShownFace;
+        SupportRequire(shown?.Definition is not null && weapons.Any(w => w.Id == shown.Id), "Hidden Weapons browse: the second click did not show a Weapon's face to its owner");
+        await SupportCapture("-hidden-weapons-browse");
+        await RequireUnderSteps(holding.Id, UnderCards(holding.Id).Select(c => c.Id).ToArray(), "Hidden Weapons steps"); // issue #1581
+        shown = TileOf(holding.Id).ShownFace;
+        SupportRequire(shown is not null, "Hidden Weapons steps: no Weapon shown after stepping");
+        SupportRequire(TileOf(samurai.Id).LegalTarget, "Hidden Weapons browse: the Personality is not marked while a Weapon is shown");
+        await ClickMultiBoard(samurai.Id);
+        await PayUnderAndConfirm(weapons.Single(w => w.Id == shown!.Id), samurai, "Hidden Weapons (browsed, Personality clicked)");
+
+        // 3. The sidebar: the Weapon's Equip button opens it with the Weapon chosen.
+        (holding, samurai, weapons) = await LoadHiddenWeaponsFixture();
+        await ClickMultiBoard(holding.Id);
+        var button = StabilizationButtons(_inspector).FirstOrDefault(b => b.HasMeta("under_attach") && b.GetMeta("under_attach").AsString() == weapons[1].Id);
+        SupportRequire(button is not null && button.Text.StartsWith("Equip ", StringComparison.Ordinal), "Hidden Weapons sidebar: no Equip button for the second Weapon: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        await SupportClick(button!);
+        SupportRequire(MultiTargetActive && MultiSelectedIds.Contains(weapons[1].Id), "Hidden Weapons sidebar: the Equip button did not open the Equip with the Weapon chosen");
+        await ClickMultiBoard(samurai.Id);
+        await PayUnderAndConfirm(weapons[1], samurai, "Hidden Weapons (sidebar)");
+        GD.Print("HIDDEN_WEAPONS_UNDER: chosen by clicking the Holding, browsed face by face, equipped by a Personality click and from the sidebar");
+    }
+
+    // Issue #1578 (Mendon): The New Foundries' Spells (under the Stronghold, no host id) are shown, inspected and spent by clicks: a Shugenja for an Air Spell, the Attack's target for an Earth one,
+    // and the sidebar for each branch (a Void Spell's draw).
+    private async Task<(string Stronghold, CardInstance Air, CardInstance Earth, CardInstance Void, CardInstance Shugenja, CardInstance Enemy)> LoadFoundriesFixture()
+    {
+        var state = MatchEngine.CreatePublishedTestMatch(42).State;
+        foreach (var p in state.Players) { foreach (var id in p.Hand) state.Cards.Remove(id); p.Hand.Clear(); }
+        state.Phase = Phase.Battle; state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null;
+        state.CurrentBattleProvince = 0; state.UnresolvedBattlefields = [0];
+        var stronghold = state.Players[0].StrongholdId; state.Cards[stronghold].DefinitionId = "oracle-l5r-9947";
+        var air = SupportFixtureCard(state, 10131, 0, Zone.Underneath); var earth = SupportFixtureCard(state, 6141, 0, Zone.Underneath); var voidSpell = SupportFixtureCard(state, 1489, 0, Zone.Underneath);
+        var shugenja = SupportFixtureCard(state, "training-shugenja", 0, Zone.Battlefield, 0, bowed: true);
+        var enemy = SupportFixtureCard(state, "training-lion-samurai", 1, Zone.Battlefield, 0);
+        _multiFixture = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
+        await LoadSupportFixture(_multiFixture, 0); await EventFrames(10);
+        return (stronghold, air, earth, voidSpell, shugenja, enemy);
+    }
+
+    // In a battle the Stronghold sits partly behind the battle summaries at the table's left edge: the click goes where the pointer really reaches it, as a player's would.
+    private async Task ClickStronghold(string id)
+    {
+        await ReactionCaptureFocus();
+        var tile = TileOf(id); var rect = tile.GetGlobalRect();
+        foreach (var fx in new[] { .5f, .7f, .85f, .95f })
+        {
+            var point = _tableSurface.ProjectCanvas(rect.Position + new Vector2(rect.Size.X * fx, rect.Size.Y * .5f));
+            PushCaptureMouse(new InputEventMouseMotion { Position = point, GlobalPosition = point }); await EventFrames(5);
+            if ((TableHovered as CardTile)?.Card.Id != id) continue;
+            PushCaptureMouse(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true });
+            PushCaptureMouse(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = false }); await EventFrames(12);
+            return;
+        }
+        SupportRequire(false, "Foundries: no visible part of the Stronghold can be clicked");
+    }
+
+    // Issue #1581: the wheel over a host and the arrow keys step through the cards under it both ways, without zooming or moving the table.
+    private async Task StepUnderInput(string hostId, string how)
+    {
+        await ReactionCaptureFocus();
+        if (how is "wheel-down" or "wheel-up")
+        {
+            var rect = TileOf(hostId).GetGlobalRect(); Vector2? at = null;
+            foreach (var fx in new[] { .5f, .7f, .85f, .95f })
+            {
+                var point = _tableSurface.ProjectCanvas(rect.Position + new Vector2(rect.Size.X * fx, rect.Size.Y * .5f));
+                PushCaptureMouse(new InputEventMouseMotion { Position = point, GlobalPosition = point }); await EventFrames(5);
+                if ((TableHovered as CardTile)?.Card.Id == hostId) { at = point; break; }
+            }
+            SupportRequire(at is not null, "Under step: the pointer cannot reach the host to scroll over it");
+            var button = how == "wheel-down" ? MouseButton.WheelDown : MouseButton.WheelUp;
+            PushCaptureMouse(new InputEventMouseButton { Position = at!.Value, GlobalPosition = at.Value, ButtonIndex = button, Pressed = true, Factor = 1 });
+            PushCaptureMouse(new InputEventMouseButton { Position = at.Value, GlobalPosition = at.Value, ButtonIndex = button, Pressed = false, Factor = 1 });
+        }
+        else { var key = how == "right" ? Key.Right : Key.Left; CameraKey(key, true); await EventFrames(2); CameraKey(key, false); }
+        await EventFrames(8);
+    }
+
+    private async Task RequireUnderSteps(string hostId, string[] order, string what)
+    {
+        var zoom = _cameraZoom; var centre = _cameraCenter; var start = TileOf(hostId).ShownFace?.Id;
+        var states = new string?[] { null }.Concat(order).ToArray(); var at = Array.IndexOf(states, start);
+        foreach (var (how, step) in new[] { ("wheel-up", -1), ("wheel-up", -1), ("wheel-down", 1), ("wheel-down", 1), ("left", -1), ("left", -1), ("right", 1), ("right", 1) }) // ends where it began
+        {
+            await StepUnderInput(hostId, how);
+            at = ((at + step) % states.Length + states.Length) % states.Length;
+            SupportRequire(TileOf(hostId).ShownFace?.Id == states[at] && _selected?.Id == hostId && _chosen is null,
+                $"{what}: {how} did not show {states[at] ?? "the host"} (shows {TileOf(hostId).ShownFace?.Id ?? "the host"})");
+        }
+        SupportRequire(Mathf.IsEqualApprox(_cameraZoom, zoom) && _cameraCenter.IsEqualApprox(centre), $"{what}: stepping moved the table (zoom {zoom}->{_cameraZoom}, centre {centre}->{_cameraCenter})");
+        GD.Print($"UNDER_STEPS: {what} stepped both ways by wheel and arrows");
+    }
+
+    private async Task ShowFoundriesSpell(string stronghold, string spell)
+    {
+        if (_selected?.Id != stronghold) await ClickStronghold(stronghold);
+        for (var i = 0; i < 4 && TileOf(stronghold).ShownFace?.Id != spell; i++) await ClickStronghold(stronghold);
+        SupportRequire(TileOf(stronghold).ShownFace?.Id == spell, "Foundries browse: clicking the Stronghold never showed " + spell);
+    }
+
+    private void RequireSpent(CardInstance spell, string what) =>
+        SupportRequire(_multiFixture.State.Cards[spell.Id].Zone == Zone.FateDiscard, what + ": the Spell was not discarded from under the Stronghold (zone " + _multiFixture.State.Cards[spell.Id].Zone + ") notice=" + _notice.Text);
+
+    private async Task CaptureFoundriesUnder()
+    {
+        // 1. Browsing and the stand-in: the sidebar lists the three Spells; inside the straightening, a click on the Stronghold chooses the Air Spell.
+        var (stronghold, air, earth, voidSpell, shugenja, enemy) = await LoadFoundriesFixture();
+        await ClickStronghold(stronghold);
+        SupportRequire(_selected?.Id == stronghold && StabilizationButtons(_inspector).Count(b => b.HasMeta("under_card")) == 3, "Foundries: selecting the Stronghold did not list its three Spells: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        await ClickStronghold(stronghold);
+        SupportRequire(TileOf(stronghold).ShownFace is { } first && new[] { air.Id, earth.Id, voidSpell.Id }.Contains(first.Id), "Foundries: the second click did not show a Spell's face");
+        await SupportCapture("-foundries-browse");
+        await RequireUnderSteps(stronghold, UnderCards(stronghold).Select(c => c.Id).ToArray(), "Foundries steps"); // issue #1581: over the visible strip of the Stronghold
+        DeselectCard(); await EventFrames(5);
+        SupportRequire(TileOf(stronghold).ShownFace is null, "Foundries: deselecting did not return the Stronghold's own face");
+        var straighten = Actions.FirstOrDefault(a => a.Enabled && a.CardId == stronghold && a.Command?.AbilityId == EmperorP5ZoneAbilities.FoundriesStraighten);
+        SupportRequire(straighten is not null, "Foundries: the straightening is not offered");
+        Choose(straighten!); await EventFrames(20);
+        SupportRequire(MultiTargetActive && TileOf(stronghold).LegalTarget, "Foundries: the straightening did not mark the Stronghold for the Spell under it");
+        GD.Print("FOUNDRIES_PRECHOSEN: " + string.Join(",", MultiSelectedIds));
+        if (MultiSelectedIds.Contains(air.Id)) // the only Air or Water Spell may already be chosen: a click on the Stronghold takes it back, the next chooses it again
+        {
+            await ClickStronghold(stronghold);
+            SupportRequire(!MultiSelectedIds.Contains(air.Id), "Foundries: clicking the Stronghold did not take back the Air Spell: " + _notice.Text);
+        }
+        await ClickStronghold(stronghold);
+        SupportRequire(MultiSelectedIds.Contains(air.Id), "Foundries: clicking the Stronghold did not choose the Air Spell: " + string.Join(",", MultiSelectedIds) + " notice=" + _notice.Text);
+        await ClickMultiBoard(shugenja.Id);
+        SupportRequire(MultiSelectedIds.Contains(shugenja.Id) && _paymentConfirm is { Disabled: false, Visible: true }, "Foundries (in the action): the Shugenja is not chosen or Confirm is off: " + _notice.Text);
+        await ConfirmMulti();
+        RequireSpent(air, "Foundries (in the action)");
+        SupportRequire(!_multiFixture.State.Cards[shugenja.Id].Bowed, "Foundries (in the action): the Shugenja was not straightened");
+
+        // 2. Air shown, a Shugenja clicked: the straightening opens with both chosen.
+        (stronghold, air, earth, voidSpell, shugenja, enemy) = await LoadFoundriesFixture();
+        await ShowFoundriesSpell(stronghold, air.Id);
+        SupportRequire(TileOf(shugenja.Id).LegalTarget && !TileOf(enemy.Id).LegalTarget, "Foundries (Air shown): the Shugenja is not marked, or the enemy is");
+        await ClickMultiBoard(shugenja.Id);
+        SupportRequire(MultiTargetActive && MultiSelectedIds.Contains(air.Id) && MultiSelectedIds.Contains(shugenja.Id), "Foundries (Air shown): clicking the Shugenja did not open the straightening with both chosen: " + _notice.Text);
+        await ConfirmMulti();
+        RequireSpent(air, "Foundries (Air shown)");
+        SupportRequire(!_multiFixture.State.Cards[shugenja.Id].Bowed, "Foundries (Air shown): the Shugenja was not straightened");
+
+        // 3. Earth shown, the enemy clicked: the Ranged 4 Attack opens with the Earth Spell paying and the enemy its target.
+        (stronghold, air, earth, voidSpell, shugenja, enemy) = await LoadFoundriesFixture();
+        await ShowFoundriesSpell(stronghold, earth.Id);
+        SupportRequire(TileOf(enemy.Id).LegalTarget && !TileOf(shugenja.Id).LegalTarget, "Foundries (Earth shown): the enemy is not marked, or the Shugenja is");
+        await ClickMultiBoard(enemy.Id);
+        SupportRequire(_chosen?.Command is { AbilityId: EmperorP5ZoneAbilities.FoundriesAttack, CardIds: [var paid], TargetId: var target } && paid == earth.Id && target == enemy.Id,
+            "Foundries (Earth shown): clicking the enemy did not open the Attack with the Earth Spell and that target: " + _chosen?.Command?.AbilityId + " " + _chosen?.Command?.TargetId + " notice=" + _notice.Text);
+        await SupportCapture("-foundries-attack");
+        await ConfirmMulti();
+        RequireSpent(earth, "Foundries (Earth shown)");
+
+        // 4. The sidebar: the Void Spell's button draws a card; the Air Spell's opens the straightening with it chosen.
+        (stronghold, air, earth, voidSpell, shugenja, enemy) = await LoadFoundriesFixture();
+        await ClickStronghold(stronghold);
+        Button? Row(CardInstance spell) => StabilizationButtons(_inspector).FirstOrDefault(b => b.HasMeta("under_attach") && b.GetMeta("under_attach").AsString() == spell.Id);
+        var draw = Row(voidSpell);
+        SupportRequire(draw is not null && draw.Text.Contains("Draw a card", StringComparison.Ordinal), "Foundries sidebar: no draw button for the Void Spell: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        var hand = _multiFixture.State.Players[0].Hand.Count;
+        await SupportClick(draw!);
+        SupportRequire(_chosen?.Command is { AbilityId: EmperorP5ZoneAbilities.FoundriesDraw, CardIds: [var drawPaid] } && drawPaid == voidSpell.Id, "Foundries sidebar: the draw button did not start the draw paid with the Void Spell");
+        SupportRequire(_paymentConfirm is { Disabled: false }, "Foundries sidebar: the draw has no enabled Confirm: " + string.Join(" | ", StabilizationButtons(_inspector).Concat(StabilizationButtons(_decisionActions)).Select(b => b.Text + (b.Disabled ? "(off)" : ""))) + " notice=" + _notice.Text);
+        await ConfirmMulti();
+        RequireSpent(voidSpell, "Foundries sidebar (draw)");
+        SupportRequire(_multiFixture.State.Players[0].Hand.Count == hand + 1, "Foundries sidebar: no card was drawn");
+        (stronghold, air, earth, voidSpell, shugenja, enemy) = await LoadFoundriesFixture(); // the draw gave the opponent the next battle action
+        await ClickStronghold(stronghold);
+        var airButton = Row(air);
+        SupportRequire(airButton is not null, "Foundries sidebar: no button for the Air Spell after the draw: " + string.Join(" | ", StabilizationButtons(_inspector).Select(b => b.Text)));
+        await SupportClick(airButton!);
+        SupportRequire(MultiTargetActive && MultiSelectedIds.Contains(air.Id), "Foundries sidebar: the Air Spell's button did not open the straightening with it chosen");
+        await ClickMultiBoard(shugenja.Id);
+        await ConfirmMulti();
+        RequireSpent(air, "Foundries sidebar (straighten)");
+        GD.Print("FOUNDRIES_UNDER: browsed, chosen by clicking the Stronghold, spent by a Shugenja click (Air), an enemy click (Earth) and from the sidebar (Void, Air)");
     }
 
     private async Task CaptureMulti()
@@ -238,6 +454,8 @@ public partial class Main
             if (_captureMode.Contains("payclicks")) { await CapturePaymentClicks(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1505 (Main.PaymentClicksCapture.cs)
             if (_captureMode.Contains("kyuden")) { await CaptureKyudenHidaScouts(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; }
             if (_captureMode.Contains("tachikaze")) { await CaptureTachikazeUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1572
+            if (_captureMode.Contains("hiddenweapons")) { await CaptureHiddenWeaponsUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1578
+            if (_captureMode.Contains("foundries")) { await CaptureFoundriesUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1578
             if (_captureMode.Contains("brothers"))
             {
                 await PrepareMultiReview("brothers"); var brothers = MultiUpFront.Single(); var samurai = brothers.CardIds.Take(2).ToArray();

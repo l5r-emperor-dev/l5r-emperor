@@ -154,7 +154,7 @@ public partial class Main
         if (_playPrompt is not null && _chosen is null && RenderPlayPrompt()) return;
         if (_chosen is { Type: "purchase" or "recruitReserve", Quote: not null }) { RenderPurchase(); return; }
         if (_chosen is { Type: "attack" or "assignDefense" }) { RenderAssignments(); return; }
-        if (_chosen is { Type: "useAbility", Command.CardIds: not null }) { RenderProvinceRefresh(); return; }
+        if (ProvinceRefreshActive) { RenderProvinceRefresh(); return; } // issue #1578: not every action whose command carries CardIds
         if (_chosen is { Type: "equip" or "playStrategy" or "useAbility" })
         {
             var draftStart = _inspector.GetChildCount();
@@ -493,7 +493,8 @@ public partial class Main
 
     // Border Keep's refresh: the Dynasty cards to refresh are picked by clicking them in their provinces (a second click deselects); the list keeps the order they were chosen in.
     private readonly List<string> _refreshSelected = [];
-    private bool ProvinceRefreshActive => _chosen is { Type: "useAbility", Command.CardIds: not null };
+    // Issue #1578: only an ability that targets provinces; an action whose CardIds carry a card it spends (The New Foundries' Spell) is reviewed as any other.
+    private bool ProvinceRefreshActive => _chosen is { Type: "useAbility", Command: { CardIds: not null, AbilityId: { } id } } && AbilityCatalog.All.TryGetValue(id, out var ability) && ability.Target == "provinces";
 
     private void RenderProvinceRefresh()
     {
