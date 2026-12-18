@@ -21,7 +21,7 @@ using L5R.Core;
 // highlander-fork: the arms are walked through Mendon's games as in highlander-agree, each deciding his seat at every decision. Where two arms choose differently, each one's move
 // is played on to the end of the game on the same redealt samples, the Contender playing both seats afterwards, and the wins are compared: a paired, decision-by-decision test of
 // the change at the positions he reached, much cheaper than the arena's full games.
-//   L5R_HL_FORK=<a>;<b>          two arms, as in L5R_HL_AGREE (for example  highlander;pass:+hlPass); "mendon" is his recorded move, so  hard;mendon  prices each of
+//   L5R_HL_FORK=<a>;<b>[;<c>...] a base arm and arms compared with it, as in L5R_HL_AGREE (for example  highlander;pass:+hlPass); "mendon" is his recorded move, so  hard;mendon  prices each of
 //                                Hard's departures from his play by what it cost to the end of the game, by phase (where to work next)
 //   L5R_HL_FORK_SAMPLES=<n>      redealt samples a position (default 8); L5R_HL_FORK_PHASE=<phase> only decisions in that phase (for example Battle)
 //   L5R_HL_FORK_OUT=<path>       one JSON line per position (default artifacts/bots/hl-fork.jsonl)
@@ -256,15 +256,16 @@ internal static class HighlanderFit
 
     // ---- the fork test -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    private sealed record Forked(string Game, int Index, int Turn, string Phase, string A, string B, string Mendon, int WinsA, int WinsB, int OnlyA, int OnlyB, int Samples);
+    private sealed record Forked(string Arm, string Game, int Index, int Turn, string Phase, string A, string B, string Mendon, int WinsA, int WinsB, int OnlyA, int OnlyB, int Samples);
 
     private static string Fork(string spec)
     {
-        // "mendon" is no bot: it answers with his recorded move, so hard;mendon prices each of Hard's departures from his play in games won
+        // "mendon" is no bot: it answers with his recorded move, so hard;mendon prices each of Hard's departures from his play in games won.
+        // The first arm is the base; every later arm is compared with it where they differ, the base's playouts shared between them.
         var arms = spec.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a == "mendon" ? (Label: "mendon", Make: (Func<BotContext>)null!) : HighlanderDecisions.ArmsFrom(a)[0]).ToArray();
-        if (arms.Length != 2) return "  L5R_HL_FORK needs exactly two arms";
+        if (arms.Length < 2) return "  L5R_HL_FORK needs two arms or more";
         var samples = Int("L5R_HL_FORK_SAMPLES", 8); var phase = Env("L5R_HL_FORK_PHASE"); var games = HighlanderDecisions.GamesFrom();
-        var found = new ConcurrentBag<Forked>(); var failed = 0; var asked = 0; var clock = System.Diagnostics.Stopwatch.StartNew();
+        var found = new ConcurrentBag<Forked>(); var failed = 0; var clock = System.Diagnostics.Stopwatch.StartNew();
         Parallel.ForEach(games, new ParallelOptions { MaxDegreeOfParallelism = HighlanderDecisions.Jobs }, name =>
         {
             try
@@ -278,18 +279,22 @@ internal static class HighlanderFit
                     {
                         var answers = memories.Select(m => m is null ? command : HumanReplayCompare.Ask(game, 0, m, roundTrip: false)).ToArray(); // every decision, so each memory keeps step with the game
                         var view = game.GetView(0);
-                        if ((phase is null || view.Phase.ToString() == phase) && answers is [{ } a, { } b] && HumanReplayCompare.Key(a) != HumanReplayCompare.Key(b)
-                            && !(HighlanderDecisions.IsPass(a) && HighlanderDecisions.IsPass(b)) && HumanReplayCompare.Describe(game, a) != HumanReplayCompare.Describe(game, b))
+                        if ((phase is null || view.Phase.ToString() == phase) && answers[0] is { } a)
                         {
-                            Interlocked.Increment(ref asked);
-                            var (winsA, winsB, onlyA, onlyB, played) = (0, 0, 0, 0, 0);
-                            for (var s = 0; s < samples; s++)
+                            var baseEnds = new int?[samples]; var baseDone = false;
+                            for (var arm = 1; arm < arms.Length; arm++)
                             {
-                                var seed = (ulong)view.Version * 1_000_003UL + (ulong)s * 7919UL + 17;
-                                if (PlayToEnd(game.Sample(0, seed), a) is not { } wa || PlayToEnd(game.Sample(0, seed), b) is not { } wb) continue; // paired: both or neither
-                                played++; if (wa == 0) winsA++; if (wb == 0) winsB++; if (wa == 0 && wb != 0) onlyA++; if (wb == 0 && wa != 0) onlyB++;
+                                if (answers[arm] is not { } b || HumanReplayCompare.Key(a) == HumanReplayCompare.Key(b) || HighlanderDecisions.IsPass(a) && HighlanderDecisions.IsPass(b)
+                                    || HumanReplayCompare.Describe(game, a) == HumanReplayCompare.Describe(game, b)) continue;
+                                if (!baseDone) { for (var s = 0; s < samples; s++) baseEnds[s] = PlayToEnd(game.Sample(0, Seed(view, s)), a); baseDone = true; }
+                                var (winsA, winsB, onlyA, onlyB, played) = (0, 0, 0, 0, 0);
+                                for (var s = 0; s < samples; s++)
+                                {
+                                    if (baseEnds[s] is not { } wa || PlayToEnd(game.Sample(0, Seed(view, s)), b) is not { } wb) continue; // paired: both or neither
+                                    played++; if (wa == 0) winsA++; if (wb == 0) winsB++; if (wa == 0 && wb != 0) onlyA++; if (wb == 0 && wa != 0) onlyB++;
+                                }
+                                if (played > 0) found.Add(new(arms[arm].Label, name, index, view.TurnNumber, view.Phase.ToString(), HumanReplayCompare.Describe(game, a), HumanReplayCompare.Describe(game, b), HumanReplayCompare.Describe(game, command), winsA, winsB, onlyA, onlyB, played));
                             }
-                            if (played > 0) found.Add(new(name, index, view.TurnNumber, view.Phase.ToString(), HumanReplayCompare.Describe(game, a), HumanReplayCompare.Describe(game, b), HumanReplayCompare.Describe(game, command), winsA, winsB, onlyA, onlyB, played));
                         }
                     }
                     if (!game.Execute(command).Accepted) throw new Exception($"command {index} refused");
@@ -297,24 +302,25 @@ internal static class HighlanderFit
             }
             catch (Exception e) { Interlocked.Increment(ref failed); Console.WriteLine($"  {name}: {e.GetType().Name}: {e.Message}"); }
         });
-        var list = found.OrderBy(f => f.Game, StringComparer.Ordinal).ThenBy(f => f.Index).ToList();
+        var all = found.OrderBy(f => f.Arm, StringComparer.Ordinal).ThenBy(f => f.Game, StringComparer.Ordinal).ThenBy(f => f.Index).ToList();
         var output = Env("L5R_HL_FORK_OUT") ?? Path.Combine("artifacts", "bots", "hl-fork.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-        File.WriteAllLines(output, list.Select(f => JsonSerializer.Serialize(f)));
-        var (la, lb) = (arms[0].Label, arms[1].Label);
-        int n = list.Sum(f => f.Samples), wa = list.Sum(f => f.WinsA), wb = list.Sum(f => f.WinsB);
-        int better = list.Count(f => f.WinsA > f.WinsB), worse = list.Count(f => f.WinsA < f.WinsB);
-        var lines = new List<string>
+        File.WriteAllLines(output, all.Select(f => JsonSerializer.Serialize(f)));
+        var la = arms[0].Label;
+        var lines = new List<string> { $"  {games.Length} games ({failed} failed), base {la}{(phase is null ? "" : $", {phase} decisions only")}, {samples} samples a position; {clock.Elapsed.TotalMinutes:0.0} min -> {output}" };
+        foreach (var lb in arms.Skip(1).Select(a => a.Label))
         {
-            $"  {games.Length} games ({failed} failed); {list.Count} positions where {la} and {lb} differ{(phase is null ? "" : $" in {phase}")} ({asked} asked), {samples} samples each; {clock.Elapsed.TotalMinutes:0.0} min -> {output}",
-            $"  won from those positions: {la} {Pct(wa, n)}, {lb} {Pct(wb, n)} ({n} paired playouts; difference {100.0 * (wa - wb) / Math.Max(1, n):+0.0;-0.0} points)",
-            $"  samples won by {la} only / by {lb} only: {list.Sum(f => f.OnlyA)} / {list.Sum(f => f.OnlyB)}, p = {BotTournament.TwoSided(list.Sum(f => f.OnlyA), list.Sum(f => f.OnlyB)).ToString("0.000", Inv)} (samples of one position are not independent; the next line is the safer test)",
-            $"  positions where {la} won more often / {lb} more often: {better} / {worse}, p = {BotTournament.TwoSided(better, worse).ToString("0.000", Inv)}",
-        };
-        foreach (var g in list.GroupBy(f => f.Phase).OrderByDescending(g => g.Count()))
-            lines.Add($"    {g.Key,-18} {g.Count(),4} positions: {la} {Pct(g.Sum(f => f.WinsA), g.Sum(f => f.Samples))}, {lb} {Pct(g.Sum(f => f.WinsB), g.Sum(f => f.Samples))}; {g.Count(f => f.WinsA > f.WinsB)} / {g.Count(f => f.WinsA < f.WinsB)}");
+            var list = all.Where(f => f.Arm == lb).ToList();
+            int n = list.Sum(f => f.Samples), wa = list.Sum(f => f.WinsA), wb = list.Sum(f => f.WinsB), oa = list.Sum(f => f.OnlyA), ob = list.Sum(f => f.OnlyB);
+            int better = list.Count(f => f.WinsA > f.WinsB), worse = list.Count(f => f.WinsA < f.WinsB);
+            lines.Add($"  {lb}: {list.Count} positions differ from {la}; won {Pct(wb, n)} against {Pct(wa, n)} ({100.0 * (wb - wa) / Math.Max(1, n):+0.0;-0.0} points); samples won only by {lb} / only by {la} {ob} / {oa}, p = {BotTournament.TwoSided(oa, ob).ToString("0.000", Inv)}; positions {worse} / {better}, p = {BotTournament.TwoSided(better, worse).ToString("0.000", Inv)}; plays Mendon's move {Pct(list.Count(f => f.B == f.Mendon), list.Count)} of them, {la} {Pct(list.Count(f => f.A == f.Mendon), list.Count)}");
+            foreach (var g in list.GroupBy(f => f.Phase).OrderByDescending(g => g.Count()).Where(_ => phase is null))
+                lines.Add($"    {g.Key,-18} {g.Count(),4} positions: {lb} {Pct(g.Sum(f => f.WinsB), g.Sum(f => f.Samples))}, {la} {Pct(g.Sum(f => f.WinsA), g.Sum(f => f.Samples))}; samples {g.Sum(f => f.OnlyB)} / {g.Sum(f => f.OnlyA)}");
+        }
         return string.Join('\n', lines);
     }
+
+    private static ulong Seed(MatchView view, int s) => (ulong)view.Version * 1_000_003UL + (ulong)s * 7919UL + 17;
 
     /// <summary>The winner after <paramref name="first"/> is played on this copy and the Contender then plays both seats to the end; null when the copy cannot be played to an end.</summary>
     private static int? PlayToEnd(MatchEngine game, GameCommand first)

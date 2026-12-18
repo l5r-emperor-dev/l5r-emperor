@@ -112,6 +112,18 @@ public static partial class TrainingOpponent
         if (Rule(x, "threatbody") && action.Type == "purchase" && x.Card(command.CardId)?.Definition is { Type: CardType.Personality } guard && Threatened(x)
             && (Rule(x, "tb2") || !x.Memory.RecruitedThisTurn(x.View.TurnNumber)))
             return SlateBonus + 100 + guard.Force * 3 + score * 0.0001;
+        // hlThreat (Highlander stage 3, issue #1584; Mendon's buying rules 1 and 4e, interview round 1): economy is the default only while the opponent has nothing to attack with.
+        // An opposing Personality whose threat Force (Force, plus 3 for an unspent Tactician) beats the bot's weakest Province, or an opposing army whose threat Force beats the
+        // bot's defenders plus that Province, calls for a defender now: the best affordable Personality is bought before any Holding.
+        if (Rule(x, "hlThreat") && action.Type == "purchase" && x.Card(command.CardId)?.Definition is { Type: CardType.Personality } defender && OpposingThreat(x)
+            && !x.Memory.RecruitedThisTurn(x.View.TurnNumber))
+            return SlateBonus + 100 + defender.Force * 3 + score * 0.0001;
+        // hlPress (Mendon's buying rule 5): with no opposing Personality to defend, a Personality that could take one of their Provinces is bought before economy, so they must choose
+        // between economy and a defender.
+        if (Rule(x, "hlPress") && action.Type == "purchase" && x.Card(command.CardId)?.Definition is { Type: CardType.Personality } presser && Personalities(x.Opponent) == 0
+            && x.Self.TurnsTaken >= 1 && ThreatForce(presser) >= x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).DefaultIfEmpty(int.MaxValue).Min()
+            && !x.Memory.RecruitedThisTurn(x.View.TurnNumber))
+            return SlateBonus + 100 + presser.Force * 3 + score * 0.0001;
         // bodyfirst (all six of Mendon's games, 2026-11-09: 21 times he bought a Personality where the bot bought a Holding): once the bot has bfH Holdings, a Holding waits while an
         // affordable Personality is in its provinces.
         if (Rule(x, "bodyfirst") && action.Type == "purchase" && x.Card(command.CardId)?.Definition is { Type: CardType.Holding } && Holdings(x.Self) >= Knob(x, "bfH", 3)
@@ -121,7 +133,8 @@ public static partial class TrainingOpponent
         if (Rule(x, "econ") && action.Type == "purchase" && x.Card(command.CardId)?.Definition is { } bought && FairHolding(x, bought) && !(Rule(x, "threatbody") && Threatened(x))
             && !(Rule(x, "econctx") && Contested(x)) && (Holdings(x.Self) < Knob(x, "econN", 8) && x.Self.TurnsTaken <= Knob(x, "econT", Rule(x, "econT2") ? 2 : 4) || Rule(x, "econ2") && Holdings(x.Self) < 10)
             && !(Rule(x, "body1") && Personalities(x.Self) == 0 && x.Self.TurnsTaken >= 2 && ProvinceCards(x).Any(c => c.Definition!.Type == CardType.Personality && EffectiveCost(x, c) <= Ready(x))))
-            return SlateBonus + 50 + 5 * (bought.GoldProduction - bought.GoldCost) + score * 0.0001;
+            // hlProd (issue #1584: of 253 Holdings Hard bought where Mendon bought another, his cost more 192 times and less 33): production counts, cost barely
+            return SlateBonus + 50 + (Rule(x, "hlProd") ? 5 * bought.GoldProduction - bought.GoldCost : 5 * (bought.GoldProduction - bought.GoldCost)) + score * 0.0001;
         if (Rule(x, "econ") && action.Type == "discardProvince" && x.Card(command.CardId)?.Definition is { } kept)
         {
             // discardbad: with six Holdings, one that costs two or more above its production only holds the slot a Personality could fill.
@@ -395,6 +408,17 @@ public static partial class TrainingOpponent
         var target = x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).DefaultIfEmpty(int.MaxValue).Min();
         var gap = target + theirs - mine; var ready = Ready(x);
         return gap > 0 && ProvinceCards(x).Any(c => c.Definition!.Type == CardType.Personality && EffectiveCost(x, c) <= ready && Math.Max(0, c.Definition.Force) >= gap);
+    }
+
+    /// <summary>hlThreat, hlPress: a Personality's threat Force as Mendon defined it (interview round 1, rule 4e): Force, plus 3 for a Tactician's Tactical Advantage.</summary>
+    private static int ThreatForce(CardDefinition d) => Math.Max(0, d.Force) + (d.Keywords?.Contains("Tactician", StringComparer.OrdinalIgnoreCase) == true ? 3 : 0);
+
+    /// <summary>hlThreat: one opposing Personality's threat Force beats the bot's weakest Province, or all of them beat that Province plus the bot's own Force.</summary>
+    private static bool OpposingThreat(Ctx x)
+    {
+        var weakest = x.Self.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).DefaultIfEmpty(0).Min();
+        var threats = UnitCards(x.Opponent).Select(c => UnitForceOf(x, c) + (c.Definition?.Keywords?.Contains("Tactician", StringComparer.OrdinalIgnoreCase) == true ? 3 : 0)).ToList();
+        return threats.Any(t => t > weakest) || threats.Sum() > weakest + UnitCards(x.Self).Sum(c => UnitForceOf(x, c));
     }
 
     private static bool Threatened(Ctx x)
