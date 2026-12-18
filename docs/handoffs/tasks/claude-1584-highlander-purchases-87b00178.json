@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 3 (purchases): fork test takes a base arm and several compared arms; new purchase rules hlThreat, hlPress, hlProd (off by default). Screens of existing and new purchase rules from Mendon's positions; only lkBuy+lkMix gained (+2.0, p=0.046) and it was null in the arena (block 12103, +7 games paired, p=0.63). Nothing adopted.",
+  "validation": "Release build 0 errors; fork screens buy1/buy2 (124 games, Dynasty, 8 samples); arena block 12103 v hard, 684 games an arm, paired with plain highlander. No play change: new rules are off unless named.",
+  "remaining": "None for #1584; next target is stage 2 (defence, playout opponent).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1584",
+  "branch": "claude/1584-highlander-purchases",
+  "updated": "2026-12-18T08:46:32.768667+00:00"
+}
