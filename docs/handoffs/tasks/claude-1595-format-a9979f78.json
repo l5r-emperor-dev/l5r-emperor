@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Whitespace-only reformat of src/L5R.Core/EmperorP4More.cs: #1596 was merged with its 'Changed C# formatting' check failing (a mistake); this makes the file pass.",
+  "validation": "tools/quality/check_format.py clean; git diff -w shows only line breaks in two object initializers; Power of Strength, Asset Denial, No Time for Games and Secret Reserve tests pass (14/14).",
+  "remaining": "None; ready to merge once CI is green.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1595",
+  "branch": "claude/1595-format",
+  "updated": "2026-12-19T23:46:36.997379+00:00"
+}
