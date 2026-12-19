@@ -33,7 +33,9 @@ public static class EmperorP4MoreAbilities
         // your performer's Gold Cost: Bow one of them. Ranged Attack with strength equal to the first target's Force, which may only target the other Personality (if legal)."
         all[PowerOfStrength] = new("Battle", "Choose your performing unbowed Personality with 7 or higher base Force and target two enemy Personalities, each with unit Gold Cost lower than your performer's Gold Cost: Bow one of them. Ranged Attack with strength equal to the first target's Force, which may only target the other Personality (if legal)",
             "slots", Performer: StrongPerformer,
-            Slots: [new("first", EnemyUnitGoldBelowPerformer, "The first enemy Personality"), new("other", EnemyUnitGoldBelowPerformer, "The other enemy Personality")]);
+            // Issue #1595: each slot says what it is for (which one is bowed is chosen after, from either). Keep "enemy": the training bot reads it to pick the side.
+            Slots: [new("first", EnemyUnitGoldBelowPerformer, "First enemy Personality: its Force is the Ranged Attack's strength"),
+                    new("other", EnemyUnitGoldBelowPerformer, "Second enemy Personality: the only one the Ranged Attack may hit")]);
         // The Ranged Attack of Power of Strength's second effect: never offered as an action of its own.
         all[PowerOfStrengthAttack] = new("Battle", "Ranged Attack with strength equal to the first target's Force, which may only target the other Personality", "attack");
         // Asset Denial (oracle-l5r-634): "Open: Bow your performing Ninja Personality and target a Retainer: Destroy it." and "Battle: Choose your performing Ninja Personality with no non-Ninja
@@ -118,9 +120,15 @@ public sealed partial class MatchEngine
             case EmperorP4MoreAbilities.PowerOfStrength:
             {
                 var first = SlotCards(command, "first").Single(); var other = SlotCards(command, "other").Single();
-                var options = new[] { first, other }.Select(c => new EffectOption($"bow-{c.Id}", $"Bow {Definition(c).Name} ({c.Id})", [P4PowerBowEffect + c.Id])).ToArray();
+                // Issue #1595: each option names its target's role, and carries its card so the sidebar highlights it on the table.
+                var firstName = Definition(first).Name; var otherName = Definition(other).Name; var force = CardForce(first);
+                var options = new[]
+                {
+                    new EffectOption($"bow-{first.Id}", $"Bow {firstName} (first target, Force {force}: the Attack's strength)", [P4PowerBowEffect + first.Id], first.Id),
+                    new EffectOption($"bow-{other.Id}", $"Bow {otherName} (second target: the Attack's target)", [P4PowerBowEffect + other.Id], other.Id),
+                };
                 SpendHandPlayedCard(player, source);
-                return BeginP4ListedChoice(command, player.Id, options, $"{name}: bow one of them; then a Ranged Attack with the first target's Force that may only target the other.",
+                return BeginP4ListedChoice(command, player.Id, options, $"{name}: bow {firstName} or {otherName}. Then a Ranged Attack with {firstName}'s Force ({force}) that may only target {otherName}.",
                     consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
             }
             case EmperorP4MoreAbilities.AssetDenialDestroy:
