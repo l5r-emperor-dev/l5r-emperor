@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Mendon's rulings on the #1589 audit questions. Temple Fortress gains its Honor when its controller bows it to pay his own action's cost (Shosei, Keigo, Carpenter Castle, Re-fortification), still once a turn. Colonial Dojo covers the whole price paid, a raised one too (PaymentSubject.Price). Bamboo Harvesters - exp and Border Keep - exp print Gold Cost 0 (published data, stat-corrections.json, library and deck pool); they were already setup cards that start in play. Kharmic and Incense Mill already matched; rulings recorded (R-107..R-111). The Sorrow's stale ability-region override is fixed and build.py names a stale override key; the full build reproduces the shipped ability-regions.json exactly.",
+  "validation": "bash tools/check.sh --skip-client: every core and AI stage passed; the python stage failed once on the library cost check (library 3, wired 0), fixed via stat-corrections.json, and the whole python stage then passed. ReplayCheck: 175 replays, every card and move legal, no final state changed. New Temple Fortress and Colonial Dojo tests fail without the engine change. Full ability_regions/build.py: 1306 cards, none unresolved, output identical to the shipped file.",
+  "remaining": "Not hand-played. content/deck-pool.json's legacy playable flag (counts only lion-crane and vanilla-wave-1) would mark Traveling Market unplayable if regenerated; left as true.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1591",
+  "branch": "claude/1591-holding-rulings",
+  "updated": "2026-12-19T08:18:56.149443+00:00"
+}

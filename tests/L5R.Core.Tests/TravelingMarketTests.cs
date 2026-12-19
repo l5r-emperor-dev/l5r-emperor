@@ -19,7 +19,30 @@ internal static class TravelingMarketTests
         ("Traveling Market: bowing it produces 3 Gold, and alone it pays for a 3 Gold Holding", ProducesThree),
         ("Traveling Market: the Kharmic action (Limited, 2 Gold) is offered for it face-up in your province and refills the province face-up", KharmicAction),
         ("Every published Holding: none ships blank, and a printed \"Bow this card: Produce N Gold\" is N in the catalogue and in play", EveryHoldingProduces),
+        ("Kharmic (issue #1591): an unlimited player ability, once for each time a Kharmic card is in a province -- the discarded card is never offered again, the Kharmic card refilling its place is", KharmicOncePerCard),
     ]);
+
+    // Mendon (issue #1591): "Limited" on the reminder text is the player's ability, which is unlimited; what limits it is the card -- once it is discarded it cannot be discarded from the
+    // discard pile, so in effect each Kharmic card is discarded at most once for each time it is in a province. The same turn, a second Kharmic card that refills the province may go too.
+    private static void KharmicOncePerCard()
+    {
+        var s = Table(Phase.Action);
+        s.Cards[s.Players[0].StrongholdId].DefinitionId = "oracle-l5r-1218";
+        var first = s.Cards[s.Players[0].Provinces[0].CardId!]; first.DefinitionId = Market; first.FaceUp = true;
+        var next = Add(s, Market, 0, Zone.DynastyDeck); s.Players[0].DynastyDeck.Remove(next.Id); s.Players[0].DynastyDeck.Insert(0, next.Id); // the refill is a second Traveling Market
+        var e = MatchEngine.FromTestState(s);
+        bool Offered(MatchEngine engine, string id) => engine.QueryActions(0).Any(a => a.Enabled && a.Command?.AbilityId == "kharmic-discard" && (a.TargetIds?.Contains(id) ?? a.Command.TargetId == id));
+        GameCommand Discard(MatchEngine engine, string id) => engine.QueryActions(0).First(a => a.Enabled && a.Command?.AbilityId == "kharmic-discard").Command! with { TargetId = id };
+        Accept(e, Discard(e, first.Id));
+        Check(e.State.Cards[first.Id].Zone == Zone.DynastyDiscard, "the first Market was discarded: " + e.State.Cards[first.Id].Zone);
+        e = Batch336Support.Edit(e, st => st.PriorityPlayerId = 0); // the other player passed: his priority again
+        Eq(e.State.Players[0].Provinces[0].CardId, next.Id, "the second Market refilled the province");
+        Check(e.State.Cards[next.Id].FaceUp, "face-up");
+        Check(!Offered(e, first.Id), "the discarded Market is not offered again");
+        Check(Offered(e, next.Id), "the Market refilling the province is offered the same turn (the ability is unlimited)");
+        Accept(e, Discard(e, next.Id));
+        Check(e.State.Cards[next.Id].Zone == Zone.DynastyDiscard, "and discarded in turn");
+    }
 
     private static void PublishedShape()
     {

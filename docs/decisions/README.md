@@ -147,3 +147,4 @@ interpretation this register's decision docs already settled.
 
 - [Copies of one ability on a card are used separately](2026-12-12-stacked-ability-copies.md) — core rules (Abilities stack): each printed or granted copy of an ability (Spirit of the Scout twice, Spiritual Coalescence) is used once a turn (issue #1515).
 - [Rulings from the card validation sweep](2026-12-13-sweep-rulings.md) — Elite Sentry reads as its scan (once per turn), a trait without "may" is not optional (Shihiro, entry Honor traits, Matsu Rika), Tempest of Flame attaches to any Shugenja, face-down province targets are named by place (issue #1533).
+- [Rulings on the Holding scan audit's open questions](2026-12-19-holding-audit-rulings.md) — Pre-Game Experienced Holdings start in play at Gold Cost 0, Kharmic is once per card in a province, Incense Mill lifts only turn-long effects, Temple Fortress counts a bow paid as its controller's cost, Colonial Dojo covers a raised price (issue #1591).

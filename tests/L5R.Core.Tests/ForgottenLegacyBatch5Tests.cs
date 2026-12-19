@@ -102,11 +102,12 @@ internal static class ForgottenLegacyBatch5Tests
         Check(shrine.Type == CardType.Holding && shrine.GoldCost == 2 && shrine.GoldProduction == 2 && Keywords(AgelessShrine) == "Forest,Temple" && shrine.Effect == "ageless-shrine-gold", "Ageless Shrine");
         Abilities(AgelessShrine, "ageless-shrine-straighten");
         var bamboo = CardCatalog.Get(BambooExp);
-        Check(bamboo.Type == CardType.Holding && bamboo.Name == "Bamboo Harvesters" && bamboo.GoldCost == 3 && bamboo.GoldProduction == 2 && Keywords(BambooExp) == "Experienced,Forest,Unique"
+        // Issue #1591: both scans print Gold Cost 0 (Pre-Game setup cards; the Oracle record's 3 is not the printing's).
+        Check(bamboo.Type == CardType.Holding && bamboo.Name == "Bamboo Harvesters" && bamboo.GoldCost == 0 && bamboo.GoldProduction == 2 && Keywords(BambooExp) == "Experienced,Forest,Unique"
             && bamboo.Effect == "bamboo-harvesters-exp", "Bamboo Harvesters - experienced");
         Abilities(BambooExp, "bamboo-exp-draw");
         var keep = CardCatalog.Get(BorderKeepExp);
-        Check(keep.Type == CardType.Holding && keep.Name == "Border Keep" && keep.GoldCost == 3 && keep.GoldProduction == 2 && Keywords(BorderKeepExp) == "Experienced,Unique", "Border Keep - experienced");
+        Check(keep.Type == CardType.Holding && keep.Name == "Border Keep" && keep.GoldCost == 0 && keep.GoldProduction == 2 && Keywords(BorderKeepExp) == "Experienced,Unique", "Border Keep - experienced");
         Abilities(BorderKeepExp, "wl-border-keep-exp2-refresh", "border-keep-exp-cycle"); // issue #1589: the scan's first-turn refresh, then the once-per-game cycle
         Check(AbilityCatalog.All["border-keep-exp-cycle"].OncePerGame, "once per game");
         var harbor = CardCatalog.Get(ColonialHarbor);
