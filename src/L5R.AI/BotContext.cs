@@ -92,7 +92,10 @@ public sealed class BotContext
     /// <summary>Issue #1568 (docs/bots/HIGHLANDER_ARCHITECTURE.md): Highlander, the bot meant to replace Hard. It starts as Hard exactly; each stage adds its rules to
     /// <see cref="HighlanderRules"/> once measured. <c>extra</c> is for an arm under test. The caller must still supply <see cref="Sampler"/>.</summary>
     // Issue #1576 (stage 1): hlPass, passing searched in a battle the bot is ahead in (+2.0 and +0.9 points against Hard on blocks 12101 and 12102, 50 games to 30 pooled, p = 0.033).
-    public static readonly string[] HighlanderRules = ["hlPass"];
+    // Issue #1586 (stages 2 and 3 as one bundle): the Action-phase search played through the next attack (hlAct, hlActFar), with every rule that did not lose in the screens
+    // from Mendon's positions (hlDefPass, hlDefOne, favorhold, hlPress, hlProd, lkBuy, lkMix), at search limits of 16 s and 22 s for a defence: +50 games against plain
+    // Highlander on block 12104 against Hard (121 to 71, p = 0.0004), and +33 over the Action search alone (p = 0.017). About 5 minutes of thinking a game, against 30 s.
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22"];
     public static BotContext Highlander(IEnumerable<string>? extra = null) => Conan(rules: [.. TunedRules, .. HardRules, .. HighlanderRules, .. extra ?? []]);
     /// <summary>Issue #1568: the sparring opponent, the Contender that holds its answers when ahead (rule <c>hold</c>). No search.</summary>
     public static BotContext Holder(IEnumerable<string>? extra = null) => Contender(rules: [.. TunedRules, "hold", .. extra ?? []]);

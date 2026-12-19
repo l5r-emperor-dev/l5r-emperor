@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 2 (#1586): new search rules hlAct, hlActFar, hlActCost, hlDefPass, hlDefFar, hlDefOne and knob lkTD; screens from Mendon's positions; arena block 12104 v hard: the bundle (hlAct, hlActFar + every rule that did not lose) +50 games paired v plain highlander (p=0.0004), +33 v the Action search alone; adopted into HighlanderRules with lkT=16, lkTD=22.",
+  "validation": "Release build 0 errors; rule-registry and bot-level tests pass; fork screens (124 games, 8 samples); timing run without limit; arena block 12104 v hard, 684 games an arm, three arms together.",
+  "remaining": "Interaction effects: which rules in the bundle carry the gain (ablation). Highlander is not yet offered to players.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1586",
+  "branch": "claude/1586-highlander-stage2",
+  "updated": "2026-12-19T16:48:50.348020+00:00"
+}
