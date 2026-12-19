@@ -35,6 +35,12 @@ namespace L5R.AI;
 //   hlHand    (Highlander stage 1) the k-th card in hand is worth lkC times (1 + hlHx / k): the last cards are worth more than the first (hlHx 1, so the last card counts double);
 //   lkBuy     a Dynasty purchase is chosen by playing the best lkBK (3) purchases (or none) out on lkBN (3) samples through the bot's next attack; the score then also
 //             counts each Holding's Gold production lkG (3) times.
+// Highlander stage 2 (issue #1586), each off unless named:
+//   hlAct     Action-phase moves are searched (as lkAct) with passing always among them; hlActFar: those playouts run through the bot's next attack;
+//             hlActCost: only a move that spends something is searched (an equip, an ability with a Gold cost, an ability of a Holding);
+//   lkTD      a defence search's time limit in seconds (lkT);
+//   hlDefPass not defending is always one of the defences searched; hlDefFar: defence playouts run through the bot's next attack;
+//   hlDefOne  with lkVar, one more defence shape: one defender to each threatened Province, the strongest to the most threatened.
 public static partial class TrainingOpponent
 {
     private const int RolloutDecisions = 400, LongRolloutDecisions = 2000;
@@ -47,6 +53,8 @@ public static partial class TrainingOpponent
         if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || !Searched(x) || candidates.Length == 0) return null;
         x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor);
         if (x.View.Phase == Phase.InfantryDeclaration) return FollowAttackPlan(x, sampler, candidates);
+        // hlActCost (issue #1586): under hlAct, only a move that spends something is searched: an ability of a Holding (bowing it gives up its Gold) or one with a Gold cost, or an equip.
+        if (x.View.Phase == Phase.Action && Rule(x, "hlActCost") && !Rule(x, "lkAct") && !Spends(x, candidates[0])) return null;
         if (x.View.Phase == Phase.AttackDeclaration && Rule(x, "lkPlan")) return PlanAttack(x, sampler, candidates);
         var dynasty = x.View.Phase == Phase.Dynasty;
         var pool = dynasty ? candidates.Where(c => c.Command.Type is "purchase" or "endDynasty").ToArray() : candidates;
@@ -69,6 +77,13 @@ public static partial class TrainingOpponent
                 .Select(a => new Option(defend.Action, defend.Command with { Assignments = a }, "defend " + a.Count)));
         // lkStand (issue #1336, replay 115409): when the attack can take every Province the bot has left, its rules always defend (Mendon's last stand); the search may choose
         // among defences but not a pass, which its playouts can misjudge whenever the simulated attacker holds back.
+        // hlDefPass (Highlander stage 2, issue #1586; Mendon: decline a defence that cannot hold): not defending is always one of the defences searched.
+        var defending = x.View.Phase is Phase.DefenseAssignment or Phase.CavalryDefense;
+        if (defending && Rule(x, "hlDefPass") && !searched.Any(o => IsPass(o.Command)) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } decline)
+            searched.Add(new(decline.Action, decline.Command, "no defence"));
+        // hlAct (issue #1586: Action-phase abilities Hard uses where Mendon passes): in the Action phase, passing is always one of the moves searched.
+        if (x.View.Phase == Phase.Action && Rule(x, "hlAct") && !searched.Any(o => IsPass(o.Command)) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } wait)
+            searched.Add(new(wait.Action, wait.Command, "pass"));
         if (Rule(x, "lkStand") && candidates[0].Command.Type == "assignDefense" && LastStandApplies(x, candidates[0].Action)) searched.RemoveAll(o => IsPass(o.Command));
         // hlPass, hlPassAll, hlLedger (Highlander stage 1): passing joins the moves searched in a battle; under hlPass only when the bot is ahead on paper.
         var ledger = x.View.Phase == Phase.Battle && Rule(x, "hlLedger");
@@ -77,7 +92,10 @@ public static partial class TrainingOpponent
             searched.Add(new(hold.Action, hold.Command, "pass"));
         if (searched.Count < 2 || candidates[0].Command != searched[0].Command) return null;
         var results = ledger ? new string?[searched.Count][] : null;
-        if (Search(x, sampler, searched, (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4), dynasty, results) is not { } values) return null;
+        // hlDefFar, hlActFar (issue #1586): a defence or an Action-phase move is played out through the bot's own next attack, so the units a defence spends and what an
+        // ability gains for later turns count (the brief's stage 2: the playout through the next turn).
+        var far = dynasty || defending && Rule(x, "hlDefFar") || x.View.Phase == Phase.Action && Rule(x, "hlActFar");
+        if (Search(x, sampler, searched, (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4), far, results) is not { } values) return null;
         if (results is not null) Ledger(x, searched, values, results);
         var best = Enumerable.Range(0, searched.Count).MaxBy(i => values[i]);
         return best > 0 && values[best] > values[0] + Knob(x, "lkM", 0) ? (searched[best].Command, searched[best].Action) : null;
@@ -113,7 +131,8 @@ public static partial class TrainingOpponent
         var sums = new double[options.Count]; var counts = new int[options.Count];
         var live = Enumerable.Range(0, options.Count).ToList();
         var drop = Knob(x, "lkDrop", 0);
-        var limit = DateTime.UtcNow.AddSeconds(Knob(x, "lkT", 10));
+        // lkTD (issue #1586): a defence's time limit, when it differs from lkT; a defence played through the next turn (hlDefFar) takes about twice the other searches.
+        var limit = DateTime.UtcNow.AddSeconds(x.View.Phase is Phase.DefenseAssignment or Phase.CavalryDefense ? Knob(x, "lkTD", Knob(x, "lkT", 10)) : Knob(x, "lkT", 10));
         var deadline = x.Memory.Deadline is { } cutoff && cutoff < limit ? cutoff : limit;
         var rounds = 0; x.Memory.LookWork = 0;
         try
@@ -163,7 +182,7 @@ public static partial class TrainingOpponent
         Phase.InfantryDeclaration => Rule(x, "lkPlan"),
         Phase.DefenseAssignment or Phase.CavalryDefense => Rule(x, "lkDef"),
         Phase.Dynasty => Rule(x, "lkBuy"),
-        Phase.Action => Rule(x, "lkAct"),
+        Phase.Action => Rule(x, "lkAct") || Rule(x, "hlAct"),
         _ => false
     };
 
@@ -292,9 +311,16 @@ public static partial class TrainingOpponent
         }
         if (holding.Count > 0) yield return holding;
         yield return new(StringComparer.Ordinal) { [units[0].Id] = threatened[0].Index };
+        // hlDefOne (issue #1586; Mendon's defence rule, interview round 1: one defender a Province): the strongest units, one to each threatened Province, most threatened first.
+        if (Rule(x, "hlDefOne") && threatened.Length > 1 && units.Count > 1)
+            yield return threatened.Zip(units).ToDictionary(p => p.Second.Id, p => p.First.Index, StringComparer.Ordinal);
     }
 
     private static bool SameAssignment(Dictionary<string, int>? a, Dictionary<string, int> b) => a is not null && a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out var v) && v == p.Value);
+
+    /// <summary>hlActCost: the move spends a resource: an equip, an ability with a Gold cost, or an ability of a Holding.</summary>
+    private static bool Spends(Ctx x, (ActionOption Action, GameCommand Command, double Score) move) =>
+        move.Command.Type == "equip" || move.Command.Type == "useAbility" && (move.Action.Gold is { Cost: > 0 } || x.Card(move.Command.CardId)?.Definition?.Type == CardType.Holding);
 
     private static bool IsPass(GameCommand command) => command.Type is "pass" or "passAllBattles";
 
