@@ -33,7 +33,7 @@
       "Name": "Bamboo Harvesters",
       "Type": "Holding",
       "Clan": "Unaligned",
-      "GoldCost": 3,
+      "GoldCost": 0,
       "GoldProduction": 2,
       "Force": 0,
       "Chi": 0,
@@ -60,7 +60,7 @@
       "Name": "Border Keep",
       "Type": "Holding",
       "Clan": "Unaligned",
-      "GoldCost": 3,
+      "GoldCost": 0,
       "GoldProduction": 2,
       "Force": 0,
       "Chi": 0,
@@ -68,7 +68,7 @@
       "HonorRequirement": null,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
-      "Text": "Bow this card: Produce 2 Gold.\nLimited: Once per game, put one to three cards in your hand at the bottom of your deck. Draw cards equal to the number you put at the bottom.",
+      "Text": "Bow this card: Produce 2 Gold.\nLimited: If it is your first turn, twice per turn: Put one or more cards in your provinces at the bottom of your deck, refilling the provinces face-up.\nLimited: Once per game: Put one to three cards in your hand at the bottom of your deck. Draw cards equal to the number you put at the bottom.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-1107.jpg",
       "Keywords": [
@@ -77,6 +77,7 @@
       ],
       "Focus": 0,
       "Abilities": [
+        "wl-border-keep-exp2-refresh",
         "border-keep-exp-cycle"
       ],
       "Effect": "none"

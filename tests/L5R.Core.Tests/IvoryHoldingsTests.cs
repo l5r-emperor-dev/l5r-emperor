@@ -76,7 +76,7 @@ internal static partial class IvoryHoldingsTests
         Holding(HeavyInfantryDojo, "Heavy Infantry Dojo", 4, 3, "none", ["heavy-infantry-dojo-boost"], "Bow this card: Produce 3 Gold.\nBattle: Choose your performing Personality and bow this card: Give him +2F.", "Dojo");
         Holding(RicePaddy, "Rice Paddy", 2, 2, "none", ["rice-paddy-bow"], "Bow this card: Produce 2 Gold.\nBattle: Bow and destroy this card, and target an attacking Follower at one of your provinces' battlefields: Bow it.", "Farm");
         Holding(FamilyLibrary, "Family Library", 2, 2, "none", ["family-library-refill"],
-            "Bow this card: Produce 2 Gold.\nLimited: Destroy this card: Discard a face-up card in one of your provinces, refilling it with a discarded (not dead) Personality from your discard pile.", "Library");
+            "Bow this card: Produce 2 Gold.\nLimited: Destroy this card: Discard a face-up card in one of your provinces, refilling it with a discarded (not dead) Personality from your discard pile."); // issue #1589: the War of Honor scan prints no keyword line (Library is on later printings)
         Holding(DeedsAndWords, "Deeds and Words", 2, 2, "none", ["deeds-words-reduce"],
             "Bow this card: Produce 2 Gold.\nReaction: Before the resolution of an action during the Action Phase, destroy this card: Choose one of the Honor gains or losses from its effects. Reduce it to 0.");
 

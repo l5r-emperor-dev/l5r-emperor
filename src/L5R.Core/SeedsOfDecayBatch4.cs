@@ -47,7 +47,9 @@ public sealed partial class MatchEngine
 
     // "Negate all current Force penalties on him. Negate any cards' effects that say he may not perform actions (this turn)." Only the penalties in force now: every
     // negative Force modifier and every token whose Force is negative is removed (Tireless Efforts' NegateForcePenalties also bars NEW penalties for the turn; this does not).
-    // Every action lock on him is lifted, whatever its duration.
+    // Every action lock on him is lifted. Issue #1591 (Mendon): "(this turn)" names the effects it negates -- those that last only the turn -- and every ActionLock is one (it lapses at the
+    // turn's end, or sooner: the phase, the battle). A Personality's PRINTED "may not perform ... actions" (Chiisai, Burning Dreams; Akodo Hotaka's Dark Virtue, Yutaka's Bushido) is not
+    // an ActionLock and is never lifted: those are checked where the action is validated (RequireCanPerform).
     private void CleanseForcePenaltiesAndLocks(CardInstance card)
     {
         CleanseForceCaps(card); // issue #768 (ForceCaps.cs): a Force cap binding him now is a current Force penalty too

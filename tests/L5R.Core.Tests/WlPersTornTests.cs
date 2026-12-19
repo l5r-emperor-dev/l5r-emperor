@@ -415,7 +415,8 @@ internal static class WlPersTornTests
     // ---- Suzukaze ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     private static CardDefinition BarrenHolding() =>
-        CardCatalog.Cards.Values.First(d => d.Type == CardType.Holding && d.GoldProduction == 0 && d.Effect == "none" && (d.Abilities is null || d.Abilities.Length == 0) && d.Text == "");
+        // Issue #1587: this was the first blank Holding -- Traveling Market, published without its text by mistake; now any Holding whose text produces no Gold.
+        CardCatalog.Cards.Values.Where(d => d.Type == CardType.Holding && d.GoldProduction == 0 && d.Effect == "none" && !d.Text.Contains("Gold", StringComparison.Ordinal)).OrderBy(d => d.Id, StringComparer.Ordinal).First();
 
     private static void SuzukazeGold()
     {

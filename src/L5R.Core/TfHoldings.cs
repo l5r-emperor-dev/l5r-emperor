@@ -11,7 +11,8 @@ namespace L5R.Core;
 //   Jade Mine, Slave Pits                      two ways to bow for Gold, chosen in the payment: a PAYMENT SOURCE beside the card's own bow ("<card>#alt"), exclusive with it, whose use bows the card and
 //                                              applies its drawback (Jade Mine will not straighten until after your next Action Phase; Slave Pits loses 2 Honor, offered only to a player who did not go first).
 //   Small Library                              "After this card enters play from a province: Refill it face-up" -- a trait, so mandatory (Purchase's entry step).
-//   Temple Fortress                            "After the first time each turn you bow this card: Gain 1 Honor" -- a trait, noticed where a payment bows its producers (Pay).
+//   Temple Fortress                            "After the first time each turn you bow this card: Gain 1 Honor" -- a trait, noticed where a payment bows its producers (Pay) and, issue #1591, where its
+//                                              controller bows it to pay a cost of his own action (TfAfterCostsPaid).
 //   Nexus of Lies                              "After another player loses Honor from a card he owns, increase the loss by half his Starting Family Honor, rounded down" -- applied where the loss lands (GainHonor).
 public static class TfHoldingsAbilities
 {
@@ -213,6 +214,15 @@ public sealed partial class MatchEngine
             GainHonor(playerId, 1, Definition(card).Name, card);
         }
     }
+
+    // Issue #1591 (Mendon): only a bow that originates from its controller counts -- bowing it to pay Gold, or bowing it to pay a cost of his own action (Tamori Shosei's "bow ... one of your Temple
+    // Holdings", Asahina Keigo's "Bow your target Temple", Carpenter Castle's and Re-fortification's "Bow your target Castle"). A bow another player's card causes, or an effect (not a cost) of
+    // an action, does not. The action's payment snapshots its controller's unbowed Temple Fortresses before any cost is paid and hands the ones now bowed to the same once-a-turn step as Pay.
+    private string[] TfUnbowedFortresses(int playerId) =>
+        _state.Cards.Values.Where(c => c.OwnerId == playerId && !c.Bowed && InPlay(c) && Definition(c).Effect == TfHoldingsAbilities.TempleFortressEffect).Select(c => c.Id).ToArray();
+
+    private void TfAfterCostsPaid(int playerId, string[] unbowedBefore) =>
+        TfAfterProducersBowed(playerId, unbowedBefore.Where(id => _state.Cards.TryGetValue(id, out var card) && card.Bowed && InPlay(card)).ToArray());
 
     // ---- Small Library: "After this card enters play from a province: Refill it face-up." ------------------------------------------------------------------------------------------------------
 

@@ -15,7 +15,7 @@
       "HonorRequirement": null,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
-      "Text": "This card cannot be destroyed.\nLimited, Bow this card: The next two cards in provinces you refill (this turn) may be refilled face-up.\nLimited, Bow this card: Draw a card.",
+      "Text": "Negate this card's destruction.\nLimited, Bow this card: The next two cards in provinces you refill (this turn) may be refilled face-up.\nLimited, Bow this card: Draw a card.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10408.jpg",
       "Keywords": [

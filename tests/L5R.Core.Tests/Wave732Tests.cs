@@ -31,7 +31,7 @@ internal static class Wave732Tests
         ("Truce: a hand Strategy that discards itself to produce 2 Gold, only for a Recruit of a Personality aligned with another Clan", TruceToken),
         ("Ever-Winter Copse: bows for 1 Gold only beside another Holding and only for a Nonhuman; never suggested alone", CopseToken),
         ("The Amethyst Court: produces 2 itself, or bows a Courtier or Artisan of yours for his Chi", CourtToken),
-        ("Colonial Dojo: pays the printed cost of a non-Unique Samurai Recruit and nothing else", DojoProduction),
+        ("Colonial Dojo: pays the whole price of a non-Unique Samurai Recruit, a raised one too, and nothing else", DojoProduction),
         ("Suikihime's Chambers: 2 Gold, or 4 for a Unique Personality; Limited, bow: gain 1 Honor once", ChambersProduction),
         ("Trade Embargo: Open, 4 Gold, every non-Unique Holding produces 1 less this turn; one copy per turn", TradeEmbargo),
         ("Uncovering Treasures: Limited, 2 Gold puts it into play; then it bows for 2 Gold and is discarded", UncoveringTreasures),
@@ -254,6 +254,15 @@ internal static class Wave732Tests
         Check(Suggestions(e, province).Any(p => p.SequenceEqual([dojo.Id])), "the Dojo alone pays a 4-cost Samurai");
         Accept(e, Purchase(e, province, dojo.Id));
         Check(Entered(e, province) && e.State.Cards[dojo.Id].Bowed, "he entered play for 0 Gold of his own");
+        // Issue #1591 (Mendon): 0 Gold even when his price was raised -- a +2 Gold Cost on him (Wind of the Moon's shape) is covered as well, by the Dojo alone.
+        var (r, raisedProvince) = Rig(d => d with { Keywords = ["Samurai"], GoldCost = 4 });
+        raisedProvince.Modifiers.Add(new("test", "test", "GoldCost", 2));
+        var raisedDojo = Add(r, Dojo, 0, Zone.Home);
+        var raised = MatchEngine.FromTestState(r);
+        Eq(raised.QuotePurchaseForTest(0, raisedProvince.Id), 6, "his price is raised to 6");
+        Check(Suggestions(raised, raisedProvince).Any(p => p.SequenceEqual([raisedDojo.Id])), "the Dojo alone pays his raised price");
+        Accept(raised, Purchase(raised, raisedProvince, raisedDojo.Id));
+        Check(Entered(raised, raisedProvince) && raised.State.Cards[raisedDojo.Id].Bowed, "he entered play at his raised price for 0 Gold of his own");
         foreach (var (name, tweak) in new (string, Func<CardDefinition, CardDefinition>)[]
         {
             ("a Unique Samurai", d => d with { Keywords = ["Samurai", "Unique"], GoldCost = 4 }),

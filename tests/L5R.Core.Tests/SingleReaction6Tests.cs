@@ -263,6 +263,9 @@ internal static partial class SingleReaction6Tests
             var unique = s.Cards[s.Players[0].DynastyDeck[3]]; unique.DefinitionId = "sr6-unique-producer"; unique.Printed = CardCatalog.Get("training-marketplace") with { Id = "sr6-unique-producer", GoldCost = 1, GoldProduction = 2, Keywords = [.. CardCatalog.Get("training-marketplace").Keywords ?? [], "Unique"] };
         });
         var command = InWindow(e, "entryReaction", 0, ability, id);
+        // Issue #1589: "After you Recruit this Holding from a Province" -- the same window with the Inn not the card that entered from a Province refuses the search.
+        var notRecruited = Edit(e, st => { st.LastProvinceEntryCardId = null; st.LastProvinceEntryProvinceIndex = null; });
+        Reject(notRecruited, command with { ExpectedVersion = notRecruited.Version });
         Accept(e, command);
         Check(e.State.PendingSearch is not null, "the Dynasty deck search opens");
         Eq(e.State.PendingSearch!.Deck, SearchDeck.Dynasty);

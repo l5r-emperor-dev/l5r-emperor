@@ -10,6 +10,26 @@
       "reason": "Oracle of the Void lists Ikoma Shika at 2 Gold; the printed card (and the pinned Lion/Crane deck) costs 4. Mendon (2026-11-02): 4. The raw Oracle snapshots under assets/reference keep Oracle's value as evidence; the card library and deck pool show 4.",
       "decided_by": "mdornbrook",
       "reviewed_on": "2026-11-02"
+    },
+    {
+      "card_id": "oracle-l5r-680",
+      "name": "Bamboo Harvesters - exp",
+      "stat": "cost",
+      "oracle_value": "3",
+      "value": "0",
+      "reason": "Oracle of the Void lists Bamboo Harvesters - exp at 3 Gold; the Forgotten Legacy scan prints 0 (a Pre-Game setup card, never bought). Mendon (2026-12-19, issue #1591): these start in play. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "card_id": "oracle-l5r-1107",
+      "name": "Border Keep - exp",
+      "stat": "cost",
+      "oracle_value": "3",
+      "value": "0",
+      "reason": "Oracle of the Void lists Border Keep - exp at 3 Gold; the Forgotten Legacy scan prints 0 (a Pre-Game setup card, never bought). Mendon (2026-12-19, issue #1591): these start in play. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-19"
     }
   ]
 }
