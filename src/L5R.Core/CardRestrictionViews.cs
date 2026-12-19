@@ -80,6 +80,10 @@ public sealed partial class MatchEngine
             var until = immunity.Until switch { ImmunityUntil.Turn => "Until turn ends", ImmunityUntil.Phase => "Until phase ends", ImmunityUntil.Permanent => "For the rest of the game", ImmunityUntil.WhileInPlay => "While its source remains in play", _ => "Until the specified turn boundary" };
             rows.Add(Row("protect", label, until, immunity.OwnerCardId, protection: true));
         }
+        // Issue #1597: Twin Forks City's one-shot shield on the duel winner; the client draws it with the Crane mon.
+        if (card.AbilityUses.TryGetValue(TwinForksShieldKey, out var shieldTurn) && shieldTurn == _state.TurnNumber)
+            rows.Add(Row("twinForks", "His next bowing, movement or destruction from other players' cards' effects is negated", "Until it is used or the turn ends",
+                Player(card.OwnerId).StrongholdId, protection: true));
         if (card.ForcePenaltiesNegatedTurn == _state.TurnNumber) rows.Add(Row("protect", "Force penalties are negated", "Until turn ends", protection: true));
         if (card.ForceModifiersNegatedTurn == _state.TurnNumber) rows.Add(Row("protect", "Force bonuses and penalties from actions are negated", "Until turn ends", protection: true));
         return rows.Count == 0 ? null : rows.Distinct().ToArray();
