@@ -15,7 +15,7 @@
       "HonorRequirement": null,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
-      "Text": "Bow this card: Produce 3 Gold, or 4 Gold when paying for a Ninja card which may only pay for that card.\nNinja Tireless Reaction, Bow this card: After an action targets your Personality, remove Ninja and Shadowlands from him until the action ends.",
+      "Text": "Bow this card: Produce 3 Gold, or 4 Gold when paying for a Ninja card.\nReaction: Even if this card is bowed, after an action targets your Personality: Remove Ninja and Shadowlands from him until the action ends.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-6219.jpg",
       "Keywords": [

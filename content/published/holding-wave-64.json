@@ -38,7 +38,7 @@
       "HonorRequirement": null,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
-      "Text": "Bow this card: Produce 2 Gold, or 4 Gold if paying for a Unique Personality which may only pay for him.\nLimited, Bow this card: Gain 1 Honor.",
+      "Text": "Bow this card: Produce 2 Gold, or 4 Gold if paying for a Unique Personality.\nLimited, Bow this card: Gain 1 Honor.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-10436.jpg",
       "Keywords": [
@@ -86,7 +86,7 @@
       "HonorRequirement": null,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
-      "Text": "Bow this card: When another Holding produces Gold to pay for a Nonhuman, produce 1 Gold which may only pay for that card.",
+      "Text": "Bow this card: When another Holding produces Gold to pay for a Nonhuman, produce 1 Gold.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-2391.jpg",
       "Keywords": [

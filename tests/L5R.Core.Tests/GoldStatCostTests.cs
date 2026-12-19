@@ -311,7 +311,7 @@ internal static class GoldStatCostTests
         Check(ReactionOffered(s0, 0, "red-crane-dojo-ninja"), "Red Crane Dojo's Reaction is offered while bowed");
         var doj = s0.State.Cards.Values.Single(c => c.DefinitionId == RedCrane);
         Accept(s0, ReactionOffer(s0, 0, "red-crane-dojo-ninja", doj.Id));
-        Check(doj.Bowed || s0.State.Cards[doj.Id].Bowed, "the Holding is bowed");
+        Check(s0.State.Cards[doj.Id].Bowed, "the Holding was bowed already and stays bowed (issue #1589: the Reaction has no bow cost)");
         ClosePassing(s0);
         Check(s0.State.Cards[t0.Id].Zone != Zone.Dead && s0.State.Cards[t0.Id].Zone != Zone.DynastyDiscard, "the Ninja was not destroyed: the effect conditional on Ninja did not apply");
         Eq(s0.State.Cards[t0.Id].Zone, Zone.Home, "the rest of the action happened: he was moved home");

@@ -64,9 +64,7 @@
       "Text": "Bow this card: Produce 2 Gold.\nLimited: Destroy this card: Discard a face-up card in one of your provinces, refilling it with a discarded (not dead) Personality from your discard pile.",
       "ScenarioOnly": false,
       "ArtworkKey": "res://Content/Published/oracle-l5r-2463.jpg",
-      "Keywords": [
-        "Library"
-      ],
+      "Keywords": [],
       "Focus": 0,
       "Abilities": [
         "family-library-refill"
