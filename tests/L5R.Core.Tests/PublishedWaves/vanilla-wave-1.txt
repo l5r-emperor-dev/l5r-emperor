@@ -3,7 +3,6 @@ oracle-l5r-10272
 oracle-l5r-10299
 oracle-l5r-10306
 oracle-l5r-10314
-oracle-l5r-10571
 oracle-l5r-10577
 oracle-l5r-10578
 oracle-l5r-10586

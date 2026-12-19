@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Traveling Market produced no Gold: Oracle's record for its Promotional-Emperor printing has no text or production, so vanilla-wave-1 published it blank with GoldProduction 0. Moved to holding-wave-1587 (new packager) with the scan's text and 3 Gold; Kharmic stays keyword-driven. Audited all 154 published Holdings (120 with two or more abilities): every listed ability/effect id is defined, and all but three static effect ids (Shrine to Nimuro's conditional Gold, Stone of Remembrance, Shrine to the Heavens) are named in a test; the other two effect-only cards (Prosperous Village, Imperial Treasury) are covered by card tests; no other Holding is blank or produces differently from its printed unconditional Gold. Added traveling-market suite (shape, 3 Gold purchase, Kharmic action, sweep of every Holding: none blank, printed Produce N Gold = catalogue = in-play production). Suzukaze's test relied on the blank Holding; it now picks a Holding whose text produces no Gold.",
+  "validation": "dotnet test filter traveling-market 4/4; wl-pers-torn 24/24; bash tools/check.sh --skip-client: all stages passed except core-3, whose only failure (Suzukaze relying on the blank Traveling Market) was fixed and its suite rerun 24/24. Inventory regenerated (2225 cards, 2219 wired). Not hand-played.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1587",
+  "branch": "claude/1587-traveling-market-gold",
+  "updated": "2026-12-19T00:37:47.459054+00:00"
+}

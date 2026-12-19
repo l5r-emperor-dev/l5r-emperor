@@ -34,7 +34,7 @@ public static partial class PublishedContent
     private static PublishedSnapshot LoadVanillaWave()
     {
         var snapshot = Load("L5R.Published.vanilla-wave-1.json", "vanilla-wave-1", requireDecks: false);
-        if (snapshot.Cards.Length != 63)
+        if (snapshot.Cards.Length != 62) // issue #1587: Traveling Market moved to holding-wave-1587 (its Emperor record had no text)
             throw new InvalidOperationException("Unexpected vanilla-wave-1 card count.");
         foreach (var card in snapshot.Cards)
             if (card.Effect != "none" || card.Text.Length != 0 || card.Abilities is null || card.Abilities.Length != 0)
