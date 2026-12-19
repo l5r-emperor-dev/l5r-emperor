@@ -1,0 +1,31 @@
+{
+  "Profile": "holding-wave-1587",
+  "Rules": "Emperor Edition core rules; text and production read from the printing's scan where the source record has none.",
+  "Cards": [
+    {
+      "Id": "oracle-l5r-10571",
+      "Name": "Traveling Market",
+      "Type": "Holding",
+      "Clan": "Unaligned",
+      "GoldCost": 3,
+      "GoldProduction": 3,
+      "Force": 0,
+      "Chi": 0,
+      "PersonalHonor": 0,
+      "HonorRequirement": null,
+      "ProvinceStrength": 0,
+      "StartingHonor": 0,
+      "Text": "(Limited, :g2:: Discard a Kharmic card from your Province and refill it face-up.)\nBow this card: Produce 3 Gold.",
+      "ScenarioOnly": false,
+      "ArtworkKey": "res://Content/Published/oracle-l5r-10571.jpg",
+      "Keywords": [
+        "Kharmic",
+        "Market"
+      ],
+      "Focus": 0,
+      "Abilities": [],
+      "Effect": "none"
+    }
+  ],
+  "Decks": []
+}

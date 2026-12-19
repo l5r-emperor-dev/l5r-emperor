@@ -134,30 +134,6 @@
       "Focus": 0
     },
     {
-      "Id": "oracle-l5r-10571",
-      "Name": "Traveling Market",
-      "Type": "Holding",
-      "Clan": "Unaligned",
-      "GoldCost": 3,
-      "GoldProduction": 0,
-      "Force": 0,
-      "Chi": 0,
-      "PersonalHonor": 0,
-      "HonorRequirement": null,
-      "ProvinceStrength": 0,
-      "StartingHonor": 0,
-      "Effect": "none",
-      "Text": "",
-      "ScenarioOnly": false,
-      "ArtworkKey": "res://Content/Published/oracle-l5r-10571.jpg",
-      "Keywords": [
-        "Kharmic",
-        "Market"
-      ],
-      "Abilities": [],
-      "Focus": 0
-    },
-    {
       "Id": "oracle-l5r-10577",
       "Name": "Mirumoto Tsuda",
       "Type": "Personality",

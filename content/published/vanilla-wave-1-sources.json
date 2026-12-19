@@ -45,15 +45,6 @@
     "image_sha256": "bd95fd6842cb5b07d8acdbe5741159240bda248f06dc903bd08f43235666227d"
   },
   {
-    "card_id": "oracle-l5r-10571",
-    "printing_set": [
-      "Promotional&ndash;Emperor"
-    ],
-    "source_url": "https://oracleofthevoid.com/#cardid=10571",
-    "image_path": "assets/reference/oracle/promotional-emperor/webp/oracle-l5r-10571-printing-1-image-1.webp",
-    "image_sha256": "e6603b4c75417723aab8ef28f0ef7258cdb0c1a1b4e13ff1352747313269246b"
-  },
-  {
     "card_id": "oracle-l5r-10577",
     "printing_set": [
       "Promotional&ndash;Emperor"

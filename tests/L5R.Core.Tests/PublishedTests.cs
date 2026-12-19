@@ -109,7 +109,7 @@ internal static class PublishedTests
         foreach (var c in published) { Check(c.ArtworkKey?.EndsWith(c.Id + ".jpg") == true); Check(c.Abilities is not null); Check(c.Keywords is not null); Check(c.Abilities!.All(AbilityCatalog.All.ContainsKey)); }
         Eq(CardCatalog.Get(Id(3636)).GoldCost, 4); Eq(CardCatalog.Get(Id(521)).GoldCost, 4); Eq(CardCatalog.Get(Id(9879)).Chi, 1);
         Check(CardCatalog.Get(Id(10368)).Text.Contains("performing bowed")); Check(!CardCatalog.Get(Id(2158)).Text.StartsWith("Favor"));
-        var vanilla = PublishedContent.VanillaWave1.Cards; Eq(vanilla.Length, 63);
+        var vanilla = PublishedContent.VanillaWave1.Cards; Eq(vanilla.Length, 62);
         foreach (var c in vanilla) { Eq(c.Effect, "none"); Eq(c.Text, ""); Eq(c.Abilities!.Length, 0); Check(CardCatalog.Get(c.Id).Id == c.Id); }
         Check(!vanilla.Select(c => c.Id).Intersect(PublishedContent.Snapshot.Cards.Select(c => c.Id)).Any());
     }
