@@ -267,8 +267,13 @@ def keyword_colours(name: str, boxes: dict[str, list[int]]) -> dict[str, str]:
 
 def apply_override(card: dict, result: dict, override: dict) -> None:
     by_key = {r["k"]: r for r in result["a"]}
+    groups = {g["key"]: g for g in card["groups"]}
+    # Issue #1591: an override keyed by a group the card no longer has (two abilities merged into one use group, an ability renamed) is named, not a bare StopIteration.
+    stale = [key for key in override.get("abilities", {}) if key not in groups]
+    if stale:
+        sys.exit(f"overrides.json: {card['id']} {card['name']} has no ability group {', '.join(stale)}; its groups are {', '.join(groups) or 'none'}")
     for key, box in override.get("abilities", {}).items():
-        group = next(g for g in card["groups"] if g["key"] == key)
+        group = groups[key]
         by_key[key] = {"k": key, "ids": group["ids"], "r": box}
     order = [g["key"] for g in card["groups"]]
     result["a"] = [by_key[k] for k in order if k in by_key]

@@ -20,6 +20,17 @@ internal static class CustomPracticeTests
                 foreach (var p in s.Players) { Check(p.Provinces.Count == 4 && p.Hand.Count == 6); Check(s.Cards[p.StrongholdId].DefinitionId == CustomPractice.Review(p.Id == 0 ? Crane : Lion).StrongholdId); }
                 var bamboo = s.Cards.Values.Single(c => c.DefinitionId == "oracle-l5r-679"); Check(bamboo.OwnerId == 0 && bamboo.Bowed && bamboo.Zone == Zone.Home);
             }),
+            // Issue #1591 (Mendon): the Pre-Game Experienced versions start in play like the others -- setup cards, never in the Dynasty deck, and printed at Gold Cost 0.
+            ("Border Keep - exp and Bamboo Harvesters - exp are setup cards: chosen, they start in play and are not shuffled into the Dynasty deck", () => {
+                var d = CustomPractice.Workshop(); d.Load(DeckFormat.Write(Crane));
+                d.SelectSetup("oracle-l5r-1107"); d.SelectSetup("oracle-l5r-680");
+                var exp = d.ToDeck(); var review = CustomPractice.Review(exp); Check(review.Ready, string.Join("; ", review.Issues));
+                var s = MatchEngine.CreateCustomMatch(123, exp, Lion).State; // Lion goes first, so the Crane deck's Bamboo Harvesters starts in play
+                var keep = s.Cards.Values.Single(c => c.DefinitionId == "oracle-l5r-1107"); Check(keep.OwnerId == 0 && keep.Zone == Zone.Home && !keep.Bowed, "Border Keep - exp starts in play");
+                var bamboo = s.Cards.Values.Single(c => c.DefinitionId == "oracle-l5r-680"); Check(bamboo.OwnerId == 0 && bamboo.Zone == Zone.Home && bamboo.Bowed, "Bamboo Harvesters - exp starts in play, bowed");
+                Check(!s.Cards.Values.Any(c => c.OwnerId == 0 && c.DefinitionId is "oracle-l5r-1106" or "oracle-l5r-679"), "the Emperor versions were replaced");
+                Check(CardCatalog.Get("oracle-l5r-1107").GoldCost == 0 && CardCatalog.Get("oracle-l5r-680").GoldCost == 0, "both print Gold Cost 0");
+            }),
             ("Same-Clan matches are independent and ties are seeded", () => {
                 var a = MatchEngine.CreateCustomMatch(4, Crane, Crane); var b = MatchEngine.CreateCustomMatch(5, Crane, Crane);
                 Check(a.State.ActivePlayerId != b.State.ActivePlayerId); Check(a.State.Players.All(p => p.Clan == "Crane"));

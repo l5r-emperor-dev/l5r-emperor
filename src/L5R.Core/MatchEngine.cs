@@ -1121,7 +1121,7 @@ public sealed partial class MatchEngine
         error ??= AdditionalEntryCostUnpayable(card, playerId); // En'you (issue #501, EmperorMechC.cs): an additional cost of entering play he cannot pay bars the recruit.
         // Kakita Yusugi and Yogo Ugimori (issue #453, batch 2): the once-per-turn limit he ignores, and a lock on the player (ProclaimAllowed).
         var eligible = error is null && (inClan || def.Type == CardType.Personality && ProclaimGateEligible(card, player)) && !clanDiscount && !fromDeadPile && !fromDynastyDeck && playerId == _state.ActivePlayerId && ProclaimAllowed(player, def, card);
-        return new(cardId, cost, clanDiscount, clanAllegiance, eligible, error, error is null ? PaymentOptions(playerId, cost, new PaymentSubject(card, PaymentKind.Recruit)) : [], basis, PaymentSourcesFor(playerId, new PaymentSubject(card, PaymentKind.Recruit))); // issue #501: the payment tokens
+        return new(cardId, cost, clanDiscount, clanAllegiance, eligible, error, error is null ? PaymentOptions(playerId, cost, new PaymentSubject(card, PaymentKind.Recruit)) : [], basis, PaymentSourcesFor(playerId, new PaymentSubject(card, PaymentKind.Recruit, Price: cost))); // issue #501: the payment tokens; issue #1591: priced, for Colonial Dojo's label
     }
 
     // True when the card's own printed waiver names the recruiting player's own Clan (see
@@ -1150,6 +1150,7 @@ public sealed partial class MatchEngine
     // discard pile pays the Discipline cost first, then the action's own cost from other sources; see SplitPaymentOptions).
     private PaymentOption[] PaymentOptionsExcluding(int playerId, int cost, IReadOnlySet<string>? exclude, PaymentSubject? paying = null)
     {
+        paying = Priced(paying, cost); // issue #1591: Colonial Dojo covers the price asked for
         // A source whose amount is the payer's own choice (Asahina Keigo, issue #477) is never suggested.
         var held = HeldActionSources(playerId);
         var sources = Producers(playerId, paying).Where(c => (exclude is null || !exclude.Contains(c.Id)) && !held.Contains(c.Id) && !IsVariableGoldSource(c)).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
@@ -1215,8 +1216,12 @@ public sealed partial class MatchEngine
         var produced = ids.Sum(id => GoldProduced(id, playerId, paying));
         Require(produced >= cost, $"This payment needs {cost} Gold; selected sources produce {produced}.");
     }
+    // The subject with the price it is being paid at, unless the caller already set one (issue #1591, PaymentSubject.Price).
+    private static PaymentSubject? Priced(PaymentSubject? paying, int cost) => paying is { Price: null } ? paying with { Price = cost } : paying;
+
     private void Pay(int playerId, CardInstance target, int cost, string[]? sourceIds, string? part = null, IReadOnlySet<string>? exclude = null, PaymentSubject? paying = null)
     {
+        paying = Priced(paying, cost); // issue #1591: Colonial Dojo covers the price paid
         ValidatePayment(playerId, cost, sourceIds, exclude, paying);
         var allIds = sourceIds ?? [];
         var tokens = PaymentTokensChosen(allIds, playerId, paying); // issue #501 (EmperorMechE.cs): read before anything is paid

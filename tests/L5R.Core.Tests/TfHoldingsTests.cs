@@ -24,6 +24,7 @@ internal static class TfHoldingsTests
         ("Slave Pits: a second way to bow for 3 Gold and lose 2 Honor, offered only to a player who did not go first", SlavePitsAlternative),
         ("Small Library: entering play from a province refills it face-up; an ordinary Holding refills face-down", SmallLibraryRefill),
         ("Temple Fortress: the first time each turn you bow it for Gold you gain 1 Honor, not the second, not another player's Fortress", TempleFortressHonor),
+        ("Temple Fortress (issue #1591): bowed by its controller to pay his own action's cost (Asahina Keigo's \"Bow your target Temple\") it gains 1 Honor too, still once a turn", TempleFortressCostBow),
         ("Nexus of Lies: another player's Honor loss from a card he owns grows by half his Starting Family Honor; losses from the Nexus owner's cards, or from no card, do not", NexusOfLies),
     ]);
 
@@ -426,6 +427,24 @@ internal static class TfHoldingsTests
         var before = Honor(oe, 1);
         Accept(oe, new GameCommand("equip", 0, oe.Version, CardId: weapon.Id, SourceIds: [tower.Id], TargetId: wielder.Id));
         Eq(Honor(oe, 1), before, "no gain for the other player");
+    }
+
+    // Mendon (issue #1591): only a bow that originates from its controller counts, and a cost he pays for his own action is one. Keigo's draw bows the Fortress (a Temple) without producing Gold.
+    private static void TempleFortressCostBow()
+    {
+        var s = Action(); BowStronghold(s, 0);
+        var keigo = Add(s, "oracle-l5r-9810", 0, Zone.Home); var fortress = Add(s, Fortress, 0, Zone.Home);
+        var follower = Add(s, "training-follower", 0, Zone.Hand); var host = Add(s, "training-crane-samurai", 0, Zone.Home);
+        var e = MatchEngine.FromTestState(s);
+        var honor = Honor(e, 0); var hand = e.State.Players[0].Hand.Count;
+        Accept(e, Offer(e, 0, "keigo-draw", keigo.Id, fortress.Id));
+        Check(e.State.Cards[fortress.Id].Bowed && e.State.Players[0].Hand.Count == hand + 1, "the Fortress bowed as Keigo's cost and he drew");
+        Eq(Honor(e, 0), honor + 1, "bowed for its controller's own cost: 1 Honor");
+        // Straightened and bowed again for Gold the same turn: still once a turn, whichever way it was bowed first.
+        var again = Edit(e, st => { st.Cards[fortress.Id].Bowed = false; st.PriorityPlayerId = 0; });
+        Accept(again, new GameCommand("equip", 0, again.Version, CardId: follower.Id, SourceIds: [fortress.Id], TargetId: host.Id));
+        Check(again.State.Cards[fortress.Id].Bowed, "bowed for Gold");
+        Eq(Honor(again, 0), honor + 1, "not a second time this turn");
     }
 
     // ---- Nexus of Lies -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------

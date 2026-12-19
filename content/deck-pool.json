@@ -3924,7 +3924,7 @@
       "name": "Bamboo Harvesters - exp",
       "playable": false,
       "stats": {
-        "cost": "3"
+        "cost": "0"
       },
       "text": "This card will not straighten before your third turn.\n:bow:: Produce 2 Gold.\nLimited, :bow:: Draw a card. If you now have 6 or more cards in your hand, discard a card.",
       "types": [
@@ -6114,7 +6114,7 @@
       "name": "Border Keep - exp",
       "playable": false,
       "stats": {
-        "cost": "3"
+        "cost": "0"
       },
       "text": ":bow:: Produce 2 Gold.\nLimited: Once per game, put one to three cards in your hand at the bottom of your deck. Draw cards equal to the number you put at the bottom.",
       "types": [

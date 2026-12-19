@@ -7751,6 +7751,7 @@ public sealed partial class MatchEngine
         // The one payment for every costed ability (issue #303): exactly the AbilityCost that validation
         // priced, so no execution case below re-hardcodes (or forgets) its own Pay(...).
         // Payment is atomic (issue #351, Mendon): ExecuteAbilityEffects has already asked CostPaymentBlockedByNegation, so every cost below is paid.
+        var fortressesBeforeCosts = TfUnbowedFortresses(player.Id); // issue #1591 (TfHoldings.cs): Temple Fortress bowed as a cost of its controller's action
         PayForAbility(command, player);
         // The non-Gold cost the acting player chose (issue #337): bow or destroy the performer, paid right beside the Gold.
         PayCostOption(ability, command, player, source);
@@ -7787,6 +7788,7 @@ public sealed partial class MatchEngine
         if (ability.IssuesDuel)
         {
             PayAbilityCosts(ability, command, player, source); // Issue #503: a duel-issuing ability's declared costs (Ochiai's Bravery's "bow this card") are paid as any action's are, before its effect (the duel).
+            TfAfterCostsPaid(player.Id, fortressesBeforeCosts);
             if (source is not null && Definition(source).Type == CardType.Strategy && PlayedFromHand(source)) DiscardFate(player, source);
             // A duel issued by a Reaction (An Insult Answered; issue #453, batch 2) sets the window it was played in aside, as any window a Reaction opens does (ReactionsAreActions.cs).
             if (ability.Timing == "Reaction") SuspendOpenWindow();
@@ -7807,6 +7809,7 @@ public sealed partial class MatchEngine
         CaptureBeforeCostsForEmperorProxyX(id, command); // Emperor Edition proxy pass (issue #492), group X: Suiteiru no Oni's Chi.
         CaptureBeforeCostsForEmperorRemainingE(id, command); // Emperor Edition remaining-cards pass (issue #492), group E: I Give You My Name's Human.
         PayAbilityCosts(ability, command, player, source);
+        TfAfterCostsPaid(player.Id, fortressesBeforeCosts);
         switch (id)
         {
             // Emperor Edition remaining-cards pass (issue #492), group F: every case is in EmperorRemainingF.cs; true means the action paused (a choice, a look).

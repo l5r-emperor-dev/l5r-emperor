@@ -12,7 +12,7 @@ namespace L5R.Core;
 //   Truce                    "Reaction: When paying for a Personality with a Clan alignment different than your own: Produce 2 Gold."   a hand payment token that discards itself
 //   Ever-Winter Copse        "When another Holding produces Gold to pay for a Nonhuman, bow this card: Produce 1 Gold."   a bowing token that needs another Holding among the sources
 //   The Amethyst Court       ":bow: Produce 2 Gold." / ":bow: Bow your target unbowed Courtier or Artisan. Produce Gold equal to his Chi."   printed production + a token per target
-//   Colonial Dojo            ":bow: When paying for a non-Unique Samurai, he enters play for 0 Gold."   ConditionalProduction with an amount function (his printed cost)
+//   Colonial Dojo            ":bow: When paying for a non-Unique Samurai, he enters play for 0 Gold."   ConditionalProduction with an amount function (the whole price being paid, issue #1591)
 //   Suikihime's Chambers     ":bow: Produce 2 Gold, or 4 Gold if paying for a Unique Personality." / "Limited, :bow: Gain 1 Honor."   production 2, conditional 4; w732-chambers-honor
 //   Trade Embargo            "You may only play one copy of Trade Embargo per turn." / "Open, 4 Gold: All non-Unique Holdings produce 1 less Gold (this turn)."   a player-level turn modifier
 //   Uncovering Treasures     ":bow: Produce 2 Gold. Discard this Strategy from play." / "Limited, 2 Gold: Put this Strategy into play."   a token in the EventInPlay zone; w732-treasures-play
@@ -138,8 +138,9 @@ public sealed partial class MatchEngine
 
     private ConditionalProduction? Wave732ConditionalProduction(CardInstance card) => card.DefinitionId switch
     {
-        // "When paying for a non-Unique Samurai, he enters play for 0 Gold": the card's printed Gold Cost (the price it would otherwise have is never read: it would recurse).
-        Wave732Abilities.Dojo => new(0, ProductionCondition.Custom, "w732-dojo", AmountOf: static (engine, subject) => engine.PrintedGoldCost(subject.Card)),
+        // "When paying for a non-Unique Samurai, he enters play for 0 Gold" (issue #1591, Mendon: 0 even when his price was raised): the whole price being paid, every surcharge included
+        // (PaymentSubject.Price, which PaymentOptions and Pay fill from the cost they are given). With no price at hand, his Gold Cost as it stands.
+        Wave732Abilities.Dojo => new(0, ProductionCondition.Custom, "w732-dojo", AmountOf: static (engine, subject) => subject.Price ?? engine.CardGoldCost(subject.Card)),
         // "Produce 2 Gold, or 4 Gold if paying for a Unique Personality": the printed 2 otherwise.
         Wave732Abilities.Chambers => new(0, ProductionCondition.Custom, "w732-chambers", AmountOf: static (_, _) => 4),
         _ => null

@@ -905,3 +905,38 @@ The Oracle text's "Tireless" is not on the Second City scan and there is no erra
 - **Cards/primitives:** Elite Sentry (oracle-l5r-2304); `elite-sentry-straighten` (`Tireless`, default once per turn). Tests: core Program.cs (Elite Sentry scan block).
 - **Date:** 2026-12-12
 - **Source:** Mendon — [decision](../decisions/2026-12-13-sweep-rulings.md). Issue #1533.
+
+### R-107 — Kharmic: each Kharmic card is discarded at most once for each time it is in a province
+The Kharmic action is an unlimited player ability: any face-up Kharmic card in one's provinces may be discarded with it, as long as its cost is paid. A discarded card cannot be discarded again from the discard pile, so in effect it is once per turn per Kharmic card. The "Limited" printed on Traveling Market and Fudoist Advisor does not make it once a turn.
+
+- **Cards/primitives:** `kharmic-discard` (CardAbilities.cs); Traveling Market (oracle-l5r-10571), Fudoist Advisor, Productive Mine. Test: `traveling-market` (KharmicOncePerCard).
+- **Date:** 2026-12-19
+- **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.
+
+### R-108 — Incense Mill negates only effects that last the turn
+"(this turn)" names the effects it negates: those lasting only the turn. A Personality's printed "may not perform ... actions" (Akodo Hotaka, Yutaka) is not lifted.
+
+- **Cards/primitives:** Incense Mill (oracle-l5r-10035); `CleanseForcePenaltiesAndLocks` (SeedsOfDecayBatch4.cs) clears `ActionLock`s only.
+- **Date:** 2026-12-19
+- **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.
+
+### R-109 — Temple Fortress counts a bow its controller pays as a cost
+Only a bow originating from its controller counts: bowing it to produce Gold, or bowing it to pay a cost of his own action (Tamori Shosei, Asahina Keigo, Carpenter Castle, Re-fortification). Its Honor is still gained only the first time each turn.
+
+- **Cards/primitives:** Temple Fortress (oracle-l5r-7869); `TfAfterProducersBowed`, `TfAfterCostsPaid` (TfHoldings.cs). Test: `tf-holdings` (TempleFortressCostBow).
+- **Date:** 2026-12-19
+- **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.
+
+### R-110 — Colonial Dojo makes the Samurai's cost 0, even when it was raised
+"He enters play for 0 Gold" covers the whole price being paid, surcharges included.
+
+- **Cards/primitives:** Colonial Dojo (oracle-l5r-10432); `PaymentSubject.Price`, `Wave732ConditionalProduction`. Test: `wave-732` (DojoProduction).
+- **Date:** 2026-12-19
+- **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.
+
+### R-111 — The Pre-Game Experienced Holdings start in play
+Bamboo Harvesters - exp and Border Keep - exp start in play like the other setup versions, and print Gold Cost 0.
+
+- **Cards/primitives:** oracle-l5r-680, oracle-l5r-1107; `DeckCardInfo.SetupSlot`, `CreateCustomMatch`. Test: `custom-practice`.
+- **Date:** 2026-12-19
+- **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.

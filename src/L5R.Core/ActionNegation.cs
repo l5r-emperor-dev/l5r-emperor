@@ -50,6 +50,7 @@ public sealed partial class MatchEngine
         var player = Player(command.PlayerId);
         var source = command.CardId is null ? null : Card(command.CardId);
         var playedFromDiscard = PlayedFromDiscard(ability, source);
+        var fortressesBeforeCosts = TfUnbowedFortresses(player.Id); // issue #1591 (TfHoldings.cs): a negated action's costs are still paid, so a Temple Fortress bowed for them still counts
         PayForAbility(command, player);
         PayCostOption(ability, command, player, source);
         // The same list RunAbilityEffects discards the Favor for (Insulting Gesture's own discard was missing here: a negated one kept the Favor); a Favor token in its place (Kyuden Otomo - exp).
@@ -58,6 +59,7 @@ public sealed partial class MatchEngine
         RecordPerformedKeywordActions(ability, command, source);
         NoteSteelSoulNegated(ability, command.PlayerId, source); // Steel Soul Dojo (Emperor Edition Stronghold pass, issue #486 batch 2): a negated Dark Virtue action was still the first of its phase.
         PayAbilityCosts(ability, command, player, source);
+        TfAfterCostsPaid(player.Id, fortressesBeforeCosts);
         Emit("abilityUsed", $"{player.Name}: {(source is null ? "Player ability" : Definition(source).Name)} — {ability.Label} (negated).", player.Id, source?.Id);
         CompleteNegatedAction(command, ability, player, source, playedFromDiscard, consumedGrant);
     }

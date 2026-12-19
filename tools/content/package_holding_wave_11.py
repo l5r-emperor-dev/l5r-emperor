@@ -20,13 +20,15 @@ NL = chr(10)
 ABILITIES: dict[int, list[str]] = {
     166: ["ageless-shrine-straighten"],  # Ageless Shrine
     680: ["bamboo-exp-draw"],  # Bamboo Harvesters - experienced
-    1107: ["border-keep-exp-cycle"],  # Border Keep - experienced
+    1107: ["wl-border-keep-exp2-refresh", "border-keep-exp-cycle"],  # Border Keep - experienced (issue #1589: its scan's first-turn refresh, twice per turn)
     1431: [],  # Colonial Harbor
 }
 OVERRIDE: dict[int, dict] = {
     166: {"Effect": "ageless-shrine-gold", "GoldProduction": 2},
-    680: {"Effect": "bamboo-harvesters-exp", "GoldProduction": 2},
-    1107: {"GoldProduction": 2},
+    # Issue #1591: both scans print Gold Cost 0 (Pre-Game setup cards, never bought); the Oracle record's 3 is not the printing's.
+    680: {"Effect": "bamboo-harvesters-exp", "GoldProduction": 2, "GoldCost": 0},
+    1107: {"GoldProduction": 2, "GoldCost": 0, "Text": "Bow this card: Produce 2 Gold." + NL + "Limited: If it is your first turn, twice per turn: Put one or more cards in your provinces at the bottom of your deck, "
+           "refilling the provinces face-up." + NL + "Limited: Once per game: Put one to three cards in your hand at the bottom of your deck. Draw cards equal to the number you put at the bottom."},
     1431: {"Effect": "colonial-harbor-tireless", "GoldProduction": 5},
 }
 

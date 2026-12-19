@@ -15,7 +15,9 @@ public enum PaymentKind
 
 /// <summary>What a Gold payment is for: the card being bought, equipped, played or acting, and the ability when the payment is an ability's.</summary>
 /// <param name="Wielder">Issue #501 (Moto Rani - exp): the Personality an attachment being paid for attaches to, when the payment is an Equip; null otherwise.</param>
-public sealed record PaymentSubject(CardInstance Card, PaymentKind Kind, AbilityDefinition? Ability = null, CardInstance? Wielder = null);
+/// <param name="Price">Issue #1591 (Colonial Dojo, "he enters play for 0 Gold"): the Gold the payment is for, every discount and surcharge applied. PaymentOptions and Pay fill it from the cost they are
+/// given, so a production that covers the whole price reads it here instead of asking for the price again (which would ask the payment options again).</param>
+public sealed record PaymentSubject(CardInstance Card, PaymentKind Kind, AbilityDefinition? Ability = null, CardInstance? Wielder = null, int? Price = null);
 
 /// <summary>What has to be true of a payment for a conditional production to apply.</summary>
 public enum ProductionCondition
