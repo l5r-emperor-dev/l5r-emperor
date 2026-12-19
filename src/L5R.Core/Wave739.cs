@@ -150,6 +150,9 @@ public sealed partial class MatchEngine
             case Wave739Abilities.JeikuInvest:
                 Require(EnteredFromProvince(source!), "Jeiku did not enter play from a Province.");
                 break;
+            case Wave739Abilities.InnSearch: // issue #1589: "After you Recruit this Holding from a Province" -- not after any other entry into play
+                Require(EnteredFromProvince(source!), "Jade Pearl Inn was not recruited from a Province.");
+                break;
             case Wave739Abilities.SeikenRecruit:
                 Require(EnteredFromProvince(source!), "Seiken did not enter play from a Province: he was not recruited.");
                 if (target is not null)

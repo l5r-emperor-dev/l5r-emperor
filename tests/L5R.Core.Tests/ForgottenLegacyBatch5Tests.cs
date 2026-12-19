@@ -107,7 +107,7 @@ internal static class ForgottenLegacyBatch5Tests
         Abilities(BambooExp, "bamboo-exp-draw");
         var keep = CardCatalog.Get(BorderKeepExp);
         Check(keep.Type == CardType.Holding && keep.Name == "Border Keep" && keep.GoldCost == 3 && keep.GoldProduction == 2 && Keywords(BorderKeepExp) == "Experienced,Unique", "Border Keep - experienced");
-        Abilities(BorderKeepExp, "border-keep-exp-cycle");
+        Abilities(BorderKeepExp, "wl-border-keep-exp2-refresh", "border-keep-exp-cycle"); // issue #1589: the scan's first-turn refresh, then the once-per-game cycle
         Check(AbilityCatalog.All["border-keep-exp-cycle"].OncePerGame, "once per game");
         var harbor = CardCatalog.Get(ColonialHarbor);
         Check(harbor.Type == CardType.Holding && harbor.GoldCost == 6 && harbor.GoldProduction == 5 && Keywords(ColonialHarbor) == "Port" && harbor.Effect == "colonial-harbor-tireless", "Colonial Harbor");
@@ -328,6 +328,19 @@ internal static class ForgottenLegacyBatch5Tests
         // Once per game: not again, even on a later turn.
         var later = Edit(e, st => { st.TurnNumber += 2; st.Players[0].TurnsTaken += 1; });
         Check(later.Execute(Use(later, 0, "border-keep-exp-cycle", keep.Id, selections: [Pick("cards", c.Id)])) is { Accepted: false }, "once per game");
+
+        // Issue #1589: the scan's first ability, "Limited: If it is your first turn, twice per turn: put one or more cards in your provinces at the bottom of your deck, refilling the
+        // provinces face-up" -- offered on the first turn only, twice.
+        var first = Table(Phase.Action, 0); first.PriorityPlayerId = 0; first.Players[0].TurnsTaken = 1;
+        var firstKeep = Add(first, BorderKeepExp, 0, Zone.Home);
+        var f = MatchEngine.FromTestState(first);
+        var refresh = Batch336Support.Enabled(f, 0, "wl-border-keep-exp2-refresh", firstKeep.Id);
+        var provinceCard = f.State.Players[0].Provinces[0].CardId!;
+        Accept(f, refresh.Command! with { CardIds = [provinceCard] });
+        Eq(f.State.Players[0].DynastyDeck.Last(), provinceCard, "the province card went to the bottom of the deck");
+        Check(f.State.Cards[f.State.Players[0].Provinces[0].CardId!].FaceUp, "the province refilled face-up");
+        var second = Edit(f, st => { st.PriorityPlayerId = 0; st.Players[0].TurnsTaken = 2; st.Cards[firstKeep.Id].AbilityUses.Clear(); });
+        Check(!Batch336Support.CanUse(second, 0, "wl-border-keep-exp2-refresh", firstKeep.Id), "not after your first turn");
     }
 
     private static void ColonialHarborTireless()

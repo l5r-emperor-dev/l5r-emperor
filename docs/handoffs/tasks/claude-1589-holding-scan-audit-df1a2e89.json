@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Holding scan audit: all 154 published Holdings' scans read and compared with data and engine (139 fully matched). Fixed to the scans (no Oracle errata note): Red Crane Dojo's Reaction has no bow cost and no Ninja keyword; Border Keep (Experienced, Forgotten Legacy) gains its printed first-turn province refresh (twice, first turn only; reuses wl-border-keep-exp2-refresh) plus its ability box; Jade Pearl Inn's search requires that it was recruited from a Province; text/name/keyword corrections for Suikihime's Chambers, Ever-Winter Copse, The Merchants' District, Family Library (no Library keyword), Overlooked Palace (no Ninja on its Limited), Oracle of the Void, Red Crane Dojo, Border Keep exp. Set aside for Mendon (issue #1589): Pre-Game Holdings (Bamboo Harvesters/Border Keep exp print cost 0), Slanderer and Temple to the Elements performer-vs-control/target, Kharmic Limited vs Repeatable Limited, Incense Mill (this turn), Temple Fortress trigger scope, Colonial Dojo raised price, Hachi's Revenge blockade, Colonial Temple/Exotic Market discount vs production, Oracle of the Void negate vs immunity.",
+  "validation": "Full check.sh --skip-client: all stages passed except core-1/core-2 (ability-region box for the restored Border Keep ability; Ivory Holdings test expecting the Library keyword), both fixed and their suites rerun: ability-region-coverage 3/3, ivory-holdings 12/12, single-reaction-2 40/40, gold-stat-cost 8/8, forgotten-legacy-batch-5 17/17, single-reaction-6 40/40 (the new Jade Pearl Inn check fails without the guard). Not hand-played.",
+  "remaining": "The set-aside rulings listed in issue #1589. tools/content/ability_regions/build.py fails on main for The Sorrow (stale override group keys); only --cards rebuilds work.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1589",
+  "branch": "claude/1589-holding-scan-audit",
+  "updated": "2026-12-19T01:08:51.382338+00:00"
+}

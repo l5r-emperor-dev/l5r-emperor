@@ -969,7 +969,12 @@
         "opponentDeck": "Scorpion Lethargy",
         "botLevel": "Hard"
       },
-      "digest": true
+      "digest": true,
+      "reverified": {
+        "recorded": "d1:15877fa3dc329bb4c6292c31e58d7f61",
+        "replayed": "d1:b122b83ff8391036b97a05bb4717b3f6",
+        "reason": "Issue #1589: Red Crane Dojo's Reaction follows its Emperor scan (no bow cost); the bot used it at command 148, so the Dojo stays unbowed and the final state differs. Every command is still accepted."
+      }
     },
     {
       "file": "practice-20261129-205149.json",

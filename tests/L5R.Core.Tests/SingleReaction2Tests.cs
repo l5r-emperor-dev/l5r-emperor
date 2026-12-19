@@ -1420,7 +1420,7 @@ internal static partial class SingleReaction2Tests
                     var command = InWindow(e, 0, ability, dojo.Id);
                     Check(keyword == "Ninja" ? e.HasKeyword(target.Id, keyword) : e.HasClanAlignmentForTest(target.Id, keyword), "before: he has " + keyword);
                     Accept(e, command);
-                    Check(e.State.Cards[dojo.Id].Bowed, "the Holding is bowed");
+                    Eq(e.State.Cards[dojo.Id].Bowed, dojoBowed, "no bow cost (issue #1589: the scan prints none): the Holding stays as it was");
                     Check(!e.HasKeyword(target.Id, "Ninja") && !e.HasKeyword(target.Id, "Shadowlands") && !e.HasClanAlignmentForTest(target.Id, "Shadowlands"), "Ninja and Shadowlands are removed from him until the action ends");
                     Settle(e);
                     if (keyword == "Ninja") Check(e.HasKeyword(target.Id, keyword), "and he has Ninja again once the action has ended");

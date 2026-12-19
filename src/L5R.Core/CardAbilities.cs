@@ -2010,9 +2010,11 @@ public static class AbilityCatalog
         ["quiet-transaction-lock"] = new("Open", "Target a dishonorable Personality and pay Gold equal to his base Personal Honor plus one: He may not be assigned, and will not move, to battlefields this turn", "personality",
             TargetMustBe: TargetStatus.IsDishonorable, Cost: GoldCostRule.StatValue(CostStatSubject.Target, CostStat.PersonalHonor, basePrinted: true, modifier: 1)),
         ["quiet-transaction-tokens"] = new("Open", "Target a dishonorable Personality: Give him two -2 Gold Cost tokens", "personality", TargetMustBe: TargetStatus.IsDishonorable),
-        // Red Crane Dojo (oracle-l5r-6219): the conditional production is its Effect (ConditionalProduction.cs); this is its Ninja Tireless Reaction, taken even while the Holding is bowed.
-        ["red-crane-dojo-ninja"] = new("Reaction", "Ninja Tireless Reaction, bow this card: After an action targets your Personality, remove Ninja and Shadowlands from him until the action ends", "none",
-            Trigger: ReactionTriggers.TargetedByAction, ActionKeywords: ["Ninja"]),
+        // Red Crane Dojo (oracle-l5r-6219): the conditional production is its Effect (ConditionalProduction.cs); this is its Reaction, taken even while the Holding is bowed.
+        // Issue #1589: the pinned Emperor scan prints "Reaction: Even if this card is bowed, after an action targets your Personality: ..." -- no bow cost and no Ninja keyword
+        // (Oracle's later "Ninja Tireless Reaction, bow this card" wording carries no errata note).
+        ["red-crane-dojo-ninja"] = new("Reaction", "Reaction: Even if this card is bowed, after an action targets your Personality: Remove Ninja and Shadowlands from him until the action ends", "none",
+            Trigger: ReactionTriggers.TargetedByAction),
         // Great Sacrifice (oracle-l5r-2900): destroy your performing Personality (the cost) to destroy an enemy unit whose total Force does not exceed the performer's Force plus Personal Honor (plus one if he is defending).
         ["great-sacrifice-destroy"] = new("Battle", "Destroy your performing unbowed Personality and target an enemy unit with total Force equal to or lower than your performer's Force, plus Personal Honor, plus one if he is defending: Destroy the enemy unit", "enemy-unit-within-performer-sacrifice",
             Performer: "own-unbowed-personality-at-battle", Costs: [new(CostVerbs.Sacrifice, CostSubject.Performer)]),
@@ -5693,7 +5695,7 @@ public sealed partial class MatchEngine
                 or "dairuko-rally"
                 // Strength of the Tsunami: "Battle: Even if this card is bowed, if this Shugenja is Water: Straighten him."
                 or "tsunami-straighten"
-                // Red Crane Dojo: "Ninja Tireless Reaction".
+                // Red Crane Dojo: "Reaction: Even if this card is bowed, ...".
                 or "red-crane-dojo-ninja"
                 // Dragon's Breath Castle: "Reaction: Even if this card is bowed, ...".
                 // Asako Chukage - exp (issue #453, batch 3): "Battle: Even if Chukage is bowed: ..." -- Michi's own tireless reinforce.
@@ -9288,9 +9290,8 @@ public sealed partial class MatchEngine
                 CreateToken(target!, "Gold Cost", source!.Id, "GoldCost", -2);
                 CreateToken(target!, "Gold Cost", source.Id, "GoldCost", -2);
                 break;
-            // Red Crane Dojo: bowed as its cost (a Tireless Reaction may also be taken while it is bowed already); the targeted Personality is Ninja- and Shadowlands-less until the action ends.
+            // Red Crane Dojo: no cost (issue #1589: the scan prints none), taken even while it is bowed; the targeted Personality is Ninja- and Shadowlands-less until the action ends.
             case "red-crane-dojo-ninja":
-                source!.Bowed = true;
                 RemoveKeywordsAndClans(Card(HeldAction().TargetId!), TemporaryRemovals.Action, ["Ninja"], ["Shadowlands"]);
                 break;
             // Great Sacrifice: the performer's destruction was its cost; the enemy unit is destroyed.
