@@ -12,11 +12,12 @@ public sealed partial class MatchEngine
         var ignoresOthers = ProvinceIgnoresOthersCards(ownerId); // P12 (ImmunityLedger.cs)
         foreach (var card in _state.Cards.Values.Where(InPlay))
         {
-            var effect = Definition(card).Effect;
-            if (effect.Length == 0 || effect == "none") continue;
             var mine = card.OwnerId == ownerId;
             if (!mine && ignoresOthers) continue;
+            // Issue #1602: a registered bonus may name its card by id, not Effect (Kuni Renyu's "Your provinces have +2 strength", Wave9501.cs, whose Effect is "none"); ask before the skip below.
             total += RegisteredProvinceBonus(card, mine);
+            var effect = Definition(card).Effect;
+            if (effect.Length == 0 || effect == "none") continue;
             switch (effect)
             {
                 case "shibata-provinces":

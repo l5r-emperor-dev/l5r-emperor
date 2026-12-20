@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Kuni Renyu (oracle-l5r-10275): 'Your provinces have +2 strength' was never counted -- StaticProvinceBonus skipped cards whose Effect is 'none' before asking the registered province bonuses, and Renyu's is registered by card id. The registered bonuses are now asked for every card in play.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed; check_format.py clean. New wave-689/RenyuProvinceStrength (Renyu +2; with Fortifications, Debt to the Kaiu played and Willing Spirits' permanent +2: +6; opponent unchanged) fails without the fix (expected 8, got 6) and passes with it.",
+  "remaining": "Not hand-played; Mendon's live game shows the corrected strength after a rebuild.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1602",
+  "branch": "claude/renyu-province-strength",
+  "updated": "2026-12-20T10:34:15.754729+00:00"
+}
