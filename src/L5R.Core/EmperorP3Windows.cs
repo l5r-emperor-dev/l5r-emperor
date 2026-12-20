@@ -61,6 +61,7 @@ public sealed partial class MatchEngine
         if (P3.StashedDuel is not { } stash) return false;
         P3.StashedDuel = null;
         _state.CurrentActionAffected = stash.Affected; _state.CurrentActionHonorLosers = stash.HonorLosers; _state.CurrentActionHandRecipients = stash.HandRecipients; _state.CurrentActionFavorTakers = stash.FavorTakers;
+        if (OpenDuelBowReactionWindow(stash.PlayerId, stash.Affected, resumeTo)) return true; // issue #1622: after the duel-won window, the bow Reactions
         return FinishActionEffectTracking(stash.AbilityId, stash.PlayerId, stash.SourceId, resumeTo, stash.PerformerId, stash.TargetIds);
     }
 
@@ -191,6 +192,16 @@ public sealed partial class MatchEngine
     private List<string> P3BowedPersonalityIds() => _state.Cards.Values.Where(c => c.Bowed && Definition(c).Type == CardType.Personality).Select(c => c.Id).ToList();
 
     /// <summary>Records every Personality in play that is bowed now and was not in <paramref name="bowedBefore"/>.</summary>
+    /// <summary>Issue #1622, rules revision 12: a duel's action that bowed a Personality (Watchful Eye Dojo, Duel to First Blood: "Bow the duel's loser") opens the "after this action bowed a Personality" window
+    /// (Tamori Ruya, Togashi Hizumi, Quagmire) as an ordinary action does. The Personalities it bowed are the ones its record names (P3RecordBowedPersonalities). A game recorded before replays as it was.</summary>
+    private bool OpenDuelBowReactionWindow(int actingPlayerId, IEnumerable<AffectedCard> affected, int closesTo)
+    {
+        if (_state.RulesRevision < 12) return false;
+        var bowed = affected.Where(a => a.Kind == BowedPersonalityKind).Select(a => a.CardId).ToHashSet(StringComparer.Ordinal);
+        if (bowed.Count == 0) return false;
+        return OpenBowReactionWindow(actingPlayerId, _state.Cards.Values.Where(c => c.Bowed && !bowed.Contains(c.Id)).Select(c => c.Id).ToHashSet(StringComparer.Ordinal), closesTo);
+    }
+
     private void P3RecordBowedPersonalities(IEnumerable<string>? bowedBefore)
     {
         if (bowedBefore is null) return;

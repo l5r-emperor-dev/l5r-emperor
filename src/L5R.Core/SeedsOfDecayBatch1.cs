@@ -70,8 +70,13 @@ public sealed partial class MatchEngine
     private void MarkCastleOfOrderUsed(CardInstance stronghold) => stronghold.AbilityUses[CastleOfOrderBattleKey] = _state.BattleNumber;
     // The reactor's own Ninja cards at the targeted Ninja's location, other than it, that the held action accepts.
     private IEnumerable<CardInstance> CastleOfOrderCandidates(CardInstance stronghold, ReactionSubject subject, CardInstance affected) =>
-        _state.Cards.Values.Where(c => c.OwnerId == stronghold.OwnerId && c.Id != affected.Id && InPlay(c) && Keyword(c, "Ninja") && SameLocation(c, affected) && ActionAcceptsTarget(subject, c.Id))
+        _state.Cards.Values.Where(c => c.OwnerId == stronghold.OwnerId && c.Id != affected.Id && InPlay(c) && Keyword(c, "Ninja") && UnitSameLocation(c, affected) && ActionAcceptsTarget(subject, c.Id))
             .OrderBy(c => c.Id, StringComparer.Ordinal);
+
+    /// <summary>Issue #1622, rules revision 12: "at the same location" for any card, an attachment (a Ninja Follower or Item) standing where its host stands. Before, an attached card matched no location, and a
+    /// recorded game replays that way.</summary>
+    private bool UnitSameLocation(CardInstance a, CardInstance b) =>
+        _state.RulesRevision < 12 ? SameLocation(a, b) : SameLocation(Card(UnitHostId(a)), Card(UnitHostId(b)));
 
     // ---- Shifting Terrain: the controller's Personalities at the Terrain's battlefield, other than the held action's target, that the action accepts -------------------
     private IEnumerable<CardInstance> ShiftingTerrainCandidates(CardInstance terrain, ReactionSubject subject) =>
