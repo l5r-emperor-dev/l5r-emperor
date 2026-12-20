@@ -20,6 +20,9 @@ internal static class BotLevelTests
         Check(moderate.UsePlanner && moderate.Rules.SetEquals(BotContext.TunedRules) && !moderate.Has("look"), "Moderate is the Contender: the planner and the tuned rules, no search");
         Check(hard.UsePlanner && BotContext.TunedRules.All(hard.Has) && hard.Has("look") && BotContext.HardRules.All(hard.Has), "Hard is Conan: the Contender's rules, the search, and the defence, shape and plan searches");
         Check(!hard.Has("lkAtk") && !hard.Has("lkVal") && !hard.Has("lkFar") && !hard.Has("lkBuy"), "the searches that measured worse stay off");
+        var less = BotContext.Highlander(["-hlAct", "-lkT", "hlLedger"]);
+        Check(!less.Has("hlAct") && less.Has("hlActFar") && less.Has("hlLedger") && less.Knob("lkT", 10) == 10 && less.Knob("lkTD", 0) == 22,
+            "a Highlander arm can take a rule or a knob out of the bundle (issue #1594) and add another");
         Check(new[] { BotLevel.Easy, BotLevel.Moderate, BotLevel.Hard }.Select(l => l.NeedsSampler()).SequenceEqual([false, false, true]), "only Hard needs a sampler");
         Check(BotLevels.Parse("Hard") == BotLevel.Hard && BotLevels.Parse("moderate") == BotLevel.Moderate && BotLevels.Parse("") == BotLevel.Easy && BotLevels.Parse("9") == BotLevel.Easy, "a saved level is read back; anything else is Easy");
     }

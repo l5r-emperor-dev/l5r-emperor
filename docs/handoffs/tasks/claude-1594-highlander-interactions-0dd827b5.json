@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Interaction effects in Highlander's stage 2 bundle (#1594): highlander arms can take rules out of the bundle (-name); block 12105 v hard: less the Action search -55 games paired (p=0.0001), less defence -5, less purchases -4, less favorhold -6 (all null). The Action search carries the gain; the bundle stays.",
+  "validation": "Release build 0 errors; bot-level passes (new check for -name); arena block 12105 v hard, five arms together, 684 games each.",
+  "remaining": "Bundle v Action search alone on a fresh block; a cheaper Action search to cut the 25-minute cutoffs.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1594",
+  "branch": "claude/1594-highlander-interactions",
+  "updated": "2026-12-20T22:07:00.022439+00:00"
+}
