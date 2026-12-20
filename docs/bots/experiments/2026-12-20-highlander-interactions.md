@@ -26,7 +26,7 @@ Each arm is paired with the full bundle on the same games.
 - **The Action search carries the gain.** Without it the bundle plays at plain Highlander's level (50.4% here, 51.8% on block 12104): the other rules add nothing without it.
 - **No other group is needed alone.** Taking out the defence rules, the purchase rules or the Favor costs 4 to 6 games each, none near significance. If each is worth that much,
   together they would account for about 15 of block 12104's 33 games between the bundle and the Action search alone; the rest is most likely chance on that block.
-- **The purchase rules cost a minute of thinking a game** (269 s against 208 s) and most of the cut-off games that are not the Action search's (16 against 6).
+- **The purchase rules cost a minute of thinking a game** (269 s against 208 s) and without them 6 games reach the cutoff, against 16.
 
 The bundle stays as adopted: no group measured worse than it.
 
