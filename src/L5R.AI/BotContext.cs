@@ -96,7 +96,13 @@ public sealed class BotContext
     // from Mendon's positions (hlDefPass, hlDefOne, favorhold, hlPress, hlProd, lkBuy, lkMix), at search limits of 16 s and 22 s for a defence: +50 games against plain
     // Highlander on block 12104 against Hard (121 to 71, p = 0.0004), and +33 over the Action search alone (p = 0.017). About 5 minutes of thinking a game, against 30 s.
     public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22"];
-    public static BotContext Highlander(IEnumerable<string>? extra = null) => Conan(rules: [.. TunedRules, .. HardRules, .. HighlanderRules, .. extra ?? []]);
+    // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
+    public static BotContext Highlander(IEnumerable<string>? extra = null)
+    {
+        var tokens = (extra ?? []).ToArray();
+        var removed = tokens.Where(t => t.StartsWith('-')).Select(t => t[1..]).ToHashSet(StringComparer.Ordinal);
+        return Conan(rules: [.. TunedRules, .. HardRules, .. HighlanderRules.Where(r => !removed.Contains(r.Split('=')[0])), .. tokens.Where(t => !t.StartsWith('-'))]);
+    }
     /// <summary>Issue #1568: the sparring opponent, the Contender that holds its answers when ahead (rule <c>hold</c>). No search.</summary>
     public static BotContext Holder(IEnumerable<string>? extra = null) => Contender(rules: [.. TunedRules, "hold", .. extra ?? []]);
     /// <summary>Issue #1206: a copy of the match with every card hidden from this seat redealt (MatchEngine.Sample), for a given seed; null: no lookahead. The caller supplies it, so the bot
