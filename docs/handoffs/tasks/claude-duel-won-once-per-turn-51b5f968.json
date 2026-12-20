@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Duel-won Reactions (Kitsuki Horume, Daisuke - exp, Jakuei, Tadanobu, Kakita Maratai) are used once per turn: a duel-won window no longer clears the earlier use, and a spent Reaction opens no window. Rules revision 13.",
+  "validation": "bash tools/check.sh --skip-client: All requested checks passed. MultiWindowReaction2 Horume: offered after the first duel, not after a second duel the same turn; revision 12 unchanged. 194 duel cases pass.",
+  "remaining": "Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1625",
+  "branch": "claude/duel-won-once-per-turn",
+  "updated": "2026-12-20T23:48:37.980420+00:00"
+}

@@ -485,11 +485,13 @@ public sealed partial class MatchEngine
     {
         var card = Card(winnerId);
         var reactionId = DuelWonReactionAbility(card);
-        var broadcastWatchers = _state.Cards.Values.Where(c => c.OwnerId == winnerPlayerId && InPlay(c) && !BowedBarsAbilities(c) && DuelWonBroadcastReactionAbility(c) is not null).ToArray();
+        var broadcastWatchers = _state.Cards.Values.Where(c => c.OwnerId == winnerPlayerId && InPlay(c) && !BowedBarsAbilities(c) && DuelWonBroadcastReactionAbility(c) is { } watch && (_state.RulesRevision < 13 || Unspent(c, watch))).ToArray();
+        if (_state.RulesRevision >= 13 && reactionId is not null && !Unspent(card, reactionId)) reactionId = null; // issue #1625: a spent Reaction opens no window
         if (reactionId is null && broadcastWatchers.Length == 0) return false;
-        // A fresh window per duel: clear any earlier use so the same card may react again to a later duel.
-        if (reactionId is not null) card.AbilityUses.Remove(reactionId);
-        foreach (var watcher in broadcastWatchers)
+        // Issue #1625, rules revision 13: an ability is used once per turn (Comprehensive Rules, Abilities), so a later duel this turn finds the Reaction spent (Kitsuki Horume). Before, each duel cleared the
+        // earlier use, and a recorded game replays that way.
+        if (_state.RulesRevision < 13 && reactionId is not null) card.AbilityUses.Remove(reactionId);
+        foreach (var watcher in _state.RulesRevision < 13 ? broadcastWatchers : [])
         {
             var watchId = DuelWonBroadcastReactionAbility(watcher)!;
             watcher.AbilityUses.Remove(AbilityCatalog.All[watchId].UsageKey ?? watchId);
