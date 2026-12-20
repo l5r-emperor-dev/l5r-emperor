@@ -13,6 +13,7 @@ internal static class Wave689Tests
     }
     public static void Run(TestRunner runner) => runner.Run("wave-689", [
         ("P2: Renyu discounts only other expensive Personalities and Respect taxes both players", RecruitPrices),
+        ("Kuni Renyu (issue #1602): \"Your provinces have +2 strength\" counts, with Fortifications, Debt to the Kaiu and Willing Spirits' permanent +2 (+6 on Mendon's board)", RenyuProvinceStrength),
         ("P11: Kojinrue can attack bowed, ordinary Personalities cannot", KojinrueAssignment),
         ("P11: Natsumi, Jin-e and Colossus enforce their specific attachment restrictions", Attachments),
         ("P11: Jin-e pays bow and gives both targets a persistent two-stat Poison token", Poison),
@@ -50,6 +51,25 @@ internal static class Wave689Tests
             var quote = MatchEngine.FromTestState(copy).QuotePurchase(0, id);
             Check(quote.Cost == discounted + 2, "Respect taxes a recruit by either player");
         }
+    }
+
+    // Mendon's live game: Renyu in play, Willing Spirits resolved, one Fortifications and Debt to the Kaiu played, and the provinces showed only +4 -- Renyu's +2 was never counted (his Effect is
+    // "none", and the static province bonuses skipped such cards before asking the registered ones).
+    private static void RenyuProvinceStrength()
+    {
+        var state = Batch336Support.Table(Phase.Action, 0);
+        int Strength(MatchEngine e) => e.GetView(0).Players[0].Provinces[0].Strength;
+        var printed = Strength(MatchEngine.FromTestState(state));
+        var opponents = MatchEngine.FromTestState(state).GetView(0).Players[1].Provinces[0].Strength;
+        Batch336Support.Add(state, "oracle-l5r-10275", 0, Zone.Home); // Kuni Renyu
+        Batch336Support.Eq(Strength(MatchEngine.FromTestState(state)), printed + 2, "Renyu alone: +2");
+        Batch336Support.Add(state, "oracle-l5r-2662", 0, Zone.Home); // Fortifications
+        foreach (var province in state.Players[0].Provinces) province.Strength += 2; // Willing Spirits, resolved: "permanently give each of your provinces +2 strength"
+        var debt = Batch336Support.Add(state, "oracle-l5r-10141", 0, Zone.Hand); // Debt to the Kaiu
+        var e = MatchEngine.FromTestState(state);
+        Accept(e, Batch336Support.Enabled(e, 0, "debt-to-the-kaiu-strength", debt.Id).Command!);
+        Batch336Support.Eq(Strength(e), printed + 6, "Renyu +2, Willing Spirits +2, Fortifications +1, Debt to the Kaiu +1");
+        Batch336Support.Eq(e.GetView(0).Players[1].Provinces[0].Strength, opponents, "the opponent's provinces are unchanged");
     }
 
     private static void KojinrueAssignment()
