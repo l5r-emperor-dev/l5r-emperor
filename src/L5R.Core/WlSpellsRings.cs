@@ -329,7 +329,8 @@ public sealed partial class MatchEngine
                     return BeginSequencedAttackTarget(WlSpellsRingsAbilities.BloodWaveSecond, command, shugenja, consumedGrant, playedFromDiscard, opponentHonorBeforeBattleAction, bowedBeforeAction, preExistingGrants);
                 }
             case WlSpellsRingsAbilities.CastAside:
-                if (wielder is not null && Keyword(wielder, "Human"))
+                // Issue #1620: a Personality is Human unless he is Nonhuman (KeywordOrHuman). Before rules revision 11 only a printed Human keyword counted, and a recorded game replays that way.
+                if (wielder is not null && (_state.RulesRevision >= 11 ? KeywordOrHuman(wielder, "Human") : Keyword(wielder, "Human")))
                 {
                     GiveKeywordPermanently(wielder, "Nonhuman", source!.Id);
                     AddPermanentModifier(wielder, source.Id, id, "Force", 2);

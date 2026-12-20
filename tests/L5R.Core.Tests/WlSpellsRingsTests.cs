@@ -176,7 +176,8 @@ internal static partial class WlSpellsRingsTests
     private static void CastAsideScenario()
     {
         var s = Table(Phase.Action, 0);
-        var host = Kw(Add(s, Shugenja, 0, Zone.Home), "Human"); var spell = Attach(s, CastAside, host);
+        // Issue #1620: a Shugenja is Human unless he is Nonhuman -- no printed Human keyword is needed (Iuchi Karasu has none).
+        var host = Add(s, Shugenja, 0, Zone.Home); var spell = Attach(s, CastAside, host);
         var e = MatchEngine.FromTestState(s);
         var honor = e.State.Players[0].Honor; var force = e.CardForceForTest(host.Id);
         Accept(e, Use(e, 0, WlSpellsRingsAbilities.CastAside, spell.Id));
@@ -196,13 +197,20 @@ internal static partial class WlSpellsRingsTests
         Check(targets.Contains(weak.Id) && !targets.Contains(strong.Id), "an enemy card with lower Force (4): " + string.Join(",", targets));
         Accept(be, Offer(be, 0, WlSpellsRingsAbilities.CastAsideBow, bh.Id, weak.Id));
         Check(be.State.Cards[weak.Id].Bowed, "bowed");
-        // A Shugenja who is not Human: the Spell is still destroyed and the Honor lost, but he gains nothing.
+        // A Shugenja who is not Human (Nonhuman): the Spell is still destroyed and the Honor lost, but he gains nothing.
         var n = Table(Phase.Action, 0);
-        var nh = Add(n, Shugenja, 0, Zone.Home); var ns = Attach(n, CastAside, nh);
+        var nh = Kw(Add(n, Shugenja, 0, Zone.Home), "Nonhuman"); var ns = Attach(n, CastAside, nh);
         var ne = MatchEngine.FromTestState(n);
+        var nForce = ne.CardForceForTest(nh.Id);
         Accept(ne, Use(ne, 0, WlSpellsRingsAbilities.CastAside, ns.Id));
-        Check(!Has(ne, nh.Id, "Nonhuman") && ne.State.Cards[nh.Id].GrantedAbilities.Count == 0 && ne.State.Cards[ns.Id].Zone != Zone.Attached, "not Human: nothing granted, the Spell destroyed");
+        Check(ne.CardForceForTest(nh.Id) == nForce && ne.State.Cards[nh.Id].GrantedAbilities.Count == 0 && ne.State.Cards[ns.Id].Zone != Zone.Attached, "not Human: nothing granted, the Spell destroyed");
         Eq(ne.State.Players[0].Honor, honor - 1, "and 1 Honor lost");
+        // A game recorded under revision 10 read only a printed Human keyword, and replays that way.
+        var o = Table(Phase.Action, 0);
+        var oh = Add(o, Shugenja, 0, Zone.Home); var os = Attach(o, CastAside, oh);
+        var oe = Batch336Support.Edit(MatchEngine.FromTestState(o), st => st.RulesRevision = 10);
+        Accept(oe, Use(oe, 0, WlSpellsRingsAbilities.CastAside, os.Id));
+        Check(!Has(oe, oh.Id, "Nonhuman") && oe.State.Cards[oh.Id].GrantedAbilities.Count == 0, "revision 10: nothing granted without a printed Human keyword");
         // Limited: Action Phase only.
         var l = Table(Phase.Battle, 0);
         var lh = Kw(Add(l, Shugenja, 0, Zone.Battlefield, province: 0), "Human"); var ls = Attach(l, CastAside, lh);
