@@ -28,5 +28,5 @@ Shared lines edited: `MatchEngine.cs` (`Execute`: one call; `DestroyProvince`: o
 ## Not done
 
 - No card wired. The Tower of Vigilance's Engage and its created Guard are the wave's.
-- The client does not draw `FortificationIds`.
+- The client does not draw `FortificationIds`. (Done in issue #1618: each Fortification is drawn on its Province, a strip above the Region or the Dynasty card, stacked oldest farthest, and is no longer among the home Holdings.)
 - The new code has only been exercised by the test suite, not in a running game; native Godot was not run.

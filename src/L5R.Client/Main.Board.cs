@@ -88,7 +88,13 @@ public partial class Main
     private CardView[] HomeCards(PlayerView player) => player.Home
         .Where(c => c.AttachedTo is null && c.Definition?.Type != CardType.Holding && !IsPersistentHomeCard(c)).ToArray();
     private CardView[] HoldingCards(PlayerView player) => new[] { player.Stronghold }
-        .Concat(player.Home.Where(c => c.AttachedTo is null && c.Definition?.Type == CardType.Holding)).ToArray();
+        .Concat(player.Home.Where(c => c.AttachedTo is null && c.Definition?.Type == CardType.Holding && !FortifiesProvince(player, c))).ToArray();
+    // A Fortification is attached to its Province (issue #1618): drawn there with the Region, never among the home Holdings.
+    private static bool FortifiesProvince(PlayerView player, CardView card) => player.Provinces.Any(p => !p.Destroyed && p.FortificationIds?.Contains(card.Id) == true);
+    // The province's attached Fortifications, oldest first; each shows a strip above the Region (or the Dynasty card) like a stack of attachments.
+    private static CardView[] ProvinceFortifications(PlayerView player, ProvinceView province) =>
+        province.FortificationIds is { Length: > 0 } ids ? ids.Select(id => player.Home.FirstOrDefault(c => c.Id == id)).OfType<CardView>().ToArray() : [];
+    private static int ProvinceStrips(PlayerView player, ProvinceView province) => (province.Region is null ? 0 : 1) + ProvinceFortifications(player, province).Length;
     private static int AttachmentCount(CardView card, PlayerView owner) => owner.Home.Concat(owner.Army).Count(c => c.AttachedTo == card.Id);
     private static int TokenAttachmentCount(CardView card, PlayerView owner) => owner.Home.Concat(owner.Army).Count(c => c.AttachedTo == card.Id && CardTokenRail.HasRail(c));
     private float UnitWidth(CardView card, PlayerView owner) => Math.Max(CardFootprint(card, CardHeight), owner.Home.Concat(owner.Army)
@@ -248,12 +254,15 @@ public partial class Main
             AddProvincePlacard(area, owner, province, width);
             AddProvinceModifierMarker(area, owner, province, width);
             var x = (width - slots.Length * 164) / 2;
+            var host = Math.Max(0, slots.ToList().FindIndex(s => s.Card is not null));
+            // Fortifications are attached to the Province the same way (issue #1618; any number of them): each sits under the Region, a further strip up, the newest nearest the card. Placed first so the
+            // nearer cards cover them.
+            var fortifications = ProvinceFortifications(owner, province);
+            for (var i = 0; i < fortifications.Length; i++)
+                Place(area, Tile(fortifications[i], true, 164, CardHeight), x + host * 164, -RegionStrip * (ProvinceStrips(owner, province) - i), 164, PlaneHeight(CardHeight));
             // A Region is attached to the Dynasty card in its province the way a Follower or Item is to a Personality: it sits underneath, showing a strip above the card (Mendon, 2026-10).
             if (province.Region is { } region)
-            {
-                var host = Math.Max(0, slots.ToList().FindIndex(s => s.Card is not null));
                 Place(area, Tile(region, true, 164, CardHeight), x + host * 164, -RegionStrip, 164, PlaneHeight(CardHeight));
-            }
             foreach (var slot in slots)
             {
                 if (slot.Card is { } card)
@@ -282,7 +291,7 @@ public partial class Main
         var production = province.DarkExperimentsMarked ? DarkExperimentsMark.Production : 0;
         if (production == 0 && province.StrengthModifier == 0) return;
         var marker = new ProvinceModifierMarker(production, province.StrengthModifier, province.StrengthNotes);
-        var y = owner.Id == View.ViewerId ? PlaneHeight(CardHeight) + ProvinceThresholdArt.Footer + 6 : -(province.Region is null ? 0 : RegionStrip) - marker.Size.Y - 6;
+        var y = owner.Id == View.ViewerId ? PlaneHeight(CardHeight) + ProvinceThresholdArt.Footer + 6 : -ProvinceStrips(owner, province) * RegionStrip - marker.Size.Y - 6;
         Place(area, marker, (width - marker.Size.X) / 2, y, marker.Size.X, marker.Size.Y);
         marker.SetMeta("province_modifier", true);
     }
