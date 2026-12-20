@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Recorded ruling R-112: a dishonorable Personality's Personal Honor is exactly 0 (not merely capped at 0), as the engine already does; Chikako and Ji-Yun - exp lift it for their Personalities.",
+  "validation": "Docs only; matches the existing behaviour covered by FollowerHonorRequirementAudit and DishonorRehonorMechanics (merged in #1607).",
+  "remaining": "None; ready to merge. No engine change.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1606",
+  "branch": "claude/1606-dishonor-ph-ruling",
+  "updated": "2026-12-20T16:02:34.092411+00:00"
+}
