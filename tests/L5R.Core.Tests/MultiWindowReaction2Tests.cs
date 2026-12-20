@@ -1170,6 +1170,29 @@ internal static partial class MultiWindowReaction2Tests
         Accept(e, Cmd(e, 1, "horume-honor", horume.Id));
         Eq(Honor(e, 1), honor + 1, "gained 1 Honor");
         Quiet(def, "horume-honor");
+        // Issue #1625: an ability is used once per turn (Comprehensive Rules, Abilities). A second duel Horume wins this turn offers it no more; a game recorded under revision 12 cleared the use per duel.
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 12 })
+        {
+            var s2 = Table(Phase.Battle, 1); Strong(s2);
+            var h2 = Add(s2, def, 1, Zone.Battlefield, province: 0);
+            var first = Add(s2, "training-duel-challenge", 1, Zone.Hand); var second = Add(s2, "training-duel-challenge", 1, Zone.Hand);
+            var foes = new[] { Add(s2, "training-crane-samurai", 0, Zone.Battlefield, province: 0), Add(s2, "training-crane-samurai", 0, Zone.Battlefield, province: 0) };
+            var g = Batch336Support.Edit(MatchEngine.FromTestState(s2), st => st.RulesRevision = revision);
+            var offered = new List<bool>();
+            foreach (var (card, foe) in new[] { (first, foes[0]), (second, foes[1]) })
+            {
+                g = Batch336Support.Edit(g, st => { st.PriorityPlayerId = 1; st.PendingChoice = null; });
+                Accept(g, new GameCommand("useAbility", 1, g.Version, CardId: card.Id, PerformerId: h2.Id, TargetId: foe.Id, AbilityId: "training-duel-challenge"));
+                Accept(g, new GameCommand("acceptDuel", 0, g.Version));
+                Accept(g, new GameCommand("strike", 0, g.Version));
+                Accept(g, new GameCommand("duelistRefocus", 1, g.Version));
+                offered.Add(On(g, 1, "horume-honor", h2.Id));
+                if (offered[^1]) Accept(g, Cmd(g, 1, "horume-honor", h2.Id));
+                Settle(g);
+            }
+            Check(offered[0], $"revision {revision}: offered after the first duel");
+            Eq(offered[1], revision < 13, $"revision {revision}: after a second duel won the same turn");
+        }
     }
 
     private static void Torch()
