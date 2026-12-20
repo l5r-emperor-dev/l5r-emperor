@@ -370,9 +370,33 @@ public sealed partial class MatchEngine
                 _state.PendingForcedDiscards.Add(new(acting.Id, "Drain of Effort"));
             }
         // The Jade Championship: "After the resolution of an action from a Spell: Straighten this Personality."
+        if (JadeEveryActionEnd) { Wave738JadeStraighten(facts.SourceId); return; }
         if (_state.Wave738JadeShugenja is { Count: > 0 } marked && facts.SourceId is { } spellId && _state.Cards.TryGetValue(spellId, out var spell) && spell is { Zone: Zone.Attached, AttachedTo: { } wielderId }
             && Definition(spell).Type == CardType.Spell && marked.Contains(wielderId) && _state.Cards.TryGetValue(wielderId, out var wielder) && InPlay(wielder))
             Straighten(wielder);
+    }
+
+    /// <summary>Issue #1616, rules revision 10: the Jade Championship's straighten is applied at every end of a Spell's action, not only where FinishActionEffectTracking runs. A Spell whose action ends in a
+    /// look or a search (Control Your Destiny) finishes through FinishDeferredAction, and an ordinary one returns before it when a bow-Reaction window opens first. A game recorded before replays as it was.</summary>
+    private bool JadeEveryActionEnd => _state.RulesRevision >= 10;
+
+    /// <summary>"After the resolution of an action from a Spell: Straighten this Personality": the Spell's wielder, when he is a marked Shugenja and bowed. Called from each end of an action (a second call for the
+    /// same action finds him straightened already).</summary>
+    private void Wave738JadeStraighten(string? sourceId)
+    {
+        if (!JadeEveryActionEnd || _state.Wave738JadeShugenja is not { Count: > 0 } marked || sourceId is null || !_state.Cards.TryGetValue(sourceId, out var spell)
+            || spell is not { Zone: Zone.Attached, AttachedTo: { } wielderId } || Definition(spell).Type != CardType.Spell || !marked.Contains(wielderId)
+            || !_state.Cards.TryGetValue(wielderId, out var wielder) || !InPlay(wielder) || !wielder.Bowed) return;
+        Emit("traitApplied", $"The Jade Championship: after {Definition(spell).Name}'s action resolved, {Definition(wielder).Name} straightens.", wielder.OwnerId, wielder.Id);
+        Straighten(wielder);
+    }
+
+    // The granted traits a card shows (MatchView's GrantedEffects): the Jade Championship's two.
+    private IEnumerable<GrantedEffectView> Wave738GrantedEffects(CardInstance card)
+    {
+        if (_state.Wave738JadeShugenja?.Contains(card.Id) != true) yield break;
+        yield return new GrantedEffectView("The Jade Championship", "Shadowlands Personalities and Followers have -1F while at this Personality's location.", "The Jade Championship", "Permanent", "Trait");
+        yield return new GrantedEffectView("The Jade Championship", "After the resolution of an action from a Spell: Straighten this Personality.", "The Jade Championship", "Permanent", "Trait");
     }
 
     // ---- the Jade Championship's Force term -------------------------------------------------------------------------------------------------------------------------------------------

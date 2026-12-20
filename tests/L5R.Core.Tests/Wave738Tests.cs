@@ -61,7 +61,40 @@ internal static class Wave738Tests
         ("Open Recruitment: an unaligned Human Personality turning face up in your province permanently takes your Clan alignment, until the second turn from now", OpenRecruitmentCard),
         ("Rejected Mediation: the Imperial Favor is discarded and the first Political action each turn is negated until the second turn from now", RejectedMediationCard),
         ("The Jade Championship: the chosen Shugenja makes Shadowlands cards at his location -1F and straightens after one of his Spells' actions", JadeCard),
+        ("The Jade Championship (issue #1616): his hover lists both traits, and a Spell whose action ends in a look (Control Your Destiny) straightens him; a game recorded before replays as it was", JadeAfterLook),
     ]);
+
+    private static void JadeAfterLook()
+    {
+        (MatchEngine E, CardInstance Shugenja, CardInstance Spell) Rig(int revision)
+        {
+            var s = Table(Phase.Action, 0);
+            var sh = Add(s, "training-shugenja", 0, Zone.Home);
+            var spell = Add(s, "oracle-l5r-1489", 0, Zone.Attached, parent: sh.Id); // Control Your Destiny: "Bow this Shugenja unless he is Void: Look at the top three cards ..."
+            return (Batch336Support.Edit(MatchEngine.FromTestState(s), st => { st.Wave738JadeShugenja = [sh.Id]; st.RulesRevision = revision; }), sh, spell);
+        }
+        bool Cast(MatchEngine e, CardInstance sh, CardInstance spell)
+        {
+            Accept(e, Batch336Support.Enabled(e, 0, "control-your-destiny-look", spell.Id).Command!);
+            Check(e.State.Cards[sh.Id].Bowed, "the Spell's cost bowed him");
+            Accept(e, new GameCommand("chooseLookDeck", 0, e.Version, Choice: "Fate", TargetPlayerId: 0));
+            Accept(e, new GameCommand("arrangeTopCards", 0, e.Version, CardIds: ["0:top", "1:top", "2:top"]));
+            Settle(e);
+            return e.State.Cards[sh.Id].Bowed;
+        }
+        var (now, sh, spell) = Rig(MatchEngine.CurrentRulesRevision);
+        var traits = now.GetView(1).Players[0].Home.Single(c => c.Id == sh.Id).GrantedEffects!.Where(g => g.Source == "The Jade Championship").ToArray();
+        Check(traits.Length == 2 && traits.All(g => g.Kind == "Trait" && g.Duration == "Permanent"), "both permanent traits are listed on his card, for either player");
+        Check(traits.Any(g => g.Text.Contains("Shadowlands")) && traits.Any(g => g.Text.Contains("Straighten this Personality")), "with their printed text");
+        Check(now.GetView(0).Players[0].Home.Single(c => c.Id == spell.AttachedTo).GrantedEffects!.Length == 2, "and nothing is listed twice");
+        Check(!Cast(now, sh, spell), "after his look resolved he straightened");
+        var (old, oldSh, oldSpell) = Rig(9);
+        Check(Cast(old, oldSh, oldSpell), "under revision 9 the look's end never applied the trait, and a recorded game replays that way");
+        var (plain, plainSh, plainSpell) = Rig(MatchEngine.CurrentRulesRevision);
+        plain = Batch336Support.Edit(plain, st => st.Wave738JadeShugenja = null);
+        Check(Cast(plain, plainSh, plainSpell), "a Shugenja without the traits stays bowed");
+        Check(plain.GetView(0).Players[0].Home.Single(c => c.Id == plainSh.Id).GrantedEffects is not { Length: > 0 }, "and lists none");
+    }
 
     // ---- fixtures ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

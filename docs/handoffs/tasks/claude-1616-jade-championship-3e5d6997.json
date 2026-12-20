@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Jade Championship: the chosen Shugenja's card lists both permanent traits (GrantedEffects), and the straighten after a Spell's action is applied at every end of the action -- a look or search (Control Your Destiny, FinishDeferredAction) and before the bow/after-this-action windows of the ordinary tail. Rules revision 10; recorded games replay as before.",
+  "validation": "bash tools/check.sh --skip-client: All requested checks passed. New wave-738/JadeAfterLook (Control Your Destiny straightens a marked Shugenja; hover lists both traits; revision 9 unchanged) plus wave-738/JadeCard pass.",
+  "remaining": "Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1616",
+  "branch": "claude/1616-jade-championship",
+  "updated": "2026-12-20T22:54:33.600529+00:00"
+}
