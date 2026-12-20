@@ -5198,6 +5198,10 @@ static void PassiveAttackDefenseAndEntryWatch()
         var payment = e.PaymentOptions(0, 3).First();
         Accept(e, new GameCommand("purchase", 0, e.Version, CardId: lowHonorId, SourceIds: payment.SourceIds));
         Equal(e.State.PendingChoice?.Type, "proclaim", "In-Clan recruit: the Proclaim-eligible window doubles as this entry's reaction window");
+        // Issue #1604 (Singh Remnants offered for Yasuki Tono, PH 1): the reaction is listed disabled with the reason, not offered as usable.
+        var watchOffers = e.QueryActions(0).Where(a => a.Type == "useAbility" && a.Command?.CardId == watcher.Id).ToArray();
+        Check(watchOffers.Length > 0 && watchOffers.All(a => !a.Enabled && a.Reason == "The Personality does not meet this Follower's Personal Honor Requirement."),
+            "a PH 1 Personality is not offered the Honor Requirement 3 Follower: " + string.Join("; ", watchOffers.Select(a => $"{a.Label}[{a.Enabled}] {a.Reason}")));
         Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: watcher.Id, AbilityId: "training-personality-entry-watch", SourceIds: e.PaymentOptions(0, 2).First().SourceIds)); // PH 1 < Requirement 3
 
         var s2 = MatchEngine.CreateEconomyScenario().State;
