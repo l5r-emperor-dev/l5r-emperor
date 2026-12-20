@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Kaiu Esumi (#1613): the +2/-2 province outcome is now one play with an explicit question. Core names the modes of an action whose variants differ only in outcome (AbilityModes.ModeLabel; Esumi's esumi-attack-raise/-lower, ids unchanged so replays still load). The client treats them as one play (ModalAbility/ModeVariants accept these targeted modes) and the attack flow asks '+2 or -2' before the Attack's target, with Back returning to the question.",
+  "validation": "EsumiAttack extended: attacking and defending controller both offered both outcomes against the enemy Personality, -2 lands on the Defender's province and not the Attacker's. check-direct-play-ui.sh: DIRECT_PLAY_PASS with the new Esumi steps (one play; clicking Esumi asks +2/-2 first; -2 then target keeps esumi-attack-lower with no province); screenshots direct-play-esumi-outcome/target reviewed. Full tools/check.sh run recorded in the PR.",
+  "remaining": "Not hand-played by Mendon yet. Other attack abilities that share a UsageKey but differ in cost (Shika, Kazuko, Balash, Yumi) are unchanged and still listed as separate plays.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1613",
+  "branch": "claude/esumi-province-choice",
+  "updated": "2026-12-20T19:54:13.769713+00:00"
+}
