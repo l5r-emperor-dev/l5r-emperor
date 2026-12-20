@@ -452,6 +452,7 @@ public partial class Main
         {
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false);
             if (_captureMode.Contains("payclicks")) { await CapturePaymentClicks(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1505 (Main.PaymentClicksCapture.cs)
+            if (_captureMode.Contains("finalconfrontation")) { await CaptureFinalConfrontation(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1600
             if (_captureMode.Contains("kyuden")) { await CaptureKyudenHidaScouts(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; }
             if (_captureMode.Contains("tachikaze")) { await CaptureTachikazeUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1572
             if (_captureMode.Contains("hiddenweapons")) { await CaptureHiddenWeaponsUnder(); GD.Print("MULTI_TARGETS_PASS"); GetTree().Quit(); return; } // issue #1578

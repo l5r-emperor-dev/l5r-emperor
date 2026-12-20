@@ -37,6 +37,11 @@ public sealed record TargetSlot(string Id, string Category, string Label, int Mi
     /// Oni's hosts, never the Personality destroyed). The offer then carries, for each candidate of that slot, the cards of this one that are legal beside it
     /// (<see cref="TargetSlotOption.NarrowedCandidates"/>), so a viewer never lets a pair be confirmed that the engine refuses.</summary>
     public string? NarrowedBy { get; init; }
+    /// <summary>Issue #1600: the cards chosen for this slot share a budget ("one or two Personalities whose total Chi is lower than or equal to your Duelist's Chi", Final Confrontation): each counts
+    /// <see cref="TotalWeight"/> towards a total that may not exceed <see cref="TotalLimit"/> (read from the command, so from its performer). The offer carries each candidate's weight and the limit
+    /// (<see cref="TargetSlotOption.Weights"/>, <see cref="TargetSlotOption.MaxTotal"/>) so a viewer never lets a set be confirmed that the engine refuses. The ability still validates the total.</summary>
+    public Func<MatchEngine, CardInstance, int>? TotalWeight { get; init; }
+    public Func<MatchEngine, GameCommand, int?>? TotalLimit { get; init; }
     public bool IsPlayer => Category == TargetSlotKinds.Player;
     /// <summary>The slot names a Province (either player's, face-up or face-down) rather than a card or a player (Benediction, issue #699): its selection is a province owner and index.</summary>
     public bool IsProvince => Category == TargetSlotKinds.Province;
@@ -68,10 +73,13 @@ public sealed record ProvinceSlotChoice(int Owner, int Index);
 /// them, ValidatePerformersTogether): each candidate's place, as an opaque key. Cards whose keys differ can never be chosen together, so a viewer narrows the later choices to
 /// the place of the first card chosen without re-deriving the rule.
 /// NarrowedBy and NarrowedCandidates (issue #1536): set when this slot's legal cards depend on the one card chosen for the earlier slot NarrowedBy. NarrowedCandidates maps each candidate
-/// of that slot to the cards of this one that are legal beside it; once that card is chosen, a viewer offers only those (CardIds stays every card legal beside some choice).</summary>
+/// of that slot to the cards of this one that are legal beside it; once that card is chosen, a viewer offers only those (CardIds stays every card legal beside some choice).
+/// Weights and MaxTotal (issue #1600): set when the cards chosen for this slot share a budget (Final Confrontation's total Chi): each candidate's weight, and the most the chosen weights may add up to.
+/// A viewer offers a further card only while it still fits.</summary>
 public sealed record TargetSlotOption(string Slot, string Label, string Kind, int Min, int Max, string[] CardIds, int[] PlayerIds,
     string Timing = TargetSlotTimings.UpFront, string? Condition = null, string[]? OptionLabels = null, ProvinceSlotChoice[]? ProvinceChoices = null, bool NotPrimary = false,
-    Dictionary<string, string>? PlaceKeys = null, string? NarrowedBy = null, Dictionary<string, string[]>? NarrowedCandidates = null);
+    Dictionary<string, string>? PlaceKeys = null, string? NarrowedBy = null, Dictionary<string, string[]>? NarrowedCandidates = null,
+    Dictionary<string, int>? Weights = null, int? MaxTotal = null);
 
 public static class TargetSlotTimings
 {
@@ -268,7 +276,9 @@ public sealed partial class MatchEngine
                 ? NarrowedSlotCandidates(prototype, ability, slot, chosen, earlier, legal) : null;
             options.Add(new(slot.Id, slot.Label, TargetSlotKinds.Card, slot.Min, slot.Max, legal.ToArray(), [], NotPrimary: slot.Performing || slot.CostOnly,
                 PlaceKeys: ability is { Move.MovesPerformingSlot: true } ? legal.ToDictionary(id => id, TogetherPlaceKey) : null,
-                NarrowedBy: narrowed is null ? null : slot.NarrowedBy, NarrowedCandidates: narrowed));
+                NarrowedBy: narrowed is null ? null : slot.NarrowedBy, NarrowedCandidates: narrowed,
+                Weights: slot is { TotalWeight: { } weight, TotalLimit: { } } ? legal.ToDictionary(id => id, id => weight(this, Card(id)), StringComparer.Ordinal) : null,
+                MaxTotal: slot.TotalLimit?.Invoke(this, prototype)));
             if (!slot.ProbeDefaultOnlyForLaterSlots) offered.Add((slot.Id, legal.ToArray()));
             if (legal.Count < slot.Min) complete = false;
             else if (slot.Min > 0)

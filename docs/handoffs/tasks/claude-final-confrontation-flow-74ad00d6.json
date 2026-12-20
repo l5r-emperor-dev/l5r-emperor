@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Final Confrontation: a pair of targets over the Duelist's Chi could be chosen; Confirm was refused by the engine and the draft fell back to the performer step (choose the Duelist again). TargetSlot gains TotalWeight/TotalLimit; TargetSlotOption carries Weights/MaxTotal; the multi-target chooser offers a further card only while the total fits, explains a refused click, and shows the running total.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. tools/check-multi-targets-ui.sh: all 7 modes passed, including the new finalconfrontation click regression (Main.FinalConfrontationCapture.cs). Engine test FinalConfrontationScenario asserts the offered weights and limit. check_format.py clean.",
+  "remaining": "A refused Confirm still resets any multi-target draft to its first step (general client behaviour, not changed); the Duelist remains a legal target of his own card.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1600",
+  "branch": "claude/final-confrontation-flow",
+  "updated": "2026-12-20T09:49:58.308065+00:00"
+}
