@@ -32,11 +32,13 @@ public static partial class TrainingOpponent
             // Issue #788: units are only moved into a battlefield the enemy holds (the weakest opposition first); any other destination is a last resort.
             command = command with { Province = a.Movement is null || !x.Memory.UseBattlePolicy ? provinces[0] : provinces.OrderBy(p => EnemyForceAt(x, p) == 0).ThenBy(p => EnemyForceAt(x, p)).ThenBy(p => p).First() };
         // Issue #1185 tuning (provaim): outside a battle, a cut to a Province's strength goes to the opponent's weakest Province, the one the attack will then take.
-        if (Rule(x, "provaim") && x.Odds is null && a.Type == "useAbility" && command.AbilityId is not null && AbilityCatalog.All.TryGetValue(command.AbilityId, out var cut)
+        // Issue #1611: an Attack names a province only as its own target, so a province is never added to an Attack whose option offers none (Kaiu Esumi's card-target Attack cuts the battlefield's province by itself).
+        var mayNameProvince = a.Attack is null || a.Provinces is { Length: > 0 };
+        if (mayNameProvince && Rule(x, "provaim") && x.Odds is null && a.Type == "useAbility" && command.AbilityId is not null && AbilityCatalog.All.TryGetValue(command.AbilityId, out var cut)
             && LowersStrength.IsMatch(AbilityIntent.EffectText(cut.Label ?? "")) && x.Opponent.Provinces.Where(p => !p.Destroyed).OrderBy(p => p.Strength).ThenBy(p => p.Index).FirstOrDefault() is { } weakest)
             command = command with { Province = weakest.Index, TargetPlayerId = x.Opponent.Id };
         // Issue #1003: a cut to a Province's strength goes to the Province under attack, whoever's it would otherwise be offered first.
-        if (x.Odds is { IsAttacker: true } && AttackedProvince(x) is int attacked && LowersAttackedProvince(x, a, command)) command = command with { Province = attacked, TargetPlayerId = x.Opponent.Id };
+        if (mayNameProvince && x.Odds is { IsAttacker: true } && AttackedProvince(x) is int attacked && LowersAttackedProvince(x, a, command)) command = command with { Province = attacked, TargetPlayerId = x.Opponent.Id };
         return command;
     }
 

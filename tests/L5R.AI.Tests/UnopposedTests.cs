@@ -13,6 +13,7 @@ internal static class UnopposedTests
         ("Unopposed attacker short of the Province: it plays the Force boost it lacks and never the Attack; once the Force destroys the Province it passes", AttackerStopsWhenSufficient),
         ("Issue #1003: an unopposed attacker short of the Province may also cut its strength (aimed at the attacked Province) and move Personalities to the battle; it never does either once the Province falls", ProvinceAndMoves),
         ("Issue #1003: it moves its own Personalities to another battlefield only when their Force changes that battle's outcome, and plays Honor for itself or from the opponent; optional bows and destroys stay barred", OtherBattleHonorAndBows),
+        ("Issue #1611: a card-target Attack whose effect cuts the battlefield's province (Kaiu Esumi) is never turned into an attack on the province: the command names no province", AttackNamesNoProvince),
         ("Opposed battle: the gate does not apply (an enemy Personality, bowed or not, makes it opposed) and the old bot is unchanged when the flag is off", OpposedUnchanged),
     ];
 
@@ -64,6 +65,20 @@ internal static class UnopposedTests
         var move = BattlePolicyTests.Use(short6, "help-shadows-move", "own-main");
         Check(PickCommand(short6, move, out _) == "help-shadows-move", "short of the Province: moving a Personality to the battle adds Force and is played");
         Check(PickCommand(Unopposed(8, 7, true), move, out _) == "pass", "once the Province falls the move to this battle is not needed");
+    }
+
+    private static void AttackNamesNoProvince()
+    {
+        // Opposed attack at province 0, the bot short of the Province: Esumi's Ranged Attack offered against the enemy Personality only (no Provinces listed).
+        var view = BattlePolicyTests.Battle(6, 3, 7, botAttacks: true);
+        var esumi = BattlePolicyTests.Use(view, "esumi-attack-lower", "own-main", "enemy-main", ["enemy-main"]) with { Attack = new AttackCueView("Ranged", "own-main", null, ["enemy-main"]) };
+        foreach (var memory in new[] { new BotContext(), new BotContext { UseBattlePolicy = true } })
+        {
+            var command = TrainingOpponent.Choose(view, [BattlePolicyTests.Pass(view), esumi], memory).Command;
+            Check(command is not null, "the bot chose something");
+            if (command!.AbilityId == "esumi-attack-lower")
+                Check(command.Province is null && command.TargetPlayerId is null && command.TargetId == "enemy-main", $"the Attack keeps its card target and names no province: province {command.Province}, player {command.TargetPlayerId}, target {command.TargetId}");
+        }
     }
 
     private static void OtherBattleHonorAndBows()
