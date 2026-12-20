@@ -48,6 +48,9 @@ public partial class Main
             for (var i = 0; i < (crowded ? 6 : 3); i++) SupportFixtureCard(state, p.Id == 0 ? 2060 : 3636, p.Id, battle ? Zone.Battlefield : Zone.Home, battle ? 0 : null);
             SupportFixtureCard(state, 6333, p.Id, Zone.Home); SupportFixtureCard(state, 6339, p.Id, Zone.Home);
             SupportFixtureCard(state, 7675, p.Id, Zone.EventInPlay);
+            // Issue #1618: Fortifications (The Tower of Vigilance) attached to their Provinces -- one under a Region, two stacked on a Province without one.
+            foreach (var (province, bowed) in new[] { (1, false), (3, false), (3, true) })
+                (state.Fortifications ??= new(StringComparer.Ordinal))[SupportFixtureCard(state, 10612, p.Id, Zone.Home, null, bowed).Id] = province;
         }
         SupportFixtureCard(state, 6481, 0, Zone.Hand);
         return (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [state])!;
@@ -108,7 +111,25 @@ public partial class Main
                 SupportRequire(r.GetGlobalRect().Position.Y < d.GetGlobalRect().Position.Y, "Region is not attached under its Dynasty card");
                 SupportRequire(r.Card.OwnerId == owner.Id && r.Card.ProvinceIndex == province.Index, "Region ownership/position drift");
             }
-        foreach (var tile in _tiles.Where(t => t.Card.Zone is Zone.Region or Zone.Celestial))
+        // Issue #1618: each Fortification is drawn once, on its own Province (above the Region or the Dynasty card, the oldest farthest), never among the home Holdings.
+        foreach (var owner in View.Players)
+            foreach (var province in owner.Provinces.Where(p => !p.Destroyed && p.FortificationIds is { Length: > 0 }))
+            {
+                var dynasty = _tiles.Single(t => t.Card.Id == province.Card!.Id).GetGlobalRect().Position.Y;
+                var region = province.Region is { } r ? _tiles.Single(t => t.Card.Id == r.Id).GetGlobalRect().Position.Y : dynasty;
+                var previous = float.NegativeInfinity;
+                foreach (var id in province.FortificationIds!)
+                {
+                    var tiles = _tiles.Where(t => t.Card.Id == id).ToArray();
+                    SupportRequire(tiles.Length == 1, $"Fortification {id} is drawn {tiles.Length} times");
+                    var y = tiles[0].GetGlobalRect().Position.Y;
+                    SupportRequire(y < region && y < dynasty, $"Fortification {id} is not attached above its Province's cards");
+                    SupportRequire(y > previous, $"Fortifications on Province {province.Index + 1} are not stacked in order");
+                    SupportRequire(_holdingRows.TryGetValue(owner.Id, out var rows) && !rows.SelectMany(row => row).Any(c => c.Id == id), $"Fortification {id} is also in the home Holdings");
+                    previous = y;
+                }
+            }
+        foreach (var tile in _tiles.Where(t => t.Card.Zone is Zone.Region or Zone.Celestial || t.Card.Definition?.Keywords?.Contains("Fortification") == true))
             SupportRequire(tile.FaceCornersOnViewport().All(p => _tableViewport.GetGlobalRect().Grow(2).HasPoint(p)), "Support card clipped outside fitted table");
     }
     private async void CaptureSupports()

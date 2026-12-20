@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Fortifications (The Tower of Vigilance) are drawn on the Province they are attached to: a strip above the Region (or the Dynasty card), any number stacked oldest farthest, each hoverable and clickable; no longer in the home Holdings row. The engine already attached them (MatchState.Fortifications / ProvinceView.FortificationIds), verified on Mendon's autosave.",
+  "validation": "bash tools/check-support-cards.sh: all 7 native modes REGIONS_CELESTIALS_PASS (default, compact-opponent, crowded, crowded-opponent, motion, dynasty-flow, doji) with the fixture now holding a Tower under a Region and two (one bowed) on a Province without one; new layout asserts: drawn once, above the Province's cards, stacked in order, not in the Holdings. Screenshot inspected.",
+  "remaining": "Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1618",
+  "branch": "claude/1618-fortification-board",
+  "updated": "2026-12-20T23:04:37.184704+00:00"
+}
