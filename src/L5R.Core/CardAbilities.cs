@@ -10818,6 +10818,7 @@ public sealed partial class MatchEngine
         // Issue #1436 (Mendon): Moksha Patam's token is a trait of "after an action resolves" -- before any Reaction to that moment, so before the after-action windows below, which return
         // early and never reach FinishActionEffectTracking (Akodo Uehara's Honor gain was lost behind the bow-Reaction window).
         ApplyMokshaPatamTokens();
+        Wave738JadeStraighten(source?.Id); // issue #1616: the Jade Championship's trait, before the windows below (which return early)
         if (OpenBowReactionWindow(player.Id, bowedBeforeAction, closesTo)) return;
         // Stormless Fury (issue #276 follow-up): a chance to react to a Battle action having just
         // resolved with an identifiable performer (only a Battle-timed ability qualifies).

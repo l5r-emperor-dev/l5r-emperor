@@ -598,6 +598,7 @@ public sealed partial class MatchEngine
         // its source's actions carry; in the Battle phase only a Battle action can have been taken.
         if (_state.Cards.TryGetValue(sourceCardId, out var deferredSource))
             NoteResolvedActionCounts(Player(playerId), _state.Phase == Phase.Battle ? "Battle" : "Open", deferredSource);
+        Wave738JadeStraighten(sourceCardId); // issue #1616: the Jade Championship's trait after a Spell's look or search (Control Your Destiny)
         if (bowedBefore is not null && OpenBowReactionWindow(playerId, bowedBefore.ToHashSet(StringComparer.Ordinal), 1 - playerId)) return;
         if (OpenOverconfidentDrawWindow(1 - playerId)) return;
         NextAction(playerId, TfStrategiesAKeepsPriority(playerId, sourceCardId) || SearchPlayKeepsPriority(playerId)); // Death of the Winds (issue #622) and Gozu (issue #667): the player takes the additional action it granted
