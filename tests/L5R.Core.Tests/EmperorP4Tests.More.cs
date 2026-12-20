@@ -46,6 +46,12 @@ internal static partial class EmperorP4Tests
         Accept(e, Use(e, 1, EmperorP4MoreAbilities.PowerOfStrength, card.Id, performerId: brute.Id, selections: [Pick("first", first.Id), Pick("other", other.Id)]));
         var choices = ChoiceIds(e, 1);
         Check(choices.Contains($"bow-{first.Id}") && choices.Contains($"bow-{other.Id}"), "bow either: " + string.Join(",", choices));
+        // Issue #1595: each option names its role and carries its card, so hovering it in the sidebar highlights that Personality.
+        var offered = e.QueryActions(1).Where(a => a.Type == "chooseEffect").ToArray();
+        var bowFirst = offered.Single(a => a.Command?.Choice == $"bow-{first.Id}"); var bowOther = offered.Single(a => a.Command?.Choice == $"bow-{other.Id}");
+        Check(bowFirst.DecisionCandidateIds is [var f] && f == first.Id && bowOther.DecisionCandidateIds is [var o] && o == other.Id, "each option carries its card");
+        Check(bowFirst.Label.Contains("first target", StringComparison.Ordinal) && bowFirst.Label.Contains("strength", StringComparison.Ordinal)
+            && bowOther.Label.Contains("second target", StringComparison.Ordinal) && bowOther.Label.Contains("the Attack's target", StringComparison.Ordinal), bowFirst.Label + " | " + bowOther.Label);
         Choose(e, 1, $"bow-{first.Id}");
         Check(C(e, first).Bowed, "the chosen one bowed");
         Eq(C(e, other).Zone, Zone.Dead, "the Ranged 3 Attack destroyed the other (2F)");

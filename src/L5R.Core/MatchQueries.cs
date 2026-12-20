@@ -285,12 +285,12 @@ public sealed partial class MatchEngine
                     else AddTargetedReaction(enteringCard, reactionId, used ? "This reaction has already been used." : null);
                 }
                 // Singh Remnants' shape: a DIFFERENT card (hand or discard pile) watching this entry,
-                // only relevant once a Personality is what entered.
+                // only relevant once a Personality is what entered. Validated like a submitted command (issue #1604: Singh Remnants was offered for a PH 1 Yasuki Tono).
                 if (Definition(enteringCard).Type == CardType.Personality)
                     foreach (var (card, watchId) in _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone is Zone.Hand or Zone.FateDiscard)
                         .SelectMany(c => (Definition(c).Abilities ?? []).Select(a => (Card: c, Id: a)))
                         .Where(x => AbilityCatalog.All.TryGetValue(x.Id, out var def) && def.Timing == "Reaction" && def.Trigger == "any-personality-enters-play"))
-                        AddReaction(card, watchId);
+                        AddReaction(card, watchId, validate: true);
                 // The Spider's Web (issue #486, batch 3): the controller's own Stronghold watching the entry, one option per legal Weapon in the hand.
                 foreach (var watchId in StrongholdEntryWatchers(playerId, enteringCard))
                     AddTargetedReaction(Card(player.StrongholdId), watchId, null);
@@ -371,7 +371,7 @@ public sealed partial class MatchEngine
             {
                 var card = Card(battleActionPending.CardId!);
                 foreach (var reactionId in AbilityIdsOf(card).Where(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "after-battle-action-resolves"))
-                    AddReaction(card, reactionId, validate: card.Zone != Zone.Hand); // issue #830: an in-play watcher with a printed condition (Shosuro Hawado - exp: "if Hawado is at the current battlefield") is listed disabled, with ValidateAbility's reason, instead of as a button that is refused
+                    AddReaction(card, reactionId, validate: true); // issue #1609: a hand copy's in-play half (Stormless Fury's bow) was offered unvalidated and always refused. Issue #830: an in-play watcher with a printed condition (Shosuro Hawado - exp: "if Hawado is at the current battlefield") is listed disabled, with ValidateAbility's reason, instead of as a button that is refused
             }
             Add("declineReaction", "Pass reaction", Command("declineReaction"));
         }

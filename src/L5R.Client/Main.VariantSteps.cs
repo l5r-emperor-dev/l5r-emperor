@@ -27,13 +27,16 @@ public partial class Main
 
     // Issue #1228: the modes of one printed ability (Wall of Honor's "increase or decrease", Inspired Devotion's two bonuses) are separate abilities in Core that share one use, have no target and
     // name a performer. They are one play: the card is clicked, the performer is clicked on the table, and the mode is asked last. Reactions keep their own flow.
+    // Issue #1613: Core can also name the modes of a targeted action (AbilityModes: Kaiu Esumi's +2 or -2); those are asked before the target.
     private static AbilityDefinition? ModalAbility(ActionOption option) => option.Command?.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var ability)
-        && ability.UsageKey is not null && ability.Target == "none" && ability.Performer is not null && ability.Timing != "Reaction" ? ability : null;
+        && ability.UsageKey is not null && ability.Timing != "Reaction" && (ability.Target == "none" && ability.Performer is not null || AbilityModes.ModeLabel(id) is not null) ? ability : null;
 
     /// <summary>The modes Core enables for the drafted performer, one option each; empty unless there is more than one to choose between.</summary>
     private ActionOption[] ModeVariants(ActionOption option)
     {
-        if (ModalAbility(option) is not { } ability || option.Command!.PerformerId is not { } performer) return [];
+        if (ModalAbility(option) is not { } ability) return [];
+        var performer = option.Command!.PerformerId;
+        if (performer is null && AbilityModes.ModeLabel(option.Command.AbilityId) is null) return [];
         var modes = Actions.Where(a => a.Enabled && a.Type == option.Type && a.CardId == option.CardId && a.AlternativeCost is null && a.Command?.PerformerId == performer
             && ModalAbility(a)?.UsageKey == ability.UsageKey).GroupBy(a => a.Command!.AbilityId).Select(g => g.First()).ToArray();
         return modes.Length > 1 ? modes : [];
@@ -42,6 +45,7 @@ public partial class Main
     /// <summary>What a mode does: its ability's text after the shared cost or performer ("Increase the strength of ...").</summary>
     private static string ModeLabel(ActionOption option)
     {
+        if (AbilityModes.ModeLabel(option.Command?.AbilityId) is { } named) return named;
         var label = FlowLabel(option);
         var colon = label.IndexOf(": ", StringComparison.Ordinal);
         return colon >= 0 ? label[(colon + 2)..] : label;

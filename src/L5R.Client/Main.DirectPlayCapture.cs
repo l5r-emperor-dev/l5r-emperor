@@ -202,6 +202,23 @@ public partial class Main
             SupportRequire(FindCard(lishan.Id)?.Zone == Zone.Home && View.Players[0].Honor == wallHonor + 2 && View.Events.Any(e => e.Message.Contains("Wall of Honor:", StringComparison.Ordinal) && e.Message.Contains("-1 strength", StringComparison.Ordinal)),
                 $"Wall of Honor resolved: Lishan home, the battlefield's province at -1 strength, 2 Honor gained (Lishan {FindCard(lishan.Id)?.Zone}, Honor {wallHonor} -> {View.Players[0].Honor}; {string.Join(" ; ", View.Events.TakeLast(5).Select(l => l.Message))})");
 
+            // Issue #1613: Kaiu Esumi's +2 or -2 is one play whose outcome is asked before the Attack's target.
+            CardInstance esumi = null!;
+            await LoadDirectPlay(s => { BattleSetup(s); esumi = SupportFixtureCard(s, 4109, 0, Zone.Battlefield, 0); });
+            var esumiFoe = View.Players[1].Army.First(c => c.Definition?.Type == CardType.Personality); // BattleSetup's enemy unit
+            var esumiView = FindCard(esumi.Id)!;
+            SupportRequire(PlayChoices(esumiView).Count(c => c.Option.Type == "useAbility") == 1, "Kaiu Esumi's +2 and -2 are one play: " + string.Join(" | ", PlayChoices(esumiView).Select(c => c.Key)));
+            await SupportClick(_tiles.Single(t => t.Card.Id == esumi.Id)); await EventFrames(6);
+            var outcomes = StabilizationButtons(_inspector).Where(b => b.HasMeta("choice_row")).ToArray();
+            SupportRequire(AttackTargetActive && outcomes.Length == 2 && outcomes.Any(b => b.Text.StartsWith("+2", StringComparison.Ordinal)) && outcomes.Any(b => b.Text.StartsWith("-2", StringComparison.Ordinal)),
+                "Clicking Kaiu Esumi asks +2 or -2 first: " + string.Join(" | ", outcomes.Select(b => b.Text)) + " · " + StabilizationText(_inspector));
+            await SupportCapture("-esumi-outcome");
+            await SupportClick(outcomes.Single(b => b.Text.StartsWith("-2", StringComparison.Ordinal))); await EventFrames(6);
+            SupportRequire(_chosen?.Command?.AbilityId == "esumi-attack-lower" && !ChoiceStepActive && _chosen.TargetIds?.Contains(esumiFoe.Id) == true, "-2 chosen, then the Attack's target is asked");
+            ChooseAttackTarget(AttackChoice.Card, esumiFoe.Id); await EventFrames(4);
+            SupportRequire(_chosen?.Command is { AbilityId: "esumi-attack-lower" } esumiCommand && esumiCommand.TargetId == esumiFoe.Id && esumiCommand.Province is null, "The drafted Attack keeps -2 and targets the enemy Personality");
+            await SupportCapture("-esumi-target");
+
             // Issue #1358: the card details repeat the engine's text only when it differs from the printing the scan shows.
             await LoadDirectPlay(s => { s.Phase = Phase.Action; SupportFixtureCard(s, 10242, 0, Zone.Home); SupportFixtureCard(s, 9817, 1, Zone.Home); });
             var nairuko = FindCardByName("Isawa Nairuko")!; var yoyugi = FindCardByName("Kitsuki Yoyugi")!;

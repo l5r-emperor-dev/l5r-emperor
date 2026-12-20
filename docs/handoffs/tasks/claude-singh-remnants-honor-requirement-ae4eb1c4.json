@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Singh Remnants' entering-play Reaction (any-personality-enters-play watchers in hand or discard) is now validated when listed, so a Personality below the Follower's Personal Honor Requirement (Yasuki Tono, PH 1, vs Requirement 3) sees it disabled with the reason instead of offered as usable. Submitting was already refused.",
+  "validation": "PassiveAttackDefenseAndEntryWatch extended: the PH 1 entry lists the watcher disabled with the Honor Requirement reason; it fails without the fix and passes with it. TrainingPersonalityEntryWatch still passes (PH 3 offered enabled). Full tools/check.sh --skip-client run recorded in the PR.",
+  "remaining": "Not hand-played in the client; the disabled option shows its reason in the reaction list like other unusable watchers.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1604",
+  "branch": "claude/singh-remnants-honor-requirement",
+  "updated": "2026-12-20T12:46:14.870661+00:00"
+}

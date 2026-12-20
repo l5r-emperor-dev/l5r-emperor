@@ -33,7 +33,9 @@ public static class EmperorP4MoreAbilities
         // your performer's Gold Cost: Bow one of them. Ranged Attack with strength equal to the first target's Force, which may only target the other Personality (if legal)."
         all[PowerOfStrength] = new("Battle", "Choose your performing unbowed Personality with 7 or higher base Force and target two enemy Personalities, each with unit Gold Cost lower than your performer's Gold Cost: Bow one of them. Ranged Attack with strength equal to the first target's Force, which may only target the other Personality (if legal)",
             "slots", Performer: StrongPerformer,
-            Slots: [new("first", EnemyUnitGoldBelowPerformer, "The first enemy Personality"), new("other", EnemyUnitGoldBelowPerformer, "The other enemy Personality")]);
+            // Issue #1595: each slot says what it is for (which one is bowed is chosen after, from either). Keep "enemy": the training bot reads it to pick the side.
+            Slots: [new("first", EnemyUnitGoldBelowPerformer, "First enemy Personality: its Force is the Ranged Attack's strength"),
+                    new("other", EnemyUnitGoldBelowPerformer, "Second enemy Personality: the only one the Ranged Attack may hit")]);
         // The Ranged Attack of Power of Strength's second effect: never offered as an action of its own.
         all[PowerOfStrengthAttack] = new("Battle", "Ranged Attack with strength equal to the first target's Force, which may only target the other Personality", "attack");
         // Asset Denial (oracle-l5r-634): "Open: Bow your performing Ninja Personality and target a Retainer: Destroy it." and "Battle: Choose your performing Ninja Personality with no non-Ninja
@@ -116,53 +118,65 @@ public sealed partial class MatchEngine
         switch (id)
         {
             case EmperorP4MoreAbilities.PowerOfStrength:
-            {
-                var first = SlotCards(command, "first").Single(); var other = SlotCards(command, "other").Single();
-                var options = new[] { first, other }.Select(c => new EffectOption($"bow-{c.Id}", $"Bow {Definition(c).Name} ({c.Id})", [P4PowerBowEffect + c.Id])).ToArray();
-                SpendHandPlayedCard(player, source);
-                return BeginP4ListedChoice(command, player.Id, options, $"{name}: bow one of them; then a Ranged Attack with the first target's Force that may only target the other.",
-                    consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
-            }
+                {
+                    var first = SlotCards(command, "first").Single(); var other = SlotCards(command, "other").Single();
+                    // Issue #1595: each option names its target's role, and carries its card so the sidebar highlights it on the table.
+                    var firstName = Definition(first).Name; var otherName = Definition(other).Name; var force = CardForce(first);
+                    var options = new[]
+                    {
+                    new EffectOption($"bow-{first.Id}", $"Bow {firstName} (first target, Force {force}: the Attack's strength)", [P4PowerBowEffect + first.Id], first.Id),
+                    new EffectOption($"bow-{other.Id}", $"Bow {otherName} (second target: the Attack's target)", [P4PowerBowEffect + other.Id], other.Id),
+                };
+                    SpendHandPlayedCard(player, source);
+                    return BeginP4ListedChoice(command, player.Id, options, $"{name}: bow {firstName} or {otherName}. Then a Ranged Attack with {firstName}'s Force ({force}) that may only target {otherName}.",
+                        consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
+                }
             case EmperorP4MoreAbilities.AssetDenialDestroy:
                 if (target is not null && InPlay(target)) DestroyTargetCard(target, player.Id);
                 return false;
             case EmperorP4MoreAbilities.AssetDenialHome:
             case EmperorP4MoreAbilities.AssetDenialBattlefield:
-            {
-                var ninja = Card(command.PerformerId!);
-                var wasAt = (ninja.Zone, ninja.ProvinceIndex);
-                ExecuteMove(command, ability, source, target);
-                if ((ninja.Zone, ninja.ProvinceIndex) != wasAt && InPlay(ninja)) StraightenUnit(ninja);
-                var options = _state.Players.SelectMany(p => p.Provinces.Where(pr => !pr.Destroyed && pr.CardId is not null).Select(pr => (Player: p, Province: pr)))
-                    .Select(x => new EffectOption($"discard-{x.Player.Id}-{x.Province.Index}",
-                        $"Discard the card in {x.Player.Name}'s province {x.Province.Index + 1} ({(Card(x.Province.CardId).FaceUp ? Definition(Card(x.Province.CardId)).Name : "face-down")})",
-                        [$"{P4ProvinceDiscardEffect}{x.Player.Id}:{x.Province.Index}"])).ToArray();
-                SpendHandPlayedCard(player, source);
-                return BeginP4ListedChoice(command, player.Id, options, $"{name}: discard a card in a province.", consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
-            }
+                {
+                    var ninja = Card(command.PerformerId!);
+                    var wasAt = (ninja.Zone, ninja.ProvinceIndex);
+                    ExecuteMove(command, ability, source, target);
+                    if ((ninja.Zone, ninja.ProvinceIndex) != wasAt && InPlay(ninja)) StraightenUnit(ninja);
+                    var options = _state.Players.SelectMany(p => p.Provinces.Where(pr => !pr.Destroyed && pr.CardId is not null).Select(pr => (Player: p, Province: pr)))
+                        .Select(x => new EffectOption($"discard-{x.Player.Id}-{x.Province.Index}",
+                            $"Discard the card in {x.Player.Name}'s province {x.Province.Index + 1} ({(Card(x.Province.CardId).FaceUp ? Definition(Card(x.Province.CardId)).Name : "face-down")})",
+                            [$"{P4ProvinceDiscardEffect}{x.Player.Id}:{x.Province.Index}"])).ToArray();
+                    SpendHandPlayedCard(player, source);
+                    return BeginP4ListedChoice(command, player.Id, options, $"{name}: discard a card in a province.", consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
+                }
             case EmperorP4MoreAbilities.NoTimeNegate:
                 NegateAnnouncedAction(source!);
                 return false;
             case EmperorP4MoreAbilities.NoTimeRehonor:
-            {
-                var performer = Card(command.PerformerId!);
-                Rehonor(performer);
-                P4.NoTimeWatches.Add(new(performer.Id, player.Id, _state.TurnNumber, _state.BattleNumber, name));
-                Emit("watchSet", $"{name}: after the next time this turn {player.Name} loses Honor from another player's card effect, {Definition(performer).Name} gets three +1F Revenge tokens.", player.Id, performer.Id);
-                return false;
-            }
-            case EmperorP4MoreAbilities.SecretReserveStraighten:
-            {
-                var items = SlotCards(command, "items").Where(InPlay).ToArray();
-                foreach (var item in items) Straighten(item);
-                P4.TransferQueue = items.Select(i => i.Id).ToList();
-                SpendHandPlayedCard(player, source);
-                return OpenNextSecretReserveStep(command, player.Id, new()
                 {
-                    Command = command, PlayerId = player.Id, Negated = _state.NegatedEffects.ToList(), ConsumedGrant = consumedGrant, PlayedFromDiscard = playedFromDiscard,
-                    OpponentHonorBefore = opponentHonorBefore, BowedBefore = bowedBefore.ToList(), PreExistingGrants = preExistingGrants.ToList()
-                });
-            }
+                    var performer = Card(command.PerformerId!);
+                    Rehonor(performer);
+                    P4.NoTimeWatches.Add(new(performer.Id, player.Id, _state.TurnNumber, _state.BattleNumber, name));
+                    Emit("watchSet", $"{name}: after the next time this turn {player.Name} loses Honor from another player's card effect, {Definition(performer).Name} gets three +1F Revenge tokens.", player.Id, performer.Id);
+                    return false;
+                }
+            case EmperorP4MoreAbilities.SecretReserveStraighten:
+                {
+                    var items = SlotCards(command, "items").Where(InPlay).ToArray();
+                    foreach (var item in items) Straighten(item);
+                    P4.TransferQueue = items.Select(i => i.Id).ToList();
+                    SpendHandPlayedCard(player, source);
+                    return OpenNextSecretReserveStep(command, player.Id, new()
+                    {
+                        Command = command,
+                        PlayerId = player.Id,
+                        Negated = _state.NegatedEffects.ToList(),
+                        ConsumedGrant = consumedGrant,
+                        PlayedFromDiscard = playedFromDiscard,
+                        OpponentHonorBefore = opponentHonorBefore,
+                        BowedBefore = bowedBefore.ToList(),
+                        PreExistingGrants = preExistingGrants.ToList()
+                    });
+                }
             default:
                 return null;
         }
@@ -208,24 +222,24 @@ public sealed partial class MatchEngine
             case EmperorP4MoreAbilities.SecretReserveStraighten:
                 return OpenNextSecretReserveStep(pending.Command, pending.PlayerId, pending);
             case EmperorP4MoreAbilities.PowerOfStrength:
-            {
-                var command = pending.Command;
-                var attacker = Player(command.PlayerId);
-                var performer = Card(command.PerformerId!);
-                var first = SlotCards(command, "first").Single(); var other = SlotCards(command, "other").Single();
-                var ability = AbilityCatalog.All[EmperorP4MoreAbilities.PowerOfStrengthAttack];
-                var probe = new GameCommand("useAbility", attacker.Id, _state.Version, command.CardId, AbilityId: EmperorP4MoreAbilities.PowerOfStrengthAttack, PerformerId: performer.Id);
-                var targetId = InPlay(other) && LegalAttackTarget(EmperorP4MoreAbilities.PowerOfStrengthAttack, ability, probe, attacker, performer, other) ? other.Id : null;
-                var strength = InPlay(first) ? CardForce(first) : Definition(first).Force;
-                Emit("powerOfStrengthAttack", $"Power of Strength: a Ranged {strength} Attack{(targetId is null ? " with no legal target" : $" against {Definition(other).Name}")}.", attacker.Id, targetId);
-                var running = _runningCommand; _runningCommand = command;
-                _state.NegatedEffects = pending.Negated.ToList();
-                bool deferred;
-                try { deferred = ResolveOrDeferAttack(EmperorP4MoreAbilities.PowerOfStrengthAttack, attacker, targetId, performer.Id, pending.ConsumedGrant, strengthOverride: strength); }
-                finally { _runningCommand = running; }
-                if (!deferred) _state.NegatedEffects.Clear();
-                return deferred;
-            }
+                {
+                    var command = pending.Command;
+                    var attacker = Player(command.PlayerId);
+                    var performer = Card(command.PerformerId!);
+                    var first = SlotCards(command, "first").Single(); var other = SlotCards(command, "other").Single();
+                    var ability = AbilityCatalog.All[EmperorP4MoreAbilities.PowerOfStrengthAttack];
+                    var probe = new GameCommand("useAbility", attacker.Id, _state.Version, command.CardId, AbilityId: EmperorP4MoreAbilities.PowerOfStrengthAttack, PerformerId: performer.Id);
+                    var targetId = InPlay(other) && LegalAttackTarget(EmperorP4MoreAbilities.PowerOfStrengthAttack, ability, probe, attacker, performer, other) ? other.Id : null;
+                    var strength = InPlay(first) ? CardForce(first) : Definition(first).Force;
+                    Emit("powerOfStrengthAttack", $"Power of Strength: a Ranged {strength} Attack{(targetId is null ? " with no legal target" : $" against {Definition(other).Name}")}.", attacker.Id, targetId);
+                    var running = _runningCommand; _runningCommand = command;
+                    _state.NegatedEffects = pending.Negated.ToList();
+                    bool deferred;
+                    try { deferred = ResolveOrDeferAttack(EmperorP4MoreAbilities.PowerOfStrengthAttack, attacker, targetId, performer.Id, pending.ConsumedGrant, strengthOverride: strength); }
+                    finally { _runningCommand = running; }
+                    if (!deferred) _state.NegatedEffects.Clear();
+                    return deferred;
+                }
             default:
                 return false;
         }
@@ -245,8 +259,15 @@ public sealed partial class MatchEngine
                 .Append(new EffectOption($"keep-{item.Id}", $"Keep {Definition(item).Name} on {Definition(Card(item.AttachedTo)).Name}", [P4KeepEffect + item.Id])).ToArray();
             _state.PendingEffectChoice = new()
             {
-                Command = command, PlayerId = playerId, Negated = template.Negated.ToList(), ConsumedGrant = template.ConsumedGrant, PlayedFromDiscard = template.PlayedFromDiscard,
-                OpponentHonorBefore = template.OpponentHonorBefore, BowedBefore = template.BowedBefore.ToList(), PreExistingGrants = template.PreExistingGrants.ToList(), Options = options.ToList()
+                Command = command,
+                PlayerId = playerId,
+                Negated = template.Negated.ToList(),
+                ConsumedGrant = template.ConsumedGrant,
+                PlayedFromDiscard = template.PlayedFromDiscard,
+                OpponentHonorBefore = template.OpponentHonorBefore,
+                BowedBefore = template.BowedBefore.ToList(),
+                PreExistingGrants = template.PreExistingGrants.ToList(),
+                Options = options.ToList()
             };
             _state.PendingChoice = new("effectChoice", playerId, command.CardId, $"Secret Reserve: you may transfer {Definition(item).Name} to another Personality you control.", command.PlayerId);
             _state.PriorityPlayerId = playerId; _state.ConsecutivePasses = 0;

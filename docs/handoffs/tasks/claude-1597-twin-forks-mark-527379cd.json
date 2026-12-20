@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Twin Forks City: Core lists the duel winner's live shield as a public protective restriction row (kind twinForks, source the Stronghold); the client's restriction rail draws it with the deck builder's Crane Clan mon. It disappears when the shield is spent or the turn ends.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. TwinForksCityShield asserts both seats see the row and that it is gone once spent. tools/check-status-rails.sh passed at normal and small resolutions; the twinForks screenshot shows the Crane mon beside each in-play card type. check_format.py clean.",
+  "remaining": "Not hand-played in a real duel.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1597",
+  "branch": "claude/1597-twin-forks-mark",
+  "updated": "2026-12-19T23:44:00.746033+00:00"
+}

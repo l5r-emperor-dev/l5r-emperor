@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Stormless Fury (#1609): the after-battle-action-resolves reaction window listed a hand copy's reactions without validation, so its in-play bow half ('if this Shugenja is at the current battlefield') was offered as usable and always refused; the bot retried it 200 times and the game stalled. All reactions in that window are now validated when listed, so the hand copy's bow is disabled with its reason and the attach stays usable.",
+  "validation": "StormlessFuryBow extended: the hand copy does not offer its bow and still attaches; fails before the fix, passes after. 308 related cases pass. The recreated Aramasu's Legacy deck that stalled now plays a full bot game against the pinned Lion with 0 refusals (scratch harness, seed 20261220). Full tools/check.sh --skip-client run recorded in the PR.",
+  "remaining": "Not hand-played in the client.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1609",
+  "branch": "claude/1609-stormless-fury-bow",
+  "updated": "2026-12-20T19:21:33.495316+00:00"
+}

@@ -47,6 +47,15 @@ public partial class Main
         if (!AttackTargetActive || PresentationBusy) return false;
         var action = _chosen!; var command = action.Command!; _guide.Visible = false;
         if (PerformerStepActive) { RenderPerformerStep(); return true; } // choosing flow (issue #1004): the performer is asked first
+        if (ChoiceStepActive) // issue #1613: the action's mode (Kaiu Esumi's +2 or -2) before its target; choosing a mode starts the target step afresh
+        {
+            _sidebarHeader.AddChild(Palette.Text("CHOOSE ONE", 19, title: true));
+            var printed = FlowLabel(action); var sentence = printed.IndexOf(". ", StringComparison.Ordinal); // the shared part only: the outcome is what is being asked
+            _inspector.AddChild(Palette.Wrapped((sentence > 0 ? printed[..(sentence + 1)] : printed) + " Choose its outcome, then its target.", 18, Palette.Gold));
+            RenderChoicePicker(action);
+            _decisionActions.AddChild(SidebarSkin.Button("Cancel attack", CancelChoice));
+            return true;
+        }
         var heading = Palette.Text("CHOOSE AN ATTACK TARGET", 19, title: true);
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart; heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; _sidebarHeader.AddChild(heading);
         var actionLabel = command.PerformerId is { } performerId ? action.Label.Replace($" ({performerId})", "", StringComparison.Ordinal) : action.Label;
@@ -97,11 +106,12 @@ public partial class Main
             var inspect = SidebarSkin.Button("Inspect selected card", () => InspectAttackCard(selectedCard));
             inspect.CustomMinimumSize = new(0, 40); inspect.AddThemeFontSizeOverride("font_size", 16); _decisionActions.AddChild(inspect);
         }
-        if (_attackChoice != AttackChoice.Unselected || _performerPicked && PerformerClicks().Count > 0)
+        if (_attackChoice != AttackChoice.Unselected || _performerPicked && PerformerClicks().Count > 0 || _choicePicked && ModeVariants(action).Length > 1)
         {
             var back = SidebarSkin.Button("← Back", () =>
             {
                 if (_attackChoice != AttackChoice.Unselected) { _attackChoice = AttackChoice.Unselected; _chosen = action with { Command = command with { TargetId = null, Province = null } }; RenderInspector(); Highlight(); }
+                else if (_choicePicked && ModeVariants(action).Length > 1) { _choicePicked = false; RenderInspector(); Highlight(); } // issue #1613: back to the mode
                 else { _performerPicked = false; RenderInspector(); Highlight(); }
             });
             back.Name = "FlowBack"; back.Disabled = !DecisionCanSubmit; _decisionActions.AddChild(back);

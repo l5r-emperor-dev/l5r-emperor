@@ -308,7 +308,11 @@ internal static partial class EmperorRemainingATests
         var chi4 = Add(b, "training-lion-veteran", 1, Zone.Battlefield, province: 0); // Chi 4
         var e2 = MatchEngine.FromTestState(b);
         Check(!CanUse(e2, 0, "final-confrontation-bow", card.Id, notDuelist.Id) && !CanUse(e2, 0, "final-confrontation-bow", card.Id, bowedDuelist.Id), "only an unbowed Duelist may perform");
-        var command = Enabled(e2, 0, "final-confrontation-bow", card.Id, duelist.Id).Command!;
+        var offer = Enabled(e2, 0, "final-confrontation-bow", card.Id, duelist.Id);
+        var command = offer.Command!;
+        // Issue #1600: the offer carries each target's Chi and the Duelist's, so a viewer never lets a pair over the total be confirmed.
+        var slot = offer.Slots!.Single();
+        Check(slot.MaxTotal == 4 && slot.Weights is { } w && w[chi3.Id] == 3 && w[chi2a.Id] == 2 && w[chi4.Id] == 4 && w.Count == slot.CardIds.Length, $"the Chi budget: max {slot.MaxTotal}, weights {string.Join(",", slot.Weights ?? [])}");
         Reject(e2, command with { Selections = [Pick("targets", chi3.Id, chi2a.Id)], TargetId = null }); // 5 > 4
         Reject(e2, command with { Selections = [Pick("targets", chi2a.Id, chi2b.Id, chi3.Id)], TargetId = null }); // three
         var ok = MatchEngine.FromTestState(e2.State);

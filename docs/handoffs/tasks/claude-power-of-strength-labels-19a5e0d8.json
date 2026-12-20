@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Power of Strength: the two target slots and the bow choice now say which Personality sets the Ranged Attack's strength and which it may hit; each bow option carries its card so hovering it in the sidebar highlights it on the table. Slot labels keep 'enemy', which the training bot reads.",
+  "validation": "bash tools/check.sh --skip-client: all requested checks passed. Power of Strength tests (emperor-p4, single-audit-1) pass, including a new assertion on the options' labels and card ids.",
+  "remaining": "Not hand-played; confirm the wording and hover highlight in the client.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1595",
+  "branch": "claude/power-of-strength-labels",
+  "updated": "2026-12-19T22:45:07.557643+00:00"
+}

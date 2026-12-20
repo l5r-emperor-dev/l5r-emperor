@@ -147,6 +147,7 @@ var tests = new (string Name, Action Run)[]
     ("Reserve (issue #184): a Dynasty Personality recruited as an absent battle action straight to the battlefield (no presence of the recruiter's own required, only enemy presence, face up only), and a non-Spell Fate card attached via Equip (Battle) the same way a Spell is, but without the bonus Additional Action", ReserveKeyword),
     ("Discipline (issue #184): a card played from a discard pile, paying its own printed Gold cost, resolving its effect, then removed from the game (the new Zone.RemovedFromGame/PlayerView.RemovedFromGame) rather than left in the discard pile; unusable from hand; unaffected by an earlier, unrelated discard the same turn", DisciplineKeyword),
     ("Dishonor/Rehonor (issue #186): the Personal-Honor override (Utaku Chikako's shape), GainHonorFromPerformer negating a dishonorable performer's own Honor-granting ability and rehonoring them instead, and battle resolution rehonoring a dishonorable winner/tier and negating the full Honor gain (a tie's rehonoring happens before its own mutual destruction, so no double penalty); a win that gains no Honor (an undefended province) rehonors nobody, and Plains of the Maiden's gain is the one replaced (issue #1325)", DishonorRehonorMechanics),
+    ("Follower Honor Requirement audit (issue #1606): Singh Remnants (Requirement 3) is neither offered nor attachable to Yasuki Tono (PH 1) or a dishonorable PH 3 Personality, by Equip or by its own entry Reaction; Utaku Chikako restores only her dishonorable Battle Maidens' base Personal Honor, so a PH 1 Maiden still fails and a non-Maiden stays at 0", FollowerHonorRequirementAudit),
     ("Utaku Chikako (issue #186): the real card's own Personal-Honor override, and her Limited ability (gain 2 Honor; may not declare an attack this turn, a broad restriction on the assignment itself that resets next turn)", UtakuChikako),
     ("Kiho keyword and discard-to-hand primitive (issue #190): Volcano Tattoo's own Fire Kiho Battle ability (Togashi Meiyu as the Tattooed Monk performer), and Hunter of Harmony returning it from the Fate discard pile 'freshly drawn' so it may be used again the same turn", KihoDiscardToHand),
     ("Multi-keyword Target/Performer requirement (issue #190): a card may name any number of keywords, all independently required regardless of order (e.g. 'a Tattooed Monk') -- a card with only one of the two required keywords does not qualify", MultiKeywordRequirement),
@@ -5198,6 +5199,10 @@ static void PassiveAttackDefenseAndEntryWatch()
         var payment = e.PaymentOptions(0, 3).First();
         Accept(e, new GameCommand("purchase", 0, e.Version, CardId: lowHonorId, SourceIds: payment.SourceIds));
         Equal(e.State.PendingChoice?.Type, "proclaim", "In-Clan recruit: the Proclaim-eligible window doubles as this entry's reaction window");
+        // Issue #1604 (Singh Remnants offered for Yasuki Tono, PH 1): the reaction is listed disabled with the reason, not offered as usable.
+        var watchOffers = e.QueryActions(0).Where(a => a.Type == "useAbility" && a.Command?.CardId == watcher.Id).ToArray();
+        Check(watchOffers.Length > 0 && watchOffers.All(a => !a.Enabled && a.Reason == "The Personality does not meet this Follower's Personal Honor Requirement."),
+            "a PH 1 Personality is not offered the Honor Requirement 3 Follower: " + string.Join("; ", watchOffers.Select(a => $"{a.Label}[{a.Enabled}] {a.Reason}")));
         Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: watcher.Id, AbilityId: "training-personality-entry-watch", SourceIds: e.PaymentOptions(0, 2).First().SourceIds)); // PH 1 < Requirement 3
 
         var s2 = MatchEngine.CreateEconomyScenario().State;
@@ -5699,6 +5704,56 @@ static void DishonorRehonorMechanics()
         Check(e.State.Players[1].Provinces[0].Destroyed, "Plains: the undefended province is destroyed");
         Check(!e.State.Cards[veteran.Id].Dishonorable, dishonored ? "Plains: the gain is replaced by rehonoring him" : "Plains: an honorable army stays honorable");
         Equal(e.State.Players[0].Honor, honorBefore + (dishonored ? 0 : 1), dishonored ? "Plains: the Battle Maiden's Honor is not gained" : "Plains: 1 Honor for the surviving Battle Maiden");
+    }
+}
+static void FollowerHonorRequirementAudit()
+{
+    const string singh = "oracle-l5r-7271", tono = "oracle-l5r-9467", chikakoId = "oracle-l5r-10102"; // Singh Remnants: Requirement 3, Gold 2. Yasuki Tono: PH 1. Utaku Chikako: PH 3 Battle Maiden.
+    string[] EquipTargets(MatchEngine e, CardInstance follower) =>
+        e.QueryActions(0).Where(a => a.Type == "equip" && a.CardId == follower.Id && a.Enabled).SelectMany(a => a.TargetIds ?? (a.Command?.TargetId is { } t ? [t] : [])).Distinct().ToArray();
+    GameCommand Equip(MatchEngine e, CardInstance follower, CardInstance host) => Cmd(e, "equip", id: follower.Id, sources: e.PaymentOptions(0, 2).First().SourceIds, target: host.Id);
+    {
+        // Equip: only the honorable PH 3 Personality is offered or accepted.
+        var s = MatchEngine.CreateEconomyScenario().State; s.Phase = Phase.Action; s.PriorityPlayerId = 0; s.ActivePlayerId = 0;
+        var follower = Add(s, singh, 0, Zone.Hand);
+        var lowHonor = Add(s, tono, 0, Zone.Home);
+        var honorable = Add(s, "training-crane-clan-samurai", 0, Zone.Home); // PH 3
+        var dishonored = Add(s, "training-crane-clan-samurai", 0, Zone.Home); dishonored.Dishonorable = true; // PH 3, at most 0 while dishonorable
+        var e = MatchEngine.FromTestState(s);
+        var offered = EquipTargets(e, follower);
+        Check(offered.Contains(honorable.Id) && !offered.Contains(lowHonor.Id) && !offered.Contains(dishonored.Id), "Equip offers Singh Remnants only to the honorable PH 3 Personality: " + string.Join(", ", offered));
+        Reject(e, Equip(e, follower, lowHonor));
+        Reject(e, Equip(e, follower, dishonored));
+        Accept(e, Equip(e, follower, honorable));
+    }
+    {
+        // Utaku Chikako: her dishonorable Battle Maidens keep their base Personal Honor -- no more. A dishonorable PH 1 Maiden still fails Requirement 3, and a
+        // dishonorable non-Maiden stays at 0; Chikako herself (a Battle Maiden, PH 3) meets it while dishonorable.
+        var s = MatchEngine.CreateEconomyScenario().State; s.Phase = Phase.Action; s.PriorityPlayerId = 0; s.ActivePlayerId = 0;
+        var follower = Add(s, singh, 0, Zone.Hand);
+        var chikako = Add(s, chikakoId, 0, Zone.Home); chikako.Dishonorable = true;
+        var lowMaiden = Add(s, "training-battle-maiden", 0, Zone.Home); lowMaiden.Dishonorable = true; // PH 1
+        var notMaiden = Add(s, "training-crane-clan-samurai", 0, Zone.Home); notMaiden.Dishonorable = true; // PH 3, not a Battle Maiden
+        var e = MatchEngine.FromTestState(s);
+        var offered = EquipTargets(e, follower);
+        Check(offered.Contains(chikako.Id) && !offered.Contains(lowMaiden.Id) && !offered.Contains(notMaiden.Id), "with Chikako, only the dishonorable PH 3 Battle Maiden is offered: " + string.Join(", ", offered));
+        Reject(e, Equip(e, follower, lowMaiden));
+        Reject(e, Equip(e, follower, notMaiden));
+        Accept(e, Equip(e, follower, chikako));
+    }
+    {
+        // Singh Remnants' own entry Reaction, the published cards: recruiting Yasuki Tono lists it disabled with the reason, and it cannot be used.
+        var s = MatchEngine.CreateEconomyScenario().State;
+        var tonoId = s.Players[0].Provinces[0].CardId!;
+        s.Cards[tonoId].DefinitionId = tono; s.Cards[tonoId].FaceUp = true;
+        var follower = Add(s, singh, 0, Zone.Hand);
+        var e = MatchEngine.FromTestState(s);
+        Accept(e, new GameCommand("purchase", 0, e.Version, CardId: tonoId, SourceIds: e.PaymentOptions(0, 2).First().SourceIds));
+        var offers = e.QueryActions(0).Where(a => a.Type == "useAbility" && a.Command?.CardId == follower.Id).ToArray();
+        Check(offers.Length > 0 && offers.All(a => !a.Enabled && a.Reason == "The Personality does not meet this Follower's Personal Honor Requirement."),
+            "Singh Remnants is listed disabled for Yasuki Tono: " + string.Join("; ", offers.Select(a => $"{a.Label}[{a.Enabled}] {a.Reason}")));
+        if (e.PaymentOptions(0, 2).FirstOrDefault() is { } pay) Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: follower.Id, AbilityId: "singh-remnants-attach", SourceIds: pay.SourceIds));
+        Check(e.State.Cards[follower.Id].Zone == Zone.Hand, "Singh Remnants stays in hand");
     }
 }
 static void UtakuChikako()

@@ -118,7 +118,8 @@ public static class EmperorRemainingAAbilities
         all["final-confrontation-focus"] = new("FocusEffect", "As a Focus Effect: After this duel ends, if your Personality won it, take the Imperial Favor", "none");
         all["final-confrontation-bow"] = new("Battle", "Choose your performing unbowed Duelist and target one or two Personalities whose total Chi is lower than or equal to your Duelist's Chi: Bow them", "slots",
             Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Duelist"],
-            Slots: [new("targets", "rem-a-personality-chi-lte-performer", "One or two Personalities whose total Chi is at most your Duelist's", 1, 2)]);
+            Slots: [new("targets", "rem-a-personality-chi-lte-performer", "One or two Personalities whose total Chi is at most your Duelist's", 1, 2)
+                { TotalWeight = static (engine, card) => engine.SlotChi(card), TotalLimit = static (engine, command) => engine.PerformerChi(command) }]); // issue #1600: the total, offered to the viewer
         // Footsteps of Madness (oracle-l5r-2629): "Reaction: Before the resolution of an action from a Stronghold, pay Gold equal to the Stronghold's base Gold Production: Negate the action's effects."
         all["footsteps-madness-negate"] = new("Reaction", "Before the resolution of an action from a Stronghold, pay Gold equal to the Stronghold's base Gold Production: Negate the action's effects", "none",
             Trigger: BeforeAnyActionStrategy, Cost: GoldCostRule.StatValue(HeldActionSource, CostStat.GoldProduction, basePrinted: true));
@@ -132,6 +133,10 @@ public static class EmperorRemainingAAbilities
 
 public sealed partial class MatchEngine
 {
+    // Issue #1600: Final Confrontation's target budget (TargetSlot.TotalWeight / TotalLimit): a target's Chi, and the performing Duelist's.
+    internal int SlotChi(CardInstance card) => PersonalityChi(card);
+    internal int? PerformerChi(GameCommand command) => command.PerformerId is { } id && _state.Cards.TryGetValue(id, out var performer) ? PersonalityChi(performer) : null;
+
     /// <summary>The Ring bowed by the action recorded on the action record (Deception Revealed).</summary>
     public const string BowedRingKind = "bowed-ring";
 

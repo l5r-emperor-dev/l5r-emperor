@@ -68,10 +68,13 @@ public partial class Main
     private IEnumerable<string> MultiOffered(TargetSlotOption slot)
     {
         var chosen = _multiCards.GetValueOrDefault(slot.Slot) ?? [];
-        var pool = MultiLegalPool(slot).Concat(chosen.Where(id => !MultiLegalPool(slot).Contains(id))).ToArray();
-        if (slot.PlaceKeys is not { } places || MultiPlace is not { } place) return pool;
-        return pool.Where(id => chosen.Contains(id) || places.GetValueOrDefault(id) == place);
+        IEnumerable<string> pool = MultiLegalPool(slot).Concat(chosen.Where(id => !MultiLegalPool(slot).Contains(id))).ToArray();
+        if (slot.PlaceKeys is { } places && MultiPlace is { } place) pool = pool.Where(id => chosen.Contains(id) || places.GetValueOrDefault(id) == place);
+        return pool.Where(id => chosen.Contains(id) || MultiFits(slot, id)); // issue #1600: a further card only while the total still fits
     }
+    /// <summary>Issue #1600: whether one more card fits the slot's budget (Final Confrontation: the targets' total Chi at most the Duelist's), from Core's weights and limit.</summary>
+    private bool MultiFits(TargetSlotOption slot, string id) => slot is not { Weights: { } weights, MaxTotal: int max }
+        || (_multiCards.GetValueOrDefault(slot.Slot) ?? []).Sum(c => weights.GetValueOrDefault(c)) + weights.GetValueOrDefault(id) <= max;
     /// <summary>Issue #1536: the cards Core says are legal for this slot beside the one card chosen for the slot it depends on (Sudden Movement's second Personality, Suiteiru no Oni's hosts);
     /// before that card is chosen, every card legal beside some choice.</summary>
     private string[] MultiLegalPool(TargetSlotOption slot) =>
@@ -132,7 +135,11 @@ public partial class Main
         if (!MultiTargetActive || !DecisionCanSubmit || _multiDraftKey != MultiKey) return;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == slotId && s.Kind == TargetSlotKinds.Card);
         if (slot is null || !MultiLegalPool(slot).Contains(id) && _multiCards.GetValueOrDefault(slotId)?.Contains(id) != true) return;
-        if (!MultiOffered(slot).Contains(id)) { SetNotice("Every card chosen for this action must stand at the same battlefield as the first one."); return; }
+        if (!MultiOffered(slot).Contains(id))
+        {
+            SetNotice(MultiFits(slot, id) ? "Every card chosen for this action must stand at the same battlefield as the first one." : $"{slot.Label}: that card would take the total past {slot.MaxTotal}. Remove a selection first.");
+            return;
+        }
         if (MultiStepped && !MultiStepOpen(slot)) { SetNotice("Finish the earlier step first."); return; }
         var selected = _multiCards[slotId];
         if (!selected.Remove(id))
@@ -173,6 +180,7 @@ public partial class Main
         if (!MultiTargetActive) return false;
         var slot = MultiUpFront.FirstOrDefault(s => s.Slot == _multiActiveSlot && s.Kind == TargetSlotKinds.Card);
         if (slot is not null && MultiOffered(slot).Contains(card.Id)) { ToggleMultiCard(slot.Slot, card.Id); return true; }
+        if (slot is not null && MultiLegalPool(slot).Contains(card.Id) && !MultiFits(slot, card.Id)) { ToggleMultiCard(slot.Slot, card.Id); return true; } // issue #1600: says why it does not fit
         if (ChooseUnderHost(card)) return true;
         // Issue #1536: a Reaction's other legal performer, clicked on the table, performs instead (no group takes him as a target).
         if (ReactionFlowOwnsControls && !MultiOpenCardSlots(card.Id).Any() && ReactionPerformerClicks().TryGetValue(card.Id, out var perform)) { if (_chosen?.Command?.PerformerId != card.Id) perform(); return true; }
@@ -292,7 +300,9 @@ public partial class Main
             var count = MultiCount(slot); var open = _multiExpanded.Contains(slot.Slot); number++;
             var reachable = !stepped || MultiStepOpen(slot);
             var heading = (stepped ? $"Step {number} of {steps} · " : "") + slot.Label;
-            var header = SidebarSkin.Button((open ? "▾ " : "▸ ") + heading + (reachable ? $"\n{count} selected · Choose {(slot.Min == slot.Max ? slot.Min.ToString() : $"{slot.Min}–{slot.Max}")}" : "\nAfter the step before"), () =>
+            // Issue #1600: a shared budget (Final Confrontation's total Chi) shows its running total, from Core's weights and limit.
+            var budget = slot is { Weights: { } weights, MaxTotal: int max } ? $" · Total {(_multiCards.GetValueOrDefault(slot.Slot) ?? []).Sum(id => weights.GetValueOrDefault(id))} of {max}" : "";
+            var header = SidebarSkin.Button((open ? "▾ " : "▸ ") + heading + (reachable ? $"\n{count} selected · Choose {(slot.Min == slot.Max ? slot.Min.ToString() : $"{slot.Min}–{slot.Max}")}{budget}" : "\nAfter the step before"), () =>
             {
                 if (!DecisionCanSubmit || key != _multiDraftKey || stepped && !MultiStepOpen(slot)) return;
                 OpenMultiSlot(slot.Slot);

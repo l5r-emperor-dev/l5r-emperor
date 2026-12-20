@@ -576,10 +576,15 @@ internal static class ShadowsEmbraceBatch6Tests
         var e = MatchEngine.FromTestState(Setup(out var winner, out var loser, out var duel, out var bower));
         Fight(e, duel, winner, loser);
         Check(e.State.Cards[winner.Id].AbilityUses.ContainsKey("twin-forks-city:shield"), "the winner is shielded");
+        // Issue #1597: both players see the shield on the winner (the client draws it with the Crane mon), and only while it lasts.
+        CardRestrictionView[] Shield(MatchEngine m, int seat) => (m.GetView(seat).Players.SelectMany(p => p.Army).Single(c => c.Id == winner.Id).Restrictions ?? []).Where(r => r.Kind == "twinForks").ToArray();
+        foreach (var seat in new[] { 0, 1 })
+            Check(Shield(e, seat) is [{ Protective: true, SourceName: "Twin Forks City" }], $"seat {seat} sees the Twin Forks City shield");
         var e1 = Edit(e, st => st.PriorityPlayerId = 1);
         Accept(e1, Offer(e1, 1, "training-bow-at-battle", bower.Id, winner.Id));
         Check(!e1.State.Cards[winner.Id].Bowed, "the next bowing from another player's card is negated");
         Check(!e1.State.Cards[winner.Id].AbilityUses.ContainsKey("twin-forks-city:shield"), "and the shield is spent");
+        Check(Shield(e1, 0).Length == 0, "the spent shield is no longer shown");
         // Without Twin Forks City the winner is bowed as usual.
         var s2 = Setup(out var winner2, out var loser2, out var duel2, out var bower2);
         s2.Cards[s2.Players[0].StrongholdId].DefinitionId = CardCatalog.Get(s2.Cards[s2.Players[1].StrongholdId].DefinitionId).Id;
