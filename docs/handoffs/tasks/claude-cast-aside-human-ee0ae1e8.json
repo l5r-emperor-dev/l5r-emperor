@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Cast Aside Appearances: a Shugenja without Nonhuman is Human (KeywordOrHuman), so Iuchi Karasu gains Nonhuman, +2F and the Battle bow. Rules revision 11; recorded games replay as before.",
+  "validation": "bash tools/check.sh --skip-client: All requested checks passed. wl-spells-rings/CastAsideScenario corrected (unkeyworded Shugenja is Human, a Nonhuman one gains nothing, revision 10 unchanged); single-audit-2/CastAside passes.",
+  "remaining": "Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1620",
+  "branch": "claude/cast-aside-human",
+  "updated": "2026-12-20T23:15:52.556923+00:00"
+}
