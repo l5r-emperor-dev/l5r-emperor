@@ -1164,6 +1164,10 @@ internal static partial class MultiWindowReaction4Tests
         Accept(te, Offer(te, 0, "training-weapon-attack", perf2.Id, en.Id));
         for (var guard = 0; guard < 6 && Window(te) is "attackReaction" or "beforeActionReaction"; guard++) Accept(te, new("declineReaction", te.State.PriorityPlayerId, te.Version));
         Check(CanUse(te, 0, "stormless-fury-attach", inHand.Id), "the hand copy's attach Reaction is offered in the same window");
+        // Issue #1609: the hand copy's bow ("if this Shugenja is at the current battlefield") is never usable from the hand, so it must not be offered as a button the engine refuses.
+        Check(!CanUse(te, 0, "stormless-fury-bow", inHand.Id), "the hand copy does not offer its bow");
+        Accept(te, Enabled(te, 0, "stormless-fury-attach", inHand.Id).Command!);
+        Check(Now(te, inHand).Zone == Zone.Attached && Now(te, inHand).AttachedTo == perf2.Id, "the hand copy attaches to the performing Thunder Shugenja");
     }
 
     private static void AttackReactorBoost()
