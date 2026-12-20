@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Audited every Follower attach path (Equip, Equip (Battle), Low Market/On the Hunt, Singh Remnants' entry Reaction, deck-search attach, Focus Effect attach, created cards, Regret, attachment transfers, Black Marketeering's detach). All read the Honor Requirement through CardPersonalHonor, which caps a dishonorable Personality at 0 unless Utaku Chikako (Battle Maidens) or Utaku Ji-Yun - exp (Paragons) lifts the cap. Re-entries that keep a whole unit (Blood of the Preserver, stepped units) do not re-check, as they are not attaches. Added an audit regression with the published cards; no engine change was needed.",
+  "validation": "FollowerHonorRequirementAudit passes and fails when the dishonor cap is disabled (mutation check). bash tools/check.sh --skip-client: all requested checks passed. check_format clean.",
+  "remaining": "Open rules question for Mendon: the rulebook says a dishonorable Personality has a MAXIMUM Personal Honor of 0, but the engine sets it to exactly 0, so a Personality pushed below 0 by an effect would read 0 while dishonorable. This only matters for a Requirement 0 Follower; no published Personality prints negative PH. Not changed.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1606",
+  "branch": "claude/1606-follower-honor-audit",
+  "updated": "2026-12-20T13:31:54.506109+00:00"
+}
