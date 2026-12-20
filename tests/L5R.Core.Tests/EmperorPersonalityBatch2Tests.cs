@@ -306,6 +306,19 @@ internal static class EmperorPersonalityBatch2Tests
         var floor = MatchEngine.FromTestState(f);
         Accept(floor, Offer(floor, 0, "esumi-attack-lower", fe.Id, t3.Id));
         Eq(Strength(floor, 1, 0), 0, "strength floors at zero");
+        // Issue #1613: whoever controls Esumi, attacking or defending, is offered both outcomes against the same target, named so the client asks "+2 or -2" as one play.
+        foreach (var attacker in new[] { 0, 1 })
+        {
+            var side = Battle(attacker); var sideEsumi = Bf(side, Esumi, 0); var foe = Bf(side, "training-lion-samurai", 1);
+            var se = MatchEngine.FromTestState(side);
+            foreach (var mode in new[] { "esumi-attack-raise", "esumi-attack-lower" })
+                Check(Listed(se, 0, mode).Any(o => o.Enabled && o.CardId == sideEsumi.Id && o.TargetIds?.Contains(foe.Id) == true), $"{(attacker == 0 ? "attacking" : "defending")}: {mode} offered against the enemy Personality");
+            Check(AbilityModes.ModeLabel("esumi-attack-raise")!.StartsWith("+2") && AbilityModes.ModeLabel("esumi-attack-lower")!.StartsWith("-2"), "the two outcomes are named");
+            var defender = 1 - attacker; var province = Strength(se, defender, 0); var other = Strength(se, attacker, 0);
+            Accept(se, Offer(se, 0, "esumi-attack-lower", sideEsumi.Id, foe.Id));
+            Eq(Strength(se, defender, 0), province - 2, $"{(attacker == 0 ? "attacking" : "defending")}: -2 on the current battlefield's province, the Defender's");
+            Eq(Strength(se, attacker, 0), other, "the Attacker's own province is untouched");
+        }
     }
 
     private static MatchEngine EngageTable(Action<MatchState> arrange)
