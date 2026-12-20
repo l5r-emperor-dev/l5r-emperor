@@ -453,6 +453,7 @@ public sealed partial class MatchEngine
         // react to it having won -- before handing play back exactly where the challenge was issued.
         P3EndLockouts(new(challengerPlayerId, duel.SourceCardId, duel.AbilityId)); // issue #503: the duel's action has ended (a Reaction lockout ends)
         if (winnerId is not null && P3OpenDuelWonWindow(duel, winnerId, winnerPlayerId!.Value, 1 - challengerPlayerId)) return; // issue #503: the duel's after-action tracking runs when the window closes
+        if (OpenDuelBowReactionWindow(challengerPlayerId, _state.CurrentActionAffected, 1 - challengerPlayerId)) return; // issue #1622: Tamori Ruya, Togashi Hizumi after a duel's bow
         // Overconfident (issue #223): a chance to react to whichever side the duel's own outcome
         // destroyed (ApplyDuelOutcome/ApplyDuelFocusEffect, both above, already queued it via MarkDead).
         if (OpenOverconfidentDrawWindow(1 - challengerPlayerId)) return;

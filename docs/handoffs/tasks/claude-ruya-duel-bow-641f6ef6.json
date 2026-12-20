@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Tamori Ruya after a duel: a duel's action that bowed a Personality (Watchful Eye Dojo, Duel to First Blood, Duel of Haiku, Otani) opens the 'after your action bowed a Personality' window (Ruya, Hizumi, Quagmire), after any duel-won window. Location audit (Mendon: Home is a location): every 'same location' check reviewed; The Castle of Order now matches an attached Ninja at its host's location (UnitSameLocation). Rules revision 12.",
+  "validation": "bash tools/check.sh --skip-client: All requested checks passed. EmperorStrongholdBatch3 WatchfulEye: Ruya's window opens after the Dojo duel, targets at her home, bows one; revision 11 unchanged. SeedsOfDecayBatch1 CastleOfOrder: attached Ninja shares host location at battlefield and home, not another player's home; revision 11 unchanged.",
+  "remaining": "Audit notes not changed: Lying in Ambush records no owner for a created card's home; Now We Are Enemies' same-army check uses SameLocation (masked by Battle-target rule); Stronghold/Celestial location helpers disagree; Hiruma Akio's Reconnaissance needs a current battle. Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1622",
+  "branch": "claude/ruya-duel-bow",
+  "updated": "2026-12-20T23:37:49.717771+00:00"
+}
