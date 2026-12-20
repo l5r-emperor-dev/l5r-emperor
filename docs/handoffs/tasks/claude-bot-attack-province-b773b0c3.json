@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Bot (#1611): the province-cut rules (issue #1003 attacked-province aim and the provaim tuning) added Province/TargetPlayerId to any ability whose label lowers a province's strength. On a card-target Attack (Kaiu Esumi: 'Ranged 4 Attack. If this targeted a card, give the current battlefield's province -2 strength') that turned the command into an attack on the province, which the engine refused. Both rules now skip an Attack whose option lists no province.",
+  "validation": "UnopposedTests.AttackNamesNoProvince fails before the fix (province 0, player 1) and passes after; 6/6 unopposed tests pass. The recreated Halls of the Forgotten deck now plays a full bot game with 0 refusals. bash tools/check.sh --skip-client: all requested checks passed.",
+  "remaining": "Bot behaviour change limited to Attack options without listed provinces; non-Attack province cuts unchanged.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1611",
+  "branch": "claude/bot-attack-province",
+  "updated": "2026-12-20T19:44:24.173249+00:00"
+}
