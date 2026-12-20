@@ -940,3 +940,10 @@ Bamboo Harvesters - exp and Border Keep - exp start in play like the other setup
 - **Cards/primitives:** oracle-l5r-680, oracle-l5r-1107; `DeckCardInfo.SetupSlot`, `CreateCustomMatch`. Test: `custom-practice`.
 - **Date:** 2026-12-19
 - **Source:** Mendon — [decision](../decisions/2026-12-19-holding-audit-rulings.md). Issue #1591.
+
+### R-112 — A dishonorable Personality's Personal Honor is 0, not "at most 0"
+While dishonorable, a Personality's current Personal Honor is exactly 0, even if effects would put it below 0; the rulebook's "maximum Personal Honor of 0" is read as setting it to 0. Followers' Honor Requirements are checked against that 0. Utaku Chikako (Battle Maidens) and Utaku Ji-Yun - exp (Paragons) lift the rule for their Personalities, which keep their ordinary Personal Honor.
+
+- **Cards/primitives:** `CardPersonalHonorUncapped`, `DishonorablePersonalHonorOverridden`, `AttachmentLegalTarget`; Utaku Chikako (oracle-l5r-10102). Test: `core` (FollowerHonorRequirementAudit, DishonorRehonorMechanics).
+- **Date:** 2026-12-20
+- **Source:** Mendon, in session ("Yes, keep it at 0."). Issue #1606.
