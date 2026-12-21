@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Lobby picked from the sidebar keeps an already-selected Personality when Core lists it as a legal Lobby target (Main.Choose), so Confirm (Use ability) is offered with her chosen; with nothing selected, or a Personality that cannot Lobby, the eligible list is asked as before. Favor tutorial's Lobby instruction and UI script updated to match.",
+  "validation": "PersistentHomeProbe (native, real clicks) at 1920x1080 and 1440x900: selected eligible Personality kept and Confirm enabled; nothing selected and a bowed Personality selected both show the eligible list with no target; Confirm Lobbies with the selected (second, not default) Personality and bows only her. Favor lesson UI check plays every step including Lobby. bash tools/check.sh --skip-client: all passed. Pre-existing on clean origin/main, unchanged by this work: PersistentHomeProbe's later 'Available Favor action missing from inspection' check and the Favor lesson's 'End Tutorial did not return to the tutorial menu' check both fail.",
+  "remaining": "Not hand-played by Mendon. The two pre-existing native-probe failures above are outside this change.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1631",
+  "branch": "claude/1631-lobby-selected",
+  "updated": "2026-12-21T13:44:50.539618+00:00"
+}

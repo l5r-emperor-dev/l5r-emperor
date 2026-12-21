@@ -56,7 +56,7 @@ internal static class TutorialLessonFavor
         Note("lobby-rules", "Lobbying", "To Lobby for the Imperial Favor, your Family Honor must be higher than every other player's; a tie isn't enough. Lobby is a Political Limited action, so you may only take it in your own Action phase: bow one of your Personalities with 1 or more Personal Honor to take the Imperial Favor.\n\nOne more condition: you may not Lobby while you already hold the Favor.",
             glow: [TutorialGlow.Honor]),
         Do("lobby-nara", "Lobby", "You have 13 Honor and the Dragon have 8, so you may Lobby for the Imperial Favor.\n\nUse Kakita Nara to Lobby. She has 3 Personal Honor.",
-            "Click Kakita Nara, then click \"Lobby · bow a Personality to take Favor\". Choose Kakita Nara, then click Use ability.", Ability("lobby"), accept: (look, command) => Names(look, command, TutorialCards.KakitaNara),
+            "Click Kakita Nara, then click \"Lobby · bow a Personality to take Favor\". She is already chosen to Lobby, so click Use ability.", Ability("lobby"), accept: (look, command) => Names(look, command, TutorialCards.KakitaNara),
             hint: "Lobby with Kakita Nara.", highlight: Own(TutorialCards.KakitaNara), targets: Own(TutorialCards.KakitaNara), then: c => c.DeclineYourReaction(), glow: [TutorialGlow.Honor]),
         Note("favor-abilities", "Now what?", "You've taken the Imperial Favor: it sits on your side of the table. The Favor has no actions of its own; holding it lets you use two abilities every player has:\n\nFavor Political Limited: Discard the Imperial Favor and a card: Draw a card.\n\nFavor Political Battle: Discard the Imperial Favor and target an attacking enemy Personality: Move him home.",
             glow: FavorGlow),
