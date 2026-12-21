@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Register the Highlander Proxy campaign and Stage 0 pre-registration. Retire the earlier unshipped trial.",
-  "validation": "Split refresh left 124 diagnosis and 34 sealed games unchanged. Non-client checks in progress.",
-  "remaining": "Re-extract diagnosis games, test Hard against itself, report and investigate differences.",
+  "summary": "Proxy Stage 0 baseline instruments, Section 4 measurements confirmed against all three published sources. No bot changes.",
+  "validation": "Split unchanged. Release build and equivalent move test pass. All six non-client check stages passed with 141 unsealed fixtures. No soak leaks.",
+  "remaining": "Complete the 124 diagnosis replays and 152-game Hard mirror on block 13000, explain any discrepancies and verify remaining source tables.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-highlander-trial",
-  "updated": "2026-12-21T15:21:58.455692+00:00"
+  "updated": "2026-12-21T15:38:39.719053+00:00"
 }

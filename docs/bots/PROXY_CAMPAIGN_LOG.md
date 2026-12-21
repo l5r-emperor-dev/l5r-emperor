@@ -11,7 +11,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 ## Runs and blocks
 
 - 2026-12-21 15:20 UTC. Non-client checks started in a detached checkout with only the diagnosis fixtures. The standard engine clone check enumerates every available game.
-- 13000 reserved for Stage 0 Hard mirror, same pairing. Estimate 45 to 120 minutes. No other campaign blocks used.
+- 2026-12-21 15:24 UTC. Fresh diagnosis extraction started on three workers with the Release build. It writes one result per completed replay. Use the same output directory to resume an interruption.
+- 2026-12-21 15:27 UTC. The first check failed because conan-positions needs legacy fixtures. The rerun on the changed tests with all 141 unsealed fixtures passed in 8m46s. Only the 124 diagnosis games can contribute to campaign scores or fits.
+- 2026-12-21 15:37 UTC. Block 13000 Hard mirror started, same pairing, four workers, 152 games. Estimate 45 to 120 minutes. No other campaign blocks used.
 - Before the new brief, a pilot used 16330, stopped with three games recorded under unequal load. Its withdrawn plan also reserved 16410 and 16411. Exclude these numbers from this campaign.
 
 ## Gates
@@ -31,8 +33,10 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 ## Decisions taken for Mendon
 
 - Keep the existing tracking issue and use its draft for Stage 0 only. Later stages start separate branches from current main. Retain the withdrawn plan as a negative record. Every stage involving an entry in Practice stays unmerged.
-- The supplied brief refers to a missing five-row behaviour table. Pending the original table, use turn-10 hand size, turn-10 Personality count, cards spent per attack, the share of battle cards that fail to take or save a province, and the share of passes when ahead in a battle. These come from the diagnosis, interviews and previous decision tests. Fix definitions and reference figures before fitting.
+- Use only the five Section 4 measures from Mendon at Gates 1B and 3. The owner supplied and confirmed the table on December 21 before any fitting. Checked all ten numbers against the published agreement table, architecture and diagnosis. No substitute measures were used.
 - Stage 0 adds measurement only. Use the px prefix for all new opt-in bot rules from Stage 1. Do not add a no-op rule.
+
+- The attachment was a text export with the tables omitted. Section 4 is confirmed. Compare the other sections with the original Markdown as soon as it is available. Do not invent missing instructions or metrics.
 
 ## Next action
 

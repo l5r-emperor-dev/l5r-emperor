@@ -19,6 +19,20 @@ The strict key ignores version, payment sources and payment discards and orders 
 
 Apple M1 Max with 10 cores. Estimate 30 to 90 minutes for extraction and 45 to 120 minutes for the mirror. Up to 36 hours per run. No token ceiling was specified. Campaign counter 215,903 at intake of the revised brief. Record final wall time and counter here.
 
+## Reproduction
+
+Build the AI tests in Release with the pinned SDK. On a clean results directory run the highlander-extract case with L5R_HL_SET=diagnosis, L5R_HL_SEARCH=1, L5R_HL_JOBS=3 and L5R_HL_OUT set to a positions subdirectory. The output adds an equivalent field without changing the historical agree field.
+
+For bot-tournament, set the L5R_TOURN_ variables below. Use the same results directory with basename mirror. Leave the oracle off.
+
+```
+CHAL=hard OPP=hard MODE=dev PAIRING=same
+SEED_START=13000 SEEDS=1 OFFSETS=1,5,9,13
+WORKERS=4 BUDGET=25 AUDIT=1
+```
+
+Run the proxy tool stage0.py on the results directory and think_times.py on the mirror report. The audit is opt-in. It records an engine digest, a fingerprint of each accepted command and the search limits hit by either seat. None is passed to a bot.
+
 ## Result
 
-Pending.
+The original test checkout contained only the 124 diagnosis fixtures. One pre-Hard fixture required by conan-positions was absent. The full non-client checks with all 141 unsealed fixtures passed in 8m46s. The hidden-sample test passed and the soak reported zero leaks. All six check stages exited successfully. After completion a local shell wrapper tried to assign a reserved variable and exited 1. The underlying script printed its success marker. These 17 extra games are only available for regression checks. The extraction remains restricted to diagnosis.

@@ -2,6 +2,8 @@
 
 Written 2026-12-21 for Mendon.
 
+> Working transcription. Section 4 includes the five measurements supplied separately by the owner. Other tables have yet to be verified against the source document.
+
 ## 1. Purpose
 
 You are an autonomous engineer working in the l5r-emperor repository on Mendon's behalf, on Alfredo's Mac (or Mendon's). Your task is a multi-session campaign to make Highlander, the next Hard practice bot, play like a skilled human. You do it by first building a tested model of how Mendon plays (the Proxy), then using that model as the opponent, the yardstick and the anchor for the bot's search.
@@ -63,7 +65,25 @@ Still in force from earlier decisions:
 - Instruments (run through tests/L5R.AI.Tests, --filter <name>): highlander-extract, highlander-agree, highlander-decisions (19 interview positions), highlander-fit, highlander-fork, human-compare, conan-positions, bot-tournament. Shell and Python: tools/bots/par.sh, compare_tournament.py, sprt.py, think_times.py, behaviour/profile.py, highlander/diagnose.py, highlander/benchmark.py, highlander/capture-positions.sh.
 - Rough costs measured on Mendon's 10-core Mac: extraction of the 124 games 29 minutes; the fit's playouts 2 h 41 min on one core; the hard;mendon fork test 3 h 54 min; 1,456 Contender-speed games about 15 minutes; a Hard game about 90 seconds; five Highlander arms of 660 games each 29 hours.
 - Seed blocks up to 12105 are used. Take new blocks from 13000 upward in steps of 100 and record each use.
-Reference figures for Mendon against Hard, all from the diagnosis set:
+
+### Reference figures from the diagnosis set
+
+| Measure | Hard | Mendon |
+| --- | ---: | ---: |
+| Passes in battle when ahead on paper (895 decisions) | 26.5% | 51.6% |
+| Battle cards played into battles with no Province result | 57% | 25% |
+| Cards in hand at turn 10 | 4.0 | 5.6 |
+| Personalities in play at turn 8 | 1.9 | 3.3 |
+| Units lost a game | 4.25 | 1.22 |
+
+Sources for the five rows, in order
+
+1. The agreement table in the December 17 Highlander Stage 1 experiment.
+2. Highlander architecture, Section 2.
+3. Highlander architecture, Section 2.
+4. The December 15 Highlander diagnosis, pattern 1.
+5. The December 15 Highlander diagnosis, pattern 1.
+
 Agreement of Hard with his move, by decision: attack or not 90.6%, purchases 51.8%, defence assignment 39.3%, passing in battle 36.1%, card abilities 24.7%, attack assignment 18.3%, equip 16.4%, hand discard 10.9%, focus 8.5%.
 
 ## 5. Operating rules
