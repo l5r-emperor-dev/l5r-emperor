@@ -33,6 +33,9 @@ public sealed partial class MatchEngine
     public MatchView GetView(int playerId)
     {
         if (playerId is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(playerId));
+        var pendingDuel = _state.PendingDuel;
+        var focused = _state.Cards.Values.Where(c => c.Zone == Zone.Focused).Select(c => (Card: c, Focuser:
+            pendingDuel?.ChallengerFocused.Contains(c.Id) == true ? pendingDuel.ChallengerPlayerId : pendingDuel?.ChallengedFocused.Contains(c.Id) == true ? pendingDuel.ChallengedPlayerId : c.OwnerId)).ToArray();
         var players = _state.Players.Select(player =>
         {
             var owned = _state.Cards.Values.Where(c => c.OwnerId == player.Id).ToArray();
@@ -57,10 +60,11 @@ public sealed partial class MatchEngine
                 DeadCount(player.Id),
                 // Counts are public; identities are private unless already publicly focused from
                 // discard or revealed by Strike. Anonymous backs need no stable hidden card IDs.
-                owned.Where(c => c.Zone == Zone.Focused && (player.Id == playerId || c.FaceUp)).Select(c => ViewCard(c)).ToArray(),
+                // A focused card belongs to the side that focused it, which is not its owner when it was focused from another player's hand (Naoharu's Gift).
+                focused.Where(c => c.Focuser == player.Id && (player.Id == playerId || c.Card.FaceUp)).Select(c => ViewCard(c.Card)).ToArray(),
                 EventsInPlay: owned.Where(c => c.Zone == Zone.EventInPlay).Select(c => ViewCard(c)).ToArray(),
                 Celestials: owned.Where(c => c.Zone == Zone.Celestial).Select(c => ViewCard(c)).ToArray(),
-                FocusCount: owned.Count(c => c.Zone == Zone.Focused),
+                FocusCount: focused.Count(c => c.Focuser == player.Id),
                 Underneath: owned.Where(c => c.Zone == Zone.Underneath).Select(c => ViewUnder(c, playerId)).ToArray())
             // Issue #1479: deck sizes are public to both seats; contents and order are not.
             { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries

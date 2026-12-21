@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A focused card stands with the player who focused it, not its owner: the view's per-player Focused/FocusCount follow the duel's focus lists, the retained reveal records FocusedBy, and the duel screen lays out, animates and highlights focused cards (and selects hand cards) by holder. Mendon's game: The Shadow Court, given to the Lion by Naoharu's Gift and focused by the Lion, showed under Kitsuki Jakuei. Totals and rules were already correct (no rules revision).",
+  "validation": "New core case FocusFromAGiftedCard fails without the view fix and passes with it; Duel Demo core cases pass; Mendon's autosave copy replays with The Shadow Court focusedBy the Lion; native capture of that save at the Duelist re-focus shows it beside Ikoma Sido's Focus; check-duel-match normal/effects/aftermath/lion/reduced pass; bash tools/check.sh --skip-client (see PR).",
+  "remaining": "Focus Effects still treat a focused card's owner as 'your' (Dueling.cs ApplyDuelFocusEffect); separate rules question, not changed here.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1637",
+  "branch": "claude/1637-focus-side",
+  "updated": "2026-12-21T16:20:04.789505+00:00"
+}
