@@ -88,3 +88,16 @@ Counts are strict / pooled pass / interchangeable, in that order. The guard appl
 Register a second conditional logit on the same folds. The change addresses two measured weaknesses. Add bounded multi-front assignments using only offered units and battlefields, and more information about what an action does, what its target can do and the alternatives competing for a pass. Include current and later battlefields, ability and attachment effects, available production and pressure on the next recruit. Use L2 penalty 8 to shrink the additional features given the 4.95-point fit gap. No card identities. Keep the same minimum sample per training context, probability floor, derivative tolerance and evaluation protocol. No change to the published gates or five behaviour measures.
 
 Retain the richer model only if it passes every 1A test, increases historical matches above 5,904 and also improves matches where Mendon took an action above 3,416. Report both, including the count of false passes. If it fails this selection test, keep the first model. Neither selection nor evaluation uses arena games. Budget 5–30 minutes for the export and 5–30 minutes for the fit.
+
+### Richer model rejected
+
+The second export ran 18:33:12–18:40:58 UTC (7m46s) and the fit 18:41:07–18:49:04 UTC (7m57s). Campaign counter 935,096 after evaluation. Three export workers, five fitting workers, same 16 folds and L2 penalty 8. The implementation is preserved in the experiment commit immediately following 1eb0d891. Rebuild that revision and use the same commands with `--l2 8`.
+
+Multi-front proposals and additional action, payment, target and battle features increased coverage to 10,194/10,371. There were 184 refused proposals among 216,423, ten of them first choices. No rejected exact match. Every family of 200 or more held above Hard. Attack assignment including passes improved from 72 to 93 of 397, defence from 84 to 85 of 204 and battle from 932 to 958 of 1,865. Action dropped from 1,622 to 1,563 of 2,880. Favor fell to 2/57, discard rose to 13/106. The 21 extra attack matches included only one extra actual assignment. Most of the gain there came from declining.
+
+| Result | Strict | Historical | Interchangeable | Historical log likelihood |
+| --- | ---: | ---: | ---: | ---: |
+| Out of fold | 5,671 (54.68%) | 5,894 (56.83%) | 5,913 (57.01%) | −1.757 |
+| Fitted | 6,256 (60.32%) | 6,480 (62.48%) | 6,503 (62.70%) | −1.554 |
+
+The historical score fell by ten matches. The fit gap rose to 5.65 points. On non-pass decisions the second model gained one match (3,417) and chose a pass 1,293 times. The Hard log score on this option set was −12.570, or −2.411 calibrated. Preserve the result and restore the simpler first model in full. This was an alternative in model selection. No fresh games have been used and the 1C retry remains unused.

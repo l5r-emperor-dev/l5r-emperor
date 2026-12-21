@@ -31,7 +31,13 @@ public static partial class TrainingOpponent
             .Select(q => EffectiveCost(x, q.Card!)).DefaultIfEmpty(99).Min();
         var holdings = me.Home.Count(c => c.Definition?.Type == CardType.Holding);
         var board = v.BattleActions ?? [];
-        static bool Body(CardView c) => c.Definition?.Type == CardType.Personality;
+        var siblings = moves.CountBy(m => (m.Command.Type, m.Command.CardId, m.Command.AbilityId, m.Command.PerformerId)).ToDictionary();
+        int affordable = me.Provinces.Count(q => q.Card?.Definition is not null && EffectiveCost(x, q.Card) <= ready);
+        int items = moves.Where(m => m.Command.Type == "equip").Select(m => m.Command.CardId).Distinct().Count();
+        int strongest = me.Home.Where(q => Body(q) && !q.Bowed).Select(Power).DefaultIfEmpty().Max();
+        bool later = v.UnresolvedBattlefields.Any(k => k != v.CurrentBattleProvince &&
+            me.Army.Concat(them.Army).Any(q => q.ProvinceIndex == k));
+        static bool Body(CardView? c) => c?.Definition?.Type == CardType.Personality;
         static int Power(CardView? c) => c is null ? 0 : Math.Max(0, c.UnitForce ?? c.Force);
         static bool Keyword(CardView? c, string k) => c?.Definition?.Keywords?.Contains(k, StringComparer.OrdinalIgnoreCase) == true;
         for (int i = 0; i < options; i++)
@@ -112,6 +118,139 @@ public static partial class TrainingOpponent
                 N("magnitude", (effect.Magnitude ?? 0) / 4.0);
                 N("targets", Math.Log2(1 + (a.TargetIds?.Length ?? 0)));
                 N("live.targets", (a.TargetIds?.Count(k => x.Card(k) is { Bowed: false }) ?? 0) / 3.0);
+            }
+            // Competing offers. The number of ways to play one card is different
+            // from having several cards to choose from. Do not retain source IDs.
+            var peers = siblings[(c.Type, c.CardId, c.AbilityId, c.PerformerId)];
+            N("alternatives", Math.Log2(peers) / 3.0);
+            B("original.target", a.Command?.TargetId == c.TargetId && c.TargetId is not null);
+            B("suggested", a.Default);
+            B("discard.cost", x.Card(c.Choice)?.Zone == Zone.Hand);
+            B("alternative.cost", c.CostOption is not null);
+            if (source is not null)
+            {
+                N("source.gold", (source.GoldProduced ?? 0) / 3.0);
+                B("source.sole", source.Zone == Zone.Home && mine == 1 && Body(source));
+                B("source.opposed", source.Zone == Zone.Battlefield && source.ProvinceIndex is int pos && EnemyForceAt(x, pos) > 0);
+                B("source.in.clan", def?.Clan == me.Clan);
+                B("source.shugenja", Keyword(source, "Shugenja"));
+                B("source.scout", Keyword(source, "Scout"));
+                B("source.duelist", Keyword(source, "Duelist"));
+                B("source.trait", def?.Type == CardType.Holding && def.GoldProduction == 0);
+                B("source.no.force", Body(source) && Power(source) == 0);
+                B("source.dishonored", source.Dishonorable);
+                N("printed.price", (def?.GoldCost ?? 0) / 6.0);
+            }
+            if (target is not null)
+            {
+                int side = target.OwnerId == me.Id ? 1 : -1;
+                N("target.relative", side * Power(target) / 5.0);
+                B("target.cavalry", Keyword(target, "Cavalry"));
+                B("target.tactician", Keyword(target, "Tactician"));
+                B("target.own.bowed", target.Bowed && side > 0);
+                B("target.foe.bowed", target.Bowed && side < 0);
+                B("target.opposed", target.Zone == Zone.Battlefield && target.ProvinceIndex == v.CurrentBattleProvince);
+                B("target.can.act", !target.Bowed && !target.ActionLocked &&
+                    EffectDescriptors.Of(target).Any(d => d.IsBattle && !(target.SpentAbilityIds?.Contains(d.Id) ?? false)));
+                N("target.gold", (target.GoldProduced ?? 0) / 3.0);
+            }
+            var actor = x.Card(c.PerformerId);
+            if (actor is not null)
+            {
+                B("performer.bowed", actor.Bowed);
+                B("performer.target", actor == target);
+                N("performer.force", Power(actor) / 4.0);
+                N("performer.chi", actor.Chi / 4.0);
+                N("performer.honor", (actor.Definition?.PersonalHonor ?? 0) / 3.0);
+            }
+            if (effect is not null)
+            {
+                var intent = AbilityIntent.Of(c.AbilityId);
+                B("intent." + intent.Rank);
+                B("side." + effect.Side);
+                B("aim." + effect.Target);
+                B("negate", intent.Negates);
+                B("gain.favor", intent.TakesFavor);
+                B("lose.favor", intent.DiscardsFavor);
+                B("deal.honor", intent.HonorLoss && !intent.SelfHonorLoss);
+                B("creates", intent.CreatesPersonality);
+                B("recurring", effect.Repeatable);
+                B("pays.honor", effect.HonorCost > 0 || intent.SelfHonorLoss);
+                B("cost.action", effect.BowsSource && Body(source));
+                B("cost.production", effect.BowsSource && source?.GoldProduced is > 0);
+                foreach (var secondary in effect.Secondary) B("also." + secondary);
+                B("attack.type", intent.IsAttack);
+                B("draw.full", intent.Draws && hand >= x.MaxHand);
+                B("gain.favor.race", intent.TakesFavor && me.Honor >= them.Honor);
+                B("draw.early", intent.Draws && me.TurnsTaken < 3);
+                B("spare", intent.TakesFavor && v.FavorPlayerId == me.Id);
+                B("target.wasted", effect.Neutralises && target?.Bowed == true);
+                B("printed.free", c.Type == "useAbility" && !fromHand && !effect.BowsSource && price == 0);
+                B("depletes", effect.BowsSource && source?.GoldProduced is int lost && ready >= cheapest && ready - price - lost < cheapest);
+                B("ahead.on.honor", intent.HonorGain && me.Honor > them.Honor);
+                N("force.at.stake", effect.Neutralises && target is not null && !target.Bowed ? Power(target) / 6.0 : 0);
+            }
+            if (IsEquip(a, c) && Attachment(x, a, c) is { } item)
+            {
+                var host = a.Type == "equip" ? target : actor;
+                N("equip.value", (AttachmentValue(item) ?? 0) / 80.0);
+                N("equip.force", EquipForce(item) / 4.0);
+                N("equip.swing", (Power(host) + EquipForce(item) - weakest) / 4.0);
+                B("equip.shugenja", Keyword(host, "Shugenja"));
+                B("equip.cav", Keyword(host, "Cavalry"));
+                B("equip.ready", host is { Bowed: false });
+                B("equip.defender", !active);
+                B("equip.last", ready - price < cheapest && cheapest <= ready);
+                B("equip.attack", force <= weakest + guard && force + EquipForce(item) > weakest + guard);
+                B("equip.plan", x.Plan?.Intent == PlanIntent.Attack);
+                B("equip.battle", odds is not null);
+                B("equip.tipping", odds is not null && odds.Margin < 0 && odds.Margin + EquipForce(item) >= 0);
+            }
+            if (pass)
+            {
+                N("pass.plays", Math.Log2(1 + siblings.Count) / 3.0);
+                N("pass.payable", Math.Log2(1 + affordable) / 3.0);
+                N("pass.equips", Math.Log2(1 + items) / 3.0);
+                B("pass.can.buy", ready >= cheapest);
+                B("pass.has.slate", x.Plan?.Slate.Length > 0);
+                B("pass.plan." + x.Plan?.Intent);
+                B("pass.sole", mine == 1);
+                B("pass.split", v.UnresolvedBattlefields.Length > 1);
+                B("pass.strong", force > guard);
+                B("pass.final", enemy == 1);
+                B("pass.must.hold", own == 1);
+                B("pass.honor", me.Honor > them.Honor);
+                B("pass.active", active);
+                B("pass.ready", active && me.Home.Any(q => Body(q) && !q.Bowed));
+                N("pass.development", holdings / 5.0);
+                N("pass.strongest", strongest / 5.0);
+                B("pass.empty.army", me.Army.Length == 0);
+                B("pass.later", later);
+                B("pass.all.later", later && c.Type == "passAllBattles");
+                B("pass.empty.battle", odds is { Own: 0, Enemy: 0 });
+                B("pass.all.empty", odds is { Own: 0, Enemy: 0 } && c.Type == "passAllBattles");
+                B("pass.unopposed", odds is { IsAttacker: true, Enemy: 0 });
+                B("pass.losing", odds is { Winning: false });
+                B("pass.bad", odds is { Satisfied: false, Winning: true });
+                B("pass.safe", odds is { Satisfied: true, Margin: > 3 });
+                B("pass.opp.ends", odds is { Satisfied: true } && v.BattleStep?.ConsecutivePasses > 0);
+            }
+            if (c.Type == "purchase")
+            {
+                var body = Body(source);
+                B("ready.body", body && mine == 0);
+                B("reserve.body", body && force < guard);
+                B("switch.body", body && holdings >= 3);
+                B("can.counter", body && force + Power(source) > weakest + guard);
+                B("late.holding", !body && holdings >= 6);
+                B("early.holding", !body && holdings < 3);
+                B("buy.honor", !c.ClanDiscount && me.Honor >= 30 && a.Quote?.ProclaimEligible == true);
+                B("decline.honor", c.ClanDiscount && me.ProclaimUsedThisTurn);
+                B("sole.slate", body && x.Plan?.Slate.Length == 1);
+                B("other.slate", body && x.Plan?.Slate.Length > 1);
+                N("producers", c.SourceIds?.Length ?? 0);
+                N("waste", (a.Quote?.Payments.FirstOrDefault()?.Excess ?? 0) / 3.0);
+                N("position", source?.ProvinceIndex / 3.0 ?? 0);
             }
             if (c.CardIds is { Length: > 0 } selected)
             {
@@ -237,6 +376,24 @@ public static partial class TrainingOpponent
                 B("all", assignment.Count == mine);
                 B("split", fronts > 1);
                 B("lethal", attack && enough >= enemy);
+                var units = assignment.Keys.Select(x.Card).OfType<CardView>().ToArray();
+                N("front.strong", units.Select(Power).DefaultIfEmpty().Max() / 6.0);
+                N("front.battle", units.Count(q => EffectDescriptors.Of(q).Any(d => d.IsBattle)) / 3.0);
+                N("front.tactic", units.Count(q => Keyword(q, "Tactician")) / 2.0);
+                N("front.cavalry", units.Count(q => Keyword(q, "Cavalry")) / 2.0);
+                N("fronts.touched", assignment.Values.Distinct().Count(k => EnemyForceAt(x, k) > 0));
+                B("only.one", mine == 1);
+                B("all.ready", assignment.Count == me.Home.Count(q => Body(q) && !q.Bowed));
+                B("enough.split", fronts > 1 && enough > 1);
+                B("safe.single", fronts == 1 && enough == 1 && clear == 1);
+                B("opposed", assignment.Values.Any(k => EnemyForceAt(x, k) > 0));
+                B("last.stand", own == 1);
+                B("leaves.guard", force - committed >= guard);
+                B("no.guard", guard == 0);
+                B("no.reserve", force - committed <= 0);
+                B("all.late", v.TurnNumber > 10 && assignment.Count == mine);
+                B("unspent", hand > them.HandCount);
+                B("cavalry", v.Phase is Phase.CavalryDeclaration or Phase.CavalryDefense);
                 B("holds", enough == fronts);
                 B("safe", clear == fronts);
                 N("position", assignment.Values.Min() / 3.0);

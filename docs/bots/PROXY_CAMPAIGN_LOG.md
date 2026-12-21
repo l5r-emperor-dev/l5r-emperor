@@ -25,6 +25,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 18:15 UTC. Repeated export at 35ddc723 completed in 6m10s with 89 rejected alternatives and zero invalid exact matches. Start 16 omitted-Stronghold fits plus a separate full-fit diagnostic, L2 penalty 2, five workers, no game seed.
 - 2026-12-21 18:20 UTC. First solve stopped after 4m52s without a score at the iteration cap. Repeat the numerical solve only, with a diagonal preconditioner and more update history. No change to validation, inputs, objective or accuracy tolerance.
 - 2026-12-21 18:28 UTC. First model passed 1A at 5,904/10,371 vs 4,446, better likelihood even after calibrating Hard, no regression in a family over the threshold. Only 148 extra matches came from decisions where Mendon acted. Register one richer alternative before freezing. Keep the first on a failed comparison.
+- 2026-12-21 18:33 UTC. Start richer candidate export on the same 124 games, followed by the same grouped validation with penalty 8. The split, payment and hidden redeal tests pass. First accepted fit and its tools retained at 1eb0d891.
+- 2026-12-21 18:41 UTC. Second export completed in 7m46s. Covered 10,194 choices, up 56. Of 216,423 proposals, 184 were refused and no exact matches were invalid. Start the new fit on five workers. The shared observer reproduced all ten Stage 0 counts in 1m59s.
+- 2026-12-21 18:49 UTC. The richer model failed selection with 5,894 matches, 3,417 on non-passes and a 5.65-point fit gap. Keep the first model and its own candidate generator. Retain the rejected implementation in branch history.
 
 ## Gates
 

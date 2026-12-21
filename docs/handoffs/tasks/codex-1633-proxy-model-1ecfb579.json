@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "First grouped conditional logit passed prediction at 56.93 percent compared with 42.87 for Hard. Added evidence and one comparison plan for splits and active plays.",
-  "validation": "124 replay digests and 10,371 choices, 16 Strongholds, 4.95 point fit gap, zero qualifying family regressions. Five numerical and isolation tests pass. Seven first choices rejected, counted as misses.",
-  "remaining": "Evaluate one richer feature set on the same folds, then measure runtime, behaviour and strength before any promotion.",
+  "summary": "Richer feature and multi-front comparison rejected. Return to the first model at 1eb0d891.",
+  "validation": "Validation agreement fell ten matches. The fitted gap rose to 5.65 points. Split regression passed. All behaviour reference counts reproduced with the shared observer.",
+  "remaining": "Restore the first model before timing it. Keep the rejected comparison in branch history.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T18:30:20.207129+00:00"
+  "updated": "2026-12-21T18:49:35.639540+00:00"
 }

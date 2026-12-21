@@ -6,9 +6,36 @@ internal static class ProxyOptionTests
 {
     public static readonly (string, Action)[] Tests =
     [
+        ("Multi-front assignments respect the offered army templates", Split),
         ("A free target of a priced offer keeps its empty payment and a refused target can be replaced", Payment),
         ("Redealing the unseen cards leaves the Proxy's alternatives, features and priors identical", SameInput)
     ];
+
+    private static void Split()
+    {
+        var original = MatchEngine.CreatePublishedMatch(29).GetView(0);
+        var me = original.Players[0];
+        var first = new CardView("first", new("unit", "test", CardType.Personality, Force: 4), 0, Zone.Home, true, false, null, null, 4);
+        var second = first with { Id = "second" };
+        var view = original with
+        {
+            ActivePlayerId = 0,
+            PriorityPlayerId = 0,
+            Phase = Phase.InfantryDeclaration,
+            Players = [me with { Home = [first, second] }, original.Players[1]]
+        };
+        ActionOption Army(int at, int[] fronts, params string[] units) =>
+            new("attack", "Attack", true, null,
+                new("attack", 0, view.Version, Assignments: units.ToDictionary(id => id, _ => at)), TargetIds: units, Provinces: fronts);
+        int Splits(params ActionOption[] offers) =>
+            TrainingOpponent.ProxyOptions(view, offers, BotContext.Contender()).Options
+                .Count(o => o.Command.Assignments?.Values.Distinct().Count() > 1);
+        var left = Army(0, [0, 1], first.Id, second.Id);
+        var right = Army(1, [0, 1], first.Id, second.Id);
+        if (Splits(left, right) != 2) throw new Exception("Both ways of splitting two units should be available.");
+        if (Splits(Army(0, [0], first.Id), Army(1, [1], second.Id)) != 0)
+            throw new Exception("One-unit additional attacks cannot combine templates.");
+    }
 
     private static void Payment()
     {

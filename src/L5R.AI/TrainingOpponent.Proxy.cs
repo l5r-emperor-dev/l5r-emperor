@@ -117,12 +117,83 @@ public static partial class TrainingOpponent
                 if (WithTarget(template, a, id) is { } targeted)
                     Add(a, Complete(x, a, targeted), false);
         }
+        if (family is "attack" or "defend")
+            foreach (var (offer, command) in ProxySplits(x, offers)) Add(offer, command, false);
         static IOrderedEnumerable<ProxyOption> Ordered(List<ProxyOption> options) => options.OrderByDescending(c => c.HardScore)
             .ThenBy(c => c.Offer.Type, StringComparer.Ordinal).ThenBy(c => c.Command.CardId, StringComparer.Ordinal)
             .ThenBy(c => c.Command.AbilityId, StringComparer.Ordinal);
         var moves = Ordered(baseOptions).Concat(Ordered(alternatives)).ToArray();
         if (moves.Length > 1) ProxyFeatures(x, family, moves, baseOptions.Count);
         return new(family, moves);
+    }
+
+    // Each template tells us which units may be offered together at one battlefield.
+    // Propose two-front partitions and a few spreads. Never send a solo-only unit
+    // alongside the group, or combine a one-unit-only additional attack.
+    private static IEnumerable<(ActionOption Offer, GameCommand Command)> ProxySplits(Ctx x, ActionOption[] offers)
+    {
+        var fronts = offers.Where(a => a.Type is "attack" or "assignDefense" &&
+                a.Provinces is { Length: > 1 } && a.Command?.Assignments is { Count: > 1 })
+            .GroupBy(a => a.Command!.Assignments!.First().Value)
+            .Select(g => g.OrderByDescending(a => a.Command!.Assignments!.Count).First()).ToArray();
+        if (fronts.Length < 2) yield break;
+        var template = fronts[0].Command!;
+        bool attack = template.Type == "attack";
+        int At(ActionOption a) => a.Command!.Assignments!.First().Value;
+        int Need(ActionOption a) => attack
+            ? (x.Opponent.Provinces.FirstOrDefault(q => q.Index == At(a))?.Strength ?? 0) + EnemyForceAt(x, At(a)) + 1
+            : EnemyForceAt(x, At(a));
+        fronts = fronts.OrderBy(a => attack ? Need(a) : -Need(a)).ThenBy(At).ToArray();
+        if (!attack && fronts.Count(a => Need(a) > 0) >= 2)
+            fronts = fronts.Where(a => Need(a) > 0).ToArray();
+        int Power(string id) => x.Card(id) is { } unit ? UnitForce(x, unit) : 0;
+        var units = fronts[0].Command!.Assignments!.Keys
+            .Where(id => fronts.All(a => a.Command!.Assignments!.ContainsKey(id)))
+            .OrderByDescending(Power).ToArray();
+        if (units.Length < 2) yield break;
+        var count = 0;
+        for (int i = 0; i < fronts.Length; i++)
+        {
+            // Concentrate just enough to meet each front before moving down the line.
+            var ordered = fronts.Skip(i).Concat(fronts.Take(i)).ToArray();
+            if (units.Length > 2 && fronts.Length > 2)
+            {
+                foreach (bool spread in new[] { true, false })
+                {
+                    Dictionary<string, int> plan = new();
+                    int force = 0, index = 0;
+                    foreach (var id in units)
+                    {
+                        plan[id] = At(ordered[index]);
+                        force += Power(id);
+                        if (spread || force >= Need(ordered[index]))
+                        {
+                            force = 0;
+                            if (++index == ordered.Length) break;
+                        }
+                    }
+                    if (plan.Values.Distinct().Count() > 1)
+                        yield return (fronts[0], template with { Assignments = plan });
+                }
+            }
+            for (int j = i + 1; j < fronts.Length; j++)
+            {
+                int left = At(fronts[i]), right = At(fronts[j]);
+                // Full partitions through four units. For bigger armies, split by
+                // strength at each cut in either direction, or send alternate units.
+                int n = units.Length;
+                int total = n <= 4 ? (1 << n) - 2 : 2 * n;
+                for (int k = 1; k <= total; k++)
+                {
+                    bool First(int ix) => n <= 4 ? (k & 1 << ix) != 0 :
+                        k < n ? ix < k : k < 2 * n - 1 ? ix >= k - n + 1 : (ix + k) % 2 == 0;
+                    Dictionary<string, int> split = new();
+                    for (int h = 0; h < n; h++) split[units[h]] = First(h) ? left : right;
+                    yield return (fronts[i], template with { Assignments = split });
+                    if (++count == 96) yield break;
+                }
+            }
+        }
     }
 
     // For ordinary armies enumerate the single-front subsets. Large armies keep solos,
