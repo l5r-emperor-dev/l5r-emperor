@@ -65,6 +65,23 @@ static class DuelDemoChecks
         var roundTrip = JsonSerializer.Deserialize<MatchView>(JsonSerializer.Serialize(e.GetView(0)))!.LastDuel!.Reveals[^1];
         Equal(roundTrip.FocuserOf(roundTrip.Cards.Single(c => c.Id == gift)), 1);
     }
+    // Issue #1642 (Mendon's ruling): The Courtesy of the Crane's "if you won it, give all your provinces +2 strength", focused by the player it was given to, is that player's.
+    public static void GiftedFocusEffectIsTheFocusers()
+    {
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 14 })
+        {
+            var demo = MatchEngine.CreateDuelDemo(); Begin(demo); var state = demo.State; state.RulesRevision = revision;
+            var gift = state.Players[0].Hand.First(id => state.Cards[id].DefinitionId == "oracle-l5r-7996");
+            state.Players[0].Hand.Remove(gift); state.Players[1].Hand.Add(gift);
+            var e = MatchEngine.FromTestState(state);
+            Send(e, Action(e, "focus", c => c.CardId == gift)); Send(e, Action(e, "focus", c => c.Choice == "deck")); Send(e, Action(e, "strike"));
+            // The card's owner (player 0) wins the duel; the player who focused it loses.
+            var result = e.GetView(0).LastDuel!.Result!; Equal(e.State.Cards[result.WinnerId!].OwnerId, 0);
+            var raised = result.Provinces.Where(p => p.After == p.Before + 2).Select(p => p.PlayerId).Distinct().ToArray();
+            if (revision >= 15) Check(raised.Length == 0, "the focuser lost, so his Courtesy raises no province -- not its owner's either");
+            else Check(raised.SequenceEqual([0]), "an earlier game keeps the owner as the Focus Effect's \"you\"");
+        }
+    }
     public static void Canonical()
     {
         var e = MatchEngine.CreateDuelDemo(); Begin(e);

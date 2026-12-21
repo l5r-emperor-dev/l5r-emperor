@@ -241,7 +241,7 @@ public sealed partial class MatchEngine
             var focusId = duel.OrderedFocusEffects[index];
             if (FocusEffectAbilityOf(focusId) == EmperorThreeSAbilities.HonorNeverFallsFocus) { RegisterHonorNeverFallsDelay(duel, Card(focusId), loserIds); continue; } // issue #496: mandatory, no "(now)" choice
             if (FocusEffectAbilityOf(focusId) is not { } abilityId || !IsDelayFocusEffect(abilityId)) continue;
-            var focus = Card(focusId); var owner = focus.OwnerId;
+            var focus = Card(focusId); var owner = FocuserOf(focusId);
             if (!loserIds.Any(id => Card(id).OwnerId == owner) || duel.DelayedLosses.Any(d => d.PlayerId == owner)) continue;
             _state.PendingFocusChoice = new PendingFocusChoice { Index = index, FocusCardId = focusId, PlayerId = owner, Candidates = [DuelLossDelayKey], AbilityId = abilityId, DelayDecision = true };
             _state.PendingChoice = new("focusEffectChoice", owner, focusId, $"{Definition(focus).Name} (Focus Effect): {Player(owner).Name}, you may choose now to delay the effects of losing this duel until after the next Dynasty Phase begins.");

@@ -391,7 +391,7 @@ public sealed partial class MatchEngine
             var focusEffectAbility = (Definition(Card(focusedId)).Abilities ?? []).First(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "FocusEffect");
             if (FocusEffectNeedsChoice(focusEffectAbility) && BeginFocusEffectChoice(i, focusedId, focusEffectAbility)) return;
             ExplainDuelEffect("FocusEffect", ViewCard(Card(focusedId)),
-                () => WithAnySourceLossDelays(duel, Card(focusedId).OwnerId, () => ApplyDuelFocusEffect(focusEffectAbility, Card(focusedId).OwnerId, winnerPlayerId, loserPlayerIds))); // issue #496: Honor Never Falls' "(from any source)"
+                () => WithAnySourceLossDelays(duel, FocuserOf(focusedId), () => ApplyDuelFocusEffect(focusEffectAbility, FocuserOf(focusedId), winnerPlayerId, loserPlayerIds))); // issue #496: Honor Never Falls' "(from any source)"
         }
         FinishDuelResolution();
     }
@@ -597,6 +597,18 @@ public sealed partial class MatchEngine
                 }
                 break;
         }
+    }
+
+    /// <summary>Issue #1642 (Mendon's ruling): a Focus Effect's "you" is the player who focused the card, not its owner -- they differ when a card was given into
+    /// another player's hand. A game recorded before RulesRevision 15 keeps the owner.</summary>
+    private int FocuserOf(string focusedId)
+    {
+        if (_state.RulesRevision >= 15 && _state.PendingDuel is { } duel)
+        {
+            if (duel.ChallengerFocused.Contains(focusedId)) return duel.ChallengerPlayerId;
+            if (duel.ChallengedFocused.Contains(focusedId)) return duel.ChallengedPlayerId;
+        }
+        return Card(focusedId).OwnerId;
     }
 
     // Each Focus-Effect-bearing focused card's own printed text, in the active player's chosen

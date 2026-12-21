@@ -65,7 +65,7 @@ public sealed partial class MatchEngine
     private CardInstance? RendTheSoulOfWinner(PendingDuel duel, string winnerId)
     {
         var winnerOwner = Card(winnerId).OwnerId;
-        return duel.OrderedFocusEffects.Select(Card).FirstOrDefault(c => c.OwnerId == winnerOwner && FocusEffectAbilityOf(c.Id) == EmperorFollowupsAbilities.RendFocus);
+        return duel.OrderedFocusEffects.Select(Card).FirstOrDefault(c => FocuserOf(c.Id) == winnerOwner && FocusEffectAbilityOf(c.Id) == EmperorFollowupsAbilities.RendFocus);
     }
 
     // ---- the Battle half ----

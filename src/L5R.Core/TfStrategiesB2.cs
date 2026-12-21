@@ -67,7 +67,7 @@ public sealed partial class MatchEngine
 
     private (CardInstance Mine, CardInstance His)? PreservingDuelists(PendingDuel duel, CardInstance focus)
     {
-        var mineId = duel.ChallengerPlayerId == focus.OwnerId ? duel.ChallengerId : duel.ChallengedPlayerId == focus.OwnerId ? duel.ChallengedId : null;
+        var focuser = FocuserOf(focus.Id); var mineId = duel.ChallengerPlayerId == focuser ? duel.ChallengerId : duel.ChallengedPlayerId == focuser ? duel.ChallengedId : null;
         if (mineId is null) return null;
         return (Card(mineId), Card(mineId == duel.ChallengerId ? duel.ChallengedId : duel.ChallengerId));
     }
@@ -86,7 +86,7 @@ public sealed partial class MatchEngine
             if (PreservingDuelists(duel, focus) is not { } sides) continue;
             if (!loserIds.Contains(sides.Mine.Id) || !InPlay(sides.Mine) || !TfStrategiesBDuelDestroysLoser(duel, sides.Mine) || PreservingFollowers(sides.His).Length == 0) continue;
             duel.NegatedEffects.Add(new(TfStrategiesBMoreAbilities.AskedKind, focusId));
-            if (OpenEitherOr(TfStrategiesBMoreAbilities.PreservingSpec, focus, focus.OwnerId, focus.OwnerId, sides.His, "duel")) return true;
+            if (OpenEitherOr(TfStrategiesBMoreAbilities.PreservingSpec, focus, FocuserOf(focus.Id), FocuserOf(focus.Id), sides.His, "duel")) return true;
         }
         return false;
     }

@@ -138,7 +138,7 @@ public sealed partial class MatchEngine
     // other players' Focus Effects') are delayed until the end of the turn. No choice is asked: the card says "Delay", not "you may". A delay the owner already has (an R2 Strategy's) is widened to any source.
     private void RegisterHonorNeverFallsDelay(PendingDuel duel, CardInstance focus, List<string> loserIds)
     {
-        var owner = focus.OwnerId;
+        var owner = FocuserOf(focus.Id);
         if (!loserIds.Any(id => Card(id).OwnerId == owner))
         {
             Emit("focusEffectNothing", $"{Definition(focus).Name}: none of {Player(owner).Name}'s Personalities lost the duel, so there is nothing to delay.", owner, focus.Id);
