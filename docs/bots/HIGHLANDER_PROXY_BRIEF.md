@@ -66,7 +66,7 @@ Still in force from earlier decisions:
 - Rough costs measured on Mendon's 10-core Mac: extraction of the 124 games 29 minutes; the fit's playouts 2 h 41 min on one core; the hard;mendon fork test 3 h 54 min; 1,456 Contender-speed games about 15 minutes; a Hard game about 90 seconds; five Highlander arms of 660 games each 29 hours.
 - Seed blocks up to 12105 are used. Take new blocks from 13000 upward in steps of 100 and record each use.
 
-### Reference figures from the diagnosis set
+### Reference figures for Mendon against Hard, all from the diagnosis set
 
 | Measure | Hard | Mendon |
 | --- | ---: | ---: |
@@ -78,11 +78,11 @@ Still in force from earlier decisions:
 
 Sources for the five rows, in order
 
-1. The agreement table in the December 17 Highlander Stage 1 experiment.
-2. Highlander architecture, Section 2.
-3. Highlander architecture, Section 2.
-4. The December 15 Highlander diagnosis, pattern 1.
-5. The December 15 Highlander diagnosis, pattern 1.
+1. `2026-12-17-highlander-stage1.md`, agreement table.
+2. `HIGHLANDER_ARCHITECTURE.md`, Section 2.
+3. `HIGHLANDER_ARCHITECTURE.md`, Section 2.
+4. `2026-12-15-highlander-diagnosis.md`, pattern 1.
+5. `2026-12-15-highlander-diagnosis.md`, pattern 1.
 
 Agreement of Hard with his move, by decision: attack or not 90.6%, purchases 51.8%, defence assignment 39.3%, passing in battle 36.1%, card abilities 24.7%, attack assignment 18.3%, equip 16.4%, hand discard 10.9%, focus 8.5%.
 
@@ -99,6 +99,9 @@ Anything else stays an open PR for Mendon. That includes the practice entries of
 The campaign log. Keep docs/bots/PROXY_CAMPAIGN_LOG.md current: the stage you are in, each gate with its result, every seed block used, runs in progress with their start time, decisions you took for Mendon, and the next action. Every session starts by reading it. Repository state is your only memory.
 
 When a decision is Mendon's. Take the conservative default below, write it under "Decisions taken for Mendon" in the log, and continue with other work.
+
+> Transcription note. The attachment moves directly from this sentence to “Machine”. The defaults it refers to have not been verified.
+
 Machine. Hard's search limit is wall-clock, so results depend on the machine and its load. Record the machine and core count once. Run at most three searching arms at a time and one game per core. Never two Godot checks at once. Always run the arms of one comparison together under equal load.
 
 Run budget. No single run longer than 36 hours. Write the expected length in the log before starting a run longer than 3 hours. Record wall clock and model tokens in every experiment note.

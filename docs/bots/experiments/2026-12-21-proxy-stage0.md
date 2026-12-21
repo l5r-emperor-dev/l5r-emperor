@@ -36,3 +36,11 @@ Run the proxy tool stage0.py on the results directory and think_times.py on the 
 ## Result
 
 The original test checkout contained only the 124 diagnosis fixtures. One pre-Hard fixture required by conan-positions was absent. The full non-client checks with all 141 unsealed fixtures passed in 8m46s. The hidden-sample test passed and the soak reported zero leaks. All six check stages exited successfully. After completion a local shell wrapper tried to assign a reserved variable and exited 1. The underlying script printed its success marker. These 17 extra games are only available for regression checks. The extraction remains restricted to diagnosis.
+
+### Section 4 source check
+
+The owner supplied the missing table during extraction. This separate check documents its denominators. It has no bearing on the registered Gate 0 decision. Retain the five published references unchanged.
+
+1. Apply the December 17 agreement test at Mendon's real battle choices across all 124 games, using the fresh Hard answers already saved by the extractor. Count both kinds of pass. Check for 895 positions where BattlePolicy.Assess reports Satisfied.
+2. Follow the December 16 second interview, “Cards wasted”, across all 124 games. Count hand cards entering the resolution area during Battle. An attack that failed to take the Province or a defence that lost it gives no Province result for that seat. Check for 307 of 540 cards for Hard and 107 of 423 for Mendon.
+3. Use the 118 Hard losses of the first interview and diagnosis pattern 1 for the last three rows. Count hand size at the first decision of turn 10 and Personalities at home or in armies at the first decision of turn 8, including only games reaching that turn. Count unitDestroyed events per game.

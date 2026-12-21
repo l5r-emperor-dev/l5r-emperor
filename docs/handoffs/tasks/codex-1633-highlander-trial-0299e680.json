@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Proxy Stage 0 baseline instruments, Section 4 measurements confirmed against all three published sources. No bot changes.",
-  "validation": "Split unchanged. Release build and equivalent move test pass. All six non-client check stages passed with 141 unsealed fixtures. No soak leaks.",
-  "remaining": "Complete the 124 diagnosis replays and 152-game Hard mirror on block 13000, explain any discrepancies and verify remaining source tables.",
+  "summary": "Proxy Stage 0 baseline instruments and an independent audit of the five Section 4 figures using the published cohorts. No bot changes.",
+  "validation": "Split unchanged. The non-client checks passed with the 34 sealed fixtures absent. The supplemental audit builds in Release. The copy-equivalence test and formatting pass.",
+  "remaining": "Complete both fixed baseline runs, verify the Section 4 reconstruction, document any discrepancies and compare the missing source tables when available.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-highlander-trial",
-  "updated": "2026-12-21T15:38:39.719053+00:00"
+  "updated": "2026-12-21T16:18:51.211413+00:00"
 }
