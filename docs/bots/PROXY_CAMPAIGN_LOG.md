@@ -28,13 +28,16 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 18:33 UTC. Start richer candidate export on the same 124 games, followed by the same grouped validation with penalty 8. The split, payment and hidden redeal tests pass. First accepted fit and its tools retained at 1eb0d891.
 - 2026-12-21 18:41 UTC. Second export completed in 7m46s. Covered 10,194 choices, up 56. Of 216,423 proposals, 184 were refused and no exact matches were invalid. Start the new fit on five workers. The shared observer reproduced all ten Stage 0 counts in 1m59s.
 - 2026-12-21 18:49 UTC. The richer model failed selection with 5,894 matches, 3,417 on non-passes and a 5.65-point fit gap. Keep the first model and its own candidate generator. Retain the rejected implementation in branch history.
+- 2026-12-21 18:51 UTC. Block 13100, speed mirrors only, started at 1b006a4e. Three workers per arm, 76 games each. Record every cutoff. No win-rate guard or changes to the first model.
+- 2026-12-21 18:57 UTC. Speed failed at 2.791 times the Contender. Same deal twice, cut off after 27 empty attacks by one seat. Commands in both timing mirrors otherwise deterministic. Retire 13100. Register a grouped assignment decision from frozen probabilities before rechecking prediction. Block 13400 is available for a new speed test.
+- 2026-12-21 18:58 UTC. Deciding whether to assign units on their combined probability increased historical matches from 5,904 to 5,907 on unseen Strongholds. Non-pass matches rose to 3,423. No coefficient or guard changed. Test timing on fresh block 13400 using the full original timing design.
 
 ## Gates
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
-| 1A | Pass on 16 Strongholds, 56.93% vs 42.87%, gap 4.95 points | 2026-12-21-proxy-stage1.md |
+| 1A | Pass on 16 Strongholds, 56.96% vs 42.87%, gap 4.90 points | 2026-12-21-proxy-stage1.md |
 | 1B, 1C | Not started | Behaviour and strength |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
@@ -54,4 +57,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Test speed on 13100 (2–20 minutes), then the five measures on 13200 (3–8 hours), then strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.
+Test repaired speed on 13400 (2–20 minutes), then the five measures on 13200 (3–8 hours), then strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.

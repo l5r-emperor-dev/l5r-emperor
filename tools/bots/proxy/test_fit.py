@@ -63,6 +63,16 @@ class ConditionalLogitTests(unittest.TestCase):
         b["options"][0].update(score=100, raw=False, hist=False)
         self.assertEqual(fit.train(("B", 2.))[1], model)
 
+    def test_collective_assignment_probability(self):
+        row = sample("A", option({"move.pass": 1}), option({"sent": .3}, raw=True))
+        row.update(context="attack", type="attack")
+        row["options"].append(option({"sent": .1}))
+        model = dict(weights={"move.pass": .4, "sent": 1.}, temperature=1.)
+        flat, before = fit.evaluate(row, model)
+        grouped, after = fit.evaluate(row, model, True)
+        self.assertEqual((flat, grouped), (0, 1))
+        self.assertEqual(before["likelihood"], after["likelihood"])
+
     def test_rejection_cannot_rerank(self):
         row = sample("A", option({"f": 1}), option({}, raw=True))
         model = dict(weights={"f": 2.}, temperature=1.)

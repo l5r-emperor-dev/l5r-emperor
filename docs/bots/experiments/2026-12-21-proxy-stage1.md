@@ -127,3 +127,19 @@ For 1B the same ProxyMeasures observer that reproduces the recorded counts now o
 | Units lost a game | 4.25 | 1.22 | <2.735 |
 
 The shared observer reproduced the original Stage 0 audit in 1m59s. The scorer reproduced the 76 original mirror pairs and their 18 divergences and counted zero of five at the midpoints. No strength result can establish human realism on its own.
+
+### Speed failed, block 13100 retired
+
+At 1b006a4e from 18:51:18–18:57:22 UTC (6m04s), both mirrors repeated every accepted command. The Contender averaged 4.650 seconds, the Proxy 12.979 seconds. Ratio **2.791**, above 1.5. Both copies of Lion Legacy against Pinned Lion, seed 132000190, hit the five-minute limit on turn 74 after 779 accepted commands and no refusals. The first seat declared 27 attacks without assigning a single unit. The other 74 games finished in 384.34 combined seconds (Contender 345.45). Both slow copies count.
+
+A diagnostic replay of the failed deal explains the discrepancy. On turn 10, 87.4% of predicted probability was on sending units. The most likely individual assignment had 9.2%, below the 12.6% on passing. At turn 23, a 67.3% chance of committing was divided among assignments with a maximum of 8.7%. Repeated empty attack phases allowed the armies and Action menus to grow. This deal is for diagnosis only.
+
+### Assignment decision repair, registered before scoring
+
+Keep fitted scores and folds frozen. On a choice exclusively between passing and assigning units, decide which of those two outcomes has greater total probability. Choose the most likely command within that outcome. Evaluate both attack and defence this way as one change. All other rankings and all probability scores stay unchanged. Compare with the first policy on exactly the original left-out decisions. Require strictly higher overall agreement, higher agreement on non-passes, all original guards and the five-point fit limit. Use a fresh speed mirror before any subsequent arena comparison. Never extend block 13100.
+
+The assignment decision repair passed the pre-registered comparison. Use `fit.py FEATURES OUTPUT --rescore-from FIT --group-assignments` to apply the two-stage choice to the frozen fits. The rescore ended at 18:58:22 UTC. No new coefficients, training or likelihood changes. Strict agreement is now 5,672/10,371 (54.69%), historical **5,907/10,371 (56.96%)** and interchangeable 5,930/10,371 (57.18%). The fitted diagnostic is 59.49%, 61.86%, 62.11%. The 508-match historical fit gap is 4.90 points. Attacker assignment including passes is 74/397, defence 85/204. No other family changed. Non-pass matches increased from 3,416 to 3,423 and false passes fell from 1,262 to 1,191. Seven rejected first choices remain counted as misses. The 1C retry has not been used.
+
+Check the old deal only to reproduce and verify the defect. Confirm the new decision rule on **block 13400** with the same timing design as 13100, no extension. Keep 13200 and 13300 reserved for behaviour and strength respectively. Estimate 2–20 minutes.
+
+The isolated regression on the retired seed now ended by Honor on turn 16, 158 commands. There were three declarations and three assignments. The observed deal is excluded from evidence for the repaired speed.

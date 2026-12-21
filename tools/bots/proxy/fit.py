@@ -183,13 +183,24 @@ def train(job):
                   for k, rows in DATA.items()}
 
 
-def evaluate(row, model):
+def evaluate(row, model, group_assignments=False):
     options = row["options"]
     weights = model["weights"]
     scores = [sum(weights.get(k, 0.) * x for k, x in m["f"].items()) for m in options]
     prior = [m["score"] for m in options]
     # Original prepared commands are in rule order. Keep the first on ties.
     pick = max(range(len(scores)), key=scores.__getitem__, default=None)
+    if group_assignments and weights and row["context"] in ("attack", "defend") and options:
+        # A single pass competes with the entire choice to commit units.
+        send = [i for i, o in enumerate(options) if "sent" in o["f"]]
+        stay = [i for i, o in enumerate(options) if "move.pass" in o["f"]]
+        if send and stay and len(send) + len(stay) == len(options):
+            best = max(scores)
+            def mass(group):
+                return sum(exp(scores[i] - best) for i in group)
+            if mass(send) != mass(stay):
+                pick = max((send, stay), key=mass)
+                pick = max(pick, key=scores.__getitem__)
     selected = options[pick] if pick is not None else {}
     result = Counter(n=1, options=len(options), empty=int(not options),
                      rejected=sum(not m["accepted"] for m in options),
@@ -201,6 +212,9 @@ def evaluate(row, model):
     for metric in METRICS:
         result["hard_" + metric] = int(row["hard"][metric])
         result[metric] = int(selected.get("accepted", False) and selected[metric])
+    if row.get("type") not in ("pass", "passAllBattles"):
+        result["nonpass_matches"] = result["hist"]
+        result["false_passes"] = int(any(k in selected.get("f", {}) for k in ("move.pass", "move.passAllBattles")))
     return pick, result
 
 
@@ -215,13 +229,13 @@ def display(groups):
             " ".join(f"{c[k] / c['n']:7.3f}" for k in ("hard_ll", "calibrated_ll", "likelihood")))
 
 
-def report(rows, models, directory):
+def report(rows, models, directory, group_assignments=False):
     groups = {k: defaultdict(Counter) for k in ("family", "context", "fold", "type")}
     valid, fitted = Counter(), Counter()
     with (directory / "predictions.jsonl").open("w") as out:
         for r in rows:
-            choice, metrics = evaluate(r, models[r["fold"]][r["context"]])
-            _, diagnostic = evaluate(r, models[None][r["context"]])
+            choice, metrics = evaluate(r, models[r["fold"]][r["context"]], group_assignments)
+            _, diagnostic = evaluate(r, models[None][r["context"]], group_assignments)
             fitted.update(diagnostic)
             valid.update(metrics)
             for key, counts in groups.items():
@@ -252,6 +266,8 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--l2", type=float, default=2.)
+    parser.add_argument("--rescore-from", type=Path, help="Reuse a frozen fit on its original options")
+    parser.add_argument("--group-assignments", action="store_true")
     args = parser.parse_args()
     require(args.l2 > 0, "use a positive regularisation penalty")
     rows = load(args.features)
@@ -260,6 +276,14 @@ def main():
             [sum(r["hard"][k] for r in rows) for k in METRICS] == [4114, 4446, 4489],
             "population changed since registration")
     args.out.mkdir(exist_ok=True, parents=True)
+    if args.rescore_from:
+        require(args.out.resolve() != args.rescore_from.resolve(), "use a new results directory")
+        models = json.loads((args.rescore_from / "folds.json").read_text())
+        require(set(folds) == models.keys(), "wrong Strongholds")
+        models[None] = json.loads((args.rescore_from / "model.json").read_text())
+        if not report(rows, models, args.out, args.group_assignments):
+            raise SystemExit(1)
+        return
     jobs = [(name, args.l2) for name in [*folds, None]]
     with ProcessPoolExecutor(args.jobs, initializer=init_worker, initargs=(args.features,)) as pool:
         models = {}
@@ -267,7 +291,7 @@ def main():
             models[omitted] = model
             print(f"{len(models)}/{len(jobs)} completed, maximum iterations",
                   max(m["iterations"] for m in model.values()), flush=True)
-    if not report(rows, models, args.out):
+    if not report(rows, models, args.out, args.group_assignments):
         raise SystemExit(1)
 
 

@@ -6,10 +6,25 @@ internal static class ProxyOptionTests
 {
     public static readonly (string, Action)[] Tests =
     [
+        ("A single pass competes with the combined chance of sending units", Assign),
         ("The Proxy policy stays opt-in, normalises all moves and selects the highest probability", Ranking),
         ("A free target of a priced offer keeps its empty payment and a refused target can be replaced", Payment),
         ("Redealing the unseen cards leaves the Proxy's alternatives, features and priors identical", SameInput)
     ];
+
+    private static void Assign()
+    {
+        var pass = new GameCommand("pass", 0, 0);
+        var one = new GameCommand("attack", 0, 0, Assignments: new() { ["unit"] = 0 });
+        ProxyOption Move(GameCommand command) => new(new(command.Type, command.Type, true, null, command), command, 0, []);
+        // Uniform logits. Two thirds of the mass commits, despite a tie on each
+        // individual command. A single assignment vs pass retains the tied order.
+        var menu = new ProxyDecision("attack", [Move(pass), Move(one), Move(one with { Assignments = new() { ["unit"] = 1 } })]);
+        if (TrainingOpponent.ProxyChoice(menu) != 1 ||
+            TrainingOpponent.ProxyChoice(menu with { Options = menu.Options[..2] }) != 0 ||
+            TrainingOpponent.ProxyChoice(menu with { Family = "action" }) != 0)
+            throw new Exception("Commitment grouping should only change an army decision with more mass on sending units.");
+    }
 
     private static void Ranking()
     {

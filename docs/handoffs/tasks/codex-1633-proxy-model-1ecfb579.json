@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Freeze the first policy for timing and paired play. Restore 1eb0d891 after the rejected feature comparison. The opt-in proxy and proxysearch arms share one policy.",
-  "validation": "Release build, five fitter tests, three candidate tests and four registry tests pass. The shared observer reproduces the five Stage 0 references. Prediction lifted from 42.87 to 56.93 percent on omitted Strongholds.",
-  "remaining": "Run the registered speed, behaviour and strength samples before deciding on the Stage 1 gates. Initial agreement gains mostly came from passes. No promotion or player changes.",
+  "summary": "Correct an empty-attack stall by comparing the total probability of commitment with passing before assigning units. The first speed test failed and remains recorded.",
+  "validation": "With frozen weights, the adjusted selection rule matched 5,907 of 10,371 choices versus 4,446 for Hard. Non-pass matches increased to 3,423. Release build, six Python and four policy tests passed.",
+  "remaining": "Repeat the speed mirror on fresh block 13400. No assessment against Hard or people has yet been established.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T18:50:52.617334+00:00"
+  "updated": "2026-12-21T18:59:39.887886+00:00"
 }
