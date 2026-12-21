@@ -33,6 +33,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 18:58 UTC. Deciding whether to assign units on their combined probability increased historical matches from 5,904 to 5,907 on unseen Strongholds. Non-pass matches rose to 3,423. No coefficient or guard changed. Test timing on fresh block 13400 using the full original timing design.
 - 2026-12-21 19:00 UTC. Retired deal ended by Honor after 16 turns with all three declarations followed by assignments. Start timing block 13400 at 65502562, three workers per arm, 76 games each.
 - 2026-12-21 19:06 UTC. Block 13400 finished at 19:02:49 after 1m54s. All 152 games finished in identical pairs. Speed passed at 0.873 times Contender game time. Start 1B on 13200 with 124 fresh deals from diagnosis lists, two Hard controls and proxysearch against Hard for each, three triples at once. Estimate 3–8 hours. Do not extend or inspect scores early.
+- 2026-12-21 19:54 UTC. Both Hard controls on 133000044 refused the same Shieldman-barred assignment 25 times after 39 accepted commands. The proxysearch game finished without a refusal. Retain all three outcomes and count only jointly decided flips. Add a regression on the earlier diagnosis position, without changing any pilot or re-running a deal.
+- 2026-12-21 21:10 UTC. Two unfinished challenger games by 79/124 triples. Deal 133000019 reached the wall cutoff on turn 51. Deal 133000052 reached the turn cap after a single attack. Neither game had a refusal. Retain the failed completeness check, show descriptive counts both with and without unfinished games, and keep the strength test independent.
+- 2026-12-21 22:29 UTC. All 372 records on 13200 closed after 3h22m24s. 1B incomplete. Both observed and completed-only sets meet four comparisons, with no-Province cards missing. Proxysearch 58/122 decided. Independent 1C starts on 13300. Same frozen pilots as 65502562 on the pre-1645 engine, 684 games each for the Hard mirror, Proxy and proxysearch. Both seats, three workers per arm, nine-minute cutoff, estimated 9–24 hours. Do not mix the later changes to Hard into this comparison.
 
 ## Gates
 
@@ -41,8 +44,8 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
 | 1A | Pass on 16 Strongholds, 56.96% vs 42.87%, gap 4.90 points | 2026-12-21-proxy-stage1.md |
 | Speed | Pass on 13400 after failure on 13100 | 0.873 vs 1.5 limit |
-| 1B | Running on 13200 | Five published behaviour measures |
-| 1C | Not started | Strength |
+| 1B | Incomplete on 13200 | 4/5 descriptive, two games unfinished |
+| 1C | Running on 13300 | Same deals, both seats, 684 games per arm |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
 | 4 | Not started | Inference calibration, then games |
@@ -61,4 +64,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Score the five measures on 13200 after all 124 triples. Then start strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.
+Finish 13300. Integrate the upstream Shieldman and focus changes separately from the registered games. No promotion.

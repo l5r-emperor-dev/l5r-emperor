@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Added a diagnostic on frozen predictions for the opt-in Proxy. Across 895 favourable battle positions, the policy proposed 592 passes despite probabilities totalling about 454. Mendon passed 462 times.",
-  "validation": "Seven fitter and diagnostic tests passed. Reproduced 10,371 held-out-by-Stronghold choices, the 1,879 battle decisions and the 895 ahead positions. Timing passed on the second block. No change to the tested policy.",
-  "remaining": "Behaviour block 13200 is running. Strength block 13300 is registered. No claim about strength against people or Hard is established.",
+  "summary": "Behaviour block 13200 finished. Four of five descriptive comparisons closer to Mendon. Completeness failed. Added a replay regression for a refused attack plan on the frozen baseline.",
+  "validation": "58 of 122 decided games, 24 paired wins to 18 losses, p=0.441. Two unresolved challenger games. Both Hard controls on another deal stopped on Shieldman. Five policy and four registry tests passed on the pinned version.",
+  "remaining": "13300 is running on the fixed baseline. Integrate newer main including #1645 without changing the registered comparison. No promotion or human strength claim.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T19:08:55.861854+00:00"
+  "updated": "2026-12-21T22:30:13.321234+00:00"
 }

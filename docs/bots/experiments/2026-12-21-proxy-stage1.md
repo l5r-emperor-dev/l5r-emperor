@@ -162,3 +162,37 @@ During block 13200, examine only the previously saved out-of-fold predictions. R
 A pass can outrank each individual play even where the combined probability favours acting. The sum of pass probabilities is close to the observed total, which does not establish calibration on individual decisions. In the 895 ahead positions, the policy proposed 130 more passes than Mendon made. It matched 499 choices to Hard’s 308, but on the 433 occasions where Mendon acted it matched 85 to Hard’s 94. On his 153 Strategy uses in that group it proposed 90 passes, matching his actual play five times to Hard’s 19. One of the 592 proposed passes in the ahead group was refused. The frozen Hard run found one more pass than the published reference. Keep 26.5% for every gate.
 
 The result suggests a distinction between deciding to act and choosing the particular card, target or payment. It also shows why the 14.09-point lift needs an independent playing test. Neither the frozen policy nor the registered arena design has changed.
+
+## 1B result, incomplete
+
+Block 13200 ran 19:06:02–22:28:26 UTC (3h22m24s) with 65502562. Campaign counter 1,124,867 at completion. Recorded all 372 games. The scorer exited 1 because two of the 124 proxysearch games were unfinished. Keep these records and the completeness check. **Four of the five figures are closer to Mendon in both summaries. Do not record a clean pass.** The first column includes every measured command up to termination. A card from an interrupted battle may have a result that is still unknown. The second column drops both unfinished games to show how much that could matter. Neither treatment recovers the missing outcomes.
+
+| Section 4 measure | All recorded play | Completed games only | Hard reference | Mendon reference | Closer to Mendon in both |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Passes in battle when ahead on paper | 466/725 (64.28%) | 434/687 (63.17%) | 26.5% | 51.6% | Yes |
+| Battle cards played into battles with no Province result | 204/399 (51.13%) | 194/385 (50.39%) | 57% | 25% | No |
+| Cards in hand at turn 10 | 363/54 (6.72) | 363/54 (6.72) | 4.0 | 5.6 | Yes |
+| Personalities in play at turn 8 | 351/124 (2.83) | 345/122 (2.83) | 1.9 | 3.3 | Yes |
+| Units lost a game | 94/58 (1.62) | 94/58 (1.62) | 4.25 | 1.22 | Yes |
+
+Use `arena.references(records)` on all test records and on the subset with a winner and no error. As in the registration, the third and fifth rows use games lost by Hard, including only those reaching turn 10 for the hand count. Removing the condition on winning changes these two figures to 825/118 (6.99) and 397/124 (3.20) across all records or 810/116 (6.98) and 381/122 (3.12) in completed games. Only three of the five would be closer. Among the 64 completed losses the pilot had 7.21 cards on turn 10 in games reaching that turn, lost 287 units, and spent 134/222 battle cards with no Province result. Wins had 60/163 such cards. Saving cards is leaving some opportunities unused. The counts alone cannot tell whether an individual play was a mistake.
+
+The published reference for passing is Hard answering in Mendon’s positions. In the first Hard control on the new deals, Hard passed in 1,146/1,700 favourable decisions (67.41%) across 123 completed games. The controls reach different positions. Absolute distance from the published figure cannot by itself attribute a behaviour change to the policy. Keep the same five fixed references.
+
+**Paired results.** Proxysearch won 58/122 decided games (47.54%, descriptive 95% Wilson 38.89–56.34%). In 121 jointly decided deals against the first labelled Hard control, 24 flipped to wins and 18 to losses, two-sided exact sign p = 0.4408. The Hard mirror was 122/246 (49.59%, 43.40–55.80%). The first control piloting the same seat as the challenger won 52/123. Of 124 mirror pairs, 11 command sequences diverged, every first difference at a one-sided timeout. Three changed winner. No inference of a gain. This is the recorded deck mix. Strength uses a separate paired development sample.
+
+**Unfinished games.** Both Hard controls on 133000044 stopped after the same 39 accepted commands. On turn 4 they repeated an assignment barred by Shieldman 25 times. The proxysearch game took 234 accepted commands with no refusals. The diagnosis regression at command 47 of 20261202-100442-335 reproduced the stale plan. Turning on pxPolicy in that memory after the refusal produced an accepted alternative. All five Proxy option and four registry checks passed on the frozen engine. During this run PR #1645 independently fixed the upstream attack offers and bot plans.
+
+- On 133000019 the 20-minute cutoff interrupted battle on turn 51 after 900 accepted commands. All 19 declarations led to assignments. Of 33 search fallbacks, 30 were by Hard.
+- On 133000052 both armies reached 18 Personalities. Just one declaration and one assignment in 80 turns. All eight Provinces stood. Both bots hit 36 attack declaration deadlines apiece. The game reached the turn cap after 1,003 accepted commands. Neither unfinished challenger game had a refusal.
+
+**Cost.** Search times for the labelled seat, in seconds. Means include games with zero searches. The two Hard labels together logged 1,104 fallbacks across both seats in 128 games. The challenger games logged 705 across both seats in 69 games.
+
+| Pilot | Searches | Median | p90 | p99 | Max | Mean thinking per game | Max per game |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hard mirror | 7,558 | 2.731 | 8.299 | 10.093 | 11.096 | 109.0 | 459.2 |
+| Proxysearch | 3,667 | 1.557 | 6.217 | 10.402 | 17.150 | 73.9 | 440.1 |
+
+## 1C running
+
+Block 13300 started at 22:29:23 UTC on December 21. Same engine and policies as block 13200. The build differs only by a test of a rejected plan. The newly merged upstream changes to Focus Effects and to all bots’ legal attackers belong to a later build. Do not change any running arm.
