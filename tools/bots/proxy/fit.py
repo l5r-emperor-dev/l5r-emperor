@@ -81,12 +81,28 @@ def loss_grad(weights, rows, l2):
     return loss, grad
 
 
+def inverse_diagonal(rows, size, l2):
+    """Inverse of the initial Hessian diagonal. Only within-choice variation matters."""
+    diagonal = [l2] * size
+    for moves, _ in rows:
+        first, second = defaultdict(float), defaultdict(float)
+        for option in moves:
+            for j, value in option:
+                first[j] += value
+                second[j] += value * value
+        n = len(moves)
+        for j in first:
+            diagonal[j] += max(0., second[j] / n - (first[j] / n) ** 2)
+    return [1. / x for x in diagonal]
+
+
 def fit(rows, size, l2):
     """Limited-memory BFGS with Armijo backtracking, on summed conditional log loss."""
+    inverse = inverse_diagonal(rows, size, l2)
     weights = [0.] * size
     value, grad = loss_grad(weights, rows, l2)
     history = []
-    for iteration in range(250):
+    for iteration in range(1000):
         if max(map(abs, grad), default=0.) < 1e-4:
             break
         direction = [-g for g in grad]
@@ -97,10 +113,10 @@ def fit(rows, size, l2):
             direction = [d - a * y for d, y in zip(direction, delta)]
         if history:
             _, delta, curvature = history[-1]
-            scale = curvature / sumprod(delta, delta)
+            scale = curvature / sum(y * y * h for y, h in zip(delta, inverse))
         else:
-            scale = 1 / max(1., math.hypot(*grad))
-        direction = [scale * d for d in direction]
+            scale = 1.
+        direction = [scale * h * d for h, d in zip(inverse, direction)]
         for step, delta, curvature in history:
             coef = alphas.pop() - sumprod(direction, delta) / curvature
             direction = [d + coef * s for d, s in zip(direction, step)]
@@ -118,7 +134,7 @@ def fit(rows, size, l2):
         delta = [n - g for n, g in zip(new_grad, grad)]
         curvature = sumprod(step, delta)
         if curvature > 1e-12:
-            history = history[-11:] + [(step, delta, curvature)]
+            history = history[-39:] + [(step, delta, curvature)]
         value, grad, weights = updated, new_grad, trial
     else:
         raise ArithmeticError(f"did not converge (gradient {max(map(abs, grad))})")
@@ -143,7 +159,10 @@ def estimate(context, rows, l2):
     temperature = max(TEMPERATURES, key=lambda t: likelihood[t])
     weights, iterations = {}, 0
     if len(examples) >= 60:
-        values, iterations = fit(examples, len(names), l2)
+        try:
+            values, iterations = fit(examples, len(names), l2)
+        except ArithmeticError as error:
+            raise ArithmeticError(f"{context} fit failed") from error
         weights = {k: values[j] for k, j in names.items() if values[j]}
     return dict(n=len(examples), weights=weights, temperature=temperature, iterations=iterations)
 
@@ -246,7 +265,8 @@ def main():
         models = {}
         for omitted, model in pool.map(train, jobs):
             models[omitted] = model
-            print(f"{len(models)}/{len(jobs)} completed", flush=True)
+            print(f"{len(models)}/{len(jobs)} completed, maximum iterations",
+                  max(m["iterations"] for m in model.values()), flush=True)
     if not report(rows, models, args.out):
         raise SystemExit(1)
 

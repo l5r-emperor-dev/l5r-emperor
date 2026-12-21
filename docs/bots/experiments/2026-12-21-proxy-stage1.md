@@ -35,3 +35,56 @@ Use `python3 tools/bots/proxy/test_fit.py`, then `python3 tools/bots/proxy/fit.p
 At eb567958 the three-worker export ran 18:00:44–18:06:56 UTC on December 21. All 124 final digests matched Stage 0. Of 10,371 choices, 10,138 had a historical match in the proposals. The 233 absent moves were 119 attacks, 40 defence assignments, 71 ability uses and three Straighten choices. Keep those misses.
 
 An engine copy refused 591 of 203,423 proposals. This is measured across all options before fitting. The engine rejected nine proposals that matched a real move under the published comparison, which deliberately ignores payment. The validation script halted before a fit. The nine were all free battle equips assigned another target's positive payment. Across all proposals 502 had this problem, 50 were barred by Shieldman, 30 moved to a battlefield without opposition, and nine tried to pass all battles during a pending choice. The bot now respects each target's own quoted source list even when empty. Only the Proxy changes. A payment and retry regression and an equal-input check across three redeals passed. Repeat the export from 18:08:58 UTC, same games, same protocol.
+
+The corrected export at 35ddc723 took 6m10s. Same count of candidates and missing actions, 89 rejected alternatives and zero invalid exact matches. The first numerical solve ran 18:15:17–18:20:10 UTC. No accuracy or likelihood result. The first worker failed the convergence check with maximum gradient component 0.00217 at 250 iterations. Keep the 0.0001 tolerance. Before any scores, change only the solver to precondition steps with the inverse initial Hessian diagonal (within-option variance plus penalty), retain 40 update pairs and allow up to 1,000 iterations. Same objective, features, training sets, regularisation and stopping criterion. No extra decisions or seeds.
+
+The missed assignments have a pattern. Count the distinct destinations in each recorded assignment on the diagnosis rows. Compare Hard's chosen answer with how often the first generator can even offer that answer. Both keys require the actual assignment of units to battlefields. The maximum possible lift from adding every missing split and ranking it correctly is 134 / 10,371, or 1.29 points. These measures diagnose option coverage only. They do not enter either behaviour gate.
+
+| Recorded choice | Choices | Hard matched | Answer available to Proxy |
+| --- | ---: | ---: | ---: |
+| Attack, one front | 241 | 60 | 226 |
+| Attack, multiple fronts | 108 | 4 | 4 |
+| Defend, up to one front | 133 | 63 | 123 |
+| Defend, multiple fronts | 30 | 2 | 0 |
+
+An example of the limitation is that each engine template places the army at one Province. Expanding subsets of that template can change who stays home. Splitting the army needs a different proposal. Hard's lookahead can supply some such shapes separately.
+
+### First result, Gate 1A passed
+
+At 18:20:36–18:28:41 UTC the adjusted solver completed all 17 fits in 8m05s on five workers. The most iterations any one fit needed was 248. The campaign token counter reached 857,432 after the fit, 232,144 above the stage start. No new arena seed. The corrected export, failed solve and scored fit are in the local v1b and fit1 outputs. Retain the failed v1 audit too.
+
+| Policy | Strict | Historical | Interchangeable | Historical log likelihood per choice |
+| --- | ---: | ---: | ---: | ---: |
+| Hard, frozen answers | 39.67% | 42.87% | 43.28% | −12.652 before search, −2.526 calibrated |
+| Proxy, whole Stronghold left out | 54.66% | **56.93%** | 57.15% | **−1.915** |
+| Proxy, fitted diagnostic | 59.51% | 61.87% | 62.13% | −1.713 |
+
+The lift was 1,458 matches, **14.06 points**. The first integer count that clears ten points is 5,484. The fit gap is 513/10,371, **4.95 points**. Every Stronghold improved, from +7.19 points on Shinden Asahina to +25.80 on Pillars of Virtue. The largest Stronghold contributed 1,249 decisions. The strict log likelihood was −1.965 against the raw Hard softmax at −13.318. Seven rejected first choices counted as misses. There were 162 decisions in sparse contexts retaining rule order.
+
+Counts are strict / pooled pass / interchangeable, in that order. The guard applies to the pooled column in every row of at least 200 decisions.
+
+| Decisions | n | Hard | Proxy, out of fold | Change in points | Rejected first |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 10371 | 4114 / 4446 / 4489 | 5669 / 5904 / 5927 | +14.06 | 7 |
+| Action | 2880 | 669 / 669 / 681 | 1622 / 1622 / 1626 | +33.09 | 0 |
+| Purchase and end | 2248 | 1342 / 1342 / 1342 | 1441 / 1441 / 1441 | +4.40 | 0 |
+| Battle | 1865 | 345 / 677 / 694 | 697 / 932 / 941 | +13.67 | 5 |
+| Declare or decline | 770 | 637 / 637 / 637 | 683 / 683 / 683 | +5.97 | 0 |
+| Other | 581 | 347 / 347 / 349 | 358 / 358 / 361 | +1.89 | 0 |
+| Equip | 456 | 75 / 75 / 84 | 86 / 86 / 91 | +2.41 | 0 |
+| Attack assignment | 397 | 70 / 70 / 70 | 72 / 72 / 72 | +0.50 | 2 |
+| Select battle | 361 | 179 / 179 / 179 | 236 / 236 / 236 | +15.79 | 0 |
+| Proclaim | 338 | 323 / 323 / 323 | 338 / 338 / 338 | +4.44 | 0 |
+| Defence | 204 | 75 / 75 / 75 | 84 / 84 / 84 | +4.41 | 0 |
+| Focus | 107 | 16 / 16 / 16 | 37 / 37 / 37 | +19.63 | 0 |
+| Discard | 106 | 15 / 15 / 17 | 10 / 10 / 12 | −4.72 | 0 |
+| Favor | 57 | 21 / 21 / 22 | 5 / 5 / 5 | −28.07 | 0 |
+| Duel | 1 | 0 / 0 / 0 | 0 / 0 / 0 | 0.00 | 0 |
+
+**Restraint explains most of the lift.** On the 2,939 occasions Mendon passed, Hard matched 1,178 and the Proxy 2,488. That accounts for 1,310 of the 1,458 additional matches (89.8%). On the 7,432 other decisions the Proxy moved from Hard's 3,268 to 3,416, and chose a pass 1,262 times. A pass has a single label in the historical score, whereas actions can have many valid targets. A model that often passes can therefore predict more exact commands while missing good plays. In particular it matched only 62 actual attack assignments against 64 for Hard. The family including passes cleared the guard by two. This result alone says little about strength.
+
+### One richer comparison before the arena
+
+Register a second conditional logit on the same folds. The change addresses two measured weaknesses. Add bounded multi-front assignments using only offered units and battlefields, and more information about what an action does, what its target can do and the alternatives competing for a pass. Include current and later battlefields, ability and attachment effects, available production and pressure on the next recruit. Use L2 penalty 8 to shrink the additional features given the 4.95-point fit gap. No card identities. Keep the same minimum sample per training context, probability floor, derivative tolerance and evaluation protocol. No change to the published gates or five behaviour measures.
+
+Retain the richer model only if it passes every 1A test, increases historical matches above 5,904 and also improves matches where Mendon took an action above 3,416. Report both, including the count of false passes. If it fails this selection test, keep the first model. Neither selection nor evaluation uses arena games. Budget 5–30 minutes for the export and 5–30 minutes for the fit.

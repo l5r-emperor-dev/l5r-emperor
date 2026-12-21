@@ -22,13 +22,16 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - Before the new brief, a pilot used 16330, stopped with three games recorded under unequal load. Its withdrawn plan also reserved 16410 and 16411. Exclude these numbers from this campaign.
 - 2026-12-21 17:53 UTC. Stage 1A pre-registration in #1641, no new replays or changed Hard code. At 18:00 UTC, start the first export of all 124 games using three workers. Check every proposed command on a clone in the harness. A rejection is an audit finding, never an input.
 - 2026-12-21 18:06 UTC. First export (eb567958) completed in 6m12s, with 10,371 decisions, 203,423 options and 591 refused proposals. Pre-fit validation stopped at nine raw matches that the engine refused. All nine reused the first target’s Gold payment despite a free individual quote. Apply the target’s own quote in the Proxy only and repeat the same audit and population at 18:08 UTC. No model fitted on the failed instrument.
+- 2026-12-21 18:15 UTC. Repeated export at 35ddc723 completed in 6m10s with 89 rejected alternatives and zero invalid exact matches. Start 16 omitted-Stronghold fits plus a separate full-fit diagnostic, L2 penalty 2, five workers, no game seed.
+- 2026-12-21 18:20 UTC. First solve stopped after 4m52s without a score at the iteration cap. Repeat the numerical solve only, with a diagonal preconditioner and more update history. No change to validation, inputs, objective or accuracy tolerance.
+- 2026-12-21 18:28 UTC. First model passed 1A at 5,904/10,371 vs 4,446, better likelihood even after calibrating Hard, no regression in a family over the threshold. Only 148 extra matches came from decisions where Mendon acted. Register one richer alternative before freezing. Keep the first on a failed comparison.
 
 ## Gates
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
-| 1A | Registered on 16 Strongholds | 2026-12-21-proxy-stage1.md |
+| 1A | Pass on 16 Strongholds, 56.93% vs 42.87%, gap 4.95 points | 2026-12-21-proxy-stage1.md |
 | 1B, 1C | Not started | Behaviour and strength |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
@@ -48,4 +51,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Export candidate moves and fit the first conditional logit on the diagnosis set. Use the fixed Hard answers for comparison. Block 13100 is next available.
+Compare one richer fit on the same diagnosis folds before freezing weights. Check the gain on non-pass moves separately. Block 13100 is next available.

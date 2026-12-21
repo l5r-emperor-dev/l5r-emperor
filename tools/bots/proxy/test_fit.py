@@ -30,6 +30,15 @@ class ConditionalLogitTests(unittest.TestCase):
         weights, _ = fit.fit(rows, len(w), 2.)
         self.assertLess(max(map(abs, fit.loss_grad(weights, rows, 2.)[1])), 1e-4)
 
+    def test_step_scaling_keeps_the_same_penalty(self):
+        # Adding a common high-magnitude feature changes no conditional probability.
+        rows = [([[(0, 100.), (1, 1.)], [(0, 100.)]], 0)] * 70
+        self.assertEqual(fit.inverse_diagonal(rows, 2, 2.), [.5, 1 / 19.5])
+        weights, _ = fit.fit(rows, 2, 2.)
+        self.assertAlmostEqual(weights[0], 0.)
+        # At the optimum the derivative of summed log loss balances L2 * weight.
+        self.assertAlmostEqual(70 / (1 + math.exp(weights[1])), 2 * weights[1], places=4)
+
     def test_passes_and_missing_label(self):
         opts = [option({}, hist=True), option({}, raw=True), option({})]
         self.assertEqual(fit.label(opts), 1)
