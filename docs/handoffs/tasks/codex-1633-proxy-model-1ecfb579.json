@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Behaviour block 13200 finished. Four of five descriptive comparisons closer to Mendon. Completeness failed. Added a replay regression for a refused attack plan on the frozen baseline.",
-  "validation": "58 of 122 decided games, 24 paired wins to 18 losses, p=0.441. Two unresolved challenger games. Both Hard controls on another deal stopped on Shieldman. Five policy and four registry tests passed on the pinned version.",
-  "remaining": "13300 is running on the fixed baseline. Integrate newer main including #1645 without changing the registered comparison. No promotion or human strength claim.",
+  "summary": "Behaviour block 13200 closed. Four of five descriptive comparisons closer to Mendon. Completeness failed. Integrated #1643 and #1645 separately from the running strength block.",
+  "validation": "58 of 122 decided games. Paired flips +24 / -18, p=0.441. Two unresolved challenger games. Both Hard controls on another deal stopped on Shieldman. Release and all five policy tests passed before and after the upstream fix.",
+  "remaining": "13300 is running on the registered baseline at 1942b8a7. No promotion or human strength claim. The integrated version has only targeted local tests so far.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T22:30:13.321234+00:00"
+  "updated": "2026-12-21T22:32:44.669857+00:00"
 }

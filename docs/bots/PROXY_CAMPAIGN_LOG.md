@@ -36,6 +36,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 19:54 UTC. Both Hard controls on 133000044 refused the same Shieldman-barred assignment 25 times after 39 accepted commands. The proxysearch game finished without a refusal. Retain all three outcomes and count only jointly decided flips. Add a regression on the earlier diagnosis position, without changing any pilot or re-running a deal.
 - 2026-12-21 21:10 UTC. Two unfinished challenger games by 79/124 triples. Deal 133000019 reached the wall cutoff on turn 51. Deal 133000052 reached the turn cap after a single attack. Neither game had a refusal. Retain the failed completeness check, show descriptive counts both with and without unfinished games, and keep the strength test independent.
 - 2026-12-21 22:29 UTC. All 372 records on 13200 closed after 3h22m24s. 1B incomplete. Both observed and completed-only sets meet four comparisons, with no-Province cards missing. Proxysearch 58/122 decided. Independent 1C starts on 13300. Same frozen pilots as 65502562 on the pre-1645 engine, 684 games each for the Hard mirror, Proxy and proxysearch. Both seats, three workers per arm, nine-minute cutoff, estimated 9–24 hours. Do not mix the later changes to Hard into this comparison.
+- 2026-12-21 22:32 UTC. Integrated e024d36d in 05d342e0 after preserving the exact block 13300 source at 1942b8a7. Release build and all five policy tests passed on one core in a separate checkout without sealed fixtures. The 13300 runner has not been rebuilt.
 
 ## Gates
 
@@ -64,4 +65,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Finish 13300. Integrate the upstream Shieldman and focus changes separately from the registered games. No promotion.
+Finish 13300 at 1942b8a7. If interrupted, resume only the same settings with that build. The source branch already contains the separate upstream fixes. No promotion.

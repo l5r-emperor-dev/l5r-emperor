@@ -196,3 +196,7 @@ The published reference for passing is Hard answering in Mendon’s positions. I
 ## 1C running
 
 Block 13300 started at 22:29:23 UTC on December 21. Same engine and policies as block 13200. The build differs only by a test of a rejected plan. The newly merged upstream changes to Focus Effects and to all bots’ legal attackers belong to a later build. Do not change any running arm.
+
+### Integration checkpoint
+
+The block 13300 runner corresponds to 1942b8a7. The source branch subsequently integrated main e024d36d in 05d342e0. PR #1643 fixes Focus Effects and #1645 removes barred attackers from engine offers and bot plans. Neither change is present in any of the running arms. In a separate diagnosis-only test checkout with legacy unsealed fixtures, a one-core Release build succeeded with zero warnings. All five Proxy option tests passed. The updated regression at command 46 of 20261202-100442-335 gives the eligible attacker extra Force in the fixture, checks that the barred Personality is absent from every proposed attack, and simulates a refusal of the eligible unit’s first assignment. The next command must differ and be accepted. The old regression on the actual refusal remains reproducible at 1942b8a7.
