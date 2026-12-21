@@ -71,8 +71,15 @@ public static partial class TrainingOpponent
         var seen = new HashSet<string>(StringComparer.Ordinal);
         void Add(ActionOption a, GameCommand? c, bool original)
         {
-            if (c is null || c.PlayerId != v.ViewerId || c.ExpectedVersion != v.Version ||
-                x.Memory.IsRejected(v.Version, c) || !seen.Add(ProxyKey(c))) return;
+            if (c is null || c.PlayerId != v.ViewerId || c.ExpectedVersion != v.Version) return;
+            // Complete can reapply the first target's payment to a different free target.
+            // Use this target's own public quote, including its empty list of sources.
+            if (c.TargetId is { } id && a.TargetGold?.GetValueOrDefault(id) is { } quote)
+            {
+                if (quote.Error is not null || quote.Payments.Length == 0) return;
+                c = c with { SourceIds = quote.Payments[0].SourceIds };
+            }
+            if (x.Memory.IsRejected(v.Version, c) || !seen.Add(ProxyKey(c))) return;
             var score = duel is null ? Score(x, a, c) : duel == c ? 1 : 0;
             (original ? baseOptions : alternatives).Add(new(a, c, score, new(StringComparer.Ordinal)));
         }

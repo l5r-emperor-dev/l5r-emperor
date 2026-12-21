@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Added the Stage 1A diagnosis exporter and conditional logit fitter. No change to playable bots.",
-  "validation": "Release build has zero warnings. All four Python tests passed, including Stronghold isolation and a numerical check of the fitting objective.",
-  "remaining": "Export in progress. Compare all out-of-fold predictions with the frozen Hard decisions and keep any failed tests in the experiment note.",
+  "summary": "Added the opt-in diagnosis export and the validation fitter for Stage 1A. Use the actual target quote for free targets. No change to playable bots.",
+  "validation": "All 124 replay digests matched Stage 0. First export stopped before estimation on nine free equip proposals with invalid payments. Four Python tests, three Proxy cases and four registry tests passed after the repair.",
+  "remaining": "Repeat the legality audit, then fit and score the same 10,371 decisions, omitting whole Strongholds. No candidate has qualified for arena testing yet.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T18:04:19.967838+00:00"
+  "updated": "2026-12-21T18:11:20.740369+00:00"
 }

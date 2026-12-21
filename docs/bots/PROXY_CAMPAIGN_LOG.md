@@ -21,6 +21,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 17:21 UTC. Verification of the expanded audit started in the filtered checkout. The sandbox denied local server sockets. After integrating the new duel presentation work the saved-answer audit reproduced every count at 17:27 UTC. Non-client checks with local sockets from 17:30 to 17:39 UTC passed all stages. Counter 611,602 at validation.
 - Before the new brief, a pilot used 16330, stopped with three games recorded under unequal load. Its withdrawn plan also reserved 16410 and 16411. Exclude these numbers from this campaign.
 - 2026-12-21 17:53 UTC. Stage 1A pre-registration in #1641, no new replays or changed Hard code. At 18:00 UTC, start the first export of all 124 games using three workers. Check every proposed command on a clone in the harness. A rejection is an audit finding, never an input.
+- 2026-12-21 18:06 UTC. First export (eb567958) completed in 6m12s, with 10,371 decisions, 203,423 options and 591 refused proposals. Pre-fit validation stopped at nine raw matches that the engine refused. All nine reused the first target’s Gold payment despite a free individual quote. Apply the target’s own quote in the Proxy only and repeat the same audit and population at 18:08 UTC. No model fitted on the failed instrument.
 
 ## Gates
 
