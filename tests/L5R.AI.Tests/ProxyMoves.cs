@@ -43,7 +43,9 @@ internal static class ProxyMoves
             string[]? Many(string[]? ids) => ids?.OrderBy(Signature, StringComparer.Ordinal).Select(Alias).ToArray();
             return HumanReplayCompare.Key(command with
             {
-                CardId = One(command.CardId), TargetId = One(command.TargetId), PerformerId = One(command.PerformerId),
+                CardId = One(command.CardId),
+                TargetId = One(command.TargetId),
+                PerformerId = One(command.PerformerId),
                 CardIds = Many(command.CardIds),
                 Assignments = command.Assignments?.OrderBy(p => p.Value).ThenBy(p => Signature(p.Key), StringComparer.Ordinal)
                     .ToDictionary(p => Alias(p.Key), p => p.Value),
