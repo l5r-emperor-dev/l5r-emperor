@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Focus Effect's 'you' is the player who focused the card, not its owner (Mendon's ruling). One gated helper, FocuserOf (Dueling.cs), replaces the owner at every Focus Effect site: the application, choices (FocusEffectChoice, Broken Cipher), pre-total P2 choices, R2 delays, Honor Never Falls, Preserving Forces, Rend the Soul. RulesRevision 15; earlier replays keep the owner.",
+  "validation": "New core test GiftedFocusEffectIsTheFocusers (Courtesy of the Crane given to the other player: rev 15 raises no province, rev 14 raised the owner's); bash tools/check.sh --skip-client: All requested checks passed.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1642",
+  "branch": "claude/1642-focuser-you",
+  "updated": "2026-12-21T20:39:19.701033+00:00"
+}

@@ -55,7 +55,7 @@ public sealed partial class MatchEngine
         {
             var focusedId = duel.OrderedFocusEffects[i];
             if (P2PreTotalFocusAbility(focusedId) is not { } abilityId) continue;
-            var owner = Card(focusedId).OwnerId;
+            var owner = FocuserOf(focusedId);
             if (!P2PreTotalFocusOptions(abilityId, owner, duel).Any()) { Emit("focusEffectNothing", $"{Definition(Card(focusedId)).Name}: nothing to choose.", owner, focusedId); continue; }
             P2.PreFocusIndex = i;
             duel.Stage = P2FocusChoiceStage;
@@ -92,7 +92,7 @@ public sealed partial class MatchEngine
         var duel = _state.PendingDuel;
         if (duel is null || duel.Stage != P2FocusChoiceStage || P2.PreFocusIndex >= duel.OrderedFocusEffects.Count) yield break;
         var focusedId = duel.OrderedFocusEffects[P2.PreFocusIndex];
-        if (Card(focusedId).OwnerId != playerId || P2PreTotalFocusAbility(focusedId) is not { } abilityId) yield break;
+        if (FocuserOf(focusedId) != playerId || P2PreTotalFocusAbility(focusedId) is not { } abilityId) yield break;
         var name = Definition(Card(focusedId)).Name;
         foreach (var option in P2PreTotalFocusOptions(abilityId, playerId, duel))
             yield return (new GameCommand("p2FocusChoice", playerId, _state.Version, CardId: focusedId, TargetId: option, Choice: "yes"),
@@ -110,7 +110,7 @@ public sealed partial class MatchEngine
         var duel = _state.PendingDuel!;
         var index = P2.PreFocusIndex;
         var focusedId = duel.OrderedFocusEffects[index];
-        var owner = Card(focusedId).OwnerId;
+        var owner = FocuserOf(focusedId);
         Require(command.Type == "p2FocusChoice" && command.PlayerId == owner, "Answer the Focus Effect first.");
         Require(command.Choice is "yes" or "decline", "Choose whether to use the Focus Effect.");
         var abilityId = P2PreTotalFocusAbility(focusedId)!;
