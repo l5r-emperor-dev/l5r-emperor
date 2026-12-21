@@ -1,8 +1,8 @@
 # Highlander Proxy campaign
 
-Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 uses draft #1634. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
+Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 merged in #1634 at b2397aab. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
 
-**Current stage** 0, verification and handoff. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
+**Current stage** 1A, prediction. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
 
 ## Machine and corpus
 
@@ -26,7 +26,8 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
-| 1A, 1B, 1C | Not started | Prediction, behaviour, strength |
+| 1A | Registered on 16 Strongholds | 2026-12-21-proxy-stage1.md |
+| 1B, 1C | Not started | Behaviour and strength |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
 | 4 | Not started | Inference calibration, then games |
@@ -45,4 +46,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Check Stage 0 CI and merge eligibility. Use the fixed Hard answers for comparison. Pre-register Stage 1 on its own branch before fitting. Block 13100 is next available.
+Export candidate moves and fit the first conditional logit on the diagnosis set. Use the fixed Hard answers for comparison. Block 13100 is next available.

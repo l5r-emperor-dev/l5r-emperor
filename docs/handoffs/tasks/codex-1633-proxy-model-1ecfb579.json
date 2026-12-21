@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Stage 1A registration for the opt-in Proxy, leaving whole human Strongholds out. Stage 0 merged in #1634.",
+  "validation": "The split is unchanged at 124 diagnosis and 34 sealed games. No new game tests run for this plan.",
+  "remaining": "Build and evaluate the policy on the registered population before any arena experiments.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
+  "branch": "codex/1633-proxy-model",
+  "updated": "2026-12-21T17:53:34.157511+00:00"
+}
