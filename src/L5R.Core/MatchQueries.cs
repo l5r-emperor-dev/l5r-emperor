@@ -125,7 +125,8 @@ public sealed partial class MatchEngine
             card.OriginalOwnerId is int realOwner && realOwner != card.OwnerId ? realOwner : null, // issue #501: the owner of a card another player controls
             card.UnitNumber, card.Zone == Zone.Underneath ? card.HostCardId : null, SpentPrintedAbilities(card, def), RestrictionViews(card), AbilityUseViews(card, def), TacticalUseView(card, def), RemovedPrintedKeywordsView(card, def), LiveKeywordsView(card, def),
             def.Type == CardType.Ring && InPlay(card) ? RingLastEnteredByOwnText(card) : null, // issue #1424: public, the entry was announced
-            CurrentValuesView(card, def)); // issue #1505 (CurrentValues.cs)
+            CurrentValuesView(card, def), // issue #1505 (CurrentValues.cs)
+            card.FaceUp && card.Zone is Zone.Home or Zone.Battlefield && MayNotBeAssignedToAttack(card)); // issue #1644 (AttackBars.cs)
     }
 
     /// <summary>The printed abilities of a face-up card in play whose uses this turn are used up (never an Unlimited one); null when there are none.</summary>
@@ -800,7 +801,7 @@ public sealed partial class MatchEngine
                     var cavalrySegment = _state.Phase is Phase.CavalryDeclaration or Phase.CavalryDefense;
                     var units = _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone == Zone.Home && (!c.Bowed || MayAssignBowed(c)) && Definition(c).Type == CardType.Personality && (!cavalrySegment || IsCavalryUnit(c))
                         && !RestrictionBarsAssignment(c, _state.Phase is Phase.DefenseAssignment or Phase.CavalryDefense) // P11 (CardRestrictions.cs): may not attack / defend
-                        && !DelayedArrivalBarsAttacker(c, _state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration)
+                        && !(_state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration && MayNotBeAssignedToAttack(c)) // issue #1644 (AttackBars.cs): Shieldman, Delayed Arrival, Hotei, assign locks
                         && !(_state.Phase is Phase.DefenseAssignment or Phase.CavalryDefense && IsGojuAsuka(c))
                         && !(cavalrySegment && CavalryAssignmentBarredP6()) && !SuikihimeMovementLocked(c, MovementKinds.Assign) && !PromoMovementLocked(c, MovementKinds.Assign)).Select(c => c.Id).ToArray(); // issue #503: Incredible Tragedy, Otomo Suikihime; Fudo's Charging tokens (issue #653) // Delayed Arrival (issue #492, group F); Goju Asuka never defends (issue #501)
                     var attack = _state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration;

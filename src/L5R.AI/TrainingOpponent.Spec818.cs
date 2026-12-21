@@ -205,7 +205,7 @@ public static partial class TrainingOpponent
     private static (CardView[] Units, int[] Provinces) AttackInputs(Ctx x, ActionOption action)
     {
         var legalIds = action.TargetIds?.ToHashSet(StringComparer.Ordinal);
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && (legalIds is null || legalIds.Contains(c.Id))).ToArray();
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && (legalIds is null || legalIds.Contains(c.Id))).ToArray();
         var provinces = action.Provinces ?? x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray();
         return (units, provinces);
     }
@@ -215,7 +215,7 @@ public static partial class TrainingOpponent
     /// <summary>Whether the bot's attack/no-attack decision differs with this Personality's unit unavailable.</summary>
     private static bool ChangesAttackDecision(Ctx x, CardView target)
     {
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray();
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray();
         var provinces = x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray();
         return (PlanAttack(x, units, provinces) is not null) != (PlanAttack(x, units.Where(c => c.Id != target.Id).ToArray(), provinces) is not null);
     }
