@@ -33,11 +33,14 @@ def replay_scores(directory):
         require(h["header"] and h["game"] == name and h["botLevel"] == "Hard" and h["search"], name)
         require(end["footer"] and end["refused"] == 0 and len(rows) == h["commands"] == game["commands"], name)
         require(all(i == r["i"] for i, r in enumerate(rows)), name)
-        reverified = (game.get("reverified") or {}).get("replayed")
-        if end["winner"] != game["winner"] or not end["digest"] or end["digest"] not in (end["finalDigest"], reverified):
+        pair = game.get("reverified") or {}
+        matched = end["digest"] == end["finalDigest"]
+        reverified = end["digest"] == pair.get("replayed") and end["finalDigest"] == pair.get("recorded")
+        if (end["winner"] != game["winner"] or end["turn"] != game["turns"] or not end["digest"]
+                or not (matched or reverified)):
             problems.append(name)
         totals.update(games=1, decisions=len(rows), searched=end["searched"], over=end["overLimit"],
-                      reverified=int(end["digest"] != end["finalDigest"] and end["digest"] == reverified))
+                      reverified=int(not matched and reverified))
         for row in rows:
             if row["seat"] or row["forced"]:
                 continue
@@ -53,6 +56,18 @@ def replay_scores(directory):
         print(key, n, *(f"{counts[k]} ({100*counts[k]/n:.2f}%)" for k in ("raw", "historical", "equivalent")))
     require(not problems and abs(scores["all"]["historical"] / scores["all"]["n"] - .428) <= .02,
             "investigate the replay reproduction before modelling")
+
+
+def one_sided_limit(first, traces):
+    """Find a fallback for exactly one copy at the first differing version and seat."""
+    if not all(first):
+        return None
+    version, seat, _ = first[0].split()
+    if first[1].split()[:2] != [version, seat]:
+        return None
+    matches = [(i, entry) for i, trace in enumerate(traces) for entry in trace["Fallbacks"]
+               if entry.startswith(seat + " ") and f" {version} " in entry and "over the limit" in entry]
+    return matches[0] if len(matches) == 1 else None
 
 
 def mirror_scores(path):
@@ -76,19 +91,27 @@ def mirror_scores(path):
     require(len(decks) == 19 and all(d["games"] == 8 for d in decks.values()), "unbalanced deck schedule")
     require(len(pairs) == 76 and all(len(p) == 2 for p in pairs.values()), "missing pairs")
     different = []
+    limits = 0
     for seed, pair in sorted(pairs.items()):
         a, b = pair[0], pair[1]
         diff = [k for k in ("Deck0", "Deck1", "Winner", "Reason", "Turn", "Honor", "ProvincesLeft",
                             "Personalities", "Actions", "Refused", "Error") if a[k] != b[k]]
         ta, tb = a["Audit"], b["Audit"]
+        require(ta["FinalDigest"] and tb["FinalDigest"], "missing final digest")
+        hit = None
         if ta["FinalDigest"] != tb["FinalDigest"]:
             diff.append("final state")
         if ta["Commands"] != tb["Commands"]:
             first = next((x, y) for x, y in zip_longest(ta["Commands"], tb["Commands"]) if x != y)
+            hit = one_sided_limit(first, (ta, tb))
             diff.append(f"first unequal commands {first}")
         if diff:
             different.append(seed)
-            print("Divergence", seed, diff, ta["Fallbacks"], tb["Fallbacks"])
+            if hit:
+                limits += 1
+                print("Divergence", seed, diff, "fallback in copy", *hit)
+            else:
+                print("Divergence", seed, diff, "inspect both traces", ta["Fallbacks"], tb["Fallbacks"])
     decided = [g for g in rows if g["Winner"] is not None]
     n = len(decided)
     require(n, "no decided games")
@@ -100,6 +123,8 @@ def mirror_scores(path):
     print(f"Hard {wins}/{n} ({100*p:.2f}%), descriptive Wilson {100*(center-half):.2f}–{100*(center+half):.2f}%")
     print("Different pairs", len(different), "fallbacks", sum(len(g["Audit"]["Fallbacks"]) for g in rows),
           "refusals", sum(g["Refused"] for g in rows))
+    print("First differing command had one search fallback", limits, "winner changed",
+          sum(pair[0]["Winner"] != pair[1]["Winner"] for pair in pairs.values()))
     print("Turns median", median(turns), "p90", turns[math.ceil(.9*n)-1], "outcomes", dict(Counter(g["Reason"] for g in rows)))
     for deck, counts in sorted(decks.items()):
         print(deck, dict(counts))

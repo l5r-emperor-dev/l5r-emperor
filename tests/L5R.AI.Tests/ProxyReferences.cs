@@ -40,7 +40,8 @@ internal static class ProxyReferences
             JsonElement Next() => lines.MoveNext() ? JsonSerializer.Deserialize<JsonElement>(lines.Current) : throw new InvalidDataException(name);
             var header = Next();
             if (header.GetProperty("game").GetString() != name || !header.GetProperty("search").GetBoolean()) throw new InvalidDataException(name);
-            var snapshots = new Totals[] { new(), new() };
+            int[] lost = new int[2];
+            PlayerView[]? turnTen = null;
             int lastTurn = -1, index = 0;
             var cards = new int[2];
             int? province = null;
@@ -64,11 +65,10 @@ internal static class ProxyReferences
                 if (view.TurnNumber != lastTurn)
                 {
                     lastTurn = view.TurnNumber;
-                    foreach (var p in view.Players)
-                    {
-                        if (lastTurn == 10) snapshots[p.Id].Hand.Add(p.HandCount);
-                        if (lastTurn == 8) snapshots[p.Id].Personalities.Add(p.Home.Concat(p.Army).Count(c => c.Definition?.Type == CardType.Personality));
-                    }
+                    if (lastTurn == 10) turnTen = view.Players;
+                    if (lastTurn == 8)
+                        foreach (var p in view.Players)
+                            totals[p.Id].Personalities.Add(p.Home.Concat(p.Army).Count(c => c.Definition?.Type == CardType.Personality));
                 }
                 if (command.PlayerId == 0 && view.Phase == Phase.Battle && HighlanderDecisions.CountedBattle(game, command) &&
                     BattlePolicy.Assess(view) is { Satisfied: true })
@@ -83,11 +83,15 @@ internal static class ProxyReferences
                 {
                     if (e.Type == "battleStarted") CloseBattle();
                     if (e.PlayerId is not int seat) continue;
-                    if (e.Type == "unitDestroyed") snapshots[seat].UnitsLost++;
+                    if (e.Type == "unitDestroyed") lost[seat]++;
                     if (view.Phase == Phase.Battle && e.Type == "cardResolving")
                     {
-                        province = view.BattleStep?.BattlefieldProvince ?? view.CurrentBattleProvince;
-                        attacker = view.BattleStep?.AttackerPlayerId ?? view.ActivePlayerId;
+                        // Only a standing Province can have a result. Exclude extra battlefields,
+                        // post-destruction plays and reactions between battles.
+                        if (view.CurrentBattleProvince is not int at || !view.Players[1 - view.ActivePlayerId].Provinces
+                            .Any(q => q.Index == at && !q.Destroyed)) continue;
+                        province = at;
+                        attacker = view.ActivePlayerId;
                         totals[seat].Cards++;
                         cards[seat]++;
                     }
@@ -101,9 +105,8 @@ internal static class ProxyReferences
             losses++;
             for (int seat = 0; seat < 2; seat++)
             {
-                totals[seat].Hand.AddRange(snapshots[seat].Hand);
-                totals[seat].Personalities.AddRange(snapshots[seat].Personalities);
-                totals[seat].UnitsLost += snapshots[seat].UnitsLost;
+                if (turnTen is not null) totals[seat].Hand.Add(turnTen[seat].HandCount);
+                totals[seat].UnitsLost += lost[seat];
             }
         }
         Console.WriteLine($"Diagnosis {diagnosis.Length}, Hard losses {losses}");

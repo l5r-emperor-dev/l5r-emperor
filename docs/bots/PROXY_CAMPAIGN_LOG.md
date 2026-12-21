@@ -2,7 +2,7 @@
 
 Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 uses draft #1634. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
 
-**Current stage** 0, reproducing Hard. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
+**Current stage** 0, verification and handoff. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
 
 ## Machine and corpus
 
@@ -15,13 +15,17 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 15:27 UTC. The first check failed because conan-positions needs legacy fixtures. The rerun on the changed tests with all 141 unsealed fixtures passed in 8m46s. Only the 124 diagnosis games can contribute to campaign scores or fits.
 - 2026-12-21 15:37 UTC. Block 13000 Hard mirror started, same pairing, four workers, 152 games. Estimate 45 to 120 minutes. No other campaign blocks used.
 - 2026-12-21 16:18 UTC. At 67 completed replays and 35 finished mirror games, allow about 2 hours and 3 hours respectively from each start. The computer also ran CI work during part of this period. Same fixed samples and worker counts.
+- 2026-12-21 17:10 UTC. Extraction completed in 1h46m10s. All 124 games matched, including the 17 recorded re-verifications. Hard agreement was 39.67% raw, 42.87% historical and 43.28% by equivalence. Three unanswered infantry decisions involved repeated Shieldman rejections.
+- 2026-12-21 17:17 UTC. Reconstructed the five Section 4 figures using the saved Hard answers. Preserve the published values. Hard passed once more in the 895 positions here. The other nine numbers reproduce at published precision.
+- 2026-12-21 17:20 UTC. Hard mirror completed in 1h43m53s. 76/152 wins, no unfinished games. Strict determinism failed. All 18 pairs with a different accepted command first diverged at a one-sided search timeout. Two changed winner, one each way. Block 13000 retired.
+- 2026-12-21 17:21 UTC. Verification of the expanded audit started in the filtered checkout. The sandbox denied local server sockets. After integrating the new duel presentation work the saved-answer audit reproduced every count at 17:27 UTC. Non-client checks with local sockets from 17:30 to 17:39 UTC passed all stages. Counter 611,602 at validation.
 - Before the new brief, a pilot used 16330, stopped with three games recorded under unequal load. Its withdrawn plan also reserved 16410 and 16411. Exclude these numbers from this campaign.
 
 ## Gates
 
 | Stage | Status | Evidence |
 | --- | --- | --- |
-| 0 | Pending reproduction | 2026-12-21-proxy-stage0.md |
+| 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
 | 1A, 1B, 1C | Not started | Prediction, behaviour, strength |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
@@ -41,4 +45,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Complete Stage 0. Investigate every replay, agreement or mirror discrepancy before fitting. Record elapsed time, token counts, verdict and checks. Update the handoff, audit and PR.
+Check Stage 0 CI and merge eligibility. Use the fixed Hard answers for comparison. Pre-register Stage 1 on its own branch before fitting. Block 13100 is next available.
