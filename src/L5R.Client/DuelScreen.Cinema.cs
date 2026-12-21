@@ -51,7 +51,7 @@ public partial class DuelScreen
             StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=MouseFilterEnum.Ignore};_cinemaLayer.AddChild(_cinemaSlash);
         _cinemaTitle=DuelUi.Text("",75,Palette.Paper,true);_cinemaTitle.AutowrapMode=TextServer.AutowrapMode.WordSmart;
         _cinemaTitle.AddThemeColorOverride("font_shadow_color",Colors.Black);_cinemaTitle.AddThemeConstantOverride("shadow_offset_y",3);_cinemaLayer.AddChild(_cinemaTitle);
-        _skipCinema=DuelUi.Button("Skip",SkipCinematic,fontSize:20);_skipCinema.Name="Skip cinematic";_skipCinema.TooltipText="Skip presentation · Space or Escape";_cinemaLayer.AddChild(_skipCinema);
+        _skipCinema=DuelUi.SkipButton(SkipCinematic);_cinemaLayer.AddChild(_skipCinema);
         _cinemaLayer.Hide();
     }
     private void SetTableRendering(bool active)
@@ -86,14 +86,14 @@ public partial class DuelScreen
             _introStage.Advance(0,Size,record.Challenger.OwnerId,record.Challenged.OwnerId,_stage.AtmosphereTime,_windStrength);
             _introStage.SetActive(false);
         }
-        _cinemaLayer.Show();
+        _cinemaLayer.Show();DuelUi.PlaceSkip(_skipCinema);
     }
     private void StartEnding()
     {
         EndingRuns++;PrepareBeats();_resultArranged=true;
         if(ReducedMotion||Snapshot!.View.LastDuel!.Result!.Kind!="Resolved")
         {_aftermathPlayed=true;FinishBeats();RenderCards(false);RenderActions();return;}
-        _cinema=Cinema.Ending;_cinemaTime=0;HideCardHover();CloseGuidance();_cinemaLayer.Show();RenderCards();RenderActions();RefreshVerdict();
+        _cinema=Cinema.Ending;_cinemaTime=0;HideCardHover();CloseGuidance();_cinemaLayer.Show();DuelUi.PlaceSkip(_skipCinema);RenderCards();RenderActions();RefreshVerdict();
     }
     public void SkipCinematic()
     {
@@ -111,11 +111,11 @@ public partial class DuelScreen
     }
     private void AdvanceCinema(double delta)
     {
+        DuelUi.PlaceSkip(_skipCinema);
         if(InputLocked||_reading is not null)return;
         if(ReducedMotion&&_cinema!=Cinema.Opening){SkipCinematic();return;}
         _cinemaTime+=delta;var t=_cinemaTime;
         _cinemaLayer.MoveToFront();PlaceMasthead();_cinemaLayer.Size=Size;_cinemaShade.Size=Size;
-        _skipCinema.Position=_offset+new Vector2(1500,24)*_scale;_skipCinema.Size=new Vector2(120,40)*_scale;
         _cinemaTitle.AddThemeFontSizeOverride("font_size",Math.Max(30,(int)(75*_scale)));
         _cinemaSlash.Visible=false;_cinemaTitle.Text="";_cinemaShade.Color=Colors.Transparent;
         if(_cinema==Cinema.Opening)

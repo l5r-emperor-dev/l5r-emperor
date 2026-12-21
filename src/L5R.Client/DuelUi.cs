@@ -90,6 +90,22 @@ internal static class DuelUi
         box.ContentMarginTop = box.ContentMarginBottom = 14 * scale;
         return box;
     }
+    /// <summary>Every skippable duel presentation (the table entrance, introductions, result, after-effects and the return) shares one Skip control
+    /// of one size, pinned to the window's top-right corner rather than to the letterboxed stage, so a player can click through them all without moving the mouse.</summary>
+    public static readonly Vector2 SkipSize = new(120, 44);
+    public const float SkipMargin = 20;
+    public static Rect2 SkipRect(Vector2 viewport) => new(new Vector2(viewport.X - SkipMargin - SkipSize.X, SkipMargin), SkipSize);
+    public static Button SkipButton(Action skip)
+    {
+        var button = Button("Skip", skip, fontSize: 20);
+        button.Name = "Skip presentation"; button.TooltipText = "Skip presentation · Space or Escape"; button.CustomMinimumSize = SkipSize;
+        return button;
+    }
+    public static void PlaceSkip(Button button)
+    {
+        var rect = SkipRect(button.GetViewportRect().Size);
+        button.Size = rect.Size; button.GlobalPosition = rect.Position;
+    }
     public static Button Button(string text, Action action, bool primary = false, float scale = 1, int fontSize = 18)
     {
         var button = new Button { Text = text, MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.All };

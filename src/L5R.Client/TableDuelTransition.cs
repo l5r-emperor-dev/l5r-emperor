@@ -43,7 +43,7 @@ public partial class TableDuelTransition : Control
         _challengePanel=new PanelContainer{Position=new Vector2(size.X*.2f,size.Y*.14f),Size=new Vector2(size.X*.6f,size.Y*.058f),MouseFilter=MouseFilterEnum.Ignore};
         _challengePanel.AddThemeStyleboxOverride("panel",SidebarSkin.Surface());AddChild(_challengePanel);
         _challenge.AddThemeColorOverride("font_shadow_color",Colors.Black);_challenge.AddThemeConstantOverride("shadow_offset_y",2);_challengePanel.AddChild(_challenge);
-        _skip=DuelUi.Button("Skip",Complete,fontSize:18);_skip.Position=new Vector2(size.X-110,20);_skip.Size=new Vector2(86,38);AddChild(_skip);
+        _skip=DuelUi.SkipButton(Complete);AddChild(_skip);_skip.Position=DuelUi.SkipRect(size).Position;_skip.Size=DuelUi.SkipSize;
         foreach(var card in cards)
         {
             var portrait=new SubViewport{Size=new Vector2I(560,560),TransparentBg=true,Disable3D=true,HandleInputLocally=false,RenderTargetUpdateMode=SubViewport.UpdateMode.Once};AddChild(portrait);

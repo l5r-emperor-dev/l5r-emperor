@@ -65,7 +65,7 @@ public partial class DuelScreen
     {
         PrepareBeats();if(_activeBeats.Length==0)return;
         if(ReducedMotion){FinishBeats();RenderActions();return;}
-        _cinema=Cinema.Aftermath;_cinemaTime=0;HideCardHover();CloseGuidance();_cinemaLayer.Show();RenderActions();
+        _cinema=Cinema.Aftermath;_cinemaTime=0;HideCardHover();CloseGuidance();_cinemaLayer.Show();DuelUi.PlaceSkip(_skipCinema);RenderActions();
     }
     public void OpenChallenge()
     {

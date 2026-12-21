@@ -68,6 +68,7 @@ public partial class Main
             var phase = screen.CinematicPhase;
             if (phase == "opening-challenger" && screen.CinematicTime > 4.45 || phase == "opening-answer" && screen.CinematicTime > 5.35) Shot(phase);
         }
+        if (OS.GetCmdlineUserArgs().Contains("--duel-match-skip-clicks") && ProbeSkipClick(screen)) return true;
         if (_matchDuelTransition is { Running: true } transition)
         {
             if (transition.Elapsed > .9) Shot(_matchDuelReturning ? "return" : "entrance");
@@ -106,7 +107,7 @@ public partial class Main
                 if (_matchProbeChallengeStep == 2) Require(screen!.InspectedCard is null && screen.ChallengeCardButton?.IsVisibleInTree() == true, "closing the inspection returns the card to its small size");
                 Require(screen is not null, "challenge opens the shared live-match screen");
                 Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.ExportPracticeReplay() == _matchProbeReplay, "entrance and both portraits submit no game commands");
-                Require(_reducedMotion || screen!.OpeningRuns == 1 && _matchProbeShots.Contains("opening-challenger") && _matchProbeShots.Contains("opening-answer"), "both champion introductions play once after table entry");
+                Require(_reducedMotion || screen!.OpeningRuns == 1 && (_skipClicks.Contains("opening") || _matchProbeShots.Contains("opening-challenger") && _matchProbeShots.Contains("opening-answer")), $"both champion introductions play once after table entry (runs {screen!.OpeningRuns}, skips {string.Join(",", _skipClicks)})");
                 Shot("ready");
                 _session.StepPracticeOpponent((v, a) => a.Single(x => x.Command?.Choice == "deck").Command); break;
             case 2:
@@ -144,7 +145,9 @@ public partial class Main
                     Native(ScreenCenter(_tiles.First(t => t.Card.Id == View.LastDuel!.Challenger.Id))); _matchProbeTableClick = true; return true;
                 }
                 Require(_selected?.Id == View.LastDuel!.Challenger.Id, "normal table native card input restored");
-                System.IO.File.WriteAllText(_capturePath + ".json", JsonSerializer.Serialize(new { Passed = true, Checks = _matchProbeChecks, ReducedMotion = _reducedMotion, Resized = _matchProbeResized, Skipped = _matchProbeSkip, Resolution = GetViewportRectSize() }, new JsonSerializerOptions { WriteIndented = true }));
+                if (OS.GetCmdlineUserArgs().Contains("--duel-match-skip-clicks"))
+                    Require(new[] { "entrance", "opening", "ending", "return" }.All(_skipClicks.Contains), $"one unmoved click skipped every presentation ({string.Join(", ", _skipClicks)})");
+                System.IO.File.WriteAllText(_capturePath + ".json", JsonSerializer.Serialize(new { Passed = true, Checks = _matchProbeChecks, ReducedMotion = _reducedMotion, Resized = _matchProbeResized, Skipped = _matchProbeSkip, SkipClicks = _skipClicks, SkipPoint = _skipClickPoint?.ToString(), Resolution = GetViewportRectSize() }, new JsonSerializerOptions { WriteIndented = true }));
                 GD.Print("MATCH_DUEL_CHECK: completed"); GetTree().Quit(); return true;
         }
         _matchProbeStep++; return true;
@@ -173,7 +176,9 @@ public partial class Main
             if (_session.Snapshot!.View.Version != _matchProbeVersion || _session.ExportPracticeReplay() != _matchProbeReplay || View.PendingDuel is not null && View.WinnerId is null)
                 throw new InvalidOperationException("Scenario return changed authoritative state.");
             GetViewport().GetTexture().GetImage().SavePng(_capturePath + "-table.png");
-            System.IO.File.WriteAllText(_capturePath + ".json", JsonSerializer.Serialize(new { Passed = true, Scenario = _matchProbeScenario, Seat = _matchProbeSeat, Version = View.Version, Phase = View.Phase.ToString(), Priority = View.PriorityPlayerId, UnchangedReturnReplay = true }));
+            if (OS.GetCmdlineUserArgs().Contains("--duel-match-skip-clicks") && !new[] { "entrance", "return" }.All(_skipClicks.Contains))
+                throw new InvalidOperationException("Unmoved Skip clicks did not end both transitions: " + string.Join(", ", _skipClicks));
+            System.IO.File.WriteAllText(_capturePath + ".json", JsonSerializer.Serialize(new { Passed = true, Scenario = _matchProbeScenario, Seat = _matchProbeSeat, Version = View.Version, Phase = View.Phase.ToString(), Priority = View.PriorityPlayerId, UnchangedReturnReplay = true, SkipClicks = _skipClicks, SkipPoint = _skipClickPoint?.ToString() }));
             GD.Print("MATCH_DUEL_CHECK: completed scenario " + _matchProbeScenario); GetTree().Quit(); return true;
         }
         // effects: both seats focus The Courtesy of the Crane, then the ordering seat arranges the two Focus Effects with the real panel (issue: the order panel's
@@ -229,6 +234,46 @@ public partial class Main
             Input.ParseInputEvent(new InputEventMouseMotion { Position = point, GlobalPosition = point });
             foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = pressed }); Input.FlushBufferedEvents();
         }
+    }
+    // --duel-match-skip-clicks: every skippable presentation is ended by a native click at one fixed point, the centre of the shared Skip
+    // rectangle, without moving the mouse. Each click requires a single visible Skip, at the shared rectangle, under the cursor.
+    private Vector2? _skipClickPoint;
+    private readonly List<string> _skipClicks = [];
+    private Func<bool>? _skipEnded;
+    private string _skipSeen = "";
+    private double _skipSeenFor;
+    private bool ProbeSkipClick(DuelScreen? screen)
+    {
+        if (_skipEnded is not null)
+        {
+            if (!_skipEnded()) throw new InvalidOperationException($"Clicking Skip did not end the {_skipClicks[^1]} presentation");
+            _skipEnded = null; GD.Print("MATCH_DUEL_CHECK: one unmoved click skipped the " + _skipClicks[^1] + " presentation"); return true;
+        }
+        var transition = _matchDuelTransition is { Running: true } running ? running : null;
+        var cinema = transition is null && screen is not null && screen.CinematicBusy ? screen.CinematicPhase.Split('-')[0] : null;
+        var phase = transition is not null ? (_matchDuelReturning ? "return" : "entrance") : cinema;
+        if (phase is null) { _skipSeen = ""; return false; }
+        if (phase != _skipSeen) { _skipSeen = phase; _skipSeenFor = 0; }
+        _skipSeenFor += GetProcessDeltaTime();
+        if (_skipSeenFor < .45) return false; // let the presentation be seen before skipping it
+        var viewport = GetViewport().GetVisibleRect().Size;
+        var expected = DuelUi.SkipRect(viewport);
+        var shown = Descendants(GetTree().Root).OfType<Button>().Where(b => b.Text == "Skip" && b.IsVisibleInTree()).ToArray();
+        if (shown.Length != 1) throw new InvalidOperationException($"{phase}: expected one visible Skip, found {shown.Length}");
+        var rect = shown[0].GetGlobalRect();
+        if ((rect.Position - expected.Position).Length() > .5f || (rect.Size - expected.Size).Length() > .5f)
+            throw new InvalidOperationException($"{phase}: Skip at {rect}, expected the shared corner rectangle {expected} in {viewport}");
+        _skipClickPoint ??= expected.GetCenter();
+        var point = _skipClickPoint.Value;
+        if (!rect.HasPoint(point)) throw new InvalidOperationException($"{phase}: Skip {rect} moved away from the fixed click point {point}");
+        GetViewport().WarpMouse(point); Input.ParseInputEvent(new InputEventMouseMotion { Position = point, GlobalPosition = point }); Input.FlushBufferedEvents();
+        if (GetViewport().GuiGetHoveredControl() != shown[0]) throw new InvalidOperationException($"{phase}: {GetViewport().GuiGetHoveredControl()?.GetPath()} covers Skip at {point}");
+        GetViewport().GetTexture().GetImage().SavePng($"{_capturePath}-skip-{phase}.png");
+        foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = pressed });
+        Input.FlushBufferedEvents();
+        _skipClicks.Add(phase);
+        _skipEnded = transition is not null ? () => !IsInstanceValid(transition) || !transition.Running : () => !screen!.CinematicBusy;
+        return true;
     }
     private string GetViewportRectSize() => GetViewport().GetVisibleRect().Size.ToString();
 }
