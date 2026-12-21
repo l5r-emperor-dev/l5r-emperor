@@ -53,6 +53,8 @@ public partial class CatalogueBrowserBar : Control
     private readonly Dictionary<string, CheckBox> _resetChecks = [];
     /// <summary>Filters the player unchecked in the Clear All menu; Clear All leaves these as they are.</summary>
     public HashSet<string> KeptOnClear { get; } = [];
+    /// <summary>Issue #1635: the deck builder's card pane (Dynasty or Fate) is a view, not a filter, so Clear All leaves it and does not offer it.</summary>
+    public bool ClearKeepsFamily { get; init; }
     private readonly OptionButton _sort;
     private readonly Label _count, _sizeLabel, _notice;
     private readonly ScrollContainer _tagScroll;
@@ -143,7 +145,7 @@ public partial class CatalogueBrowserBar : Control
     }
     private IEnumerable<(string Name, bool Shown)> ClearChoices()
     {
-        yield return ("Search", true); yield return ("Deck type", _families.Count > 1); yield return ("Clans", true);
+        yield return ("Search", true); yield return ("Deck type", _families.Count > 1 && !ClearKeepsFamily); yield return ("Clans", true);
         foreach (var menu in Menus) yield return (menu.Label, menu.Trigger.Visible);
     }
     private void ToggleResetMenu()
@@ -172,7 +174,7 @@ public partial class CatalogueBrowserBar : Control
         if (Clears("Clans")) ExcludedClans.Clear();
         foreach (var menu in Menus) if (Clears(menu.Label)) menu.Clear();
         if (Clears("Search")) Search.Text = "";
-        if (Clears("Deck type")) Family = _initialFamily;
+        if (!ClearKeepsFamily && Clears("Deck type")) Family = _initialFamily;
         _refreshing = false; _notice.Text = ""; Refresh();
     }
     public void Refresh(bool notify = true)
