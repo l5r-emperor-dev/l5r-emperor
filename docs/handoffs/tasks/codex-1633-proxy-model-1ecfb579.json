@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Correct an empty-attack stall by comparing the total probability of commitment with passing before assigning units. The first speed test failed and remains recorded.",
-  "validation": "With frozen weights, the adjusted selection rule matched 5,907 of 10,371 choices versus 4,446 for Hard. Non-pass matches increased to 3,423. Release build, six Python and four policy tests passed.",
-  "remaining": "Repeat the speed mirror on fresh block 13400. No assessment against Hard or people has yet been established.",
+  "summary": "Grouped assignment decisions fixed an empty-attack stall. Frozen model passed prediction at 56.96% vs 42.87%. Runtime and all new tournament arms remain opt-in.",
+  "validation": "Release build, six fitter tests, policy tests and reference reconstruction passed. Initial timing failed at 2.791. Fresh block 13400 finished 152 games with identical command mirrors and a speed ratio of 0.873.",
+  "remaining": "Block 13200 is running to test all five published behaviours. Strength on 13300 is pending. No new human playtest, default or promotion.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T18:59:39.887886+00:00"
+  "updated": "2026-12-21T19:06:17.672588+00:00"
 }

@@ -143,3 +143,7 @@ The assignment decision repair passed the pre-registered comparison. Use `fit.py
 Check the old deal only to reproduce and verify the defect. Confirm the new decision rule on **block 13400** with the same timing design as 13100, no extension. Keep 13200 and 13300 reserved for behaviour and strength respectively. Estimate 2–20 minutes.
 
 The isolated regression on the retired seed now ended by Honor on turn 16, 158 commands. There were three declarations and three assignments. The observed deal is excluded from evidence for the repaired speed.
+
+### Repaired speed passed
+
+At 65502562, 19:00:55–19:02:49 UTC (1m54s), all 152 games finished. For both bots the two copies of all 38 deals agreed on every command and winner. Mean full-game time was 3.854 seconds for the Proxy and 4.414 seconds for the Contender, ratio **0.873** against the 1.5 ceiling. Mean game lengths were 15.37 and 13.82 turns respectively. The longest Proxy game took 17.8 seconds. This comparison measures speed only. Campaign counter 995,060 at the first post-run check.

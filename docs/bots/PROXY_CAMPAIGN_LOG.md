@@ -31,6 +31,8 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 18:51 UTC. Block 13100, speed mirrors only, started at 1b006a4e. Three workers per arm, 76 games each. Record every cutoff. No win-rate guard or changes to the first model.
 - 2026-12-21 18:57 UTC. Speed failed at 2.791 times the Contender. Same deal twice, cut off after 27 empty attacks by one seat. Commands in both timing mirrors otherwise deterministic. Retire 13100. Register a grouped assignment decision from frozen probabilities before rechecking prediction. Block 13400 is available for a new speed test.
 - 2026-12-21 18:58 UTC. Deciding whether to assign units on their combined probability increased historical matches from 5,904 to 5,907 on unseen Strongholds. Non-pass matches rose to 3,423. No coefficient or guard changed. Test timing on fresh block 13400 using the full original timing design.
+- 2026-12-21 19:00 UTC. Retired deal ended by Honor after 16 turns with all three declarations followed by assignments. Start timing block 13400 at 65502562, three workers per arm, 76 games each.
+- 2026-12-21 19:06 UTC. Block 13400 finished at 19:02:49 after 1m54s. All 152 games finished in identical pairs. Speed passed at 0.873 times Contender game time. Start 1B on 13200 with 124 fresh deals from diagnosis lists, two Hard controls and proxysearch against Hard for each, three triples at once. Estimate 3–8 hours. Do not extend or inspect scores early.
 
 ## Gates
 
@@ -38,7 +40,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | --- | --- | --- |
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
 | 1A | Pass on 16 Strongholds, 56.96% vs 42.87%, gap 4.90 points | 2026-12-21-proxy-stage1.md |
-| 1B, 1C | Not started | Behaviour and strength |
+| Speed | Pass on 13400 after failure on 13100 | 0.873 vs 1.5 limit |
+| 1B | Running on 13200 | Five published behaviour measures |
+| 1C | Not started | Strength |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
 | 4 | Not started | Inference calibration, then games |
@@ -57,4 +61,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Test repaired speed on 13400 (2–20 minutes), then the five measures on 13200 (3–8 hours), then strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.
+Score the five measures on 13200 after all 124 triples. Then start strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.
