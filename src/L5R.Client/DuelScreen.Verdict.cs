@@ -116,7 +116,7 @@ public partial class DuelScreen
         foreach(var tile in _tiles.Values.OfType<DuelCardTile>())
         {
             var winningOwner=result.WinnerId==record.Challenger.Id?record.Challenger.OwnerId:record.Challenged.OwnerId;
-            var winner=result.WinnerId is not null&&(tile.Card.Id==result.WinnerId||record.Attachments.Any(a=>a.Id==tile.Card.Id&&a.AttachedTo==result.WinnerId)||tile.Card.Zone==Zone.Focused&&tile.Card.OwnerId==winningOwner);
+            var winner=result.WinnerId is not null&&(tile.Card.Id==result.WinnerId||record.Attachments.Any(a=>a.Id==tile.Card.Id&&a.AttachedTo==result.WinnerId)||tile.Card.Zone==Zone.Focused&&Holder(tile.Card)==winningOwner);
             tile.WinnerGlow=winner?glow:0;tile.QueueRedraw();
         }
         Label Words(string text,Rect2 bounds,int size,Color color,bool brush,double start)

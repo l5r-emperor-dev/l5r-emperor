@@ -47,6 +47,24 @@ static class DuelDemoChecks
             Equal(engine.Version, version);
         }
     }
+    // A card focused from another player's hand (one Naoharu's Gift gave away) is on the focusing side, not its owner's: in both views, in the counts and in the retained reveal.
+    public static void FocusFromAGiftedCard()
+    {
+        var demo = MatchEngine.CreateDuelDemo(); Begin(demo); var state = demo.State;
+        var gift = state.Players[0].Hand[0]; state.Players[0].Hand.Remove(gift); state.Players[1].Hand.Add(gift);
+        var e = MatchEngine.FromTestState(state);
+        Equal(e.State.PriorityPlayerId, 1);
+        Send(e, Action(e, "focus", c => c.CardId == gift));
+        Equal(e.State.Cards[gift].OwnerId, 0);
+        var focuser = e.GetView(1); var owner = e.GetView(0);
+        Check(focuser.Players[1].FocusCount == 1 && focuser.Players[1].Focused!.Single().Id == gift, "the focusing player sees the gifted card in his own focus");
+        Check(owner.Players[0].FocusCount == 0 && owner.Players[0].Focused!.Length == 0 && owner.Players[1].FocusCount == 1, "its owner sees one hidden focus on the other side, not one of his own");
+        Send(e, Action(e, "focus", c => c.Choice == "deck")); Send(e, Action(e, "strike"));
+        var reveal = e.GetView(0).LastDuel!.Reveals[^1]; var card = reveal.Cards.Single(c => c.Id == gift);
+        Check(card.OwnerId == 0 && reveal.FocuserOf(card) == 1, "the reveal records who focused the gifted card");
+        var roundTrip = JsonSerializer.Deserialize<MatchView>(JsonSerializer.Serialize(e.GetView(0)))!.LastDuel!.Reveals[^1];
+        Equal(roundTrip.FocuserOf(roundTrip.Cards.Single(c => c.Id == gift)), 1);
+    }
     public static void Canonical()
     {
         var e = MatchEngine.CreateDuelDemo(); Begin(e);
