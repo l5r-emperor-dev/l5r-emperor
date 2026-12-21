@@ -117,7 +117,7 @@ public static class Questions
     }
 
     /// <summary>The units an attack may use: unbowed, free to act, with 2 Force or more. A 0 to 1 Force utility Personality is a target, not security (PLAYER_MODEL.md 3.2); it stays home.</summary>
-    private static LedgerUnit[] Army(Read read) => read.Ledger.Me.Home.Where(u => !u.Bowed && !u.ActionLocked && u.UnitForce >= 2).OrderByDescending(u => u.UnitForce).ThenBy(u => u.Id, StringComparer.Ordinal).ToArray();
+    private static LedgerUnit[] Army(Read read) => read.Ledger.Me.Home.Where(u => u.CanAttack && !u.ActionLocked && u.UnitForce >= 2).OrderByDescending(u => u.UnitForce).ThenBy(u => u.Id, StringComparer.Ordinal).ToArray();
 
     /// <summary>Family A's candidates, each played against the defender's best reply.</summary>
     private static IEnumerable<AttackOption> Options(Read read)
@@ -177,7 +177,7 @@ public static class Questions
         var homeLeft = me.Home.Where(u => !attacking.Contains(u.Id)).ToArray();
         if (groups.Count == 0)
         {
-            var quiet = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Straightened(them.Units));
+            var quiet = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Attackers(them.Units));
             return new(label, assignment, groups, "-", "", 0, 0, 0, 0, 0, quiet, Calibration.PLose(quiet.Cell, quiet.Gap) * ProvinceWorth(me.Provinces.Length));
         }
         var defenders = them.Home.Where(u => !u.Bowed).ToArray();
@@ -202,7 +202,7 @@ public static class Questions
         var cards = runsChosen.Sum(r => r.AttackerPlayed.Count(p => me.HandAnswers.Any(h => p.StartsWith(h.ToString(), StringComparison.Ordinal)))); // the own hand cards the exchange spent
         var gain = provinces + UnitWorth * (kills - losses) - CardWorth * cards;
         var expectedDead = runsChosen.SelectMany(r => r.DefendersDestroyed).ToArray();
-        var exposure = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Straightened(them.Units, expectedDead));
+        var exposure = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Attackers(them.Units, expectedDead));
         var replyText = reply!.Count == 0 || reply.All(r => r.Value.Length == 0) ? "nobody" : string.Join(";", reply.Where(r => r.Value.Length > 0).Select(r => $"P{r.Key + 1}<-{r.Value.Length}"));
         return new(label, assignment, groups, replyText, string.Join(",", cells), provinces, kills, losses, cards, gain, exposure, Calibration.PLose(exposure.Cell, exposure.Gap) * ProvinceWorth(me.Provinces.Length));
     }

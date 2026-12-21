@@ -25,7 +25,7 @@ public static partial class TrainingOpponent
         var afterDeath = x.Self.Honor - penalty;
         if (afterDeath > SeppukuDangerFloor) return -100; // even dying dishonored would leave the family comfortably above the loss
         // It can still win its way back to honor: a Personality that is part of the attack the bot would make this turn is rehonored by winning that battle.
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray();
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray();
         var provinces = x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray();
         if (!card.Bowed && PlanAttack(x, units, provinces) is { } plan && plan.ContainsKey(card.Id)) return -100;
         // Weigh the Honor it saves against the Force it takes off the board.

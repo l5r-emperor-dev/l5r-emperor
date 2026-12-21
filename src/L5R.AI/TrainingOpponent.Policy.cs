@@ -180,7 +180,7 @@ public static partial class TrainingOpponent
 
     private static double DeclareScore(Ctx x)
     {
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray();
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray();
         var provinces = x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray();
         var plan = PlanAttack(x, units, provinces);
         if (LethalPlan(x, units, provinces) is not null) return 200; // issue #1185 tuning (lethal)

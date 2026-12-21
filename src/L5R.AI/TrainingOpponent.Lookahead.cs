@@ -255,7 +255,7 @@ public static partial class TrainingOpponent
 
     private static IEnumerable<(string Label, Dictionary<string, int> Assignment)> BaseShapes(Ctx x)
     {
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && UnitForce(x, c) > 0)
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && UnitForce(x, c) > 0)
             .OrderByDescending(c => UnitForce(x, c)).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
         var targets = x.Opponent.Provinces.Where(p => !p.Destroyed).OrderBy(p => p.Strength).ThenBy(p => p.Index).ToArray();
         if (units.Count == 0 || targets.Length == 0) yield break;
@@ -288,7 +288,7 @@ public static partial class TrainingOpponent
     private static IEnumerable<(string Label, Dictionary<string, int> Assignment)> ReadShapes(Ctx x, List<(string Label, Dictionary<string, int> Assignment)> listed)
     {
         if (!Rule(x, "lkRead") || ReadAnswers(x) is not { } answers) yield break;
-        var offered = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var offered = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var option in answers.Opportunity.Options.Where(o => !o.IsHold))
         {
             var assignment = option.Assignment.Where(a => offered.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);

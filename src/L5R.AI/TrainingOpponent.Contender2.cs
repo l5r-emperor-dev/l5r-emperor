@@ -194,7 +194,7 @@ public static partial class TrainingOpponent
             var boost = (Rule(x, "raidboost") || Rule(x, "raid")) && Undefended(x) ? RaidBoost(x, command.Assignments.Keys.Select(x.Card).OfType<CardView>().ToArray()) : 0;
             if (armies.All(a => a.Province is { Destroyed: false } && a.Force + boost > HeldStrength(x, a.Province) && (Rule(x, "aggro2") || Rule(x, "raid") || a.Force > defence))) return 85;
         }
-        if ((Rule(x, "aggro") || Rule(x, "aggro2") || Rule(x, "raid") && Undefended(x)) && action.Type == "declareAttack" && score < 85 && AggroAttack(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray(),
+        if ((Rule(x, "aggro") || Rule(x, "aggro2") || Rule(x, "raid") && Undefended(x)) && action.Type == "declareAttack" && score < 85 && AggroAttack(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray(),
                 x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null) return 85;
         // hostileatk: an army the opponent could defend against is judged after its hand has removed the strongest attackers; if it would then lose to the defenders, it is not sent.
         if (Rule(x, "hostileatk") && action.Type == "attack" && command.Assignments is { Count: > 0 } && !HonorRace(x) && !HostileAttackHolds(x, WholeAttack(x, action, command.Assignments))) return Math.Min(score, BarredScore);

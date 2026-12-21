@@ -17,6 +17,7 @@ var tests = new (string Name, Action Run)[]
     ("Duel Demo canonical commands, privacy and retained result", DuelDemoChecks.Canonical),
     ("Own focused cards are inspectable from every source without opponent disclosure", DuelDemoChecks.OwnFocusViews),
     ("A card focused from another player's hand stands on the focusing side", DuelDemoChecks.FocusFromAGiftedCard),
+    ("A Focus Effect on a gifted card is its focuser's", DuelDemoChecks.GiftedFocusEffectIsTheFocusers),
     ("Duel Demo scenarios and legal decisions", DuelDemoChecks.Decisions),
     ("Duel stakes and source-linked public consequences", DuelDemoChecks.Story),
     ("Either player may concede while a duel is pending", DuelDemoChecks.ConcedeDuringDuel),

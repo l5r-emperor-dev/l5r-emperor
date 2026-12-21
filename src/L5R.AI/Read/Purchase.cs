@@ -37,7 +37,7 @@ public static class Purchase
         var affordable = bodies.Concat(holdings).ToArray();
         var moot = affordable.Length > 0 && affordable.Sum(c => c.Cost) <= me.GoldNow;
         PurchasePlan Plan(PurchaseCandidate? choice, int line, string why, ThreatRead before) => new(choice, line, why, before, log.ToArray(), moot);
-        var theirArmy = Threat.Straightened(them.Units);
+        var theirArmy = Threat.Attackers(them.Units);
         var before = Threat.Of(read, Threat.Defenders(me.Units), theirArmy);
         log.Add($"row: {string.Join(", ", row)}; gold {me.GoldNow}; home {before}");
         if (bodies.Length == 0 && holdings.Length == 0) return Plan(null, 0, "nothing affordable in the row", before);
