@@ -74,7 +74,7 @@ public partial class DeckBuilderScreen : Control
         var bg = new TextureRect { Texture = GD.Load<Texture2D>("res://Art/DeckBuilder/work-mat.png"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore }; AddChild(bg); bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_lines); _lines.Draw += DrawFrames;
         AddChild(_canvas); foreach (var c in new[] { _header, _setupStrip, _left, _toolbar, _setupTools, _deckFooter, _library, _viewStrip }) _canvas.AddChild(c);
-        Browser = new CatalogueBrowserBar(Data, ["Dynasty", "Fate"], "Dynasty", NotSetupOnly); _canvas.AddChild(Browser); Search = Browser.Search; _sort = Browser.SortControl;
+        Browser = new CatalogueBrowserBar(Data, ["Dynasty", "Fate"], "Dynasty", NotSetupOnly) { ClearKeepsFamily = true }; _canvas.AddChild(Browser); Search = Browser.Search; _sort = Browser.SortControl;
         Browser.EditCollection += () => { HideHover(); MyCollection.Show(this, Data, Scans, Browser); };
         Browser.Changed += ApplyFilters;
         Collection = new DeckSurface { Group = "None", ShowHeadings = false, MakeCard = MakeCollectionTile }; _canvas.AddChild(Collection);

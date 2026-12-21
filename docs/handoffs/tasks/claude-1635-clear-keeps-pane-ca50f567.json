@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Deck builder Clear All resets the filters but keeps the card pane showing (Fate Deck, All Fate Cards, Dynasty Deck or All Dynasty Cards); the pane is no longer listed as a clearable filter there. The card library's Clear All is unchanged.",
+  "validation": "bash tools/check-deck-builder.sh passed, including new real-click checks of Clear All on all four panes and the Clear All menu; bash tools/check-catalogue.sh passed; dotnet format whitespace verify passed on the changed files.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1635",
+  "branch": "claude/1635-clear-keeps-pane",
+  "updated": "2026-12-21T15:54:36.260892+00:00"
+}
