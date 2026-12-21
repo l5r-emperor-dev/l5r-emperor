@@ -6,35 +6,31 @@ internal static class ProxyOptionTests
 {
     public static readonly (string, Action)[] Tests =
     [
-        ("Multi-front assignments respect the offered army templates", Split),
+        ("The Proxy policy stays opt-in, normalises all moves and selects the highest probability", Ranking),
         ("A free target of a priced offer keeps its empty payment and a refused target can be replaced", Payment),
         ("Redealing the unseen cards leaves the Proxy's alternatives, features and priors identical", SameInput)
     ];
 
-    private static void Split()
+    private static void Ranking()
     {
-        var original = MatchEngine.CreatePublishedMatch(29).GetView(0);
-        var me = original.Players[0];
-        var first = new CardView("first", new("unit", "test", CardType.Personality, Force: 4), 0, Zone.Home, true, false, null, null, 4);
-        var second = first with { Id = "second" };
-        var view = original with
-        {
-            ActivePlayerId = 0,
-            PriorityPlayerId = 0,
-            Phase = Phase.InfantryDeclaration,
-            Players = [me with { Home = [first, second] }, original.Players[1]]
-        };
-        ActionOption Army(int at, int[] fronts, params string[] units) =>
-            new("attack", "Attack", true, null,
-                new("attack", 0, view.Version, Assignments: units.ToDictionary(id => id, _ => at)), TargetIds: units, Provinces: fronts);
-        int Splits(params ActionOption[] offers) =>
-            TrainingOpponent.ProxyOptions(view, offers, BotContext.Contender()).Options
-                .Count(o => o.Command.Assignments?.Values.Distinct().Count() > 1);
-        var left = Army(0, [0, 1], first.Id, second.Id);
-        var right = Army(1, [0, 1], first.Id, second.Id);
-        if (Splits(left, right) != 2) throw new Exception("Both ways of splitting two units should be available.");
-        if (Splits(Army(0, [0], first.Id), Army(1, [1], second.Id)) != 0)
-            throw new Exception("One-unit additional attacks cannot combine templates.");
+        if (new[] { new BotContext(), BotContext.Contender(), BotContext.Hard(), BotContext.Highlander() }
+            .Any(m => m.Has("pxPolicy"))) throw new Exception("Opt-in policy changed a baseline.");
+        if (BotContext.Proxy().Has("look") || !BotContext.Proxy(search: true).Has("look") ||
+            !BotContext.Proxy().Rules.SetEquals(BotContext.Proxy(search: true).Rules.Except(["look"])))
+            throw new Exception("The search and its continuations must use the same policy.");
+        var game = MatchEngine.CreatePublishedMatch(29);
+        int seat = game.PriorityPlayerId;
+        var view = game.GetView(seat);
+        var actions = game.QueryActions(seat);
+        var decision = TrainingOpponent.ProxyOptions(view, actions, BotContext.Proxy());
+        var scores = TrainingOpponent.ProxyLogProbabilities(decision);
+        if (scores.Length < 2 || scores.Any(s => !double.IsFinite(s)) ||
+            Math.Abs(scores.Sum(Math.Exp) - 1) > 1e-10 || scores.Max() == scores.Min())
+            throw new Exception("Expected a non-uniform probability distribution.");
+        var pick = decision.Options[Array.IndexOf(scores, scores.Max())];
+        var actual = TrainingOpponent.Choose(view, actions, BotContext.Proxy()).Command;
+        if (actual is null || HumanReplayCompare.Key(pick.Command) != HumanReplayCompare.Key(actual))
+            throw new Exception("Player and probability table disagree.");
     }
 
     private static void Payment()

@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Richer feature and multi-front comparison rejected. Return to the first model at 1eb0d891.",
-  "validation": "Validation agreement fell ten matches. The fitted gap rose to 5.65 points. Split regression passed. All behaviour reference counts reproduced with the shared observer.",
-  "remaining": "Restore the first model before timing it. Keep the rejected comparison in branch history.",
+  "summary": "Freeze the first policy for timing and paired play. Restore 1eb0d891 after the rejected feature comparison. The opt-in proxy and proxysearch arms share one policy.",
+  "validation": "Release build, five fitter tests, three candidate tests and four registry tests pass. The shared observer reproduces the five Stage 0 references. Prediction lifted from 42.87 to 56.93 percent on omitted Strongholds.",
+  "remaining": "Run the registered speed, behaviour and strength samples before deciding on the Stage 1 gates. Initial agreement gains mostly came from passes. No promotion or player changes.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T18:49:35.639540+00:00"
+  "updated": "2026-12-21T18:50:52.617334+00:00"
 }

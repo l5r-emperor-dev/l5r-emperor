@@ -63,6 +63,8 @@ internal static class BotTournament
         ["contender"] = () => BotContext.Contender(), // issue #1185: the planning bot (docs/bots/CONTENDER.md); compare it with the champion's own baseline on the same games (tools/bots/compare_tournament.py)
         ["c2"] = () => BotContext.Contender(rules: (Environment.GetEnvironmentVariable("L5R_C2") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), // issue #1185 tuning: the Contender plus the rules named in L5R_C2
         ["conan"] = () => BotContext.Conan(rules: (Environment.GetEnvironmentVariable("L5R_C2") is { Length: > 0 } c ? c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : null)), // issue #1206: the Contender with battle lookahead (rules from L5R_C2 when set)
+        ["proxy"] = () => BotContext.Proxy(),
+        ["proxysearch"] = () => BotContext.Proxy(search: true),
         ["hard"] = () => BotContext.Hard(), // issue #1214: Conan exactly as the practice Hard level plays it (the Contender's tuned rules, look, lkDef, lkVar, lkPlan)
         ["highlander"] = () => BotContext.Highlander(HighlanderDecisions.RulesFrom("L5R_HL_RULES")), // issue #1568: Highlander (Hard plus the stages measured so far), with the rules under test from L5R_HL_RULES
         ["holder"] = () => BotContext.Holder(HighlanderDecisions.RulesFrom("L5R_HOLDER_RULES")), // issue #1568: the sparring opponent, the Contender that holds its answers when ahead
@@ -94,7 +96,7 @@ internal static class BotTournament
     private static ActionOption[] Clone(ActionOption[] a) => JsonSerializer.Deserialize<ActionOption[]>(JsonSerializer.Serialize(a))!;
 
     private static int _started;
-    public static GameRecord Play(string name0, Deck deck0, string name1, Deck deck1, Func<BotContext>[] makers, int challengerSeat, ulong seed, TimeSpan budget)
+    public static GameRecord Play(string name0, Deck deck0, string name1, Deck deck1, Func<BotContext>[] makers, int challengerSeat, ulong seed, TimeSpan budget, ProxyMeasures? measures = null)
     {
         var clock = Stopwatch.StartNew(); var refused = 0; var counts = new[] { new Dictionary<string, int>(), new Dictionary<string, int>() };
         MatchEngine? game = null; BotContext[]? memory = null;
@@ -197,6 +199,7 @@ internal static class BotTournament
                 var outcome = game.Execute(decision.Command);
                 if (outcome.Accepted)
                 {
+                    measures?.Accepted(view, decision.Command, actions.Count(a => a.Enabled && a.Type != "concede"), outcome.Events);
                     // The first mismatch can be compared with the corresponding search timeout.
                     trace?.Add($"v{view.Version} s{seat} {Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(decision.Command)))}");
                     battles?.Accepted(game, seat, decision.Command, v0, memory, seed, [name0, name1]);

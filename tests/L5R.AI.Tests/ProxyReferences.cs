@@ -40,73 +40,36 @@ internal static class ProxyReferences
             JsonElement Next() => lines.MoveNext() ? JsonSerializer.Deserialize<JsonElement>(lines.Current) : throw new InvalidDataException(name);
             var header = Next();
             if (header.GetProperty("game").GetString() != name || !header.GetProperty("search").GetBoolean()) throw new InvalidDataException(name);
-            int[] lost = new int[2];
-            PlayerView[]? turnTen = null;
-            int lastTurn = -1, index = 0;
-            var cards = new int[2];
-            int? province = null;
-            int attacker = 0;
-            bool fell = false;
-            void CloseBattle()
-            {
-                int unsuccessful = fell ? 1 - attacker : attacker;
-                totals[unsuccessful].NoResult += cards[unsuccessful];
-                Array.Clear(cards);
-                province = null;
-                fell = false;
-            }
-
+            var measures = new ProxyMeasures();
+            int index = 0;
             foreach (var command in replay.Commands)
             {
                 var row = Next();
                 if (row.GetProperty("i").GetInt32() != index++ || row.GetProperty("seat").GetInt32() != command.PlayerId ||
                     row.GetProperty("type").GetString() != command.Type) throw new InvalidDataException(name);
-                var view = game.GetView(0);
-                if (view.TurnNumber != lastTurn)
-                {
-                    lastTurn = view.TurnNumber;
-                    if (lastTurn == 10) turnTen = view.Players;
-                    if (lastTurn == 8)
-                        foreach (var p in view.Players)
-                            totals[p.Id].Personalities.Add(p.Home.Concat(p.Army).Count(c => c.Definition?.Type == CardType.Personality));
-                }
-                if (command.PlayerId == 0 && view.Phase == Phase.Battle && HighlanderDecisions.CountedBattle(game, command) &&
-                    BattlePolicy.Assess(view) is { Satisfied: true })
-                {
-                    ahead++;
-                    if (HighlanderDecisions.IsPass(command)) totals[0].Passes++;
-                    if (row.GetProperty("hardType").GetString() is "pass" or "passAllBattles") totals[1].Passes++;
-                }
+                var view = game.GetView(command.PlayerId);
                 var result = game.Execute(command);
                 if (!result.Accepted) throw new InvalidDataException($"{name} refused command {index - 1}");
-                foreach (var e in result.Events)
-                {
-                    if (e.Type == "battleStarted") CloseBattle();
-                    if (e.PlayerId is not int seat) continue;
-                    if (e.Type == "unitDestroyed") lost[seat]++;
-                    if (view.Phase == Phase.Battle && e.Type == "cardResolving")
-                    {
-                        // Only a standing Province can have a result. Exclude extra battlefields,
-                        // post-destruction plays and reactions between battles.
-                        if (view.CurrentBattleProvince is not int at || !view.Players[1 - view.ActivePlayerId].Provinces
-                            .Any(q => q.Index == at && !q.Destroyed)) continue;
-                        province = at;
-                        attacker = view.ActivePlayerId;
-                        totals[seat].Cards++;
-                        cards[seat]++;
-                    }
-                    if (e.Type == "provinceDestroyed" && seat != attacker && province is int p &&
-                        e.Message.EndsWith($"province {p + 1} was destroyed.", StringComparison.Ordinal)) fell = true;
-                }
+                if (measures.Accepted(view, command, row.GetProperty("options").GetInt32(), result.Events) &&
+                    command.PlayerId == 0 && row.GetProperty("hardType").GetString() is "pass" or "passAllBattles")
+                    totals[1].Passes++;
             }
-            CloseBattle();
+            var seats = measures.Finish();
+            ahead += seats[0].Ahead;
+            totals[0].Passes += seats[0].Passes;
+            for (int seat = 0; seat < 2; seat++)
+            {
+                totals[seat].Cards += seats[seat].Cards;
+                totals[seat].NoResult += seats[seat].NoResult;
+                if (seats[seat].Personalities is int bodies) totals[seat].Personalities.Add(bodies);
+            }
             if (Next().GetProperty("digest").GetString() != game.Digest() || lines.MoveNext()) throw new InvalidDataException(name);
             if (game.GetView(0).WinnerId != 0) continue;
             losses++;
             for (int seat = 0; seat < 2; seat++)
             {
-                if (turnTen is not null) totals[seat].Hand.Add(turnTen[seat].HandCount);
-                totals[seat].UnitsLost += lost[seat];
+                if (seats[seat].Hand is int hand) totals[seat].Hand.Add(hand);
+                totals[seat].UnitsLost += seats[seat].UnitsLost;
             }
         }
         Console.WriteLine($"Diagnosis {diagnosis.Length}, Hard losses {losses}");

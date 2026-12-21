@@ -52,6 +52,9 @@ public static partial class TrainingOpponent
     {
         if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || !Searched(x) || candidates.Length == 0) return null;
         x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor);
+        // A plan built at declaration may fail a restriction that the engine checks only
+        // at assignment. After a refusal, use the next ranked alternative at this version.
+        if (Rule(x, "pxPolicy") && x.Memory.RejectionMessages(x.View.Version, "attack").Any()) return null;
         if (x.View.Phase == Phase.InfantryDeclaration) return FollowAttackPlan(x, sampler, candidates);
         // hlActCost (issue #1586): under hlAct, only a move that spends something is searched: an ability of a Holding (bowing it gives up its Gold) or one with a Gold cost, or an equip.
         if (x.View.Phase == Phase.Action && Rule(x, "hlActCost") && !Rule(x, "lkAct") && !Spends(x, candidates[0])) return null;
@@ -155,7 +158,8 @@ public static partial class TrainingOpponent
         catch (BotDeadlineException) when (x.Memory.Deadline is not { } game || DateTime.UtcNow < game)
         {
             x.Memory.ThinkMs.Add(clock.Elapsed.TotalMilliseconds);
-            x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version} {clock.Elapsed.TotalMilliseconds:0}ms {x.Memory.LookWork}w: over the limit, the Contender's choice stands");
+            var fallback = Rule(x, "pxPolicy") ? "Proxy" : "Contender";
+            x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version} {clock.Elapsed.TotalMilliseconds:0}ms {x.Memory.LookWork}w: over the limit, the {fallback}'s choice stands");
             return null;
         }
         var values = Enumerable.Range(0, options.Count).Select(i => live.Contains(i) ? sums[i] / counts[i] : double.MinValue / 8).ToArray();
@@ -198,6 +202,9 @@ public static partial class TrainingOpponent
         if (declare.Action is null) return null;
         var options = new List<Option>();
         if (pass.Action is not null) options.Add(new(pass.Action, pass.Command, "no attack"));
+        // The policy chooses an assignment from the real infantry offers after declaration.
+        // Leave the playout unconstrained for that candidate, alongside the usual shapes.
+        if (Rule(x, "pxPolicy")) options.Add(new(declare.Action, declare.Command, "proxy assignment"));
         options.AddRange(AttackShapes(x).Select(s => new Option(declare.Action, declare.Command, s.Label, s.Assignment)));
         if (options.Count < 2) return null;
         if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) { x.Memory.PlannedAttack = null; return null; }
@@ -212,6 +219,7 @@ public static partial class TrainingOpponent
     {
         var attack = candidates.FirstOrDefault(c => c.Command.Type == "attack");
         if (attack.Action is null) return null;
+        if (Rule(x, "pxPolicy") && x.Memory.PlannedAttack is null) return null;
         if (x.Memory.PlannedAttack is { } plan && plan.Turn == x.View.TurnNumber && Legal(attack.Action, plan.Assignment) is { Count: > 0 } kept)
         {
             x.Memory.PlanLog.Add($"T{x.View.TurnNumber} infantry: the planned {plan.Label}{(kept.Count < plan.Assignment.Count ? $" ({plan.Assignment.Count - kept.Count} unit(s) no longer able)" : "")}");

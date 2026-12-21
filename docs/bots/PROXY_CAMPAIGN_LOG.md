@@ -2,7 +2,7 @@
 
 Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 merged in #1634 at b2397aab. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
 
-**Current stage** 1A, prediction. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
+**Current stage** 1, runtime and arena. Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
 
 ## Machine and corpus
 
@@ -54,4 +54,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Compare one richer fit on the same diagnosis folds before freezing weights. Check the gain on non-pass moves separately. Block 13100 is next available.
+Test speed on 13100 (2–20 minutes), then the five measures on 13200 (3–8 hours), then strength on 13300 (9–24 hours). All three designs are registered in the stage note. Use the same seeds and load within each comparison. No promotion.

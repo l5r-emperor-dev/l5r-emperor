@@ -66,7 +66,7 @@ internal static class HumanReplayCompare
         {
             var view = roundTrip ? RoundTrip(game.GetView(seat)) : game.GetView(seat);
             var actions = roundTrip ? RoundTrip(game.QueryActions(seat)) : game.QueryActions(seat);
-            var command = view.PendingDuel is not null ? DuelOpponent.Choose(view, actions) : TrainingOpponent.Choose(view, actions, memory).Command; // Main.cs: the duel screen has its own chooser
+            var command = view.PendingDuel is not null && !memory.Has("pxPolicy") ? DuelOpponent.Choose(view, actions) : TrainingOpponent.Choose(view, actions, memory).Command; // Main.cs: the duel screen has its own chooser
             if (command is null) return null;
             var trial = game.Clone().Execute(command);
             if (trial.Accepted) return command;

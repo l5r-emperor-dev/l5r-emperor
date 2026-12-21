@@ -101,3 +101,29 @@ Multi-front proposals and additional action, payment, target and battle features
 | Fitted | 6,256 (60.32%) | 6,480 (62.48%) | 6,503 (62.70%) | −1.554 |
 
 The historical score fell by ten matches. The fit gap rose to 5.65 points. On non-pass decisions the second model gained one match (3,417) and chose a pass 1,293 times. The Hard log score on this option set was −12.570, or −2.411 calibrated. Preserve the result and restore the simpler first model in full. This was an alternative in model selection. No fresh games have been used and the 1C retry remains unused.
+
+### Freeze and arena registration
+
+The first candidate generator from 1eb0d891 and the penalty-2 model are frozen. The rejected comparison is e4f466b7. Generate the runtime table with `python3 tools/bots/proxy/weights.py FIT src/L5R.AI/ProxyWeights.cs`. FIT holds the first model.json. Dropping coefficients below 1e-12 in magnitude changed zero first choices across the full 10,371 menus in a numerical parity check. Sparse contexts use rule order. The player retains the mandatory default-player and Loyal-discard decisions. The policy supplies a choice at every priority. The search uses those rankings, the usual Hard shapes and one additional attack whose assignment is left to the Proxy once the infantry offers exist. Both simulated seats inherit pxPolicy without lookahead. On a refused attack the Proxy uses the next ranked proposal at that version instead of retrying a barred search plan. No other bot gains these switches.
+
+Build Release. Run `bash tools/bots/proxy/run.sh PART BLOCK OUTPUT` with a separate output directory for each registered sample. Re-use it only on interruption with unchanged settings. The script starts compared arms together, clears inherited trial settings, retains command fingerprints, uses the standard engine and sampler, and reports via arena.py. Only the timing sample uses the Contender, with no strength guard. Never tune on these blocks. The schedule below fixes the sample and decisions before any fresh games.
+
+| Part | Block | Fixed design | Expected time |
+| --- | ---: | --- | --- |
+| speed | 13100 | 76 Proxy self games and 76 Contender self games, development deck offsets 1 and 5, both labels on the same deals, three workers per arm, five-minute cutoff | 2–20 min |
+| behaviour | 13200 | Original 124 diagnosis deck pairs in filename order, including repeated lists. One new seed per pair. Three concurrent copies of each pair, the two Hard mirror labels and proxysearch in Mendon's seat against Hard. Three pairs at a time, 20 minutes per game | 3–8 hours |
+| strength | 13300 | All 342 ordered development pairs, same seed both seats. 684 games each for the Hard mirror, proxy versus Hard and proxysearch versus Hard. Three workers per arm, nine-minute cutoff | 9–24 hours |
+
+A game uses 1,000,000 + 10,000 × block + zero-based pair index as in the tournament. Each sample has an A/A mirror. Keep every failure, time limit and unfinished game. For the timing mirror check determinism and the ratio of mean full game times (Proxy at most 1.5 times Contender), without comparing win rates. For the searching controls check duplicate commands and outcomes as in Stage 0, including one-sided timeouts. Report Wilson intervals descriptively and the paired two-sided exact sign test on jointly decided flips. No sequential looks or early stopping for gain. The 1C decision uses the registered 65% of decided games with at least 660 games played. A gain of more than 15 points must repeat on a new block before it can count.
+
+For 1B the same ProxyMeasures observer that reproduces the recorded counts now observes accepted commands from each fresh game. The five references and their denominators stay as in the Stage 0 audit. Seat zero supplies all figures. For the original Hard-loss subset use games where Hard lost to the challenger. Show an all-game sensitivity result too. A tie at the midpoint does not count. The guard requires at least four of the following five comparisons using unrounded quantities.
+
+| Measure | Hard | Mendon | Closer to Mendon |
+| --- | ---: | ---: | ---: |
+| Passes in battle when ahead on paper | 26.5% | 51.6% | >39.05% |
+| Battle cards played into battles with no Province result | 57% | 25% | <41% |
+| Cards in hand at turn 10 | 4.0 | 5.6 | >4.8 |
+| Personalities in play at turn 8 | 1.9 | 3.3 | >2.6 |
+| Units lost a game | 4.25 | 1.22 | <2.735 |
+
+The shared observer reproduced the original Stage 0 audit in 1m59s. The scorer reproduced the 76 original mirror pairs and their 18 divergences and counted zero of five at the midpoints. No strength result can establish human realism on its own.
