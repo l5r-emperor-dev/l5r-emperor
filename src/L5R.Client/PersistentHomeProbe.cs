@@ -120,6 +120,29 @@ public partial class PersistentHomeProbe : Node
             _main = new Main(); Set("_profile", "persistent-home-probe"); Set("_autoOpponent", false); AddChild(_main);
             Set("_reducedMotion", !OS.GetCmdlineUserArgs().Contains("--normal-motion")); _session = Field<MatchSession>("_session");
             await Settle();
+            // Issue #1631: Lobby from the sidebar keeps a selected Personality that may Lobby; nothing selected, or one that cannot, asks with the eligible list.
+            var lobbyState = State(); Add(lobbyState, 521); var second = Add(lobbyState, 521); var tired = Add(lobbyState, 521, bowed: true); await Load(lobbyState);
+            async Task LobbyFromSidebar(string? select)
+            {
+                Call("CancelChoice"); await Settle();
+                if (select is not null) { await Click(Tiles.First(t => t.Card.Id == select)); Require(Field<CardView?>("_selected")?.Id == select, "Clicking the Personality did not select it"); }
+                await Click(Descendants<Button>(_main).First(b => b.Text.StartsWith("Lobby") && b.IsVisibleInTree() && !b.Disabled));
+            }
+            await LobbyFromSidebar(second.Id);
+            Require(Field<ActionOption?>("_chosen")?.Command is { AbilityId: "lobby" } kept && kept.TargetId == second.Id, $"Lobby did not keep the selected Personality (target {Field<ActionOption?>("_chosen")?.Command?.TargetId})");
+            var lobbyConfirm = Field<Button?>("_paymentConfirm") ?? Button("Confirm action");
+            Require(lobbyConfirm.IsVisibleInTree() && !lobbyConfirm.Disabled, "Lobby with a selected Personality must offer an enabled Confirm");
+            await Capture("lobby-selected");
+            await LobbyFromSidebar(null);
+            Require(Field<ActionOption?>("_chosen")?.Command?.TargetId is null && Descendants<CardChoiceList>(_main).Any(l => l.IsVisibleInTree()), "Lobby with nothing selected must ask with the eligible list");
+            await LobbyFromSidebar(tired.Id);
+            Require(Field<ActionOption?>("_chosen")?.Command?.TargetId is null && Descendants<CardChoiceList>(_main).Any(l => l.IsVisibleInTree()), "Lobby with a Personality that cannot Lobby selected must ask with the eligible list");
+            await Capture("lobby-ineligible");
+            await LobbyFromSidebar(second.Id);
+            var lobbyVersion = Engine.Version;
+            await Click(Field<Button?>("_paymentConfirm") ?? Button("Confirm action")); await Settle(.5);
+            Require(Engine.Version > lobbyVersion && Engine.State.FavorPlayerId == 0 && Engine.State.Cards[second.Id].Bowed && Engine.State.Cards.Values.Count(c => c.DefinitionId == "oracle-l5r-521" && c.Bowed) == 2, "Confirm must Lobby with the selected Personality, bowing only her");
+            GD.Print("HOME_PASS: Lobby keeps a selected eligible Personality and asks otherwise");
             var state = State(); var lobby = Add(state, 521); var discard = Add(state, 2619, zone: Zone.Hand); var drawn = Add(state, 6051, zone: Zone.FateDeck);
             await Load(state);
             Require(Reminders.Count == 0 && Field<Dictionary<int, Rect2>>("_persistentBounds").Count == 0, "Empty Home section must stay hidden");
