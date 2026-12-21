@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Register opt-in Highlander practice trial, preserve existing levels and reserve fresh test blocks.",
-  "validation": "Base Release AI build passed. Experiment design only.",
-  "remaining": "Implement and test the trial, play paired matches, check the client and report live-play limits.",
+  "summary": "Register the Highlander Proxy campaign and Stage 0 pre-registration. Retire the earlier unshipped trial.",
+  "validation": "Split refresh left 124 diagnosis and 34 sealed games unchanged. Non-client checks in progress.",
+  "remaining": "Re-extract diagnosis games, test Hard against itself, report and investigate differences.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-highlander-trial",
-  "updated": "2026-12-21T15:02:56.909055+00:00"
+  "updated": "2026-12-21T15:21:58.455692+00:00"
 }

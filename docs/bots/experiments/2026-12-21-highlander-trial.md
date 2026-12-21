@@ -13,3 +13,7 @@ Hypothesis. A player can exploit repeated hand spending, predictable duel commit
 5. Confirm a promising fixed candidate once on independent deck holdout block 16411, one seed over all ordered pairs including a held-out deck, both seats. Report human agreement on untouched games separately. A stronger live opponent still needs human games and feedback. No automatic replacement of Hard.
 
 Timing. The interview suite and initial samples will set the machine estimate. At the cost in #1594, a full comparison can take hours.
+
+## Withdrawn on 2026-12-21
+
+The owner replaced this plan with the Proxy campaign before the first pilot finished. The preliminary no-history interview screen gave 5/19 for stock and 9/19 for the prototype. The two pilot arms wrote two games and one game respectively on block 16330 before shutdown. No strength estimate is warranted. Blocks 16410 and 16411 were never started. Retire all three numbers. The prototype and the single practice entry have been set aside. No bot or practice change is included in the baseline PR.
