@@ -20,6 +20,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 17:20 UTC. Hard mirror completed in 1h43m53s. 76/152 wins, no unfinished games. Strict determinism failed. All 18 pairs with a different accepted command first diverged at a one-sided search timeout. Two changed winner, one each way. Block 13000 retired.
 - 2026-12-21 17:21 UTC. Verification of the expanded audit started in the filtered checkout. The sandbox denied local server sockets. After integrating the new duel presentation work the saved-answer audit reproduced every count at 17:27 UTC. Non-client checks with local sockets from 17:30 to 17:39 UTC passed all stages. Counter 611,602 at validation.
 - Before the new brief, a pilot used 16330, stopped with three games recorded under unequal load. Its withdrawn plan also reserved 16410 and 16411. Exclude these numbers from this campaign.
+- 2026-12-21 17:53 UTC. Stage 1A pre-registration in #1641, no new replays or changed Hard code. At 18:00 UTC, start the first export of all 124 games using three workers. Check every proposed command on a clone in the harness. A rejection is an audit finding, never an input.
 
 ## Gates
 
