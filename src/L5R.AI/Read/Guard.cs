@@ -31,7 +31,7 @@ public static class Guard
             var groups = send.Select(a => (Id: a.Key, Province: a.Value)).Concat(fixedUnits.Select(u => (Id: u.Id, Province: u.Province!.Value)))
                 .GroupBy(a => a.Province).Select(g => (Province: g.Key, Strength: them.Provinces.FirstOrDefault(p => p.Index == g.Key).Strength, Group: g.Select(a => me.Units.First(u => u.Id == a.Id)).ToArray())).ToList();
             var homeLeft = home.Where(u => !send.ContainsKey(u.Id)).ToArray();
-            if (groups.Count == 0) return (Threat.Of(read, Threat.Defenders(homeLeft), Threat.Straightened(them.Units)), 0, [], groups);
+            if (groups.Count == 0) return (Threat.Of(read, Threat.Defenders(homeLeft), Threat.Attackers(them.Units)), 0, [], groups);
             // their best reply (fewest Provinces lost, fewest defenders lost, most attackers destroyed), then each group's exchange under their likely hand
             Dictionary<int, LedgerUnit[]>? reply = null; ThreatCase? replyCase = null; ExchangeResult[]? runs = null;
             foreach (var defence in Threat.Defences(defenders, groups))
@@ -41,7 +41,7 @@ public static class Guard
                 if (replyCase is null || ThreatCase.Compare(c, replyCase) > 0) { reply = defence; replyCase = c; runs = r; }
             }
             var dead = runs!.SelectMany(r => r.DefendersDestroyed).ToArray();
-            return (Threat.Of(read, Threat.Defenders(homeLeft), Threat.Straightened(them.Units, dead)), runs!.Count(r => r.Falls), runs!.Select(r => r.Falls).ToArray(), groups);
+            return (Threat.Of(read, Threat.Defenders(homeLeft), Threat.Attackers(them.Units, dead)), runs!.Count(r => r.Falls), runs!.Select(r => r.Falls).ToArray(), groups);
         }
 
         var start = Eval(sending);

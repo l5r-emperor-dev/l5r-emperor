@@ -12,7 +12,7 @@ public static partial class TrainingOpponent
 
     /// <summary>The Force of everything the attacker could send in the Cavalry Maneuvers Segment: its unbowed Cavalry units with their attachments.</summary>
     private static int PossibleCavalryForce(PlayerView attacker) =>
-        attacker.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && IsCavalryUnit(attacker, c))
+        attacker.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && IsCavalryUnit(attacker, c))
             .Sum(c => ArmyForce(attacker.Home.Where(h => h.Id == c.Id || h.AttachedTo == c.Id)));
 
     /// <summary>cavopen (issue #1336, replay 115409): the enemy Force that can still defend against what this declaration assigns. In the Cavalry Maneuvers Segment the infantry defense
@@ -133,7 +133,7 @@ public static partial class TrainingOpponent
         if (!x.Memory.UseCavalryDefense || !x.Memory.UseCavalryLastStand || x.View.Phase != Phase.DefenseAssignment) return null;
         var remaining = x.Self.Provinces.Where(p => !p.Destroyed).OrderBy(p => p.Index).ToArray();
         if (remaining.Length == 0) return null;
-        var cavalry = x.Opponent.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && IsCavalryUnit(x.Opponent, c))
+        var cavalry = x.Opponent.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && IsCavalryUnit(x.Opponent, c))
             .Select(c => ArmyForce(x.Opponent.Home.Where(h => h.Id == c.Id || h.AttachedTo == c.Id))).Where(f => f > 0).ToArray();
         if (cavalry.Length == 0 || cavalry.Length > 12) return null;
         int Need(ProvinceView p, int defenders) => p.Strength + defenders - AttackersAt(x, p.Index);

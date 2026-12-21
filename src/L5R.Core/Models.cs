@@ -1521,7 +1521,10 @@ public sealed record CardView(string Id, CardDefinition? Definition, int OwnerId
     // Issue #1424: for a Ring in play, whether it last entered play by its own text (and so counts towards an Enlightenment victory); null for any other card. Public: the entry was announced.
     bool? RingByOwnText = null,
     // Issue #1505: values of this face-up card in play that depend on the game (a Celestial Sword's Force per Clan Personality, Sheltered Port's production), shown on hover; null when none.
-    CurrentValueView[]? CurrentValues = null);
+    CurrentValueView[]? CurrentValues = null,
+    // Issue #1644 (AttackBars.cs): a Personality in play that may not be assigned to an attacking army now (a Shieldman in his unit, a "may not attack", a lock). Public: every bar comes from a
+    // public card or an announced effect. The engine's own refusal; a bot reads it to leave him out of an attack.
+    bool MayNotAttack = false);
 /// <summary>What Dark Experiments does to the province it marks (permanent) and to each Holding that enters play from it; the board marker shows these values.</summary>
 public static class DarkExperimentsMark
 {

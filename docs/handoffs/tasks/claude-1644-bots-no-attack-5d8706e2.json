@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every bot leaves a unit that may not attack out of its attacks (Mendon). Core: one predicate MayNotBeAssignedToAttack (AttackBars.cs: may-not-attack restriction, Delayed Arrival, Shieldman, Hotei, assign locks) drops those units from the offered attack units and is exposed as CardView.MayNotAttack. AI: every attacker count/plan (DeclareScore, LethalPlan, planners, lookahead shapes, Seppuku, Read ledger CanAttack, Threat.Attackers for the opponent's threat) skips them; MovesNoAttackerIn bars any ability that moves such a unit into the bot's attacking army.",
+  "validation": "New AI suite no-attack-unit (4 cases, Easy/Moderate/Hard: no assignment, no declaration, no refused command, no move-in; controls without Shieldman attack and move in; offered units exclude him). Easy declared before the AI change. bash tools/check.sh --skip-client: All requested checks passed. dotnet build src/L5R.Client: succeeded.",
+  "remaining": "Threat projection reads a this-turn lock as still holding next turn (exact for Shieldman). Performing-slot movers are only caught via the action's FixedMoverIds.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1644",
+  "branch": "claude/1644-bots-no-attack",
+  "updated": "2026-12-21T21:09:30.163885+00:00"
+}

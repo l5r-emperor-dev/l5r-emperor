@@ -113,7 +113,7 @@ public static partial class TrainingOpponent
     {
         if (x.View.ActivePlayerId != x.Self.Id) return null;
         var sent = x.Self.Army.Where(c => c.Definition?.Type == CardType.Personality && c.ProvinceIndex is not null).ToArray();
-        var ready = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray();
+        var ready = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray();
         var provinces = x.Opponent.Provinces.Where(p => !p.Destroyed).ToArray();
         if (provinces.Length == 0 || ready.Length + sent.Length == 0) return null;
         var units = ready.Concat(sent).ToArray();
