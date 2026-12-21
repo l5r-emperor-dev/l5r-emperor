@@ -947,3 +947,10 @@ While dishonorable, a Personality's current Personal Honor is exactly 0, even if
 - **Cards/primitives:** `CardPersonalHonorUncapped`, `DishonorablePersonalHonorOverridden`, `AttachmentLegalTarget`; Utaku Chikako (oracle-l5r-10102). Test: `core` (FollowerHonorRequirementAudit, DishonorRehonorMechanics).
 - **Date:** 2026-12-20
 - **Source:** Mendon, in session ("Yes, keep it at 0."). Issue #1606.
+
+### R-113 — Tamori Ruya bows a Personality at the bowed Personality's location
+Tamori Ruya: "After the resolution of your action that bowed a Personality, target a Personality at the same location: bow him." "The same location" is the location of a Personality the action bowed, not Ruya's own. Any Personality there is a legal target, the acting player's own included (an unlikely choice, but legal). Home is a location (Comprehensive Rules, Location), so after a Watchful Eye Dojo duel bows its loser at another player's home, she may bow another Personality at that home.
+
+- **Cards/primitives:** `ruya-bow` (oracle-l5r-7789), target category `personality-at-bowed-location`, `OpenBowReactionWindow`. Rules revision 14; a game recorded before replays with her own location. Test: `emperor-stronghold-batch3` (WatchfulEye).
+- **Date:** 2026-12-21
+- **Source:** Mendon, in session ("Ruya may target a personality at the bowed personality's location, not Ruya's."). Issue #1627.

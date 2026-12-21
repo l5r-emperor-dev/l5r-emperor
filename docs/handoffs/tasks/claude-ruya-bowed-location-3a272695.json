@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ruling R-113: Tamori Ruya's 'target a Personality at the same location' is at the location of a Personality her action bowed (any Personality there, her controller's own included), not her own. Her bowReaction window carries the bowed Personalities; new target category personality-at-bowed-location. Rules revision 14.",
+  "validation": "bash tools/check.sh --skip-client: All requested checks passed. WatchfulEye (targets at the loser's home, not hers; revision 13 and 11 unchanged), single-reaction-3/RuyaBow and core BrashForceRedirectAndBowReactions updated to the ruling; 1186 bow/Ruya/Hizumi cases pass.",
+  "remaining": "Not hand-played.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1627",
+  "branch": "claude/ruya-bowed-location",
+  "updated": "2026-12-21T01:16:12.740060+00:00"
+}

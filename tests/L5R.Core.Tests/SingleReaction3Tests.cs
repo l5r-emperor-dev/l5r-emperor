@@ -1650,9 +1650,10 @@ internal static partial class SingleReaction3Tests
                 var actor = kind == "enemy" ? foe : owner; var victimOwner = 1 - actor;
                 var ruya = Add(s, def, owner, zone, false, province);
                 var bower = battle ? Add(s, "training-battle-bower", actor, zone, false, province) : Add(s, "training-bow-any-source", actor, zone, false, province);
-                // Home is a location of its own per player: at home the second Personality must be the owner's own to share Ruya's location.
-                var first = Add(s, "training-crane-samurai", victimOwner, zone, false, province); var second = Add(s, "training-lion-samurai", battle ? victimOwner : actor, zone, false, province);
-                var elsewhere = Add(s, "training-lion-veteran", victimOwner, Zone.Home);
+                // Ruling R-113 (issue #1627): her target is at the BOWED Personality's location. Home is a location of its own per player: at home the second Personality is at the bowed one's home (the
+                // other player's), and Ruya's own home is another location.
+                var first = Add(s, "training-crane-samurai", victimOwner, zone, false, province); var second = Add(s, "training-lion-samurai", victimOwner, zone, false, province);
+                var elsewhere = Add(s, "training-lion-veteran", battle ? victimOwner : actor, Zone.Home);
                 if (kind == "enemy") { /* the enemy bows one of the owner's Personalities */ first.OwnerId = owner; second.OwnerId = owner; }
                 var e = MatchEngine.FromTestState(s);
                 Accept(e, Offer(e, actor, battle ? "training-bow-at-battle" : "training-bow-any", bower.Id, first.Id));

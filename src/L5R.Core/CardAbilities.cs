@@ -1077,7 +1077,7 @@ public static class AbilityCatalog
         ["hizumi-negate-straighten"] = new("Reaction", "After the resolution of an action that bowed a Personality at Hizumi's battlefield, target him: negate his next straightening this turn", "bow-reaction-candidate", Trigger: "bowed-personality-at-own-battlefield"),
         // Tamori Ruya (issue #216): "your action" -- actor-scoped, no location restriction on the bow
         // itself; her own target is unrelated to which Personality was actually bowed.
-        ["ruya-bow"] = new("Reaction", "After the resolution of your action that bowed a Personality, target a Personality at the same location: bow him", "personality-at-source-location", Trigger: "own-action-bowed-personality"),
+        ["ruya-bow"] = new("Reaction", "After the resolution of your action that bowed a Personality, target a Personality at the same location: bow him", "personality-at-bowed-location", Trigger: "own-action-bowed-personality"),
         // Tamori Yayu (issue #216): "He lobs an alchemical potion at the enemy" is non-functional
         // flavor text folded into the Battle action. The player's own choice of which cost to pay
         // (bow vs. destroy the chosen Spell) is the established dual-catalog UsageKey pair, the same
@@ -7190,6 +7190,9 @@ public sealed partial class MatchEngine
                                                                                                                                                                                                                                                                                 // player, so only that SAME player's other cards qualify there) or a
                                                                                                                                                                                                                                                                                 // battlefield (associated with a province, so either side's cards there do).
                                                                                                                                                                                                                                                                                 "personality-at-source-location" => personality && SameLocation(target, source!),
+                // Tamori Ruya (issue #1627, Mendon's ruling R-113): "a Personality at the same location" as a Personality her action bowed -- any Personality there, his own included. Before rules revision 14 it was
+                // read as Ruya's own location, and a recorded game replays that way.
+                "personality-at-bowed-location" => personality && (_state.RulesRevision < 14 ? SameLocation(target, source!) : _state.BowReactionCandidateIds.Any(id => _state.Cards.TryGetValue(id, out var bowed) && SameLocation(target, bowed))),
                                                                                                                                                                                                                                                                                 // Mirumoto Houken: a Personality (either side) with an attached Weapon-
                                                                                                                                                                                                                                                                                 // keyword Item.
                                                                                                                                                                                                                                                                                 "personality-with-weapon" => personality && Attachments(target.Id).Any(a => Keyword(a, "Weapon")),
@@ -10879,7 +10882,7 @@ public sealed partial class MatchEngine
                 turns.Add(new("bowReaction", quagmire.Id, "After the bow resolved: you may use this card's own reaction, or pass.", atABattlefield.Where(nb => RegionIsNear(quagmire, nb)).Select(c => c.Id).ToArray(), null, closesTo));
         }
         foreach (var ruya in _state.Cards.Values.Where(c => c.OwnerId == actingPlayerId && InPlay(c) && OwnActionBowedPersonalityReactionAbility(c) is { } ruyaAbility && Unspent(c, ruyaAbility)).OrderBy(c => c.Id, StringComparer.Ordinal))
-            turns.Add(new("bowReaction", ruya.Id, "After your own action bowed a Personality: you may use this card's own reaction, or pass.", null, null, closesTo));
+            turns.Add(new("bowReaction", ruya.Id, "After your own action bowed a Personality: you may use this card's own reaction, or pass.", _state.RulesRevision < 14 ? null : newlyBowed.Select(c => c.Id).ToArray(), null, closesTo)); // issue #1627: her target is at a bowed Personality's location
         if (turns.Count == 0) return false;
         OpenWatcherTurns(turns);
         return true;
