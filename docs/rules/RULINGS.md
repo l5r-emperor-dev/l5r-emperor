@@ -954,3 +954,10 @@ Tamori Ruya: "After the resolution of your action that bowed a Personality, targ
 - **Cards/primitives:** `ruya-bow` (oracle-l5r-7789), target category `personality-at-bowed-location`, `OpenBowReactionWindow`. Rules revision 14; a game recorded before replays with her own location. Test: `emperor-stronghold-batch3` (WatchfulEye).
 - **Date:** 2026-12-21
 - **Source:** Mendon, in session ("Ruya may target a personality at the bowed personality's location, not Ruya's."). Issue #1627.
+
+### R-114 — A Focus Effect's "you" is the player who focused the card
+When a player focuses a card they do not own (one given into their hand), that card's Focus Effect resolves for them: its "you" and "your" mean the player who focused it, not the card's owner. The focused card already stands on the focusing player's side of the duel (#1637).
+
+- **Cards/primitives:** `FocuserOf` (Dueling.cs), used by every Focus Effect's application and choice. Rules revision 15; a game recorded before replays with the owner. Test: `core` (GiftedFocusEffectIsTheFocusers).
+- **Date:** 2026-12-21
+- **Source:** Mendon, in session ("Yes, 100%."), to "should a Focus Effect go to the player who focused the card, rather than the card's owner?". Issue #1642.
