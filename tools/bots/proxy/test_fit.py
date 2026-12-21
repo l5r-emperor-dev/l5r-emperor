@@ -3,6 +3,7 @@ import math
 import unittest
 
 import fit
+import restraint
 
 
 def option(f, raw=False, hist=False):
@@ -48,6 +49,14 @@ class ConditionalLogitTests(unittest.TestCase):
         self.assertAlmostEqual(fit.log_score([0, 0, 0], opts, "raw"), math.log(1 / 3))
         self.assertEqual(fit.log_score([0, 0, 1e4], opts), fit.FLOOR)
         self.assertEqual(fit.log_score([], []), fit.FLOOR)
+
+    def test_pass_probability_sums_both_verbs_and_ignores_labels(self):
+        opts = [option({"move.pass": 1}), option({"move.passAllBattles": 1}), option({}, raw=True)]
+        weights = {"move.pass": math.log(2)}
+        self.assertAlmostEqual(restraint.pass_probability(opts, weights), .75)
+        opts[0]["accepted"] = False
+        opts[1]["hist"] = True
+        self.assertAlmostEqual(restraint.pass_probability(opts, weights), .75)
 
     def test_leave_all_games_of_one_stronghold_out(self):
         a = sample("A", option({}), option({"f": 1}, raw=True))

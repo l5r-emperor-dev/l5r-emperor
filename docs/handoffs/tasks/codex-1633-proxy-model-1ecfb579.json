@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Grouped assignment decisions fixed an empty-attack stall. Frozen model passed prediction at 56.96% vs 42.87%. Runtime and all new tournament arms remain opt-in.",
-  "validation": "Release build, six fitter tests, policy tests and reference reconstruction passed. Initial timing failed at 2.791. Fresh block 13400 finished 152 games with identical command mirrors and a speed ratio of 0.873.",
-  "remaining": "Block 13200 is running to test all five published behaviours. Strength on 13300 is pending. No new human playtest, default or promotion.",
+  "summary": "Added a diagnostic on frozen predictions for the opt-in Proxy. Across 895 favourable battle positions, the policy proposed 592 passes despite probabilities totalling about 454. Mendon passed 462 times.",
+  "validation": "Seven fitter and diagnostic tests passed. Reproduced 10,371 held-out-by-Stronghold choices, the 1,879 battle decisions and the 895 ahead positions. Timing passed on the second block. No change to the tested policy.",
+  "remaining": "Behaviour block 13200 is running. Strength block 13300 is registered. No claim about strength against people or Hard is established.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-proxy-model",
-  "updated": "2026-12-21T19:06:17.672588+00:00"
+  "updated": "2026-12-21T19:08:55.861854+00:00"
 }

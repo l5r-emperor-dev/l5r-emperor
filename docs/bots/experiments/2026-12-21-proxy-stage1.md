@@ -147,3 +147,18 @@ The isolated regression on the retired seed now ended by Honor on turn 16, 158 c
 ### Repaired speed passed
 
 At 65502562, 19:00:55–19:02:49 UTC (1m54s), all 152 games finished. For both bots the two copies of all 38 deals agreed on every command and winner. Mean full-game time was 3.854 seconds for the Proxy and 4.414 seconds for the Contender, ratio **0.873** against the 1.5 ceiling. Mean game lengths were 15.37 and 13.82 turns respectively. The longest Proxy game took 17.8 seconds. This comparison measures speed only. Campaign counter 995,060 at the first post-run check.
+
+### Diagnostic on the frozen predictions
+
+During block 13200, examine only the previously saved out-of-fold predictions. Run `python3 tools/bots/proxy/restraint.py FEATURES GROUPED POSITIONS` on the first corrected export, frozen grouped rescore and Stage 0 positions. Sum the probability of both kinds of pass within each menu, then add across menus. Compare this expected count with the number of times the policy put a pass first. A refused first choice still counts as a proposal here and as a miss for agreement. This is a replay diagnostic only. Gate 1B still uses accepted commands in the fresh games.
+
+| Recorded opportunities | Decisions | Mendon passed | Hard proposed pass | Expected passes from probabilities | Proxy proposed pass | Of those, passes with probability below half |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All | 10,371 | 2,939 | 1,329 | 2,953.3 | 3,679 | 966 |
+| Action priority | 3,306 | 1,471 | 441 | 1,484.8 | 2,101 | 731 |
+| Battle actions | 1,879 | 817 | 490 | 811.9 | 969 | 200 |
+| Ahead on paper | 895 | 462 | 238 | 454.0 | 592 | 138 |
+
+A pass can outrank each individual play even where the combined probability favours acting. The sum of pass probabilities is close to the observed total, which does not establish calibration on individual decisions. In the 895 ahead positions, the policy proposed 130 more passes than Mendon made. It matched 499 choices to Hard’s 308, but on the 433 occasions where Mendon acted it matched 85 to Hard’s 94. On his 153 Strategy uses in that group it proposed 90 passes, matching his actual play five times to Hard’s 19. One of the 592 proposed passes in the ahead group was refused. The frozen Hard run found one more pass than the published reference. Keep 26.5% for every gate.
+
+The result suggests a distinction between deciding to act and choosing the particular card, target or payment. It also shows why the 14.09-point lift needs an independent playing test. Neither the frozen policy nor the registered arena design has changed.
