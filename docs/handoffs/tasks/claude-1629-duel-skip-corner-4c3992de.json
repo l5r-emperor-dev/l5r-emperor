@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every skippable duel presentation (table entrance, introductions, result, after-effects, return) uses one shared Skip control, 120x44 px, 20 px from the window's top-right corner (DuelUi.SkipRect/PlaceSkip) instead of the letterboxed stage or a separate transition offset. New check-duel-match skip-clicks variants click Skip through a whole duel at one fixed mouse point.",
+  "validation": "Client build 0 errors. tools/check-duel-match.sh: skip-clicks at 1920x1080 (passed 3 of 4 runs; one earlier run failed the opening-introduction check before diagnostics were added and did not recur), skip-clicks-compact 1440x900, -wide 2560x1080, -small 1120x700, -tall 1280x1024, -aftermath: all PASS with entrance, opening, ending and return each ended by one unmoved click, the Skip under the cursor, rect equal to the shared corner rect. Existing skip and normal variants PASS. Screenshots inspected at wide and small sizes.",
+  "remaining": "The after-effects-only cinematic shares the same button but no probe scenario reaches it separately; reveal and focus flights have no Skip. Not hand-played by Mendon.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1629",
+  "branch": "claude/1629-duel-skip-corner",
+  "updated": "2026-12-21T13:10:25.427142+00:00"
+}
