@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Game of Dice costs 0 Gold, as its Forgotten Legacy printing shows (ruling R-115, superseding 2026-11-02's reading, which came from the later Ivory reprint's 'Limited, 3 Gold'). Published GoldCost 0; stat-corrections.json corrects Oracle's 3 in the library and deck pool; GameOfDiceCostTerms removed.",
+  "validation": "forgotten-legacy-batch-3 12/12; tools/content test_library_matches_published OK; bash tools/check.sh --skip-client: All requested checks passed (the replay corpus has no game paying Gold for it).",
+  "remaining": "A saved game that paid 3 Gold for A Game of Dice no longer resumes past that command. build_deck_pool.py's PUBLISHED_WAVES omits holding-wave-1587, so a full regeneration would mark Traveling Market unplayable; the deck pool was edited for A Game of Dice only.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1653",
+  "branch": "claude/1653-game-of-dice-cost",
+  "updated": "2026-12-22T11:16:00.859838+00:00"
+}
