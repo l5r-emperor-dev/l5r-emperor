@@ -94,7 +94,7 @@ public sealed partial class MatchEngine
                 return false;
             case WlStratACAbilities.Deliberations:
                 return ResolveOrDeferAttack(id, player, target?.Id, ActionPerformer(ability, command, source).Id, context.consumedGrant,
-                    strengthOverride: Math.Max(0, PaidGoldAmount(command) - 2) + (target is null ? 0 : AttackDefenseModifier(target, "Ranged")));
+                    strengthOverride: GoldPricedAttackStrength(id, command, player, target, ActionPerformer(ability, command, source).Id));
             case WlStratACAbilities.LegionRanged1:
             case WlStratACAbilities.LegionRanged3:
                 return ResolveOrDeferAttack(id, player, target?.Id, ActionPerformer(ability, command, source).Id, context.consumedGrant);

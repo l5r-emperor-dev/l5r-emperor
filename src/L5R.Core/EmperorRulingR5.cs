@@ -130,10 +130,11 @@ public sealed partial class MatchEngine
         _ => AttackSpecCompareOptions(abilityId) // issue #690 (P24, EffectPrimitivesAttack.cs): AttackSpec.CompareOptional
     };
 
-    /// <summary>The compare choice of the Attack now resolving (its own command's), or null.</summary>
+    /// <summary>The compare choice of the Attack now resolving (its own command's), or null. While the Attack tab predicts a hit (issue #1666, AttackPresentation.cs), the command being
+    /// predicted, so the destruction symbol compares what the player chose (Unseen Assailant's Chi), exactly as resolution will.</summary>
     private string? AttackCompareChoiceOf(string abilityId)
     {
-        var command = _attackCommandInResolution ?? _runningCommand;
+        var command = _attackCuePrediction ?? _attackCommandInResolution ?? _runningCommand;
         return command is not null && command.AbilityId == abilityId ? command.Choice : null;
     }
 

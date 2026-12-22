@@ -1481,7 +1481,9 @@ public sealed record ReactionFocusChoice(string CardId, bool Affected, GameComma
 /// <param name="TargetId">Issue #1507: the Attack's target when it is already chosen (an announced Attack); null while the player is still choosing.</param>
 /// <param name="DestroysTargets">Issue #1507: the targets this Attack would destroy at its current strength if nothing changes it (no Reaction): for an announced Attack its target or none,
 /// for an Attack being chosen each legal target that would be destroyed. Null when the strength is only known later (a Gold amount chosen while paying, tokens destroyed as a cost).</param>
-public sealed record AttackCueView(string Kind, string SourceId, string? TargetId = null, string[]? DestroysTargets = null);
+/// <param name="DestroysByGold">Issue #1666: for an Attack whose strength is the Gold the player chooses to pay (Deliberations), DestroysTargets for each amount the player may choose; null otherwise.
+/// A client shows the entry for the amount being paid; it never prices the Attack itself.</param>
+public sealed record AttackCueView(string Kind, string SourceId, string? TargetId = null, string[]? DestroysTargets = null, Dictionary<int, string[]>? DestroysByGold = null);
 /// <summary>Proposed movement only: reactions may prevent each arrival independently. FixedMoverIds names the source/performer units;
 /// TargetMoves adds the command's selected target. Destinations remain in ActionOption.Provinces. No card-rule inference belongs in the UI.</summary>
 public sealed record MoveDestinationView(int DefenderId, string[] FixedMoverIds, bool TargetMoves);

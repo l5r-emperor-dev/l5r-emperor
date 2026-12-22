@@ -7,8 +7,10 @@ public partial class Main
 {
     private enum AttackChoice { Unselected, NoTarget, Card, Province }
     private AttackChoice _attackChoice;
-    // Every currently legal Attack offers NoTarget. Other province abilities/movement must keep their own UI.
-    private static bool HasAttackTargets(ActionOption? action) => action is { Type: "useAbility", NoTarget: true, Movement: null, Command: not null };
+    // An Attack offers NoTarget, except one whose chosen comparison needs a target (issue #1666: Unseen Assailant compared against Chi is for a Personality only); that one is still an Attack
+    // aimed through this flow, with its Attack tab. Other province abilities/movement must keep their own UI.
+    private static bool HasAttackTargets(ActionOption? action) => action is { Type: "useAbility", Movement: null, Command: { } command }
+        && (action.NoTarget || action.Attack is not null && AbilityCatalog.All.TryGetValue(command.AbilityId ?? "", out var ability) && ability.Target == "attack");
     private bool AttackTargetActive => View.WinnerId is null && HasAttackTargets(_chosen) && _chosen!.Command!.PlayerId == View.ViewerId
         && _chosen.Command.ExpectedVersion == View.Version;
     private bool AttackProvinceTarget(int owner, int province) => AttackTargetActive && owner == 1 - View.ActivePlayerId && _chosen!.Provinces?.Contains(province) == true;
@@ -36,7 +38,7 @@ public partial class Main
         regions.AddRange(_matTargets.Where(s => (_chosen!.Provinces ?? []).Any(p => s.Id == $"province:{1 - View.ActivePlayerId}:{p}")).Select(s => s.Bounds));
         var ids = (_chosen!.TargetIds ?? []).Append(_chosen.Command!.PerformerId ?? _chosen.CardId ?? "");
         foreach (var id in ids)
-            if (_tiles.FirstOrDefault(t => t.Card.Id == id) is { } tile)
+            if (_tiles.FirstOrDefault(t => t.Card.Id == id && OnTable(t.Card)) is { } tile) // issue #1666: a Strategy with no performer stays in the hand, out of the framing
                 regions.Add(new Rect2(ScreenToWorld(ScreenCenter(tile)) - new Vector2(100, 120), new Vector2(200, 240)));
         if (regions.Count == 0) return;
         var region = regions.Aggregate((a, b) => a.Merge(b)).Grow(38);

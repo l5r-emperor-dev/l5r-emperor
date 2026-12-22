@@ -116,7 +116,7 @@ public sealed partial class MatchEngine
                 {
                     var performerId = ActionPerformer(ability, command, source).Id;
                     return ResolveOrDeferAttack(id, player, target?.Id, performerId, consumedGrant,
-                        strengthOverride: AttackStrength(id, player, target, performerId) + (target is null ? 0 : AttackDefenseModifier(target, AttackKind(id))) + PaidGoldAmount(command));
+                        strengthOverride: GoldPricedAttackStrength(id, command, player, target, performerId));
                 }
             default:
                 return null;
