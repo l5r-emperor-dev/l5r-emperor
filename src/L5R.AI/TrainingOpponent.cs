@@ -640,9 +640,11 @@ public static partial class TrainingOpponent
                 var ready = Production(self.Stronghold, self.Clan) + self.Home.Sum(c => Production(c, self.Clan));
                 var stance = x.Profile.StanceFor(self.Honor, opponent.Honor, ready - cost >= 2);
                 // Proclaim and the Clan discount are the two ways a Clan Personality can pay off: which one the bot wants follows its Honor profile (issue #642).
-                if (action.Quote?.ProclaimEligible == true) baseScore += stance switch { ProclaimStance.Prioritize => 40, ProclaimStance.Neutral => 20, _ => -10 };
+                // Issue #1658 (Mendon): a Proclaim that gains no Honor (0 Personal Honor, no Doji Hakuseki) is no reason to pay full price, so neither bonus applies and the discount is bought.
+                var pointless = PointlessProclaim(x, command.CardId);
+                if (action.Quote is { ProclaimEligible: true, ProclaimGainsNothing: false }) baseScore += stance switch { ProclaimStance.Prioritize => 40, ProclaimStance.Neutral => 20, _ => -10 };
                 if (command.ClanAllegiance && self.Honor >= def.HonorRequirement) baseScore -= 20;
-                if (command.ClanDiscount && !self.ProclaimUsedThisTurn) baseScore += stance switch { ProclaimStance.Prioritize => -25, ProclaimStance.Neutral => -15, _ => 15 };
+                if (command.ClanDiscount && !self.ProclaimUsedThisTurn && !pointless) baseScore += stance switch { ProclaimStance.Prioritize => -25, ProclaimStance.Neutral => -15, _ => 15 };
                 return baseScore - cost;
             case "overlay":
                 return OverlayScore(x, card); // issue #818 item 4
