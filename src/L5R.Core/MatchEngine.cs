@@ -3483,7 +3483,8 @@ public sealed partial class MatchEngine
         return ProvinceStrengthMax(province) is int max ? Math.Min(strength, max) : strength;
     }
     // The net change from the printed strength that the view shows (ProvinceView.StrengthModifier). A destroyed province has none; one without a recorded printed strength cannot say.
-    private int StrengthModifierOf(ProvinceState province) => province.Destroyed || province.PrintedStrength <= 0 ? 0 : EffectiveProvinceStrength(province) - province.PrintedStrength;
+    // A printed strength of 0 is recorded (issue #1655: The Shadow's Lair's provinces show Merchant Atoll's +1).
+    private int StrengthModifierOf(ProvinceState province) => province.Destroyed || province.PrintedStrength is not int printed ? 0 : EffectiveProvinceStrength(province) - printed;
     private string[]? StrengthNotesOf(ProvinceState province)
     {
         if (StrengthModifierOf(province) == 0) return null;

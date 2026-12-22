@@ -137,7 +137,7 @@ public sealed partial class MatchEngine
                 {
                     var owner = _state.Players.First(p => p.Provinces.Contains(province)).Id;
                     P4.ProvinceCaps.Add(new(owner, province.Index, _state.BattleNumber));
-                    Emit("provinceCapped", $"{name}: the current battlefield's province has a maximum strength of its base strength ({province.PrintedStrength}) until the end of the battle.", player.Id, source?.Id);
+                    Emit("provinceCapped", $"{name}: the current battlefield's province has a maximum strength of its base strength ({province.PrintedStrength ?? 0}) until the end of the battle.", player.Id, source?.Id);
                 }
                 P4.SnowMoveShields.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));
                 P4.SnowTerrainWatches.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));

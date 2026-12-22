@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A province whose Stronghold prints Province Strength 0 (The Shadow's Lair) now shows its strength bonus: ProvinceState.PrintedStrength is int? (null = not recorded, only hand-built positions), so a printed 0 no longer hides ProvinceView.StrengthModifier. Merchant Atoll's +1 already applied; now the board's province strength marker shows it. Caps still read an unrecorded strength as 0.",
+  "validation": "ivory-holdings 13/13, new MerchantAtollShownAtPrintedZero fails with the old 'printed <= 0' check; core 239/239; bash tools/check.sh --skip-client: All requested checks passed; client and server build 0 warnings. No native visual check of the marker.",
+  "remaining": "The strength notes (tooltip) still list only timed parts, so the marker shows +1 without naming Merchant Atoll, as for every static bonus.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1655",
+  "branch": "claude/1655-zero-strength-bonus",
+  "updated": "2026-12-22T11:44:24.876796+00:00"
+}

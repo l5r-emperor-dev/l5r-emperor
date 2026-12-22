@@ -367,7 +367,8 @@ public sealed class ProvinceState
     // bonus/etc. already mutate directly, in place). Set once at match setup, identically to Strength
     // there, and never touched again by anything -- the one stable value Times of Strife's own clamp
     // (EffectiveProvinceStrength) has to cap back down to.
-    public int PrintedStrength { get; set; }
+    // Null when nothing recorded it (a hand-built test position); 0 is a real printed strength (The Shadow's Lair, issue #1655).
+    public int? PrintedStrength { get; set; }
     public bool Destroyed { get; set; }
     public string? CardId { get; set; }
     // Issue #503 (EmperorP6.cs): Illusory Defense's created province "permanently does not hold Dynasty cards" (never refilled, nothing put into it); Dark Experiments' permanent mark ("until the
