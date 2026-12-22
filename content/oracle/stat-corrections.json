@@ -40,6 +40,16 @@
       "reason": "Oracle of the Void carries the later Ivory Edition reprint (\"Limited, 3 Gold: Draw two additional cards before your turn ends.\"); the Forgotten Legacy printing in the game prints 0 Gold and \"Limited: Draw two additional cards during your next End Phase.\" No Emperor-era errata. Mendon (2026-12-22, issue #1653): 0, superseding the 2026-11-02 reading. The raw Oracle snapshots keep Oracle's value as evidence.",
       "decided_by": "mdornbrook",
       "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-5591",
+      "name": "Ninube Shiho",
+      "stat": "cost",
+      "oracle_value": "4",
+      "value": "6",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's stats (Gold Cost 4); the Forgotten Legacy printing in the game (FL 39) prints Gold Cost 6, Force 3, Chi 3, Personal Honor 0. Ruling R5 set only his Clan. Mendon (2026-12-22, issue #1659): \"His scan says 6 gold.\" The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
     }
   ]
 }

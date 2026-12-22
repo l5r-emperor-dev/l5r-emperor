@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ninube Shiho (oracle-l5r-5591) costs his Forgotten Legacy printing's 6 Gold, not the Ivory reprint's 4 (ruling R-116): published wave, stat correction, client library and deck pool. Rules revision 17 (ShihoLegacyCost in CardGoldCost) keeps 4 for games recorded before.",
+  "validation": "forgotten-legacy-batch-2 19/19 incl. new ShihoCost (current 6/4 with discount; revision 16 4/2). Content unittests: 209 OK. dotnet format verify: clean. bash tools/check.sh --skip-client: All requested checks passed. ReplayCheck: 175 replays, every card and move legal.",
+  "remaining": "Shiho's two abilities are worded differently on the FL scan (After Shiho enters play; Battle: ... his unit ... owners' decks) than the Ivory text used; not changed, raised with Mendon. No in-game check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1659",
+  "branch": "claude/1659-shiho-cost",
+  "updated": "2026-12-22T14:32:30.136608+00:00"
+}
