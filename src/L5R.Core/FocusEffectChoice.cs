@@ -101,7 +101,7 @@ public sealed partial class MatchEngine
     private bool BeginFocusEffectChoice(int index, string focusCardId, string abilityId)
     {
         if (IsMechDFocusChoice(abilityId)) return BeginMechDFocusChoice(index, focusCardId, abilityId); // Broken Cipher's transfer (issue #501, EmperorMechD.cs)
-        var focus = Card(focusCardId); var owner = focus.OwnerId;
+        var focus = Card(focusCardId); var owner = FocuserOf(focusCardId);
         var candidates = FocusChoiceCandidates(owner, abilityId, focusCardId);
         var attachments = abilityId is "crimson-mark-focus" or "superior-opponent-focus";
         var attachSelf = IsAttachSelfFocusEffect(abilityId);

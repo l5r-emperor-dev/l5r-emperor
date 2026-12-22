@@ -839,6 +839,9 @@ public partial class Main : Node
         if (FocusPreselection(option, keepTarget) is { } focused) { option = focused; keepTarget = true; }
         else if (option.Focus is not null && View.ReactionPresentation is not null) keepTarget = true;
         if (!keepTarget && NeedsTargetPick(option)) option = option with { Command = option.Command! with { TargetId = null } };
+        // Issue #1631: a Personality already selected that may legally Lobby is the player's pick; with none, or one that cannot Lobby, the eligible list is asked.
+        if (!keepTarget && option.Command is { AbilityId: "lobby" } lobby && _selected?.Id is { } lobbier && option.TargetIds?.Contains(lobbier) == true)
+            option = option with { Command = lobby with { TargetId = lobbier } };
         ResetDecisionSelection();
         if (option.Movement is not null && option.Command is { } moveCommand) option = option with { Command = moveCommand with { Province = null } };
         if (IsProvinceTarget(option) && option.Command is { } provinceCommand) option = option with { Command = provinceCommand with { Province = null } }; // the player picks the province, not Core's first legal one

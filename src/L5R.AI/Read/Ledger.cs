@@ -7,10 +7,12 @@ namespace L5R.AI;
 
 /// <summary>One unit (a Personality with its attachments) as the Read sees it. UnitForce adds the Followers and is the unit's Force when straightened; Contribution is what counts now (nothing while bowed).</summary>
 public sealed record LedgerUnit(string Id, string Name, int OwnerId, int Force, int UnitForce, bool Bowed, bool Cavalry, int? Province, EffectDescriptor[] Abilities, string[] Spent,
-    int Chi, int PersonalHonor, bool Dishonorable, bool ActionLocked, int Attachments, int Followers, int GoldCost, string[]? Keywords = null)
+    int Chi, int PersonalHonor, bool Dishonorable, bool ActionLocked, int Attachments, int Followers, int GoldCost, string[]? Keywords = null, bool MayNotAttack = false)
 {
     /// <summary>A Tactician may take one Tactical action a turn: Tactical Advantage discards a card for its Focus Value in Force (RULES_DIGEST.md section 5), the late Force Mendon counts at declaration.</summary>
     public bool Tactician => Keywords?.Contains("Tactician") ?? false;
+    /// <summary>Issue #1644: whether the unit may be sent to attack now: unbowed and not barred from attacking (a Shieldman in it, a "may not attack", an assign lock).</summary>
+    public bool CanAttack => !Bowed && !MayNotAttack;
     /// <summary>What this unit contributes to its army's total now.</summary>
     public int Contribution => Bowed ? 0 : UnitForce;
     /// <summary>Battle-timed abilities the unit can still use: not spent, the unit unbowed and free to act.</summary>
@@ -51,7 +53,8 @@ public sealed record Ledger(int ViewerId, int Turn, Phase Phase, LedgerSide Me, 
             var spent = (c.SpentAbilityIds ?? []).Concat(attached.SelectMany(a => a.SpentAbilityIds ?? [])).ToArray();
             var cavalry = (c.Definition?.Keywords?.Contains("Cavalry") ?? false) && followers.All(f => f.Definition?.Keywords?.Contains("Cavalry") ?? false);
             return new LedgerUnit(c.Id, c.Definition?.Name ?? c.Id, p.Id, Math.Max(0, c.Force), unitForce, c.Bowed, cavalry, c.Zone == Zone.Battlefield ? c.ProvinceIndex : null, abilities, spent,
-                c.Chi, c.Definition?.PersonalHonor ?? 0, c.Dishonorable, c.ActionLocked, attached.Length, followers.Length, c.Definition?.GoldCost ?? 0, c.Definition?.Keywords);
+                c.Chi, c.Definition?.PersonalHonor ?? 0, c.Dishonorable, c.ActionLocked, attached.Length, followers.Length, c.Definition?.GoldCost ?? 0, c.Definition?.Keywords,
+                c.MayNotAttack); // issue #1644: the engine's own "may not be assigned to attack" (a Shieldman in the unit, ...)
         }).ToArray();
         var provinces = p.Provinces.Where(q => !q.Destroyed).Select(q => (q.Index, q.Strength)).ToArray();
         int Production(CardView c) => c.Bowed ? 0 : c.Definition?.GoldProduction ?? 0;

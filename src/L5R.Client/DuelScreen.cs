@@ -115,10 +115,10 @@ public partial class DuelScreen : Control
     {
         if (card.Definition is null || PresentationBusy || InputLocked || _commandCooldown > 0) return;
         _selectedDeck = false;
-        if (card.Zone == Zone.Hand && card.OwnerId == Snapshot!.View.ViewerId) { _selectedHand = _selectedHand == card.Id ? null : card.Id; _selectedInspection = _selectedHand; _coachingDismissed.Add(Snapshot.View.ViewerId); _dontShowAgain = false; }
+        if (card.Zone == Zone.Hand && Holder(card) == Snapshot!.View.ViewerId) { _selectedHand = _selectedHand == card.Id ? null : card.Id; _selectedInspection = _selectedHand; _coachingDismissed.Add(Snapshot.View.ViewerId); _dontShowAgain = false; }
         // A commitment is readable immediately, even off-turn and after a blind deck focus.
         // Keep selection only when the engine offers a replacement for this particular card.
-        else if (!_resultArranged && card.Zone == Zone.Focused && card.OwnerId == Snapshot!.View.ViewerId &&
+        else if (!_resultArranged && card.Zone == Zone.Focused && Holder(card) == Snapshot!.View.ViewerId &&
                 Legal.Any(a => a.Type == "duelistRefocus" && a.Command!.CardId == card.Id))
         { _selectedFocus = _selectedFocus == card.Id ? null : card.Id; _selectedInspection = _selectedFocus; }
         else { Inspect(card); return; }
@@ -287,7 +287,7 @@ public partial class DuelScreen : Control
             var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; column.AddThemeConstantOverride("separation", 8); grid.AddChild(column);
             var face = new CardTile(card with { Bowed = false }, true, Inspect, _ => { }) { CustomMinimumSize = new Vector2(185, 205), FaceHeight = 190, ShowTokenRail = false, ReducedMotion = true, Material = CardPaper.Reading }; column.AddChild(face);
             column.AddChild(DuelUi.Wrapped(card.Definition!.Name, 19));
-            column.AddChild(DuelUi.Text(Snapshot.View.Players[card.OwnerId].Name, 16, Palette.PaperDim));
+            column.AddChild(DuelUi.Text(Snapshot.View.Players[Snapshot.View.LastDuel!.Reveals.Last().FocuserOf(card)].Name, 16, Palette.PaperDim));
             var button = Button($"{i + 1}. Move earlier", () => { if (index > 0) (_effectOrder[index - 1], _effectOrder[index]) = (_effectOrder[index], _effectOrder[index - 1]); ShowOrder(); }, column);
             button.Disabled = index == 0;
         }

@@ -29,7 +29,14 @@ public partial class DuelScreen
     internal int VisibleFocusedCount => _tiles.Values.Count(t => t.Card.Zone == Zone.Focused);
     internal bool HasPrivateInspection => _reading is not null;
     internal string? SelectedInspectionId => _selectedInspection;
-    internal Vector2 FocusedClickPoint(int owner) => CardClickPoint(_tiles.Values.First(t => t.Card.Zone == Zone.Focused && t.Card.OwnerId == owner).Card.Id);
+    internal Vector2 FocusedClickPoint(int owner) => CardClickPoint(_tiles.Values.First(t => t.Card.Zone == Zone.Focused && Holder(t.Card) == owner).Card.Id);
+    /// <summary>The player whose hand or focus holds the card, which is not its owner when it changed hands (Naoharu's Gift); otherwise its owner.</summary>
+    internal int Holder(CardView card)
+    {
+        if (Snapshot?.View is not { } view) return card.OwnerId;
+        foreach (var p in view.Players) if (p.Hand.Any(c => c.Id == card.Id) || (p.Focused ?? []).Any(c => c.Id == card.Id)) return p.Id;
+        return view.LastDuel?.Reveals.LastOrDefault(r => r.Cards.Any(c => c.Id == card.Id)) is { } reveal ? reveal.FocuserOf(card) : card.OwnerId;
+    }
 
     private CardTile? UprightAt(Vector2 point) => _tiles.Values.Where(t => t.HasMeta("upright"))
         .Reverse().FirstOrDefault(t => t._HasPoint(t.GetGlobalTransform().AffineInverse() * point));
@@ -41,7 +48,7 @@ public partial class DuelScreen
         if (_plane is null) return;
         var oldTiles = _tiles.ToDictionary(p => p.Key, p => p.Value);
         var old = _tiles.ToDictionary(p => p.Key, p => (p.Value.Card, Quad: p.Value.FaceCornersOnViewport(), Point: CardClickPoint(p.Key), Height: p.Value.HasMeta("upright") ? p.Value.FaceHeight * _scale : p.Value.FaceHeight * _scale * .7f));
-        var focusCounts = _tiles.Values.Where(t => t.Card.Zone == Zone.Focused).GroupBy(t => t.Card.OwnerId).ToDictionary(g => g.Key, g => g.Count());
+        var focusCounts = _tiles.Values.Where(t => t.Card.Zone == Zone.Focused).GroupBy(t => Holder(t.Card)).ToDictionary(g => g.Key, g => g.Count());
         var deckCorners = _piles.ToDictionary(p => p.Key, p => new[] { p.Value.TopFace.Position, p.Value.TopFace.Position + Vector2.Right * p.Value.TopFace.Size.X, p.Value.TopFace.End, p.Value.TopFace.Position + Vector2.Down * p.Value.TopFace.Size.Y }.Select(v => _table.ProjectCanvas(p.Value.Position + v)).ToArray());
         var counts = _piles.ToDictionary(p => p.Key, p => p.Value.ShownCount);
         foreach (var parent in new[] { _plane, _uprights }) foreach (var c in parent.GetChildren()) { parent.RemoveChild(c); if (c is not CardTile || !oldTiles.Values.Contains(c)) c.QueueFree(); }
@@ -78,12 +85,12 @@ public partial class DuelScreen
                 }
             }
             CardView[] known; int count;
-            if (_resultArranged) { known = record?.Reveals.LastOrDefault()?.Cards.Where(c => c.OwnerId == player.Id).ToArray() ?? []; count = known.Length; }
-            else if (_shownReveal is not null) { known = _shownReveal.Cards.Where(c => c.OwnerId == player.Id).ToArray(); count = known.Length; }
+            if (_resultArranged) { var last = record?.Reveals.LastOrDefault(); known = last?.Cards.Where(c => last.FocuserOf(c) == player.Id).ToArray() ?? []; count = known.Length; }
+            else if (_shownReveal is { } shown) { known = shown.Cards.Where(c => shown.FocuserOf(c) == player.Id).ToArray(); count = known.Length; }
             else
             {
                 known = player.Focused ?? []; count = player.FocusCount;
-                if (PresentationBusy && record?.Reveals.LastOrDefault() is { } pending) { count = pending.Cards.Count(c => c.OwnerId == player.Id); known = []; }
+                if (PresentationBusy && record?.Reveals.LastOrDefault() is { } pending) { count = pending.Cards.Count(c => pending.FocuserOf(c) == player.Id); known = []; }
             }
             for (var i = 0; i < count; i++)
             {
@@ -156,9 +163,9 @@ public partial class DuelScreen
                 else if (!CinematicBusy && (!old.TryGetValue(card.Id, out var previous) || previous.Card.Zone != Zone.Focused) && old.Count > 0)
                 {
                     // A face-down card that appears while the public hand count did not fall came from the deck; hidden hands remain backs.
-                    var key = (card.OwnerId, Zone.FateDeck);
-                    var player = view.Players.First(p => p.Id == card.OwnerId);
-                    var fromDeck = !card.FaceUp && priorHand.TryGetValue(card.OwnerId, out var priorHandCount) && priorHandCount <= player.HandCount;
+                    var holder = Holder(card); var key = (holder, Zone.FateDeck);
+                    var player = view.Players.First(p => p.Id == holder);
+                    var fromDeck = !card.FaceUp && priorHand.TryGetValue(holder, out var priorHandCount) && priorHandCount <= player.HandCount;
                     var destination = tile.FaceCornersOnViewport();
                     Vector2[] origin;
                     Texture2D? face = null;
@@ -167,7 +174,7 @@ public partial class DuelScreen
                     else if (fromDeck && deckCorners.TryGetValue(key, out var deck)) origin = deck;
                     else origin = destination.Select(p => p + Vector2.Up * 95 * _scale).ToArray();
                     // Do not replay existing anonymous commitments on a fresh seat view.
-                    if (card.Definition is null && focusCounts.GetValueOrDefault(card.OwnerId) >= player.FocusCount) return;
+                    if (card.Definition is null && focusCounts.GetValueOrDefault(holder) >= player.FocusCount) return;
                     var inverse = _scene.GetGlobalTransform().AffineInverse();
                     tile.Hide(); tile.MouseFilter = MouseFilterEnum.Ignore;
                     _focusClock = DuelFocusFlight.Duration + .10;
@@ -324,7 +331,7 @@ public partial class DuelScreen
         {
             _dragStart = mouse.Position; _dragging = false;
             var point = _table.ScreenToCanvas(mouse.Position);
-            _dragCard = _tiles.Values.LastOrDefault(t => t.Card.Zone == Zone.Hand && t.Card.OwnerId == Snapshot!.View.ViewerId && t._HasPoint(point - t.Position))?.Card.Id;
+            _dragCard = _tiles.Values.LastOrDefault(t => t.Card.Zone == Zone.Hand && Holder(t.Card) == Snapshot!.View.ViewerId && t._HasPoint(point - t.Position))?.Card.Id;
         }
         else if (mouse is InputEventMouseMotion && _dragCard is { } id && mouse.Position.DistanceTo(_dragStart) > 10)
         {

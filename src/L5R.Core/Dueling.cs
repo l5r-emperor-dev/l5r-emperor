@@ -391,7 +391,7 @@ public sealed partial class MatchEngine
             var focusEffectAbility = (Definition(Card(focusedId)).Abilities ?? []).First(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "FocusEffect");
             if (FocusEffectNeedsChoice(focusEffectAbility) && BeginFocusEffectChoice(i, focusedId, focusEffectAbility)) return;
             ExplainDuelEffect("FocusEffect", ViewCard(Card(focusedId)),
-                () => WithAnySourceLossDelays(duel, Card(focusedId).OwnerId, () => ApplyDuelFocusEffect(focusEffectAbility, Card(focusedId).OwnerId, winnerPlayerId, loserPlayerIds))); // issue #496: Honor Never Falls' "(from any source)"
+                () => WithAnySourceLossDelays(duel, FocuserOf(focusedId), () => ApplyDuelFocusEffect(focusEffectAbility, FocuserOf(focusedId), winnerPlayerId, loserPlayerIds))); // issue #496: Honor Never Falls' "(from any source)"
         }
         FinishDuelResolution();
     }
@@ -453,6 +453,7 @@ public sealed partial class MatchEngine
         // react to it having won -- before handing play back exactly where the challenge was issued.
         P3EndLockouts(new(challengerPlayerId, duel.SourceCardId, duel.AbilityId)); // issue #503: the duel's action has ended (a Reaction lockout ends)
         if (winnerId is not null && P3OpenDuelWonWindow(duel, winnerId, winnerPlayerId!.Value, 1 - challengerPlayerId)) return; // issue #503: the duel's after-action tracking runs when the window closes
+        if (OpenDuelBowReactionWindow(challengerPlayerId, _state.CurrentActionAffected, 1 - challengerPlayerId)) return; // issue #1622: Tamori Ruya, Togashi Hizumi after a duel's bow
         // Overconfident (issue #223): a chance to react to whichever side the duel's own outcome
         // destroyed (ApplyDuelOutcome/ApplyDuelFocusEffect, both above, already queued it via MarkDead).
         if (OpenOverconfidentDrawWindow(1 - challengerPlayerId)) return;
@@ -484,11 +485,13 @@ public sealed partial class MatchEngine
     {
         var card = Card(winnerId);
         var reactionId = DuelWonReactionAbility(card);
-        var broadcastWatchers = _state.Cards.Values.Where(c => c.OwnerId == winnerPlayerId && InPlay(c) && !BowedBarsAbilities(c) && DuelWonBroadcastReactionAbility(c) is not null).ToArray();
+        var broadcastWatchers = _state.Cards.Values.Where(c => c.OwnerId == winnerPlayerId && InPlay(c) && !BowedBarsAbilities(c) && DuelWonBroadcastReactionAbility(c) is { } watch && (_state.RulesRevision < 13 || Unspent(c, watch))).ToArray();
+        if (_state.RulesRevision >= 13 && reactionId is not null && !Unspent(card, reactionId)) reactionId = null; // issue #1625: a spent Reaction opens no window
         if (reactionId is null && broadcastWatchers.Length == 0) return false;
-        // A fresh window per duel: clear any earlier use so the same card may react again to a later duel.
-        if (reactionId is not null) card.AbilityUses.Remove(reactionId);
-        foreach (var watcher in broadcastWatchers)
+        // Issue #1625, rules revision 13: an ability is used once per turn (Comprehensive Rules, Abilities), so a later duel this turn finds the Reaction spent (Kitsuki Horume). Before, each duel cleared the
+        // earlier use, and a recorded game replays that way.
+        if (_state.RulesRevision < 13 && reactionId is not null) card.AbilityUses.Remove(reactionId);
+        foreach (var watcher in _state.RulesRevision < 13 ? broadcastWatchers : [])
         {
             var watchId = DuelWonBroadcastReactionAbility(watcher)!;
             watcher.AbilityUses.Remove(AbilityCatalog.All[watchId].UsageKey ?? watchId);
@@ -594,6 +597,18 @@ public sealed partial class MatchEngine
                 }
                 break;
         }
+    }
+
+    /// <summary>Issue #1642 (Mendon's ruling): a Focus Effect's "you" is the player who focused the card, not its owner -- they differ when a card was given into
+    /// another player's hand. A game recorded before RulesRevision 15 keeps the owner.</summary>
+    private int FocuserOf(string focusedId)
+    {
+        if (_state.RulesRevision >= 15 && _state.PendingDuel is { } duel)
+        {
+            if (duel.ChallengerFocused.Contains(focusedId)) return duel.ChallengerPlayerId;
+            if (duel.ChallengedFocused.Contains(focusedId)) return duel.ChallengedPlayerId;
+        }
+        return Card(focusedId).OwnerId;
     }
 
     // Each Focus-Effect-bearing focused card's own printed text, in the active player's chosen

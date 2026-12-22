@@ -110,6 +110,7 @@ internal static class HighlanderPositions
                 ["hardType"] = answer?.Type,
                 ["hardCardType"] = hardCardType,
                 ["agree"] = same,
+                ["equivalent"] = same || ProxyMoves.Equivalent(view, command, answer),
                 ["forced"] = forced,
                 ["options"] = offered.Length,
                 ["searched"] = didSearch,

@@ -9,6 +9,8 @@ using L5R.Core;
 // JSON-round-tripped views and actions, exactly as BotSoak and BotArena do, and nothing in it reads more than the seat's own PlayerView.
 //
 //   L5R_TOURN_CHAL=<arm>            the challenger arm (default "champion"; "champion" against "champion" is the A/A calibration). Arms are registered in Challengers below.
+//   L5R_TOURN_OFFSETS=1,5,9,13     cyclic development subset, full-pool seed indices retained (issue #1633)
+//   L5R_TOURN_AUDIT=1              record accepted commands’ digest and both seats' search fallback versions for same-pair determinism
 //   L5R_TOURN_PAIRING=same|independent   same: both games of a pair use one seed, so only the bot differs (most sensitive; an A/A is then identical games, which checks determinism);
 //                                   independent: the second game gets a fresh shuffle (an A/A then measures the noise a plain win-rate test faces, and the seat-0 advantage).
 //   L5R_TOURN_MODE=dev|holdout      dev: ordered pairs among the 9 development decks, development seed range. holdout: ordered pairs with at least one held-out deck, held-out seed range
@@ -77,7 +79,11 @@ internal static class BotTournament
 
     public sealed record GameRecord(string Deck0, string Deck1, ulong Seed, int ChallengerSeat, int? Winner, string Reason, int Turn, double Seconds, int Refused, string? Error,
         int[] Honor, int[] ProvincesLeft, int[] Personalities, Dictionary<string, int>[] Actions, double[]? ThinkMs = null,
-        Dictionary<string, int>? Fires = null, Dictionary<string, int>? Active = null, int Counted = 0, int FiresCut = 0);
+        Dictionary<string, int>? Fires = null, Dictionary<string, int>? Active = null, int Counted = 0, int FiresCut = 0,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        AuditRecord? Audit = null);
+
+    public sealed record AuditRecord(string? FinalDigest, List<string> Commands, string[] Fallbacks);
 
     /// <summary>The held-out decks are fixed by a hash of the name, not chosen by hand: the three lowest SHA-256 values of the pool names. Decks added to the
     /// pool after issue #1335 never enter the held-out set (Allan Unicorn would otherwise displace Allan Lion MCA), so earlier dev and holdout results stay comparable.</summary>
@@ -92,13 +98,16 @@ internal static class BotTournament
     {
         var clock = Stopwatch.StartNew(); var refused = 0; var counts = new[] { new Dictionary<string, int>(), new Dictionary<string, int>() };
         MatchEngine? game = null; BotContext[]? memory = null;
+        List<string>? trace = Environment.GetEnvironmentVariable("L5R_TOURN_AUDIT") == "1" ? [] : null;
         GameRecord End(int? winner, string reason, int turn, string? error = null)
         {
             int[] honor = [0, 0], provinces = [0, 0], people = [0, 0];
             if (game is not null) { var v = game.GetView(0); for (var i = 0; i < 2; i++) { var p = v.Players[i]; honor[i] = p.Honor; provinces[i] = p.Provinces.Count(x => !x.Destroyed); people[i] = p.Home.Concat(p.Army).Count(c => c.Definition?.Type == CardType.Personality); } }
             var counted = memory?[challengerSeat] is { CountFires: true } c ? c : null;
             return new(name0, name1, seed, challengerSeat, winner, reason, turn, clock.Elapsed.TotalSeconds, refused, error, honor, provinces, people, counts, memory?[challengerSeat].ThinkMs is { Count: > 0 } think ? [.. think] : null,
-                counted is null ? null : new(counted.Fires), counted is null ? null : new(counted.Active), counted?.CountedDecisions ?? 0, counted?.FiresCut ?? 0);
+                counted is null ? null : new(counted.Fires), counted is null ? null : new(counted.Active), counted?.CountedDecisions ?? 0, counted?.FiresCut ?? 0,
+                trace is null ? null : new AuditRecord(game?.Digest(), trace, (memory ?? [])
+                    .SelectMany((m, seat) => m.LookLog.Where(l => l.Contains("over the limit")).Select(l => $"s{seat} {l}")).ToArray()));
         }
         try { game = MatchEngine.CreateCustomMatch(seed, deck0, deck1); }
         catch (Exception e) { return End(null, "setup", 0, e.Message.Split('\n')[0]); }
@@ -188,6 +197,8 @@ internal static class BotTournament
                 var outcome = game.Execute(decision.Command);
                 if (outcome.Accepted)
                 {
+                    // The first mismatch can be compared with the corresponding search timeout.
+                    trace?.Add($"v{view.Version} s{seat} {Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(decision.Command)))}");
                     battles?.Accepted(game, seat, decision.Command, v0, memory, seed, [name0, name1]);
                     threats?.Accepted(game, seat, decision.Command, v0, seed, [name0, name1]);
                     if (log is not null)
@@ -276,9 +287,14 @@ internal static class BotTournament
         Func<BotContext>[][] seatMakers = [[challengerMaker, opponent], [opponent, challengerMaker]]; // index = the challenger's seat
         var jobs = new List<(int Pair, ulong Seed, int ChalSeat)>();
         var pilots = Environment.GetEnvironmentVariable("L5R_TOURN_PILOT")?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        var offsets = Environment.GetEnvironmentVariable("L5R_TOURN_OFFSETS")?.Split(',').Select(int.Parse).ToHashSet();
+        var dev = pool.Select(p => p.Name).Where(n => !holdout.Contains(n)).ToList();
+        if (offsets is not null && (holdMode || offsets.Any(n => n <= 0 || n >= dev.Count)))
+            throw new ArgumentException("Use positive cyclic offsets smaller than the development pool in dev mode only.");
         for (var s = seedStart; s < seedStart + seeds; s++)
             for (var i = 0; i < pairs.Length; i++)
             {
+                if (offsets is not null && !offsets.Contains((dev.IndexOf(pairs[i].B.Name) - dev.IndexOf(pairs[i].A.Name) + dev.Count) % dev.Count)) continue;
                 var seed = seedBase + (ulong)s * 10_000UL + (ulong)i;
                 if (pilots is null || pilots.Contains(pairs[i].A.Name)) jobs.Add((i, seed, 0)); // the challenger pilots deck A in seat 0
                 if (pilots is null || pilots.Contains(pairs[i].B.Name)) jobs.Add((i, pairing == "independent" ? seed + IndependentOffset : seed, 1)); // and deck B in seat 1
@@ -320,7 +336,7 @@ internal static class BotTournament
         void Finish()
         {
             wall.Stop();
-            var report = Summarise(results, jobs.Select(j => j.Pair).ToArray(), challenger, pairing, mode, seeds, pairs.Length, holdout, unplayable, wall.Elapsed, seedStart);
+            var report = Summarise(results, jobs.Select(j => j.Pair).ToArray(), challenger, pairing, mode, seeds, offsets is null ? pairs.Length : offsets.Count * dev.Count, holdout, unplayable, wall.Elapsed, seedStart);
             Console.WriteLine(report.Markdown);
             if (outPath is not null)
             {
@@ -390,16 +406,18 @@ internal static class BotTournament
         var decidedShare = results.Length == 0 ? 0 : (double)decided.Length / results.Length;
         string Eta(double decidedGames) => TimeSpan.FromSeconds(decidedGames / Math.Max(.001, decidedShare) / Math.Max(.001, gamesPerSecond)).ToString(@"h\:mm\:ss");
         var sb = new StringBuilder();
-        sb.AppendLine($"# Bot tournament: {challenger} (challenger) vs champion").AppendLine();
+        var opponent = Environment.GetEnvironmentVariable("L5R_TOURN_OPP") is { Length: > 0 } opp ? opp : "champion";
+        sb.AppendLine($"# Bot tournament: {challenger} (challenger) vs {opponent}").AppendLine();
+        if (Environment.GetEnvironmentVariable("L5R_TOURN_OFFSETS") is { } offsets) sb.AppendLine($"- Cyclic offsets {offsets}.");
         sb.AppendLine($"- Mode **{mode}** ({(mode == "holdout" ? "ordered pairs with at least one held-out deck; held-out seed range" : "ordered pairs among the development decks; development seed range")}), pairing **{pairing}**, {seeds} seed(s) (from index {seedStart}) x {pairCount} ordered deck pairs x 2 seats{(Environment.GetEnvironmentVariable("L5R_TOURN_PILOT") is { Length: > 0 } pl ? $", only games where the challenger pilots {pl}" : "")} = {results.Length} games.");
         sb.AppendLine($"- Held-out decks (SHA-256 order, fixed): {string.Join(", ", holdout.OrderBy(x => x))}.");
         foreach (var u in unplayable) sb.AppendLine($"- NOT PLAYED: {u}");
         sb.AppendLine($"- Decided {decided.Length} of {results.Length}; no winner {results.Length - decided.Length}. Wall clock {wall:h\\:mm\\:ss} on {Environment.ProcessorCount} cores ({gamesPerSecond:F2} games/s, {perSeconds:F1} s per game on one core).").AppendLine();
         sb.AppendLine("## Win rate").AppendLine();
-        sb.AppendLine($"**Challenger won {won}, champion won {lost}** = {(decided.Length == 0 ? 0 : 100.0 * won / decided.Length):F1}% (95% Wilson CI {100 * lo:F1}-{100 * hi:F1}%). Exact two-sided sign test p = {TwoSided(won, lost):F4}; one-sided (challenger better) p = {UpperTail(decided.Length, won):F4}.");
+        sb.AppendLine($"**Challenger won {won}, {opponent} won {lost}** = {(decided.Length == 0 ? 0 : 100.0 * won / decided.Length):F1}% (95% Wilson CI {100 * lo:F1}-{100 * hi:F1}%). Exact two-sided sign test p = {TwoSided(won, lost):F4}; one-sided (challenger better) p = {UpperTail(decided.Length, won):F4}.");
         sb.AppendLine($"- Paired by seed: challenger won both games of a pair {both}, lost both {neither}, split {split}. Exact McNemar (both vs neither) two-sided p = {TwoSided(both, neither):F4}.");
         sb.AppendLine($"- **Seat-0 advantage:** seat 0 won {seat0} of {decided.Length} decided games = {(decided.Length == 0 ? 0 : 100.0 * seat0 / decided.Length):F1}% (95% CI {100 * s0lo:F1}-{100 * s0hi:F1}%); subtract {(decided.Length == 0 ? 0 : 100.0 * seat0 / decided.Length - 50):+0.0;-0.0}% from a seat-0 win rate to correct it. Challenger as seat 0: {decided.Count(g => g.ChallengerSeat == 0 && ChalWon(g))}/{decided.Count(g => g.ChallengerSeat == 0)}; as seat 1: {decided.Count(g => g.ChallengerSeat == 1 && ChalWon(g))}/{decided.Count(g => g.ChallengerSeat == 1)}.");
-        sb.AppendLine().AppendLine("## Beyond win rate (challenger minus champion, decided games)").AppendLine();
+        sb.AppendLine().AppendLine($"## Beyond win rate (challenger minus {opponent}, decided games)").AppendLine();
         sb.AppendLine($"- Provinces left margin {Mean(decided.Select(ProvMargin)):+0.00;-0.00}; Honor margin {Mean(decided.Select(HonorMargin)):+0.0;-0.0}; Personalities in play margin {Mean(decided.Select(g => (double)(g.Personalities[g.ChallengerSeat] - g.Personalities[1 - g.ChallengerSeat]))):+0.00;-0.00}.");
         sb.AppendLine($"- Game length: mean turn {Mean(decided.Select(g => (double)g.Turn)):F1} (challenger wins {Mean(decided.Where(ChalWon).Select(g => (double)g.Turn)):F1}, losses {Mean(decided.Where(g => !ChalWon(g)).Select(g => (double)g.Turn)):F1}); turn-limit games {results.Count(g => g.Reason == "turn limit")}.");
         sb.AppendLine($"- Victory reasons: {string.Join("; ", reasons)}.");

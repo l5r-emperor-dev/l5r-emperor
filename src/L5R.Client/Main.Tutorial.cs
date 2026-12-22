@@ -427,7 +427,7 @@ public partial class Main
         ["rg-pass"] = "click:Pass battle action",
         ["rg-fire-play"] = "select:Ring of Fire;click:Play Reaction",
         // Imperial Favor: Lobby, the Favor's two abilities (one paid with the Favor, one with a Kyuden Otomo token), Dazzling Attire, Sosuke twice, Dainagon's Open Lobby and Kyuden Otomo's Reaction.
-        ["lobby-nara"] = "select:Kakita Nara;click:Lobby · bow a Personality;click:Kakita Nara ·;click:Use ability",
+        ["lobby-nara"] = "select:Kakita Nara;click:Lobby · bow a Personality;click:Use ability",
         ["favor-cycle"] = "select:The Empress' Address;click:Discard Favor and a card;click:The Empress' Address;click:Discard the Imperial Favor;click:Confirm choice",
         ["dazzling-attire"] = "select:Dazzling Attire;click:Use Dazzling Attire",
         ["sosuke-sword"] = "select:Daidoji Sosuke;click:Mirumoto Yumaru;click:Discard the Imperial Favor;click:Confirm choice",

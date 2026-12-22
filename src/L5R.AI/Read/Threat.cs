@@ -37,6 +37,9 @@ public static class Threat
         return theirs.Where(u => !gone.Contains(u.Name) && !gone.Contains(u.Id)).Select(u => u with { Bowed = false, Spent = [], Province = null, ActionLocked = false }).ToArray();
     }
 
+    /// <summary>Issue #1644: their units straightened for their turn, without those that may not attack (a Shieldman in the unit): what can attack. A this-turn lock is read as still holding.</summary>
+    public static LedgerUnit[] Attackers(IEnumerable<LedgerUnit> theirs, IEnumerable<string>? except = null) => Straightened(theirs.Where(u => !u.MayNotAttack), except);
+
     /// <summary>What will defend: the home units that are unbowed now (a unit that attacked stays bowed through their turn), each with its abilities fresh for their turn.</summary>
     public static LedgerUnit[] Defenders(IEnumerable<LedgerUnit> mine) => mine.Where(u => u.Province is null && !u.Bowed).Select(u => u with { Spent = [] }).ToArray();
 

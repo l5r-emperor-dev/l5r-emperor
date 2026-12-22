@@ -370,7 +370,7 @@ public sealed partial class MatchEngine
 
     private bool BeginMechDFocusChoice(int index, string focusCardId, string abilityId)
     {
-        var focus = Card(focusCardId); var owner = focus.OwnerId;
+        var focus = Card(focusCardId); var owner = FocuserOf(focusCardId);
         var candidates = BrokenCipherTransfers(owner);
         if (candidates.Count == 0)
         {

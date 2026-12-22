@@ -296,6 +296,8 @@ runner.Run("cavalry-open-defence", CavalryOpenDefenceTests.Tests); // issue #133
 runner.Run("battle-ledger", BattleLedgerTests.Tests); // issue #1576: Highlander stage 1, the battle ledger at interview position Q18
 runner.Run("bot-profile", BatchProfile.Tests); // issue #888: opt-in timing of seeded bot-vs-bot matches
 runner.Run("human-compare", HumanReplayCompare.Tests);
+runner.Run("proxy-moves", ProxyMoves.Tests);
+runner.Run("proxy-references", ProxyReferences.Tests);
 runner.Run("highlander-extract", HighlanderPositions.Tests); // issue #1556: every decision of every Hard game beside today's Hard with its search
 runner.Run("highlander-decisions", HighlanderDecisions.Tests); runner.Run("highlander-agree", HighlanderDecisions.AgreeTests); runner.Run("highlander-fit", HighlanderFit.Tests); runner.Run("highlander-fork", HighlanderFit.ForkTests); // issue #1568: the interview positions as decision tests, and agreement with Mendon's Battle actions (opt-in)
 runner.Run("conan-positions", ConanPositions.Tests); // issue #1206: the decision test set from Mendon's replays (docs/bots/CONAN_STRATEGY_BRIEF.md step 1) // issue #1185: opt-in, a human practice replay beside the bot's choices
@@ -316,6 +318,7 @@ runner.Run("player-choice-defaults", PlayerChoiceDefaultTests.Tests); // issue #
 runner.Run("yoshitada-choice", YoshitadaChoiceTests.Tests); // issue #1386: no bot gives the other player Honor that only rehonors his target
 runner.Run("route", RouteTests.Tests); // issue #1206: family G, the route gate at the attack declaration
 runner.Run("hand", HandTests.Tests); // issue #1206: family I, the Favor, the hand-replacing Event and the hand-limit discard
+runner.Run("no-attack-unit", NoAttackUnitTests.Tests); // issue #1644: every bot leaves a unit that may not attack (Shieldman) out of its attacks
 runner.Run("descriptor-audit", DescriptorAudit.Tests); // issue #1206: opt-in coverage audit of the descriptors over the tournament and replay decks
 return runner.Finish();
 

@@ -91,7 +91,7 @@ public static class Fork
     }
 
     /// <summary>The units an attack may use, as the opportunity's: unbowed, free to act, with 2 Force or more, at home.</summary>
-    private static LedgerUnit[] Army(Read read) => read.Ledger.Me.Home.Where(u => !u.Bowed && !u.ActionLocked && u.UnitForce >= 2).OrderByDescending(u => u.UnitForce).ThenBy(u => u.Id, StringComparer.Ordinal).ToArray();
+    private static LedgerUnit[] Army(Read read) => read.Ledger.Me.Home.Where(u => u.CanAttack && !u.ActionLocked && u.UnitForce >= 2).OrderByDescending(u => u.UnitForce).ThenBy(u => u.Id, StringComparer.Ordinal).ToArray();
 
     /// <summary>The Cavalry follow-ups to an infantry position and a placed defence, each judged under their Cavalry reply; the best by value.</summary>
     private static (double Value, string Label, Dictionary<string, int> Assignment) BestFollowUp(Valuer ctx, List<(int Province, int Strength, LedgerUnit[] Group)> groups,
@@ -184,7 +184,7 @@ public static class Fork
         {
             var key = string.Join(",", homeLeft.Select(u => u.Id).OrderBy(x => x, StringComparer.Ordinal)) + "|" + string.Join(",", dead.OrderBy(x => x, StringComparer.Ordinal));
             if (exposure.TryGetValue(key, out var cost)) return cost;
-            var t = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Straightened(read.Ledger.Them.Units, dead));
+            var t = Threat.Of(read, Threat.Defenders(homeLeft), Threat.Attackers(read.Ledger.Them.Units, dead));
             cost = Calibration.PLose(t.Cell, t.Gap) * Questions.ProvinceWorth(read.Ledger.Me.Provinces.Length);
             exposure[key] = cost;
             return cost;

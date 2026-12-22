@@ -68,6 +68,17 @@ public partial class DeckBuilderProbe : Node
             Check(!browser.PersonalHonor.Trigger.Visible && !browser.GoldProduction.Trigger.Visible, "Personal Honor and Gold Production are not offered for Fate cards");
             Click(Button("All Dynasty Cards")); await Wait(.6);
             Check(!_screen.DeckViewOnly && _screen.Family == "Dynasty" && _screen.Collection.Cards.All(c => c.DeckTypes.Contains("Dynasty")) && browser.PersonalHonor.Trigger.Visible && browser.GoldProduction.Trigger.Visible, "All Dynasty Cards shows Dynasty cards only and offers Personal Honor and Gold Production");
+            // Issue #1635: Clear All resets the filters but leaves whichever card pane is showing.
+            foreach (var (pane, family, deckOnly) in new[] { ("Fate Deck", "Fate", true), ("All Fate Cards", "Fate", false), ("Dynasty Deck", "Dynasty", true), ("All Dynasty Cards", "Dynasty", false) })
+            {
+                Click(Walk(_screen).OfType<Button>().First(b => b.Text.StartsWith(pane, StringComparison.Ordinal) && b.IsVisibleInTree())); await Wait(.6);
+                browser.ExcludedClans.Add("Lion"); browser.Search.Text = "a"; browser.Refresh(); await Wait(.3);
+                Click(Button("Clear All")); await Wait(.6);
+                Check(_screen.Family == family && _screen.DeckViewOnly == deckOnly && browser.Family == family && browser.ExcludedClans.Count == 0 && browser.Search.Text == "", "Clear All in " + pane + " resets the filters and keeps " + pane + " showing");
+            }
+            Click(Button("▾")); await Wait(.3);
+            Check(Walk(_screen).OfType<CheckBox>().Any(c => c.IsVisibleInTree() && c.Text == "Clans") && !Walk(_screen).OfType<CheckBox>().Any(c => c.IsVisibleInTree() && c.Text == "Deck type"), "the Clear All menu does not offer the card pane as a filter");
+            KeyPress(Key.Escape); await Wait(.3);
             browser.Reset(); await Wait(.3);
             browser.PersonalHonor.SetExcluded(["0", "1", "2", "3", "5+", "None"]); browser.Refresh(); await Wait(.3);
             Check(browser.Results.Length > 0 && browser.Results.All(c => c.Types.Contains("Personality") && c.Stats["ph"][0] == "4"), "the Personal Honor filter keeps only Personalities of that Personal Honor");

@@ -322,6 +322,22 @@ internal static class SeedsOfDecayBatch1Tests
         Accept(e, ReactionCommand(e, 0, "castle-of-order-redirect", ninjaB.Id));
         ClosePassing(e);
         Check(e.State.Cards[ninjaB.Id].Bowed && !e.State.Cards[ninjaA.Id].Bowed, "redirected");
+        // Issue #1622: "your Ninja at the same location" -- an attached Ninja (a Follower or an Item) stands where its host stands, at a battlefield or at home (a location of its owner's); revision 11 matched none.
+        {
+            var ls = Table(Phase.Battle, 1);
+            var host = Add(ls, "training-lion-samurai", 0, Zone.Battlefield, province: 0);
+            var follower = Add(ls, "training-expendable-follower", 0, Zone.Attached, parent: host.Id); GiveKeyword(follower, "Ninja");
+            var homeHost = Add(ls, "training-lion-samurai", 0, Zone.Home);
+            var homeFollower = Add(ls, "training-expendable-follower", 0, Zone.Attached, parent: homeHost.Id);
+            var theirHome = Add(ls, "training-ninja-source", 1, Zone.Home);
+            bool Same(MatchEngine m, CardInstance a, CardInstance b) => (bool)typeof(MatchEngine).GetMethod("UnitSameLocation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(m, [m.State.Cards[a.Id], m.State.Cards[b.Id]])!;
+            var now = MatchEngine.FromTestState(ls);
+            Check(Same(now, follower, ninjaA) && Same(now, ninjaA, follower), "an attached Ninja at battlefield 0 shares the location of a Ninja there");
+            Check(Same(now, homeFollower, ninjaHome), "and one at home shares its owner's home");
+            Check(!Same(now, homeFollower, theirHome) && !Same(now, follower, ninjaHome), "another player's home, or another location, is not the same location");
+            var old = Edit(MatchEngine.FromTestState(ls), st => st.RulesRevision = 11);
+            Check(!Same(old, follower, ninjaA), "revision 11: an attached card matched no location, and replays that way");
+        }
         // Once per battle: the next Battle action against a Ninja opens no window.
         e = Edit(e, st => { st.PriorityPlayerId = 1; st.Cards[ninjaB.Id].Bowed = false; });
         Accept(e, Offer(e, 1, EnemyBow, bv2.Id, ninjaA.Id));

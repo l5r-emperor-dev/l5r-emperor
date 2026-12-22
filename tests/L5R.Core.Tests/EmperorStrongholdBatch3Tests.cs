@@ -442,6 +442,38 @@ internal static class EmperorStrongholdBatch3Tests
         Check(e2.State.LastDuel!.Result!.WinnerId == duelist2.Id, "the boosted challenger wins");
         Check(e2.State.Cards[rival2.Id].Bowed && !e2.State.Cards[duelist2.Id].Bowed, "the duel's loser is bowed");
         Check(!e2.State.Cards[rival2.Id].Dishonorable && Honor(e2, 0) == honor2, "no refusal, so no dishonor and no Honor");
+        // Issue #1622: the duel's action bowed a Personality, so Tamori Ruya (at home -- a location, Comprehensive Rules) may react and bow a Personality at her location. A game recorded under revision 11
+        // opened no window, and replays that way.
+        // Issue #1627 (ruling R-113): from revision 14 her target is at the BOWED Personality's location (the loser's home), any Personality there; revision 12-13 read her own location.
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 13, 11 })
+        {
+            var s4 = Setup(out var sh4, out var duelist4, out var rival4, out _);
+            var ruya = Add(s4, "oracle-l5r-7789", 0, Zone.Home); var friend = Add(s4, "training-crane-samurai", 0, Zone.Home);
+            var rivalFriend = Add(s4, "training-lion-samurai", 1, Zone.Home); var elsewhere = Add(s4, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            var e4 = Batch336Support.Edit(MatchEngine.FromTestState(s4), st => st.RulesRevision = revision);
+            Accept(e4, Offer(e4, 0, "watchful-eye-duel", sh4.Id, rival4.Id, duelist4.Id));
+            Accept(e4, new("acceptDuel", 1, e4.Version));
+            for (var guard = 0; e4.State.PendingChoice?.Type == "duelReaction" && guard < 4; guard++) Accept(e4, new("declineReaction", e4.State.PriorityPlayerId, e4.Version));
+            Accept(e4, new("focus", 1, e4.Version, Choice: "deck"));
+            Accept(e4, new("strike", 0, e4.Version));
+            for (var guard = 0; e4.State.PendingDuel is { } pending && guard < 6; guard++)
+                Accept(e4, pending.Stage == "DuelistRefocus" ? new GameCommand("duelistRefocus", e4.State.PriorityPlayerId, e4.Version) : new GameCommand("strike", pending.TurnPlayerId, e4.Version));
+            for (var guard = 0; e4.State.PendingChoice?.Type == "duelWonReaction" && guard < 4; guard++) Accept(e4, new("declineReaction", e4.State.PendingChoice.PlayerId, e4.Version));
+            Check(e4.State.Cards[rival4.Id].Bowed, "the duel's loser is bowed");
+            if (revision < 12) { Check(e4.State.PendingChoice?.Type != "bowReaction", "revision 11: no bow Reaction window after a duel"); continue; }
+            Check(e4.State.PendingChoice is { Type: "bowReaction" } window && window.CardId == ruya.Id && window.PlayerId == 0, "Ruya's window opens after the duel's action: " + e4.State.PendingChoice?.Type);
+            var targets = Batch336Support.Enabled(e4, 0, "ruya-bow", ruya.Id).TargetIds!;
+            Check(!targets.Contains(elsewhere.Id), "a Personality at another location is never a target");
+            if (revision < 14)
+            {
+                Check(targets.Contains(friend.Id) && targets.Contains(duelist4.Id) && !targets.Contains(rivalFriend.Id), "revision 13: Personalities at her own location (her home)");
+                continue;
+            }
+            Check(targets.Contains(rivalFriend.Id), "a Personality at the bowed loser's location (the other player's home): " + string.Join(",", targets));
+            Check(!targets.Contains(friend.Id) && !targets.Contains(duelist4.Id), "not those at her own home, a different location");
+            Accept(e4, Offer(e4, 0, "ruya-bow", ruya.Id, rivalFriend.Id));
+            Check(e4.State.Cards[rivalFriend.Id].Bowed, "and she bows one");
+        }
         // Open: not offered in the Battle phase.
         var battle = Table(Phase.Battle, 1); Stronghold(battle, 0, Dojo); battle.PriorityPlayerId = 0;
         var d3 = Add(battle, "training-crane-samurai", 0, Zone.Battlefield, province: 0); Add(battle, "training-lion-samurai", 1, Zone.Battlefield, province: 0);

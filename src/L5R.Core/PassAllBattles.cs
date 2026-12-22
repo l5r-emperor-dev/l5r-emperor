@@ -37,7 +37,11 @@ public sealed partial class MatchState
     /// 8: Two Hands' additional actions admit a Strategy its Kensai performs (issue #1540, TwoHandsStrategies.cs).
     /// 9: Ring of Earth and False Ring of Air count enemy units that were ever at the battlefield, not only those left at the resolution (issue #1546, BattleOpposition.cs).
     /// 10: the Jade Championship straightens its Shugenja at every end of a Spell's action, a look or a search included (issue #1616, Wave738.cs).
-    /// 11: Cast Aside Appearances counts a Shugenja without Nonhuman as Human (issue #1620, WlSpellsRings.cs).</summary>
+    /// 11: Cast Aside Appearances counts a Shugenja without Nonhuman as Human (issue #1620, WlSpellsRings.cs).
+    /// 12: a duel's action that bowed a Personality opens the "after your action bowed a Personality" window (Tamori Ruya; issue #1622, EmperorP3Windows.cs).
+    /// 13: a duel-won Reaction (Kitsuki Horume) is used once per turn, not once per duel (issue #1625, Dueling.cs).
+    /// 14: Tamori Ruya targets a Personality at the location of a Personality her action bowed, not at her own (issue #1627, ruling R-113).
+    /// 15: a Focus Effect's "you" is the player who focused the card, not its owner (issue #1642, Dueling.cs FocuserOf).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -45,7 +49,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 11;
+    public const int CurrentRulesRevision = 15;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Proxy Gate 0 passes with explained timeouts. All 124 games matched. Hard agreement 39.67% raw, 42.87% historical, 43.28% equivalent. Hard mirror 76/152. No live changes.",
+  "validation": "Release, reference audit, formatting and all six non-client check stages passed with sealed fixtures absent. Strict determinism failed. In 18/76 pairs only one copy hit the search timeout at the first difference. Two winners flipped. Zero soak leaks.",
+  "remaining": "Use the published five references unchanged. Confirm any other missing tables against the original when available. Pre-register the next stage separately. Hard retried a barred attack in three diagnosis positions.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
+  "branch": "codex/1633-highlander-trial",
+  "updated": "2026-12-21T17:40:26.736858+00:00"
+}

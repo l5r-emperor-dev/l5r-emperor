@@ -63,7 +63,7 @@ public static partial class TrainingOpponent
         }
         // issue #1206 (family G in shadow): with read on and readG off, what the route gate would say at the attack declaration beside declare or pass
         if (memory.Has("read") && !memory.Has("readG") && view.ActivePlayerId == view.ViewerId && view.Phase == Phase.AttackDeclaration && chosen.Command.Type is "declareAttack" or "pass" && ReadAnswers(x) is { } shadowG)
-            memory.NoteRoute(view, shadowG, Route.Gate(shadowG, LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null), chosen.Command.Type);
+            memory.NoteRoute(view, shadowG, Route.Gate(shadowG, LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null), chosen.Command.Type);
         // issue #1206 (family F in shadow): with read on and readF off, what the Read would buy next beside what was bought
         if (memory.Has("read") && !memory.Has("readF") && view.ActivePlayerId == view.ViewerId && view.Phase == Phase.Dynasty && candidates.Any(c => c.Action.Type == "purchase") && ReadPurchase(x) is { } shadowF)
             memory.NotePurchase(view, shadowF, chosen.Command, chosen.Command.CardId is { } boughtId ? x.Card(boughtId)?.Definition?.Name : null);
@@ -362,7 +362,7 @@ public static partial class TrainingOpponent
         var key = string.Join(",", assignment.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => $"{a.Key}>{a.Value}"));
         if (x.Memory.ReadGuardPlan is { } cached && cached.Version == x.View.Version && cached.Key == key) return cached.Plan;
         var read = x.Memory.CurrentRead is { } current && current.Key == Read.KeyOf(x.View) ? current : Read.Of(x.View);
-        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray();
+        var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray();
         var provinces = x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray();
         var lethal = LethalPlan(x, units, provinces) is not null || HonorRace(x);
         var plan = L5R.AI.Guard.Of(read, assignment, ReadAnswers(x)?.Posture, lethal);
@@ -391,7 +391,7 @@ public static partial class TrainingOpponent
         if (action.Type is "attack" or "assignDefense")
         {
             var legalIds = action.TargetIds?.ToHashSet(StringComparer.Ordinal);
-            var units = self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && (legalIds is null || legalIds.Contains(c.Id))).ToArray();
+            var units = self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && (legalIds is null || legalIds.Contains(c.Id))).ToArray();
             var provinces = (action.Provinces ?? (action.Type == "attack" ? opponent.Provinces : self.Provinces).Where(p => !p.Destroyed).Select(p => p.Index).ToArray());
             if (provinces.Length == 0 || units.Length == 0) return null;
             if (action.Type == "attack" && x.Memory.RejectionMessages(view.Version, "attack").Any())
@@ -571,7 +571,28 @@ public static partial class TrainingOpponent
         return command;
     }
 
-    private static double Score(Ctx x, ActionOption action, GameCommand command) => Contender2Score(x, action, command, TriageScore(x, action, command, PlanScore(x, action, command, Adjust(x, action, command, ScoreCore(x, action, command)))));
+    private static double Score(Ctx x, ActionOption action, GameCommand command) =>
+        MovesNoAttackerIn(x, action, command) ? PassScore - 1 : Contender2Score(x, action, command, TriageScore(x, action, command, PlanScore(x, action, command, Adjust(x, action, command, ScoreCore(x, action, command)))));
+
+    /// <summary>Issue #1644 (Mendon): every bot. An ability that would move the bot's own unit that may not attack (a Shieldman in it, ...) into its attacking army: the engine negates the
+    /// move ("will not move into an attacking army"), so the action is spent for nothing and is never chosen over passing.</summary>
+    private static bool MovesNoAttackerIn(Ctx x, ActionOption action, GameCommand command)
+    {
+        if (command.Type != "useAbility" || x.View.ActivePlayerId != x.Self.Id || command.AbilityId is null || !AbilityCatalog.All.TryGetValue(command.AbilityId, out var ability)) return false;
+        // The catalogue's own description of the move, not its wording ("move your Personality at home to the current battlefield" names home as where he starts).
+        var movers = (action.Movement?.FixedMoverIds ?? []).ToList();
+        if (ability.Move is { } move)
+        {
+            if (move.Destination == MoveSpec.Home) return false;
+            if (move.Movers.Contains("target")) movers.Add(command.TargetId ?? "");
+            if (move.Movers.Contains("source")) movers.Add(command.CardId ?? "");
+            if (move.Movers.Contains("performer")) movers.Add(command.PerformerId ?? command.CardId ?? "");
+            if (move.Movers == MoveSpec.Wielder && x.Card(command.CardId)?.AttachedTo is { } wielder) movers.Add(wielder);
+        }
+        else if (ability.MovesToBattle || action.Movement is not null) { if (action.Movement is null || action.Movement.TargetMoves) movers.Add(command.TargetId ?? ""); }
+        else return false;
+        return movers.Select(x.Card).Any(c => c is { MayNotAttack: true } && c.OwnerId == x.Self.Id);
+    }
 
     private static double ScoreCore(Ctx x, ActionOption action, GameCommand command)
     {
@@ -639,10 +660,10 @@ public static partial class TrainingOpponent
             // per-maneuver attack score did, otherwise decline (pass scores 10).
             case "declareAttack":
                 // issue #1206 (readA, RULE_FAMILIES.md family A): the Read's opportunity decides attack or hold; a lethal attack is declared as before
-                if (Rule(x, "readA") && !Rule(x, "raShape") && LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is null && ReadAnswers(x) is { } answersA)
+                if (Rule(x, "readA") && !Rule(x, "raShape") && LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is null && ReadAnswers(x) is { } answersA)
                     return answersA.Opportunity.Attacks ? 150 : PassScore - 1;
                 // issue #1206 (readG, RULE_FAMILIES.md family G): the route gate: a lock, a drain or a wait passes unless the attack risks nothing, a race or a punish declares, the rest is the Contender's
-                if (Rule(x, "readG") && ReadAnswers(x) is { } answersG && Route.Gate(answersG, LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null, Rule(x, "rgRace")) is { Declare: { } gate })
+                if (Rule(x, "readG") && ReadAnswers(x) is { } answersG && Route.Gate(answersG, LethalPlan(x, x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack).ToArray(), x.Opponent.Provinces.Where(p => !p.Destroyed).Select(p => p.Index).ToArray()) is not null, Rule(x, "rgRace")) is { Declare: { } gate })
                     return gate ? Math.Max(150, DeclareScore(x)) : PassScore - 1;
                 return DeclareScore(x);
             case "attack":

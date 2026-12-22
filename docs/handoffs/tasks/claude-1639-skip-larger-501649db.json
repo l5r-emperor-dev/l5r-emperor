@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Duel Skip button 25% larger (120x44 to 150x55, text 20 to 25), same fixed top-right corner for every skippable presentation.",
+  "validation": "check-duel-match skip-clicks at 1920x1080, 1440x900, 2560x1080, 1120x700, 1280x1024 and aftermath pass (real clicks; rect equals SkipRect; fixed click point inside; hovered control is the button); skip and normal pass; capture inspected.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1639",
+  "branch": "claude/1639-skip-larger",
+  "updated": "2026-12-21T16:39:35.410269+00:00"
+}
