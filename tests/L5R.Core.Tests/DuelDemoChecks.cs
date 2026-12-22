@@ -125,7 +125,7 @@ static class DuelDemoChecks
         Send(e, Action(e, "focus", c => c.CardId is { } id && e.State.Cards[id].DefinitionId == "oracle-l5r-7996"));
         Send(e, Action(e, "strike"));
         var view = e.GetView(0); var record = view.LastDuel!;
-        Check(e.State.Players[0].Provinces.All(p => p.Strength > p.PrintedStrength), "Courtesy's raw raise still applies underneath");
+        Check(e.State.Players[0].Provinces.All(p => p.Strength > (p.PrintedStrength ?? 0)), "Courtesy's raw raise still applies underneath");
         foreach (var p in record.Result!.Provinces.Where(p => p.PlayerId == 0))
         {
             Equal(p.After, p.Before);

@@ -36,6 +36,7 @@ internal static partial class IvoryHoldingsTests
         ("Temple of Harmony: produces 3 Gold when paying to recruit a Monk, otherwise 2 -- never for an action of a Monk or a card that is not a Monk", TempleOfHarmony_),
         ("Farmer's Market: its controller's maximum hand size is +1 while it is in play (bowed or not), stacking per copy; not the opponent's, not out of play", FarmersMarketHandSize),
         ("Merchant Atoll: its controller's provinces have +1 strength while it is in play, stacking per copy; not the opponent's, not out of play; produces 5 Gold", MerchantAtollProvinces),
+        ("Merchant Atoll: a Stronghold printing Province Strength 0 (The Shadow's Lair) shows the +1 as its provinces' strength bonus", MerchantAtollShownAtPrintedZero),
         ("Vast Paddy Fields: a Farm Holding it helped pay for refills its province face-up -- not when other Holdings paid, not for a Holding that is not a Farm, and an empty Dynasty deck refills nothing", VastPaddyRefill),
         ("Jiramu's Court: Open, bow it and target your Courtier to straighten him -- not another player's, not a non-Courtier, not while bowed, not a Courtier that may not be straightened", JiramusCourtStraighten),
         ("Shrine to Hachiman: Battle/Open, target an attachment (either player's) to straighten it, once per turn -- not a Personality, and it does not bow the Shrine", HachimanStraighten),
@@ -206,6 +207,17 @@ internal static partial class IvoryHoldingsTests
         Eq(MatchEngine.FromTestState(s).ProvinceStrengthForTest(0, 0), own[0] + 2, "each Atoll adds 1, bowed or not");
         s.Cards[atoll.Id].Zone = Zone.DynastyDiscard;
         Eq(MatchEngine.FromTestState(s).ProvinceStrengthForTest(0, 0), own[0] + 1, "a destroyed Atoll no longer counts");
+    }
+
+    // Issue #1655 (Mendon): The Shadow's Lair prints Province Strength 0. The +1 applied but the board showed no strength bonus, since a printed 0 was read as "not recorded".
+    private static void MerchantAtollShownAtPrintedZero()
+    {
+        var s = Table(Phase.Action, 0);
+        foreach (var province in s.Players[0].Provinces) { province.Strength = 0; province.PrintedStrength = 0; }
+        Check(MatchEngine.FromTestState(s).GetView(0).Players[0].Provinces.All(p => p.Strength == 0 && p.StrengthModifier == 0), "fixture: printed 0, no bonus");
+        Add(s, MerchantAtoll, 0, Zone.Home);
+        foreach (var viewer in new[] { 0, 1 })
+            Check(MatchEngine.FromTestState(s).GetView(viewer).Players[0].Provinces.All(p => p.Strength == 1 && p.StrengthModifier == 1), $"seat {viewer} sees each province at 1 with the +1 bonus");
     }
 
     // ---- Vast Paddy Fields ------------------------------------------------------------------------------------------------------------------------------------------------------------
