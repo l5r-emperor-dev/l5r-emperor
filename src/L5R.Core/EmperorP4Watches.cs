@@ -100,14 +100,14 @@ public sealed partial class MatchEngine
                 Emit("watchSet", $"{name}: {Definition(target).Name}'s next straightening this game is negated.", player.Id, target.Id);
                 return false;
             case EmperorP4WatchAbilities.FirmCensure:
-            {
-                if (target is null || !InPlay(target)) return false;
-                _state.ParalyzingTouchWatches.RemoveAll(w => w.Turn != _state.TurnNumber);
-                _state.ParalyzingTouchWatches.Add(new(target.Id, _state.TurnNumber, name));
-                Emit("watchSet", $"{name}: the effects of the next action {Definition(target).Name} performs this turn are negated.", player.Id, target.Id);
-                if (!HasAttachments(target) && !Keyword(target, "Samurai")) BowByEffect(target, player.Id);
-                return false;
-            }
+                {
+                    if (target is null || !InPlay(target)) return false;
+                    _state.ParalyzingTouchWatches.RemoveAll(w => w.Turn != _state.TurnNumber);
+                    _state.ParalyzingTouchWatches.Add(new(target.Id, _state.TurnNumber, name));
+                    Emit("watchSet", $"{name}: the effects of the next action {Definition(target).Name} performs this turn are negated.", player.Id, target.Id);
+                    if (!HasAttachments(target) && !Keyword(target, "Samurai")) BowByEffect(target, player.Id);
+                    return false;
+                }
             case EmperorP4WatchAbilities.ScarsOfWar:
                 if (target is null || !InPlay(target)) return false;
                 P4.ScarsMarks.Add(new(target.Id, player.Id, _state.TurnNumber, _state.BattleNumber, name));
@@ -115,41 +115,41 @@ public sealed partial class MatchEngine
                 Emit("watchSet", $"{name}: until the game ends, after each time {Definition(target).Name} bows or an ability on it resolves, its controller loses 1 Honor.", player.Id, target.Id);
                 return false;
             case EmperorP4WatchAbilities.ShowOfRestraint:
-            {
-                var monk = Card(command.PerformerId!);
-                var removed = monk.Modifiers.RemoveAll(m => m.Stat == "Force" && m.Amount < 0);
-                Emit("forcePenaltiesNegated", $"{name}: every current Force penalty on {Definition(monk).Name} is negated ({removed} removed).", player.Id, monk.Id);
-                if (Attachments(monk.Id).Any(a => Keyword(a, "Weapon")))
                 {
-                    P4.RestraintShields[monk.Id] = _state.TurnNumber;
-                    Emit("shieldSet", $"{name}: {Definition(monk).Name} has a Weapon -- the next card effect that moves him home or bows him is negated.", player.Id, monk.Id);
+                    var monk = Card(command.PerformerId!);
+                    var removed = monk.Modifiers.RemoveAll(m => m.Stat == "Force" && m.Amount < 0);
+                    Emit("forcePenaltiesNegated", $"{name}: every current Force penalty on {Definition(monk).Name} is negated ({removed} removed).", player.Id, monk.Id);
+                    if (Attachments(monk.Id).Any(a => Keyword(a, "Weapon")))
+                    {
+                        P4.RestraintShields[monk.Id] = _state.TurnNumber;
+                        Emit("shieldSet", $"{name}: {Definition(monk).Name} has a Weapon -- the next card effect that moves him home or bows him is negated.", player.Id, monk.Id);
+                    }
+                    return false;
                 }
-                return false;
-            }
             case EmperorP4WatchAbilities.MenacingSky:
                 if (target is null || !InPlay(target)) return false;
                 P4.MenacingSkyWatches.Add(new(target.Id, player.Id, _state.TurnNumber, _state.BattleNumber, name));
                 Emit("watchSet", $"{name}: after the next time this turn {Definition(target).Name} assigns or an action resolves which moved him to a battlefield, he is bowed.", player.Id, target.Id);
                 return false;
             case EmperorP4WatchAbilities.SnowHasTeeth:
-            {
-                if (_state.CurrentBattleProvince is int battlefield && CurrentBattlefieldProvince() is { } province)
                 {
-                    var owner = _state.Players.First(p => p.Provinces.Contains(province)).Id;
-                    P4.ProvinceCaps.Add(new(owner, province.Index, _state.BattleNumber));
-                    Emit("provinceCapped", $"{name}: the current battlefield's province has a maximum strength of its base strength ({province.PrintedStrength ?? 0}) until the end of the battle.", player.Id, source?.Id);
+                    if (_state.CurrentBattleProvince is int battlefield && CurrentBattlefieldProvince() is { } province)
+                    {
+                        var owner = _state.Players.First(p => p.Provinces.Contains(province)).Id;
+                        P4.ProvinceCaps.Add(new(owner, province.Index, _state.BattleNumber));
+                        Emit("provinceCapped", $"{name}: the current battlefield's province has a maximum strength of its base strength ({province.PrintedStrength ?? 0}) until the end of the battle.", player.Id, source?.Id);
+                    }
+                    P4.SnowMoveShields.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));
+                    P4.SnowTerrainWatches.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));
+                    Emit("watchSet", $"{name}: the next effect that would move one of {player.Name}'s Personalities from its battlefield is negated; the next Terrain to enter play this battle is destroyed.", player.Id, source?.Id);
+                    return false;
                 }
-                P4.SnowMoveShields.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));
-                P4.SnowTerrainWatches.Add(new(null, player.Id, _state.TurnNumber, _state.BattleNumber, name));
-                Emit("watchSet", $"{name}: the next effect that would move one of {player.Name}'s Personalities from its battlefield is negated; the next Terrain to enter play this battle is destroyed.", player.Id, source?.Id);
-                return false;
-            }
             case EmperorP4WatchAbilities.HungerNegateMove:
-            {
-                if (source?.AttachedTo is not { } wielderId) return false;
-                NegateEffects(Card(wielderId), "move");
-                return false;
-            }
+                {
+                    if (source?.AttachedTo is not { } wielderId) return false;
+                    NegateEffects(Card(wielderId), "move");
+                    return false;
+                }
             default:
                 return null;
         }
@@ -290,8 +290,15 @@ public sealed partial class MatchEngine
             KeepEventInPlay(player, province, card, $"{Definition(card).Name} stays in play until {player.Name}'s next turn begins: all movement to and from battlefields is negated.", turnBeginsIn: 1);
             return false;
         }
-        OpenEventChoice(new PendingEventChoice { Kind = "p4-too-close", EventCardId = card.Id, PlayerId = player.Id, Origin = "reveal", Candidates = regions,
-            Prompt = $"{Definition(card).Name}: you may choose and destroy a Region." });
+        OpenEventChoice(new PendingEventChoice
+        {
+            Kind = "p4-too-close",
+            EventCardId = card.Id,
+            PlayerId = player.Id,
+            Origin = "reveal",
+            Candidates = regions,
+            Prompt = $"{Definition(card).Name}: you may choose and destroy a Region."
+        });
         return true;
     }
 
