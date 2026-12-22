@@ -676,6 +676,7 @@ public partial class Main : Node
         // Issues #950 and #958: Dark Experiments' province decision is a generic decision, which would take every card click. The card sitting in a province stands for that province, as it does for every other province choice.
         if (EventProvinceChoiceActive && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } eventProvince) { SelectProvince(card.OwnerId, eventProvince); return; }
         if (SelectEventCard(card) || SelectPendingCandidate(card) || SelectAlternativeCostCard(card)) return;
+        if (SelectSequencedTargetCard(card)) return; // issue #1666: Engulfing Flames' second target is selected on the table too
         if (SelectMultiCard(card)) return;
         if (SelectDiscardCard(card)) return;
         if (SelectReactionSourceCard(card)) return; // issue #962: a reaction's card is clicked on the table
@@ -773,6 +774,8 @@ public partial class Main : Node
             tile.LegalTarget |= View.PendingChoice?.Type == "beforeActionReaction" && tile.Card.Id == View.PendingChoice.CardId;
             tile.LegalTarget |= GenericDecisionActive && View.PendingChoice?.Type == "attackTargetSelect" && Actions.Any(a => a.NewTarget && a.Command?.TargetId == tile.Card.Id); // issue #1509: the cards the Attack may target now
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
+            tile.LegalTarget |= IsSequencedTarget(tile.Card.Id); // issue #1666: the cards Engulfing Flames' Attack may target
+            tile.DecisionSelected |= SequencedAttackActive && tile.Card.Id == _sequencedPick;
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
             tile.LegalTarget |= focusCards.Contains(tile.Card.Id); // issue #1380: the cards a Reaction answers for

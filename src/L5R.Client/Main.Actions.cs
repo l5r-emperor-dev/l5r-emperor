@@ -54,6 +54,7 @@ public partial class Main
         if (RenderDecisionChooser()) { RenderReactionDecline(); AddDecisionReviewNavigation(); return; }
         if (RenderMovement()) return;
         if (RenderAttackTargets()) return;
+        if (RenderSequencedAttackTarget()) return; // issue #1666: Engulfing Flames' second target
         if (RenderReactionFlow()) { AddDecisionReviewNavigation(); return; }
         if (RenderBattleFlow()) { AddDecisionReviewNavigation(); return; }
         if (PresentationBusy)

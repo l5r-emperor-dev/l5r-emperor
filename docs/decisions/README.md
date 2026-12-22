@@ -27,6 +27,8 @@ interpretation this register's decision docs already settled.
 - [Copying one ability copies the whole printed action](2026-12-10-copy-whole-printed-action.md) — accepted: "+4 or -4", "bow or destroy", "Battle/Limited" are one ability; copiers get every option and one use; nine unmarked splits given one use.
 - [Pass all battles](2026-10-04-pass-all-battles.md) — accepted: a button that passes a player's actions across every remaining battle; the engine passes and selects battles for them until the opponent acts or a decision needs them.
 
+- [Attack tabs for Strategy Attacks](2026-12-22-strategy-attack-tabs.md) — accepted: every Strategy Attack shows its tab and destruction katana; Engulfing Flames on the Attack target screen, Deliberations' katana follows the Gold, performer-less Attacks put the tab on the target.
+
 - [Show available actions](2026-12-14-available-actions-menu.md) — accepted: a sidebar toggle replaces the sidebar with an Action menu of every action available now, grouped by where the card is; clicking a line begins it.
 
 - [Catalogue check-box filters](2026-10-04-catalogue-checkbox-filters.md) — accepted: every Card Library and Deck Builder filter is an include/exclude check-box group with Select all and Deselect all; the default shape for new filters.

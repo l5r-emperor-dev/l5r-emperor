@@ -68,7 +68,7 @@ public partial class Main
         string Name(string? id) => id is not null && FindCard(id) is { } c ? ShortName(c) : "?";
         string Fill(string line) => line.Replace("{P}", Name(command.PerformerId)).Replace("{T}", Name(command.TargetId));
         var known = command.AbilityId is { } id && FlowEffects.TryGetValue(id, out var effects) ? effects : null;
-        var lines = known is not null ? known.Select(Fill).ToList() : [Placard(action)];
+        var lines = known is not null ? known.Select(Fill).ToList() : [BattleActionText.WithoutIds(Placard(action))]; // issue #1666: a performer named in the label ("Lion samurai (support-native-166)") is shown without its card id
         if (known is not null && !known.Any(l => l.Contains("{T}")))
         {
             if (command.TargetId is not null) lines.Add("Target: " + Name(command.TargetId));
