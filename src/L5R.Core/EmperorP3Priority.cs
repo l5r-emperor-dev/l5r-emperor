@@ -170,11 +170,15 @@ public sealed partial class MatchEngine
 
     /// <summary>"When an action would target a Ninja at Aroru's location": any player's action, a Ninja standing where he stands.</summary>
     private bool AroruRedirectApplies(CardInstance aroru, ReactionSubject subject, CardInstance affected) =>
-        InPlay(aroru) && Keyword(affected, "Ninja") && InPlay(affected) && SameLocation(aroru, UnitHostId(affected) == affected.Id ? affected : Card(UnitHostId(affected))) && AroruCandidates(aroru, affected).Any();
+        InPlay(aroru) && Keyword(affected, "Ninja") && InPlay(affected) && SameLocation(aroru, UnitHostId(affected) == affected.Id ? affected : Card(UnitHostId(affected))) && AroruCandidates(aroru, affected, subject).Any();
 
-    /// <summary>"Choose another of your cards": any card of his player's in play other than the targeted Ninja (the action targets it instead only if it is legal).</summary>
-    private IEnumerable<CardInstance> AroruCandidates(CardInstance aroru, CardInstance affected) =>
-        _state.Cards.Values.Where(c => c.OwnerId == aroru.OwnerId && c.Id != affected.Id && InPlay(c)).OrderBy(c => c.Id, StringComparer.Ordinal);
+    /// <summary>"Choose another of your cards": a card of his player's in play other than the targeted Ninja. "The action targets it instead, if legal": a card the action cannot
+    /// legally target would leave the action on the Ninja, so from rules revision 18 only the legal ones are offered (issue #1662, Mendon: "do not offer any card. only legal targets").
+    /// With none, the Reaction is not offered.</summary>
+    private IEnumerable<CardInstance> AroruCandidates(CardInstance aroru, CardInstance affected, ReactionSubject subject) =>
+        _state.Cards.Values.Where(c => c.OwnerId == aroru.OwnerId && c.Id != affected.Id && InPlay(c) && AroruCanRedirectTo(subject, c)).OrderBy(c => c.Id, StringComparer.Ordinal);
+
+    private bool AroruCanRedirectTo(ReactionSubject subject, CardInstance card) => _state.RulesRevision < 18 || ActionAcceptsTarget(subject, card.Id);
 
     private void AroruRedirects(CardInstance aroru, CardInstance chosen)
     {
@@ -392,7 +396,7 @@ public sealed partial class MatchEngine
 
     private bool P3PriorityTargetAllows(string category, PlayerState player, CardInstance? source, CardInstance target) => category switch
     {
-        EmperorP3PriorityAbilities.AroruRedirectTarget => target.OwnerId == player.Id && InPlay(target) && OpenReactionSubject() is { TargetId: { } affected } && affected != target.Id,
+        EmperorP3PriorityAbilities.AroruRedirectTarget => target.OwnerId == player.Id && InPlay(target) && OpenReactionSubject() is { TargetId: { } affected } aroruAction && affected != target.Id && AroruCanRedirectTo(aroruAction, target),
         EmperorP3PriorityAbilities.LishanTarget => source is not null && LishanTargets(source).Any(c => c.Id == target.Id),
         _ => false
     };
@@ -466,7 +470,7 @@ public sealed partial class MatchEngine
 
     private IEnumerable<(string? TargetId, string? Label)>? P3TargetedReactionChoices(CardInstance card, string abilityId, ReactionSubject subject) =>
         abilityId == EmperorP3PriorityAbilities.AroruRedirect && subject.TargetId is { } affected
-            ? AroruCandidates(card, Card(affected)).Select(c => ((string?)c.Id, (string?)$"{AbilityCatalog.All[abilityId].Label} · {Definition(c).Name} ({c.Id})")).ToArray()
+            ? AroruCandidates(card, Card(affected), subject).Select(c => ((string?)c.Id, (string?)$"{AbilityCatalog.All[abilityId].Label} · {Definition(c).Name} ({c.Id})")).ToArray()
             : null;
 }
 

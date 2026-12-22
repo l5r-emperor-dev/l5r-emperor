@@ -14,7 +14,8 @@ internal static partial class EmperorP3Tests
         ("Thunder Dragon - exp2: after he performs an action the other player may not take Reactions until it ends; another performer locks nothing", ThunderDragonLockout),
         ("Shosuro Aroru - exp2: no non-Ninja Follower attaches to him; a Ninja Follower does", AroruAttach),
         ("Shosuro Aroru - exp2, Reaction: an action targeting a Ninja at his location is redirected to another of his player's cards, then he may move", AroruRedirect),
-        ("Shosuro Aroru - exp2, Reaction edges: an illegal choice keeps the target (the move is still owed); declining the move leaves him", AroruRedirectEdges),
+        ("Shosuro Aroru - exp2, Reaction edges: only a card the action can legally target is offered (a game before rules revision 18: an illegal choice keeps the target, the move still owed); declining the move leaves him", AroruRedirectEdges),
+        ("Shosuro Aroru - exp2 against the Imperial Favor's Battle action: only an attacker is offered, never a Holding or a card at home", AroruFavorLegalTargets),
         ("Shosuro Aroru - exp2, Battle: Ranged 5 Attack during which the other player may not take Reactions", AroruAttack),
         ("Ikoma Ayumu: even bowed, after his player announces a Tactical action at his battlefield he straightens; not for another Battle action", AyumuScenario),
         ("Utaku Lishan: +1F and +1PH while attacking; after her player announces a Battle action, an opposing card gets a Force penalty equal to her Personal Honor", LishanScenario),
@@ -123,9 +124,9 @@ internal static partial class EmperorP3Tests
         Eq(e.State.Cards[ninja.Id].AttachedTo, aroru.Id, "a Ninja Follower attaches");
     }
 
-    private static MatchEngine AroruTable(out CardInstance aroru, out CardInstance other, out CardInstance bower, out CardInstance homeCard)
+    private static MatchEngine AroruTable(out CardInstance aroru, out CardInstance other, out CardInstance bower, out CardInstance homeCard, int? revision = null)
     {
-        var s = Table(Phase.Battle, 1); s.PriorityPlayerId = 1;
+        var s = Table(Phase.Battle, 1); s.PriorityPlayerId = 1; if (revision is int r) s.RulesRevision = r;
         aroru = Add(s, Aroru, 0, Zone.Battlefield, province: 0);
         other = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
         homeCard = Add(s, "training-crane-samurai", 0, Zone.Home);
@@ -152,7 +153,14 @@ internal static partial class EmperorP3Tests
 
     private static void AroruRedirectEdges()
     {
-        var e = AroruTable(out var aroru, out _, out var bower, out var homeCard);
+        // Issue #1662 (Mendon): "do not offer any card. only legal targets." A card at home is not a legal target of this Battle action.
+        var now = AroruTable(out var aroruNow, out var otherNow, out var bowerNow, out var homeNow);
+        Accept(now, Offer(now, 1, "training-bow-at-battle", bowerNow.Id, aroruNow.Id));
+        if (now.State.PriorityPlayerId != 0) Accept(now, Pass(now));
+        var offered = Options(now, 0, "aroru-exp2-redirect", aroruNow.Id).Where(o => o.Enabled).Select(o => o.Command!.TargetId).ToArray();
+        Check(offered.Contains(otherNow.Id) && !offered.Contains(homeNow.Id), $"only the legal card at the battle is offered: {string.Join(",", offered)}");
+        // A game recorded before revision 18 replays its illegal choice: the action keeps its target.
+        var e = AroruTable(out var aroru, out _, out var bower, out var homeCard, revision: 17);
         Accept(e, Offer(e, 1, "training-bow-at-battle", bower.Id, aroru.Id));
         if (e.State.PriorityPlayerId != 0) Accept(e, Pass(e));
         Accept(e, Options(e, 0, "aroru-exp2-redirect", aroru.Id).Single(o => o.Enabled && o.Command?.TargetId == homeCard.Id).Command!);
@@ -165,6 +173,31 @@ internal static partial class EmperorP3Tests
         var n = AroruTable(out _, out var other, out var bower2, out _);
         Accept(n, Offer(n, 1, "training-bow-at-battle", bower2.Id, other.Id));
         Check(!Offered(n, 0, "aroru-exp2-redirect"), "not a Ninja: not offered");
+    }
+
+    // Mendon's game: the Imperial Favor's Battle action ("move an enemy attacker home") targets his attacking Ninja beside Aroru; Merchant Atoll, a Holding, was offered.
+    private static void AroruFavorLegalTargets()
+    {
+        MatchEngine Build(out CardInstance ninja, out CardInstance attacker, out CardInstance holding, out CardInstance home)
+        {
+            var s = Table(Phase.Battle, 0); s.PriorityPlayerId = 1; s.FavorPlayerId = 1;
+            s.Cards[s.Players[1].StrongholdId].DefinitionId = "oracle-l5r-1218"; // a published Stronghold: the rulebook's player abilities (the Favor's) are enabled
+            Add(s, Aroru, 0, Zone.Battlefield, province: 0);
+            ninja = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0); GiveKeyword(ninja, "Ninja");
+            attacker = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+            holding = Add(s, "training-marketplace", 0, Zone.Home);
+            home = Add(s, "training-crane-samurai", 0, Zone.Home);
+            Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            return MatchEngine.FromTestState(s);
+        }
+        var e = Build(out var ninja, out var attacker, out var holding, out var home);
+        var aroru = e.State.Cards.Values.Single(c => c.DefinitionId == Aroru);
+        Accept(e, Offer(e, 1, "favor-battle", null!, ninja.Id));
+        if (e.State.PriorityPlayerId != 0) Accept(e, Pass(e));
+        var offered = Options(e, 0, "aroru-exp2-redirect", aroru.Id).Where(o => o.Enabled).Select(o => o.Command!.TargetId).ToHashSet();
+        Check(offered.Contains(attacker.Id), "another attacker is a legal target of the Favor: offered");
+        Check(!offered.Contains(holding.Id) && !offered.Contains(home.Id), $"a Holding and a card at home are not: offered {string.Join(",", offered)}");
+        Check(offered.All(id => e.State.Cards[id!].Zone == Zone.Battlefield), "every offered card is at the battle");
     }
 
     private static void AroruAttack()

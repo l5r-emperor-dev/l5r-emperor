@@ -975,3 +975,10 @@ The Emperor-era printing (Forgotten Legacy 39) prints Gold Cost 6, Force 3, Chi 
 - **Cards/primitives:** oracle-l5r-5591, `content/published/personality-wave-66.json`, `content/oracle/stat-corrections.json`. Rules revision 17 (`ShihoLegacyCost`); a game recorded before pays 4. Test: `forgotten-legacy-batch-2` (ShihoCost, PublishedShape).
 - **Date:** 2026-12-22
 - **Source:** Mendon, in session ("Ninube Shiho still only costs me 2 gold when not proclaimed. His scan says 6 gold. This is too big of a discount. Please fix this."). Issue #1659.
+
+### R-117 — A redirect offers only targets the action can legally take
+"The action targets it instead, if legal": a new target the action cannot legally take leaves the action on its original target, so the Reaction would do nothing. Only legal new targets are offered, and with none the Reaction is not offered. Shosuro Aroru - exp2 offered any of his player's cards in play (a Holding for the Imperial Favor's "move an enemy attacker home"); every other redirect already offered only legal targets.
+
+- **Cards/primitives:** Shosuro Aroru - exp2 (oracle-l5r-7089, `aroru-exp2-redirect`), `EmperorP3Priority.cs` AroruCanRedirectTo; the redirect filters in `TargetedActionReactions.cs`, `CardAbilities.cs`, `EmperorRemainingF.cs`, `Wave829.cs`. Rules revision 18; a game recorded before keeps Aroru's old offer. Tests: `emperor-p3` (AroruRedirectEdges, AroruFavorLegalTargets).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("Since selecting a new target that is not legal has no value to a player, do not offer any card. only legal targets."). Issue #1662.
