@@ -1416,7 +1416,9 @@ public sealed record PurchaseQuote(string CardId, int Cost, bool ClanDiscount, b
     bool ProclaimEligible, string? Error, PaymentOption[] Payments, string? Basis = null,
     // Authoritative methods for this payment, including a card's own production and Reaction's Gold used beside or instead of bowing (Seaside Bazaar, Luxurious Silk, Library of
     // Rebirth), Zlkyt's "destroy your Mine or Farm" (one per Holding, highest Gold Cost first, always last) -- each a source id Payments and GameCommand.SourceIds may name. Null only for older payloads.
-    PaymentSource[]? Sources = null);
+    PaymentSource[]? Sources = null,
+    // Issue #1651 (Mendon): this Proclaim would gain no Honor (0 Personal Honor, nothing adding to it, no "after you Proclaim" Honor). A client offers the Clan discount instead and no Proclaim.
+    bool ProclaimGainsNothing = false);
 public sealed record OverlayQuote(string CardId, string TargetId, int HigherLevel, int LowerLevel, string? Error);
 /// <summary>The one authoritative Gold quote (issue #303) for any action that costs Gold: recruiting,
 /// equipping, playing a Strategy and every costed ability. The client renders this and never derives a

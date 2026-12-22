@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Clan Personality whose Proclaim would gain no Honor (0 Personal Honor, no Hotei/Wave 829 bonus, no Doji Hakuseki or Kuroko-for-Takuan gain) is recruited with the Clan discount pre-selected and no full-cost Proclaim option, even as the turn's first Personality. Core flags it on PurchaseQuote.ProclaimGainsNothing; the client hides that variant while a discount variant is enabled (Main.ZeroHonorRecruit.cs). The engine still accepts a full-cost purchase, so bots and replays are unchanged.",
+  "validation": "proclaim-flow 5/5 (new ZeroHonorProclaimGainsNothing, with a Personal Honor control and the Doji Hakuseki exception); bash tools/check.sh --skip-client: All requested checks passed; dotnet build src/L5R.Client: 0 warnings, 0 errors. No native visual check of the purchase review.",
+  "remaining": "Bots still see the full-cost option (unchanged by design; ask before changing). Ability-driven recruits and a barred discount (Journey's End Keep) keep the full-cost option.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1651",
+  "branch": "claude/1651-zero-honor-discount",
+  "updated": "2026-12-22T10:57:13.326671+00:00"
+}

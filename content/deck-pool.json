@@ -190,7 +190,7 @@
       "name": "A Game of Dice",
       "playable": false,
       "stats": {
-        "cost": "3",
+        "cost": "0",
         "focus": "4"
       },
       "text": "Limited, :g3:: Draw two additional cards before your turn ends.",

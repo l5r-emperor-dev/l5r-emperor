@@ -66,6 +66,9 @@ public sealed partial class MatchEngine
         Emit("actionNegated", $"{Definition(negatingCard).Name} negates {Player(announced.PlayerId).Name}'s action ({AbilityCatalog.All[announced.AbilityId!].Label}).", negatingCard.OwnerId, negatingCard.Id);
     }
     // ---- A Game of Dice: "Draw two additional cards before your turn ends" ----
+    // Issue #1653 (ruling R-115): it costs its Forgotten Legacy printing's 0 Gold. A game recorded before rules revision 16 paid the 3 Gold it was then wired with, and replays so.
+    private int GameOfDiceLegacyCost(CardInstance source) => _state.RulesRevision < 16 && source.DefinitionId == "oracle-l5r-25" ? 3 : 0;
+
     // Limited is only ever taken on the acting player's own turn, so "before your turn ends" is this turn's End Phase draw: Ingenuity's own counter
     // (MatchState.ExtraEndPhaseDraws, drawn by EndTurn right after the ordinary End Phase draw and before the hand-size check).
     private void QueueExtraEndPhaseDraws(PlayerState player, int count, string sourceName)

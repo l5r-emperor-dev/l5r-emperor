@@ -835,6 +835,7 @@ public partial class Main : Node
     {
         if (_shownOpen) ToggleShownCards(false);
         if (!option.Enabled || _session.Busy || PresentationBusy || _playHeld) return;
+        option = PreferredPurchase(option); // issue #1651 (Main.ZeroHonorRecruit.cs)
         // Issue #1380 (Main.ReactionFocus.cs): a Reaction that answers for affected cards starts on Core's first choice, the moving Personality, not on no target.
         if (FocusPreselection(option, keepTarget) is { } focused) { option = focused; keepTarget = true; }
         else if (option.Focus is not null && View.ReactionPresentation is not null) keepTarget = true;

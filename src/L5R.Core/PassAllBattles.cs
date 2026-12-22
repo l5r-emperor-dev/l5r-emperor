@@ -41,7 +41,8 @@ public sealed partial class MatchState
     /// 12: a duel's action that bowed a Personality opens the "after your action bowed a Personality" window (Tamori Ruya; issue #1622, EmperorP3Windows.cs).
     /// 13: a duel-won Reaction (Kitsuki Horume) is used once per turn, not once per duel (issue #1625, Dueling.cs).
     /// 14: Tamori Ruya targets a Personality at the location of a Personality her action bowed, not at her own (issue #1627, ruling R-113).
-    /// 15: a Focus Effect's "you" is the player who focused the card, not its owner (issue #1642, Dueling.cs FocuserOf).</summary>
+    /// 15: a Focus Effect's "you" is the player who focused the card, not its owner (issue #1642, Dueling.cs FocuserOf).
+    /// 16: A Game of Dice costs its printing's 0 Gold, not 3 (issue #1653, ruling R-115, ForgottenLegacyBatch3.cs GameOfDiceLegacyCost).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -49,7 +50,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 15;
+    public const int CurrentRulesRevision = 16;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;
