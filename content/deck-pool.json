@@ -6193,7 +6193,8 @@
         "chi": "0",
         "cost": "4",
         "focus": "4",
-        "force": "3"
+        "force": "3",
+        "honor": "1"
       },
       "text": "Battle: Bow a target attachment or a target dishonorable Personality.",
       "types": [
@@ -22060,7 +22061,7 @@
       "playable": false,
       "stats": {
         "chi": "3",
-        "cost": "5",
+        "cost": "7",
         "force": "3",
         "honor": "6",
         "ph": "3"
@@ -29622,7 +29623,8 @@
         "chi": "0",
         "cost": "7",
         "focus": "4",
-        "force": "4"
+        "force": "4",
+        "honor": "2"
       },
       "text": "This Personality has +1PH. \nAfter the first time each phase a Political action targets this Personality, negate its remaining effects.",
       "types": [
@@ -43712,7 +43714,7 @@
       "playable": false,
       "stats": {
         "chi": "3",
-        "cost": "5",
+        "cost": "7",
         "force": "3",
         "honor": "4",
         "ph": "2"
@@ -48332,7 +48334,7 @@
       "playable": true,
       "stats": {
         "chi": "3",
-        "cost": "2",
+        "cost": "4",
         "force": "0",
         "honor": "-",
         "ph": "1"

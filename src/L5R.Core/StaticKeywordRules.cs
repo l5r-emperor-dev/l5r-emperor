@@ -110,7 +110,7 @@ public sealed partial class MatchEngine
     {
         if (follower.Zone != Zone.Attached || Definition(follower).Type != CardType.Follower) return 0;
         var senseis = _state.Cards.Values.Count(c => c.OwnerId == follower.OwnerId && InPlay(c) && Definition(c).Effect == ZanshoFollowerForceEffect);
-        return senseis == 0 ? 0 : senseis * Math.Max(1, Definition(follower).HonorRequirement ?? 0);
+        return senseis == 0 ? 0 : senseis * Math.Max(1, HonorRequirementOf(Definition(follower)) ?? 0);
     }
 
     // Mukudori: "Your other Fudo cards enter play for 1 less Gold." A term of every entry price (QuotePurchase, EquipGoldCost): 1 per Mukudori in play of the recruiting or

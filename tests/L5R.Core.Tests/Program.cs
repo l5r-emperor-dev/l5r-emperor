@@ -5749,8 +5749,9 @@ static void FollowerHonorRequirementAudit()
         var tonoId = s.Players[0].Provinces[0].CardId!;
         s.Cards[tonoId].DefinitionId = tono; s.Cards[tonoId].FaceUp = true;
         var follower = Add(s, singh, 0, Zone.Hand);
+        for (var i = 0; i < 4; i++) Add(s, "training-marketplace", 0, Zone.Home); // Yasuki Tono costs 4 (issue #1664), and Singh Remnants' 2 is still payable after him
         var e = MatchEngine.FromTestState(s);
-        Accept(e, new GameCommand("purchase", 0, e.Version, CardId: tonoId, SourceIds: e.PaymentOptions(0, 2).First().SourceIds));
+        Accept(e, new GameCommand("purchase", 0, e.Version, CardId: tonoId, SourceIds: e.PaymentOptions(0, e.QuotePurchase(0, tonoId).Cost).First().SourceIds));
         var offers = e.QueryActions(0).Where(a => a.Type == "useAbility" && a.Command?.CardId == follower.Id).ToArray();
         Check(offers.Length > 0 && offers.All(a => !a.Enabled && a.Reason == "The Personality does not meet this Follower's Personal Honor Requirement."),
             "Singh Remnants is listed disabled for Yasuki Tono: " + string.Join("; ", offers.Select(a => $"{a.Label}[{a.Enabled}] {a.Reason}")));

@@ -2191,7 +2191,7 @@ public sealed partial class MatchEngine
         // 1 less on a Fire or Void one (GoldQuotes.cs).
         Require(def.AttachExcludesKeyword is null || !KeywordOrHuman(target, def.AttachExcludesKeyword), $"Will not attach to a {def.AttachExcludesKeyword} Personality.");
         Require(def.AttachRequiresName is null || Definition(target).Name == def.AttachRequiresName, $"Only attaches to {def.AttachRequiresName}.");
-        Require(def.Type != CardType.Follower || def.HonorRequirement is null || IgnoresFollowerHonorRequirement(target) || CardPersonalHonor(target) >= def.HonorRequirement || RoninIgnoresHonorRequirement(card, command.PlayerId), "The Personality does not meet this Follower's Personal Honor Requirement.");
+        Require(def.Type != CardType.Follower || HonorRequirementOf(def) is not int equipRequirement || IgnoresFollowerHonorRequirement(target) || CardPersonalHonor(target) >= equipRequirement || RoninIgnoresHonorRequirement(card, command.PlayerId), "The Personality does not meet this Follower's Personal Honor Requirement.");
         Require(AttachmentAllowed(card, target), "A Personality may attach only one Armor and, without Kensai or a Kama, only one Weapon.");
         // Unique/Singular (issue #202): Equip had no in-play-duplicate check at all before this -- only
         // QuotePurchase (Personality/Holding) did. Generalizes that same check to cover Follower/Item/
@@ -2375,7 +2375,7 @@ public sealed partial class MatchEngine
         (attachmentDef.AttachRequiresKeyword is null || KeywordOrHuman(target, attachmentDef.AttachRequiresKeyword)) &&
         (attachmentDef.AttachExcludesKeyword is null || !KeywordOrHuman(target, attachmentDef.AttachExcludesKeyword)) &&
         (attachmentDef.AttachRequiresName is null || Definition(target).Name == attachmentDef.AttachRequiresName) &&
-        (attachmentDef.Type != CardType.Follower || attachmentDef.HonorRequirement is null || IgnoresFollowerHonorRequirement(target) || CardPersonalHonor(target) >= attachmentDef.HonorRequirement || RoninFollowerIgnoresHonorRequirement(attachmentDef, target)); // Keep of the Dead (Stronghold pass, issue #486 batch 1): "You ignore Honor Requirements on your Followers."
+        (attachmentDef.Type != CardType.Follower || HonorRequirementOf(attachmentDef) is not int attachRequirement || IgnoresFollowerHonorRequirement(target) || CardPersonalHonor(target) >= attachRequirement || RoninFollowerIgnoresHonorRequirement(attachmentDef, target)); // Keep of the Dead (Stronghold pass, issue #486 batch 1): "You ignore Honor Requirements on your Followers."
     // "Current" Personal Honor (core rules Glossary): a Dishonorable Personality's is fixed at 0 until
     // Rehonor restores them -- fixed at 0, not merely reduced, so a persistent modifier (e.g. a token)
     // is not removed by this and resumes applying once honorable again. The handful of rules that

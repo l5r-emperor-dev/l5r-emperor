@@ -74,9 +74,6 @@ public sealed partial class MatchEngine
             if (!StalwartNegatesBow(card, actingPlayerId)) card.Bowed = true;
     }
 
-    // Ninube Shiho costs his Forgotten Legacy printing's 6 Gold from rules revision 17 (issue #1659, ruling R-116); a game recorded before replays the Ivory reprint's 4.
-    private int ShihoLegacyCost(CardInstance card) => _state.RulesRevision < 17 && card.DefinitionId == "oracle-l5r-5591" ? -2 : 0;
-
     // Ninube Shiho: "Put Shiho on top of your Dynasty deck (face-down)." -- a Personality leaving play takes his unit with him the same way (core rules, Units), so his own
     // attachments go on top of their owners' Fate decks. "Put all cards without attachments in a target enemy Personality's unit on the bottom of their appropriate deck." --
     // Goju House Guard's sweep, judged once for the whole unit before anything moves.

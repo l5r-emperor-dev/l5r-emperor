@@ -350,7 +350,7 @@
       "Force": 3,
       "Chi": 0,
       "PersonalHonor": 0,
-      "HonorRequirement": null,
+      "HonorRequirement": 1,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
       "Text": "Battle: Bow a target attachment or a target dishonorable Personality.",

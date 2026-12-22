@@ -229,7 +229,7 @@ public sealed partial class MatchEngine
     }
 
     private bool FollowerRequirementFailed(CardInstance personality, CardInstance follower) =>
-        Definition(follower).HonorRequirement is int requirement && !IgnoresFollowerHonorRequirement(personality) && !RoninIgnoresHonorRequirement(follower, personality.OwnerId)
+        HonorRequirementOf(Definition(follower)) is int requirement && !IgnoresFollowerHonorRequirement(personality) && !RoninIgnoresHonorRequirement(follower, personality.OwnerId)
         && CardPersonalHonor(personality) < requirement;
 
     // The Dark Naga's Reaction (TargetedActionReactionApplies' fallback): another player's action targets him, and he has a Forest to bow.

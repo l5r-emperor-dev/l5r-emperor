@@ -88,7 +88,7 @@ public sealed partial class MatchEngine
     internal bool OpponentIsClan(int playerId, string clan) => Player(1 - playerId).Clan == clan;
 
     /// <summary>The card's printed Gold Cost, "base Gold Cost" (no modifier of any kind).</summary>
-    internal int PrintedGoldCost(CardInstance card) => Definition(card).GoldCost;
+    internal int PrintedGoldCost(CardInstance card) => Definition(card).GoldCost + LegacyPrintingGoldCost(card);
 
     // ---- the Gold price of a Strategy played with playStrategy (Terrains and scenario Strategies) -----------------------------------------------------------------------------------------------
 

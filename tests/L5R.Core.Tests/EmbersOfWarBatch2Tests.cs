@@ -68,7 +68,7 @@ internal static class EmbersOfWarBatch2Tests
         }
 
         // Wired.
-        Stats(Miro, "Lion", 3, 3, 5, "Lion Clan,Shugenja,Sodan Senzo,Water", ["miro-create"]);
+        Stats(Miro, "Lion", 3, 3, /* issue #1664, ruling R-118: EoW 37 prints 7 */ 7, "Lion Clan,Shugenja,Sodan Senzo,Water", ["miro-create"]);
         Stats(Tomiko, "Mantis", 4, 4, 9, "Mantis Clan,Naval,Shugenja,Thunder", ["tomiko-attack"]);
         Stats(Isul, "Unicorn", 4, 3, 8, "Samurai,Tactician,Unicorn Clan", ["isul-bow", "isul-straighten"]);
         Stats(Rata, "Unaligned", 3, 3, 4, "Cultist,Gaijin", ["rata-draw"]);
