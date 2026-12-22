@@ -51,8 +51,10 @@ public static partial class TrainingOpponent
 
     private static (GameCommand Command, ActionOption Action)? LookAhead(Ctx x, (ActionOption Action, GameCommand Command, double Score)[] candidates)
     {
-        if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || !Searched(x) || candidates.Length == 0) return null;
-        x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor);
+        if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || candidates.Length == 0) return null;
+        x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor); x.Memory.SeenOwnHonor.TryAdd(x.View.TurnNumber, x.Self.Honor);
+        if (FinalTurnMove(x, candidates) is { } final) return final; // hlFinal (issue #1649): the final turn is not left to the search
+        if (!Searched(x)) return null;
         if (x.View.Phase == Phase.InfantryDeclaration) return FollowAttackPlan(x, sampler, candidates);
         // hlActCost (issue #1586): under hlAct, only a move that spends something is searched: an ability of a Holding (bowing it gives up its Gold) or one with a Gold cost, or an equip.
         if (x.View.Phase == Phase.Action && Rule(x, "hlActCost") && !Rule(x, "lkAct") && !Spends(x, candidates[0])) return null;
@@ -202,8 +204,10 @@ public static partial class TrainingOpponent
         var pass = candidates.FirstOrDefault(c => IsPass(c.Command));
         if (declare.Action is null) return null;
         var options = new List<Option>();
-        if (pass.Action is not null) options.Add(new(pass.Action, pass.Command, "no attack"));
+        // hlRace (issue #1649): behind in the Honor race, the bot attacks (Mendon: "it plays as a military deck until it is ahead").
+        if (pass.Action is not null && !(Rule(x, "hlRace") && BehindInHonorRace(x))) options.Add(new(pass.Action, pass.Command, "no attack"));
         options.AddRange(AttackShapes(x).Select(s => new Option(declare.Action, declare.Command, s.Label, s.Assignment)));
+        if (options.Count == 1 && options[0].Infantry is { } only) { x.Memory.PlannedAttack = (x.View.TurnNumber, only, options[0].Label); return (options[0].Command, options[0].Action); }
         if (options.Count < 2) return null;
         if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) { x.Memory.PlannedAttack = null; return null; }
         var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];

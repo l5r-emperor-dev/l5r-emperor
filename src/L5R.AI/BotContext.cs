@@ -273,6 +273,8 @@ public sealed class BotContext
     internal int LookWork { get; set; }
     /// <summary>Issue #1206 (lkClock): the opponent's Honor when this seat first searched in each turn, for the rate at which it climbs.</summary>
     internal Dictionary<int, int> SeenHonor { get; } = [];
+    /// <summary>Issue #1649 (hlRace): the bot's own Honor at the same moments, for the rate at which its own climbs.</summary>
+    internal Dictionary<int, int> SeenOwnHonor { get; } = [];
     /// <summary>Issue #1185 tuning: the Contender's further rules, each named and switched on separately (see TrainingOpponent.Contender2.cs). Empty: none.</summary>
     public HashSet<string> Rules { get; init; } = new(StringComparer.Ordinal);
     public bool Has(string rule)
