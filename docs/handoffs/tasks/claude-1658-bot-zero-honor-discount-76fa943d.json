@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Bots no longer pay full price for a Clan Personality whose Proclaim gains no Honor (0 Personal Honor, no Doji Hakuseki): the purchase scorer gives that Proclaim no bonus and the discount no penalty, and the planner values it at 0; every level (Easy, Moderate, Hard) buys him with the Clan discount. Engine: ProclaimGainsNoHonor drops the Kuroko/Susumu Takuan exception (Mendon: no Takuan is legal in Emperor; none is in the playable pool). Adds the missing Main.ZeroHonorRecruit.cs.uid from #1652.",
+  "validation": "New AI suite zero-honor-recruit 3/3 (fails 1/3 without the AI change; controls: training-crane-samurai and Doji Hakuseki in play still buy at full price). dotnet format whitespace --verify-no-changes on touched files: clean. bash tools/check.sh --skip-client: All requested checks passed.",
+  "remaining": "None; ready for review. No in-game visual check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1658",
+  "branch": "claude/1658-bot-zero-honor-discount",
+  "updated": "2026-12-22T14:13:28.933390+00:00"
+}
