@@ -968,3 +968,10 @@ The Emperor-era printing (Forgotten Legacy) prints Gold Cost 0 and "Limited: Dra
 - **Cards/primitives:** oracle-l5r-25, `content/published/strategy-wave-54.json`, `content/oracle/stat-corrections.json`. Rules revision 16 (`GameOfDiceLegacyCost`); a game recorded before replays paying 3. Test: `forgotten-legacy-batch-3` (GameOfDiceDraws, GameOfDiceLegacyCost, the wave's Gold Cost 0 check).
 - **Date:** 2026-12-22
 - **Source:** Mendon, in session ("A game of dice is trying to charge me 3 gold but has 0 gold on the center of its card. Is there errata for it? If not, fix its cost to 0."). Issue #1653.
+
+### R-116 — Ninube Shiho costs 6 Gold, as his Forgotten Legacy printing shows
+The Emperor-era printing (Forgotten Legacy 39) prints Gold Cost 6, Force 3, Chi 3, Personal Honor 0. Oracle of the Void's Gold Cost 4 is the later Ivory Edition reprint's. Ruling R5 set only his Clan; his cost was never ruled. With the Clan discount he costs 4.
+
+- **Cards/primitives:** oracle-l5r-5591, `content/published/personality-wave-66.json`, `content/oracle/stat-corrections.json`. Rules revision 17 (`ShihoLegacyCost`); a game recorded before pays 4. Test: `forgotten-legacy-batch-2` (ShihoCost, PublishedShape).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("Ninube Shiho still only costs me 2 gold when not proclaimed. His scan says 6 gold. This is too big of a discount. Please fix this."). Issue #1659.

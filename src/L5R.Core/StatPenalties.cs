@@ -15,7 +15,7 @@ public sealed partial class MatchEngine
     // card's cost ("with a 0 Gold Cost", "equal or lower Gold Cost") and, since the Forgotten Legacy pass (issue #467, Wind of the Moon), by the recruit
     // price itself (QuotePurchase).
     private int CardGoldCost(CardInstance card) => Math.Max(P2GoldCostMinimum(card) /* issue #503: Growing Hostility */, Definition(card).GoldCost + StatModifier(card, "GoldCost")
-        + KanahashiGoldCostPenalty(card) + P5GoldCost(card) + PromoPaymentHostGoldCost(card) /* issue #667: Coin Pouch's +2 */ + Wave821GoldCost(card) /* issue #821: Chuda Kaito's +3 */); // The Shadow's Embrace pass (issue #476), batch 2: Yoritomo Kanahashi's "-2 Gold Cost" on other players' cards in play.
+        + KanahashiGoldCostPenalty(card) + P5GoldCost(card) + PromoPaymentHostGoldCost(card) /* issue #667: Coin Pouch's +2 */ + Wave821GoldCost(card) /* issue #821: Chuda Kaito's +3 */ + ShihoLegacyCost(card) /* issue #1659 */); // The Shadow's Embrace pass (issue #476), batch 2: Yoritomo Kanahashi's "-2 Gold Cost" on other players' cards in play.
 
     // "Reduce his Gold cost to zero" is a Gold cost penalty of exactly what the card costs now; a card that already costs nothing is not reduced.
     private void ReduceGoldCostToZero(CardInstance card, string sourceId, string effect)

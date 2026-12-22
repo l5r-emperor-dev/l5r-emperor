@@ -29,6 +29,7 @@ internal static class ForgottenLegacyBatch2Tests
         ("Moshi Sasako: the battle resolution returns his unit home unbowed while the rest of the attacking army bows", SasakoNoResolutionBow),
         ("Moto Xiao: Followers in his army have +1F (not at home, not the enemy's); destroys a target enemy card without attachments", XiaoBoostAndDestroy),
         ("Ninube Shiho: loses 1 Honor on recruit; goes to the top of his Dynasty deck and sends the target unit's cards without attachments to the bottom of their decks", ShihoRecruitAndReturn),
+        ("Ninube Shiho costs his Forgotten Legacy printing's 6 Gold, 4 with the Clan discount; a game recorded before rules revision 17 keeps the Ivory reprint's 4", ShihoCost),
         ("Shiba Sawaken: an Iaijutsu -5F on an enemy Personality or Follower", SawakenWeaken),
         ("Shinjo Junpei: from home, bows a target enemy card without attachments; a Personality's next movement is negated once, the one after it is not", JunpeiBowAndNextMovement),
         ("Shosuro Makiko: bows to take the Imperial Favor", MakikoFavor),
@@ -76,7 +77,7 @@ internal static class ForgottenLegacyBatch2Tests
         Stats(Koyama, "Lion", 4, 3, 7, "Lion Clan,Paragon,Samurai", ["koyama-weaken"]);
         Stats(Sasako, "Mantis", 4, 3, 7, "Mantis Clan,Naval,Shugenja,Thunder", [], "sasako-unit-no-resolution-bow");
         Stats(Xiao, "Unicorn", 6, 4, 10, "Cavalry,Commander,Experienced,Samurai,Unicorn Clan,Unique", ["xiao-destroy"], "xiao-army-follower-force");
-        Stats(Shiho, "Spider", /* issue #492, ruling R5 */ 3, 3, 4, "Ninja,Shadowlands,Shugenja,Spider Clan,Unmaker", ["shiho-return"]);
+        Stats(Shiho, "Spider", /* issue #492, ruling R5; cost: issue #1659, ruling R-116 */ 3, 3, 6, "Ninja,Shadowlands,Shugenja,Spider Clan,Unmaker", ["shiho-return"]);
         Eq(CardCatalog.Get(Shiho).EntryHonorLoss, 1, "Shiho's recruit Honor loss");
         Stats(Sawaken, "Phoenix", 4, 3, 7, "Duelist,Phoenix Clan,Samurai,Yojimbo", ["sawaken-weaken"]);
         Stats(Junpei, "Unicorn", 3, 4, 7, "Samurai,Tactician,Unicorn Clan", ["junpei-base-bow"]);
@@ -185,6 +186,21 @@ internal static class ForgottenLegacyBatch2Tests
         Check(!(option.TargetIds ?? []).Contains(enemy.Id), "an enemy Personality with a Follower is not a legal target");
         Accept(e, Offer(e, 0, "xiao-destroy", xiao.Id, lone.Id));
         Eq(e.State.Cards[lone.Id].Zone, Zone.Dead, "the target enemy card without attachments is destroyed");
+    }
+
+    // Issue #1659 (Mendon): "His scan says 6 gold." The Forgotten Legacy printing prints Gold Cost 6; Oracle's 4 is the Ivory Edition reprint's.
+    private static void ShihoCost()
+    {
+        (int Full, int Discounted) Cost(int revision)
+        {
+            var s = MatchEngine.CreateEconomyScenario().State; s.RulesRevision = revision; s.Players[0].Clan = "Spider";
+            var id = s.Players[0].Provinces[0].CardId!; s.Cards[id].DefinitionId = Shiho; s.Cards[id].FaceUp = true;
+            for (var i = 0; i < 6; i++) Add(s, "training-marketplace", 0, Zone.Home);
+            var quotes = MatchEngine.FromTestState(s).QueryActions(0).Where(a => a.Type == "purchase" && a.CardId == id && a.Quote is { ClanAllegiance: false }).Select(a => a.Quote!).ToArray();
+            return (quotes.Single(q => !q.ClanDiscount).Cost, quotes.Single(q => q.ClanDiscount).Cost);
+        }
+        Eq(Cost(MatchEngine.CurrentRulesRevision), (6, 4), "a current game: 6 Gold, 4 with the Clan discount");
+        Eq(Cost(16), (4, 2), "a revision 16 game keeps the 4 Gold its saves recorded");
     }
 
     private static void ShihoRecruitAndReturn()
