@@ -11,7 +11,28 @@ internal static class ProclaimFlowTests
         ("The window stays open after a Proclaim while the entering card's own Reaction is still unused", WindowStaysForAnUnusedReaction),
         ("The first Personality bought in a turn defaults to full cost with Proclaim, the next to the Clan discount", FirstPurchaseDefaultsToProclaim),
         ("A Personality whose Honor Requirement is not met defaults to Clan allegiance, with the discount on top once the first is bought", HonorRequirementAddsAllegiance),
+        ("A Proclaim of a 0 Personal Honor Personality is flagged as gaining nothing, unless Doji Hakuseki would gain Honor from it", ZeroHonorProclaimGainsNothing),
     ]);
+
+    // Issue #1651 (Mendon): the quote tells the client a Proclaim would gain no Honor, so it pre-selects the Clan discount and offers no Proclaim.
+    private static void ZeroHonorProclaimGainsNothing()
+    {
+        var zero = CardCatalog.PlayableFromDecks.Where(d => d.Type == CardType.Personality && d.PersonalHonor == 0 && d.HonorRequirement is null or <= 10 && !(d.Keywords ?? []).Contains("Unique")
+            && (d.Keywords ?? []).Any(k => k.Contains("Crane", StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(d => d.Id, StringComparer.Ordinal)
+            .First(d => Shop("Crane", 10, d.Id) is var (shop, shown) && Buys(shop, shown[0]) is var b && b.Any(a => a.Enabled && a.Quote is { ClanDiscount: false, ProclaimEligible: true }) && b.Any(a => a.Enabled && a.Quote is { ClanDiscount: true }));
+        var (e, cards) = Shop("Crane", 10, zero.Id, "training-crane-samurai");
+        var full = Buys(e, cards[0]).Single(a => a.Quote is { ClanDiscount: false, ClanAllegiance: false }).Quote!;
+        Check(full.ProclaimEligible && full.ProclaimGainsNothing, $"{zero.Name} (0 Personal Honor) is Proclaim-eligible but his Proclaim gains nothing");
+        Check(Buys(e, cards[0]).Any(a => a.Enabled && a.Quote is { ClanDiscount: true }), "the Clan discount is offered for him");
+        var samurai = Buys(e, cards[1]).Single(a => a.Quote is { ClanDiscount: false, ClanAllegiance: false }).Quote!;
+        Check(samurai.ProclaimEligible && !samurai.ProclaimGainsNothing, "control: a Personality with Personal Honor gains from his Proclaim");
+        // Doji Hakuseki: "After you Proclaim another Personality: Gain 1 Honor." With him in play, the 0 Personal Honor Proclaim gains 1 Honor, so it is offered.
+        var hakuseki = CardCatalog.Cards.Values.First(d => d.Effect == "w740-hakuseki");
+        var s = e.State; Add(s, hakuseki.Id, 0, Zone.Home);
+        var withHakuseki = MatchEngine.FromTestState(s).QuotePurchase(0, cards[0].Id);
+        Check(withHakuseki.ProclaimEligible && !withHakuseki.ProclaimGainsNothing, "with Doji Hakuseki in play the Proclaim gains 1 Honor");
+    }
 
     private static void Check(bool ok, string message = "Assertion failed") => Batch336Support.Check(ok, message);
     private static void Eq<T>(T actual, T expected, string message = "Values differ") => Batch336Support.Eq(actual, expected, message);

@@ -204,7 +204,7 @@ public partial class Main
         var choice = _chosen!;
         var reviewedVersion = choice.Command?.ExpectedVersion ?? View.Version;
         var quote = choice.Quote!;
-        var variants = Actions.Where(a => a.Type == choice.Type && a.CardId == choice.CardId && a.Quote is not null).ToArray();
+        var variants = OfferedPurchaseVariants(choice); // issue #1651: no Proclaim that gains nothing
         _inspector.AddChild(Palette.Text(choice.Type == "recruitReserve" ? "RESERVE RECRUIT OPTIONS" : "PURCHASE OPTIONS", 11, Palette.Gold));
         if (variants.Length > 1)
         {
