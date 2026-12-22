@@ -961,3 +961,10 @@ When a player focuses a card they do not own (one given into their hand), that c
 - **Cards/primitives:** `FocuserOf` (Dueling.cs), used by every Focus Effect's application and choice. Rules revision 15; a game recorded before replays with the owner. Test: `core` (GiftedFocusEffectIsTheFocusers).
 - **Date:** 2026-12-21
 - **Source:** Mendon, in session ("Yes, 100%."), to "should a Focus Effect go to the player who focused the card, rather than the card's owner?". Issue #1642.
+
+### R-115 — A Game of Dice costs 0 Gold, as its Forgotten Legacy printing shows
+The Emperor-era printing (Forgotten Legacy) prints Gold Cost 0 and "Limited: Draw two additional cards during your next End Phase." The "Limited, 3 Gold: ... before your turn ends" text is the later Ivory Edition reprint, not errata of this printing; no Emperor-era errata was found. Supersedes the 2026-11-02 reading that the cost inside its Limited action is its Gold Cost.
+
+- **Cards/primitives:** oracle-l5r-25, `content/published/strategy-wave-54.json`, `content/oracle/stat-corrections.json`. Test: `forgotten-legacy-batch-3` (GameOfDiceDraws, the wave's Gold Cost 0 check).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("A game of dice is trying to charge me 3 gold but has 0 gold on the center of its card. Is there errata for it? If not, fix its cost to 0."). Issue #1653.
