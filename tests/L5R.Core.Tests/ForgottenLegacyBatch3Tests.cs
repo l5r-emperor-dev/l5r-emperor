@@ -25,6 +25,7 @@ internal static class ForgottenLegacyBatch3Tests
     public static void Run(TestRunner runner) => runner.Run("forgotten-legacy-batch-3", [
         ("Published shape: strategy-wave-54 is exactly the ten wired cards, each with its scan's stats, keywords and text, its ability ids, its art and its manifest line", PublishedShape),
         ("A Game of Dice: costs nothing (the Forgotten Legacy printing's Gold Cost 0, issue #1653) and makes this player's next End Phase draw two more cards", GameOfDiceDraws),
+        ("A Game of Dice: a game recorded before rules revision 16 still pays the 3 Gold it was wired with", GameOfDiceLegacyCost),
         ("A Yojimbo's Duty: its Yojimbo is destroyed as the cost and a discarded Courtier or Shugenja enters play at home for his recruit cost less the Yojimbo's PRINTED Gold Cost plus 1; separately, its performer straightens and an additional Action-phase action is granted", YojimbosDutyScenario),
         ("Accidental Confession: an unbowed Courtier and the Imperial Favor (discarded) dishonor a target Personality and lock his assignment and movement to battlefields for the turn -- refused without the Favor", AccidentalConfessionScenario),
         ("Broken Alliance: destroys a target attachment for its Gold Cost minus two; separately, moves its performing Personality from home to an opposed current battlefield and straightens him -- refused when the battlefield is unopposed", BrokenAllianceScenario),
@@ -70,6 +71,18 @@ internal static class ForgottenLegacyBatch3Tests
         Check(CardCatalog.Get(AccidentalConfession).Keywords!.SequenceEqual(["Imperial", "Political"]), "Accidental Confession carries the scan's keywords (no Favor)");
         Check(CardCatalog.Get(CreatingOrder).Keywords!.Contains("Unique") && CardCatalog.Get(DuelOfHaiku).Keywords!.Contains("Political"), "Creating Order is Unique, Duel of Haiku Political");
         Eq(CardCatalog.Get(FeintAndStrike).Focus, 2, "Feint & Strike's Focus Value");
+    }
+
+    private static void GameOfDiceLegacyCost()
+    {
+        int Cost(int revision)
+        {
+            var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+            var dice = Add(s, GameOfDice, 0, Zone.Hand);
+            return Enabled(MatchEngine.FromTestState(s), 0, "game-of-dice-draw", dice.Id).Gold?.Cost ?? 0;
+        }
+        Eq(Cost(15), 3, "a revision 15 game pays 3 Gold, as its replays recorded");
+        Eq(Cost(MatchEngine.CurrentRulesRevision), 0, "a current game pays nothing");
     }
 
     private static void GameOfDiceDraws()

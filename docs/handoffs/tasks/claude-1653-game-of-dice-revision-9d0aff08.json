@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Repairs main after #1654: A Game of Dice's 0 Gold is gated on rules revision 16 (GameOfDiceLegacyCost), so games recorded at revision 15 or earlier -- three corpus replays and saved practice games -- still pay the 3 Gold they recorded. R-115 names the revision.",
+  "validation": "ReplayCheck: 175 replays, every card and every move legal (3 were refused on main); forgotten-legacy-batch-3 13/13 incl. new GameOfDiceLegacyCost; bash tools/check.sh --skip-client: All requested checks passed; changed files pass dotnet format --verify-no-changes.",
+  "remaining": "None; ready for review. #1654's CI did not run the replay corpus check, so the break reached main.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1653",
+  "branch": "claude/1653-game-of-dice-revision",
+  "updated": "2026-12-22T12:16:38.831886+00:00"
+}
