@@ -12,7 +12,7 @@
       "Force": 4,
       "Chi": 0,
       "PersonalHonor": 0,
-      "HonorRequirement": null,
+      "HonorRequirement": 2,
       "ProvinceStrength": 0,
       "StartingHonor": 0,
       "Text": "This Personality has +1PH.\nBefore the first Political action that targeted this Personality this phase resolves: Negate its effects.",

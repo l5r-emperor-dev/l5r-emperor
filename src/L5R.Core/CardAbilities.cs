@@ -6048,7 +6048,7 @@ public sealed partial class MatchEngine
             if (!(attachDef.AttachRequiresKeyword is null || KeywordOrHuman(enteredPersonality, attachDef.AttachRequiresKeyword))) return $"Will only attach to a {attachDef.AttachRequiresKeyword} Personality.";
             if (!(attachDef.AttachExcludesKeyword is null || !KeywordOrHuman(enteredPersonality, attachDef.AttachExcludesKeyword))) return $"Will not attach to a {attachDef.AttachExcludesKeyword} Personality.";
             if (!(attachDef.AttachRequiresName is null || Definition(enteredPersonality).Name == attachDef.AttachRequiresName)) return $"Only attaches to {attachDef.AttachRequiresName}.";
-            if (!(attachDef.HonorRequirement is null || IgnoresFollowerHonorRequirement(enteredPersonality) || CardPersonalHonor(enteredPersonality) >= attachDef.HonorRequirement || RoninIgnoresHonorRequirement(source!, command.PlayerId))) return "The Personality does not meet this Follower's Personal Honor Requirement.";
+            if (!(HonorRequirementOf(attachDef) is not int enteredRequirement || IgnoresFollowerHonorRequirement(enteredPersonality) || CardPersonalHonor(enteredPersonality) >= enteredRequirement || RoninIgnoresHonorRequirement(source!, command.PlayerId))) return "The Personality does not meet this Follower's Personal Honor Requirement.";
             if (!(AttachmentAllowed(source!, enteredPersonality))) return "A Personality may attach only one Armor and, without Kensai or a Kama, only one Weapon.";
             // Gold cost (attachDef.GoldCost) is validated once, generically, in the shared cost
             // computation below -- not duplicated here.
