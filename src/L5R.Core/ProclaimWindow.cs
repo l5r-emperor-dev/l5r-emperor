@@ -63,6 +63,14 @@ public sealed partial class MatchEngine
             ? [(false, short_), (true, short_), (false, !short_), (true, !short_)]
             : [(true, short_), (false, short_), (true, !short_), (false, !short_)];
     }
+
+    /// <summary>Issue #1651 (Mendon): Proclaiming this Personality would gain the player no Honor -- the gain FinishProclaim makes (Personal Honor, Hotei's Contentment, Wave 829's bonus)
+    /// is 0 and no "after you Proclaim" card of the player's would add any (Doji Hakuseki for another Personality, Kuroko for Susumu Takuan). Such a Proclaim only spends the turn's
+    /// Proclaim, so a client buys him with the Clan discount and offers no Proclaim. The engine still accepts a full-cost purchase (bots, replays).</summary>
+    private bool ProclaimGainsNoHonor(int playerId, CardInstance card) =>
+        Definition(card).PersonalHonor + HoteiProclaimBonus(playerId, card) + Wave829PersonalHonor(card) <= 0
+        && !_state.Cards.Values.Any(c => c.OwnerId == playerId && InPlay(c) && c.Id != card.Id && Definition(c).Effect == Wave740Abilities.HakusekiEffect)
+        && !(Wave737IsTakuan(card) && Wave737InPlay(Wave737Abilities.KurokoEffect).Any(k => k.OwnerId == playerId));
 }
 
 public sealed partial class MatchEngine

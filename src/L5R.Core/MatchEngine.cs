@@ -1121,7 +1121,8 @@ public sealed partial class MatchEngine
         error ??= AdditionalEntryCostUnpayable(card, playerId); // En'you (issue #501, EmperorMechC.cs): an additional cost of entering play he cannot pay bars the recruit.
         // Kakita Yusugi and Yogo Ugimori (issue #453, batch 2): the once-per-turn limit he ignores, and a lock on the player (ProclaimAllowed).
         var eligible = error is null && (inClan || def.Type == CardType.Personality && ProclaimGateEligible(card, player)) && !clanDiscount && !fromDeadPile && !fromDynastyDeck && playerId == _state.ActivePlayerId && ProclaimAllowed(player, def, card);
-        return new(cardId, cost, clanDiscount, clanAllegiance, eligible, error, error is null ? PaymentOptions(playerId, cost, new PaymentSubject(card, PaymentKind.Recruit)) : [], basis, PaymentSourcesFor(playerId, new PaymentSubject(card, PaymentKind.Recruit, Price: cost))); // issue #501: the payment tokens; issue #1591: priced, for Colonial Dojo's label
+        return new(cardId, cost, clanDiscount, clanAllegiance, eligible, error, error is null ? PaymentOptions(playerId, cost, new PaymentSubject(card, PaymentKind.Recruit)) : [], basis, PaymentSourcesFor(playerId, new PaymentSubject(card, PaymentKind.Recruit, Price: cost)), // issue #501: the payment tokens; issue #1591: priced, for Colonial Dojo's label
+            ProclaimGainsNothing: inClan && ProclaimGainsNoHonor(playerId, card)); // issue #1651 (ProclaimWindow.cs)
     }
 
     // True when the card's own printed waiver names the recruiting player's own Clan (see
