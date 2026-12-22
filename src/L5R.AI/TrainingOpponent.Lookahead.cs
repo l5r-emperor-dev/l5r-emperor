@@ -38,6 +38,7 @@ namespace L5R.AI;
 // Highlander stage 2 (issue #1586), each off unless named:
 //   hlAct     Action-phase moves are searched (as lkAct) with passing always among them; hlActFar: those playouts run through the bot's next attack;
 //             hlActCost: only a move that spends something is searched (an equip, an ability with a Gold cost, an ability of a Holding);
+//             hlActN (issue #1623): an Action-phase search in which no move spends anything plays hlActN samples (off: lkN);
 //   lkTD      a defence search's time limit in seconds (lkT);
 //   hlDefPass not defending is always one of the defences searched; hlDefFar: defence playouts run through the bot's next attack;
 //   hlDefOne  with lkVar, one more defence shape: one defender to each threatened Province, the strongest to the most threatened.
@@ -95,7 +96,11 @@ public static partial class TrainingOpponent
         // hlDefFar, hlActFar (issue #1586): a defence or an Action-phase move is played out through the bot's own next attack, so the units a defence spends and what an
         // ability gains for later turns count (the brief's stage 2: the playout through the next turn).
         var far = dynasty || defending && Rule(x, "hlDefFar") || x.View.Phase == Phase.Action && Rule(x, "hlActFar");
-        if (Search(x, sampler, searched, (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4), far, results) is not { } values) return null;
+        var samples = (int)Knob(x, dynasty ? "lkBN" : "lkN", dynasty ? 3 : 4);
+        // hlActN (issue #1623): an Action-phase search in which no move spends anything (Spends) plays this many samples, not lkN: such a move risks less, and most of
+        // hlAct's thinking time is spent there.
+        if (x.View.Phase == Phase.Action && Knob(x, "hlActN", 0) is > 0 and var few && !searched.Any(o => Spends(x, (o.Action, o.Command, 0)))) samples = Math.Min(samples, (int)few);
+        if (Search(x, sampler, searched, samples, far, results) is not { } values) return null;
         if (results is not null) Ledger(x, searched, values, results);
         var best = Enumerable.Range(0, searched.Count).MaxBy(i => values[i]);
         return best > 0 && values[best] > values[0] + Knob(x, "lkM", 0) ? (searched[best].Command, searched[best].Action) : null;
