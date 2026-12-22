@@ -22,6 +22,7 @@ internal static partial class EmperorP3Tests
         ("Utaku Lishan, edges: a Terrain played is a Battle action announced too (the window comes before it enters play); bowed or unopposed she is not asked", LishanEdges),
         ("Asako Kikugoro: after he, another Henshin of his player's, or one of his Rings enters play, look at the top two Dynasty cards and may put one at the bottom", KikugoroScenario),
         ("Asako Kikugoro, edges: a non-Henshin entry offers nothing; once a turn across the three triggers", KikugoroEdges),
+        ("Asako Kikugoro, every entry path (Mendon): a printed Henshin proclaimed (still offered after the Proclaim), an Experienced Henshin overlaying, and a Ring of Water put into play by Asako Chukage's search", KikugoroEntryPaths),
         ("Destructive Priorities: a Kata put into play; before its player gains Honor during his turn, his Courtier bows to negate the gain and a chosen player loses 2 Honor", DestructiveScenario),
         ("Destructive Priorities, edges: a gain no action made (an entering-play trait) is caught too; not in the other player's turn, not for a loss, not from the hand", DestructiveEdges),
     ];
@@ -355,6 +356,46 @@ internal static partial class EmperorP3Tests
         Accept(e, new GameCommand("arrangeTopCards", 0, e.Version, CardIds: ["0:top", "1:top"]));
         Check(!CanUse(e, 0, "kikugoro-ring-entry", kikugoro.Id), "the printed action's one use is spent");
         Check(watcher is not null);
+    }
+
+    // Mendon's report: Kikugoro was offered on his own recruit but seemingly not for other Henshin. Each path a Phoenix deck brings a Henshin or Ring into play, with real cards.
+    private static MatchEngine KikugoroDynasty(string entering, out CardInstance card, out CardInstance watcher, Action<MatchState>? extra = null)
+    {
+        var s = MatchEngine.CreateEconomyScenario().State;
+        foreach (var p in s.Players) { foreach (var id in p.Hand.ToArray()) s.Cards.Remove(id); p.Hand.Clear(); }
+        s.Phase = Phase.Dynasty; s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.Players[0].Clan = "Phoenix"; s.Players[0].Honor = 20;
+        card = s.Cards[s.Players[0].Provinces[0].CardId!]; card.DefinitionId = entering; card.FaceUp = true;
+        watcher = Add(s, Kikugoro, 0, Zone.Home);
+        for (var i = 0; i < 6; i++) Add(s, "training-marketplace", 0, Zone.Home);
+        extra?.Invoke(s);
+        return MatchEngine.FromTestState(s);
+    }
+
+    private static void KikugoroEntryPaths()
+    {
+        const string Heiwa = "oracle-l5r-537", Chukage = "oracle-l5r-533", ChukageExp = "oracle-l5r-10072", RingOfWater = "oracle-l5r-6339";
+        // Asako Heiwa, a printed Henshin, purchased in the Proclaim window: Kikugoro is offered beside the Proclaim and still after it.
+        var p = KikugoroDynasty(Heiwa, out var heiwa, out var k);
+        Accept(p, p.QueryActions(0).First(a => a.Enabled && a.Type == "purchase" && a.CardId == heiwa.Id).Command!);
+        Eq(p.State.PendingChoice?.Type, "proclaim", "the Proclaim window");
+        Check(CanUse(p, 0, "kikugoro-henshin-entry", k.Id), "offered in the Proclaim window");
+        Accept(p, p.QueryActions(0).First(a => a.Enabled && a.Type == "proclaim").Command!);
+        Check(CanUse(p, 0, "kikugoro-henshin-entry", k.Id), "still offered once the Henshin is proclaimed");
+        // Asako Chukage - exp overlays Asako Chukage: "or overlays".
+        var o = KikugoroDynasty(ChukageExp, out var exp, out var ko, s => Add(s, Chukage, 0, Zone.Home));
+        Accept(o, o.QueryActions(0).First(a => a.Enabled && a.Type == "overlay" && a.CardId == exp.Id).Command!);
+        Check(CanUse(o, 0, "kikugoro-henshin-entry", ko.Id), "an Experienced Henshin overlaying: offered");
+        // Asako Chukage purchased; his Kikugoro look declined, his search puts a Ring of Water into play: the Ring's entry is offered.
+        CardInstance ring = null!;
+        var r = KikugoroDynasty(Chukage, out var chukage, out var kr, s => ring = Add(s, RingOfWater, 0, Zone.FateDiscard));
+        Accept(r, r.QueryActions(0).First(a => a.Enabled && a.Type == "purchase" && a.CardId == chukage.Id).Command!);
+        Check(CanUse(r, 0, "kikugoro-henshin-entry", kr.Id), "Chukage, a Henshin, entered play: offered");
+        Accept(r, Pass(r));
+        Accept(r, r.QueryActions(0).First(a => a.Enabled && a.Type == "selectSearchCard").Command!);
+        Accept(r, r.QueryActions(0).First(a => a.Enabled && a.Type == "chooseSearchDestination" && a.Label.Contains("into play")).Command!);
+        Eq(r.State.Cards[ring.Id].Zone, Zone.Home, "the Ring of Water entered play");
+        Accept(r, Enabled(r, 0, "kikugoro-ring-entry", kr.Id).Command!);
+        Eq(r.State.PendingChoice?.Type, "lookArrange", "the look at the top two Dynasty cards");
     }
 
     // ---- Destructive Priorities ----------------------------------------------------------------------------------------------------------------------------------------------------------
