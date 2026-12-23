@@ -67,6 +67,7 @@ public partial class Main
     {
         try
         {
+            if (_captureMode.Contains("copied")) { await CaptureCopiedActionInView(); GD.Print("COPY_PASS: a copied ability (Ikariya's copy of Isawa Mina's) is in view in the sidebar and starts its play"); GetTree().Quit(); return; } // Main.CopiedActionCapture.cs
             _preferences.ReducedMotion = _captureMode.Contains("reduced"); ApplyPreferences(false); await PrepareCopyReview();
             if (_captureMode.EndsWith("-review", StringComparison.Ordinal)) { GD.Print("COPY_REVIEW_READY: Fukuzo and six prepared review controls; choices use the real engine."); return; }
             if (_captureMode.Contains("review"))
