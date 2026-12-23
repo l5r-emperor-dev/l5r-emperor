@@ -24,7 +24,8 @@ internal static class BattleLedgerTests
         GameCommand? Ask(BotContext bot) { bot.Sampler = sample => game.Sample(0, sample); return HumanReplayCompare.Ask(game.Clone(), 0, bot, roundTrip: false); }
         var hard = BotContext.Hard();
         Check(Ask(hard)?.Type is not ("pass" or "passAllBattles"), $"without the ledger Hard should spend a card here; if it now passes, this test no longer proves the ledger ({string.Join(" / ", hard.LookLog)})");
-        var ledger = BotContext.Highlander(["hlLedger"]);
+        // The search's limit is wall-clock (16 s): on a busy machine it ran out (16.1 s) and the unsearched choice stood. This tests the decision, not the speed.
+        var ledger = BotContext.Highlander(["hlLedger", "-lkT", "lkT=180"]);
         var answer = Ask(ledger);
         Check(answer?.Type == "pass", $"with hlLedger the bot should pass, chose {answer?.Type ?? "nothing"} ({string.Join(" / ", ledger.LookLog)})");
         Check(ledger.LookLog.Any(l => l.Contains("ends the attack as passing does")), $"the pass should come from the ledger ({string.Join(" / ", ledger.LookLog)})");
