@@ -320,6 +320,7 @@ public partial class Main
     private void SelectProvince(int owner, int province)
     {
         if (PresentationBusy) return;
+        if (SelectPendingProvince(owner, province)) return; // issue #1672 (Main.ProvinceClicks.cs)
         if (ToggleProvinceSet(owner, province)) return; // issue #1520 (Main.ProvinceSets.cs)
         if (AttackTargetActive) { if (AttackProvinceTarget(owner, province)) ChooseAttackTarget(AttackChoice.Province, province: province); return; }
         if (MovementActive) { ChooseMovementProvince(owner, province); return; }
@@ -332,6 +333,8 @@ public partial class Main
         }
         if (ProvinceTargetActive) { ChooseProvinceTarget(owner, province); return; }
         if (MultiProvinceActive) { ChooseMultiProvince(owner, province); return; }
+        if (MultiProvinceSlotFor(owner, province) is { } provinceSlot) { ChooseMultiProvince(owner, province, provinceSlot); return; } // issue #1672: the province slot takes it while another group is open
+        if (OwnDestinationActive) { ChooseOwnDestination(owner, province); return; } // issue #1672: Scavenging Party's province
         if (EventProvinceChoiceActive) { if (!SelectEventProvince(owner, province)) SetNotice("Choose one of the highlighted provinces."); return; }
         if (_chosen is not null) return;
         var battle = Actions.FirstOrDefault(a => a.Enabled && a.Type == "selectBattle" && a.Command?.Province == province);

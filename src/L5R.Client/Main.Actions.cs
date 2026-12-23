@@ -445,6 +445,7 @@ public partial class Main
         var answeredAll = !needsProvince && !needsPlayer && !needsTarget && !needsChoice;
         if (IsProvinceTarget(action) && (askProvince || answeredAll)) RenderProvincePicker(action);
         if (PlayerTargetActive && (askPlayer || answeredAll)) RenderPlayerPicker(action);
+        if (OwnDestinationActive && answeredAll) RenderOwnDestinationPicker(action); // issue #1672: the province the target is put into
         if (DraftFocus is { } focus) RenderReactionFocus(focus); // issue #1380: "Select a moving Personality", the affected cards first and one pre-selected
         else if (targets.Length > 0 && (askTarget || answeredAll))
         {

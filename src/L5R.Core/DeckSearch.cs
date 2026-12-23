@@ -765,7 +765,7 @@ public sealed partial class MatchEngine
                 var quote = QuoteRegionGold(playerId, region);
                 foreach (var p in player.Provinces.Where(p => !p.Destroyed && p.RegionId is null))
                     yield return new("chooseSearchProvince", $"Attach {Definition(region).Name} to province {p.Index + 1}{(quote is null ? "" : $" · {quote.Cost} Gold")}", true, null,
-                        Command("chooseSearchProvince", province: p.Index, sources: quote is null ? [] : quote.Payments.FirstOrDefault()?.SourceIds), region.Id, Provinces: [p.Index], Gold: quote);
+                        Command("chooseSearchProvince", province: p.Index, sources: quote is null ? [] : quote.Payments.FirstOrDefault()?.SourceIds), region.Id, Provinces: [p.Index], Gold: quote, ProvinceOwner: playerId); // issue #1672
                 break;
             case SearchStage.ChooseDiscard:
                 foreach (var id in SearchDiscardCandidates(search))

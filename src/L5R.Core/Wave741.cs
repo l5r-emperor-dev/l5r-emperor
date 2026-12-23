@@ -230,7 +230,7 @@ public sealed partial class MatchEngine
         yield return new("beforeBattleOptional", "Decline", true, null, new GameCommand("beforeBattleOptional", playerId, _state.Version, Choice: "decline"), sourceId);
         foreach (var card in Wave741MovingBattleCandidates(playerId))
             foreach (var destination in Wave741MovingBattleDestinations())
-                yield return new("beforeBattleOptional", $"Move {Definition(card).Name} to province {destination + 1}", true, null, new GameCommand("beforeBattleOptional", playerId, _state.Version, TargetId: card.Id, Province: destination, Choice: "use"), card.Id);
+                yield return new("beforeBattleOptional", $"Move {Definition(card).Name} to province {destination + 1}", true, null, new GameCommand("beforeBattleOptional", playerId, _state.Version, TargetId: card.Id, Province: destination, Choice: "use"), card.Id, Provinces: [destination], ProvinceOwner: 1 - _state.ActivePlayerId); // issue #1672
     }
 
     // PlayStrategy's Terrain rule: "Battle: Destroy a Terrain (if able). Put this Terrain into play" replaces the Terrain already at the battlefield.

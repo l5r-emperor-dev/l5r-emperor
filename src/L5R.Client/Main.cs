@@ -675,6 +675,8 @@ public partial class Main : Node
         if (_session.Busy || PresentationBusy || _playHeld || _endingDragPress) return;
         // Issues #950 and #958: Dark Experiments' province decision is a generic decision, which would take every card click. The card sitting in a province stands for that province, as it does for every other province choice.
         if (EventProvinceChoiceActive && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } eventProvince) { SelectProvince(card.OwnerId, eventProvince); return; }
+        // Issue #1672: a pending answer naming a province (Tested Land, Your Clan Needs You, Asset Denial ...) takes a click on the card sitting in that province.
+        if (card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } pendingProvince && SelectPendingProvince(card.OwnerId, pendingProvince)) return;
         if (SelectEventCard(card) || SelectPendingCandidate(card) || SelectAlternativeCostCard(card)) return;
         if (SelectSequencedTargetCard(card)) return; // issue #1666: Engulfing Flames' second target is selected on the table too
         if (SelectMultiCard(card)) return;
@@ -713,7 +715,7 @@ public partial class Main : Node
         // Issue #960: while a player is being chosen, either player's stronghold stands for that player (the clan plaque does the same).
         if (StrongholdOwner(card) is int strongholdPlayer && ChoosePlayerTarget(strongholdPlayer)) return;
         // Issue #958: while a province is being chosen, the Dynasty card or Region sitting in a province stands for that province (a card that is itself a legal target or performer was taken above).
-        if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
+        if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive || OwnDestinationActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
         { SelectProvince(card.OwnerId, cardProvince); return; }
         if (_chosen is not null && ClickablePaymentMethods(card).Length > 0) // the engine names the sources: your own, or a Holding lent to you (Black Riders, Inoue)
         {

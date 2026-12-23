@@ -1462,7 +1462,10 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     // Issue #1388: the pre-selected answer among a choice's options: the player himself for "choose a player who gains Honor", the opponent for "... who loses Honor" (PlayerChoiceDefaults.cs).
     bool Default = false,
     // Issue #1509: committing this option chooses a new target for an action already announced (No Hiding Place's Attack target step, a redirecting Reaction's chosen card): NewTargetChoices.cs.
-    bool NewTarget = false)
+    bool NewTarget = false,
+    // Issue #1672: a complete pending answer that names a province (Tested Land's, a deck-searched Region's, Your Clan Needs You's, Asset Denial's discard, A Moving Battle's or Aroru's
+    // battlefield): whose province it is, with its index in Provinces, so a client can take a click on that province on the table as this answer. Null for every other option.
+    int? ProvinceOwner = null)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an

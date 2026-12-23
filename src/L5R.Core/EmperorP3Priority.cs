@@ -234,7 +234,7 @@ public sealed partial class MatchEngine
         if (aroru.Zone != Zone.Home)
             yield return new("p3AroruMove", $"Move {Definition(aroru).Name} home", true, null, new GameCommand("p3AroruMove", playerId, _state.Version, Choice: "home"), aroru.Id, []);
         foreach (var battlefield in AroruBattlefields(aroru))
-            yield return new("p3AroruMove", $"Move {Definition(aroru).Name} to {BattlefieldLabel(battlefield)}", true, null, new GameCommand("p3AroruMove", playerId, _state.Version, Province: battlefield), aroru.Id, [], Provinces: [battlefield]);
+            yield return new("p3AroruMove", $"Move {Definition(aroru).Name} to {BattlefieldLabel(battlefield)}", true, null, new GameCommand("p3AroruMove", playerId, _state.Version, Province: battlefield), aroru.Id, [], Provinces: [battlefield], ProvinceOwner: 1 - _state.ActivePlayerId); // issue #1672: the battlefield is the defender's province
         yield return new("p3AroruMove", $"Leave {Definition(aroru).Name} where he is", true, null, new GameCommand("p3AroruMove", playerId, _state.Version), aroru.Id, []);
     }
 

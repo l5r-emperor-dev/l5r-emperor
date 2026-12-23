@@ -753,6 +753,7 @@ internal static class Wave741Tests
         var uses = options.Where(o => o.Command!.Choice == "use").ToArray();
         Check(uses.All(o => o.Command!.TargetId == x.Id) && uses.Any(o => o.Command!.Province == 1), "only the Attacker's own opposed Personality, to the adjacent unresolved battlefield: " + string.Join(",", uses.Select(o => o.Label)));
         Check(!e.QueryActions(1).Any(a => a.Type == "beforeBattleOptional"), "the other player has nothing to answer");
+        Check(uses.All(o => o.ProvinceOwner == 1 && o.Provinces is [var p] && p == o.Command!.Province), "each move names its battlefield, the Defender's province, for a click on the table (issue #1672)");
         NoChange(e, new GameCommand("beforeBattleOptional", 0, e.Version, TargetId: y.Id, Province: 1, Choice: "use"), "an enemy Personality");
         NoChange(e, new GameCommand("beforeBattleOptional", 0, e.Version, TargetId: x.Id, Province: 0, Choice: "use"), "the same battlefield");
         Accept(e, uses.First(o => o.Command!.Province == 1).Command!);
