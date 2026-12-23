@@ -37,6 +37,7 @@ public partial class Main
         SupportRequire(entries.Length == 1, $"Words Have Strength is listed {entries.Length} times; expected one entry");
         await SupportCapture("-words-offer");
         await ReactionNativeClick(entries[0]); await EventFrames(6);
+        await OpenSelectedReaction(); await EventFrames(6); // issue #1670: the click selects; Play Reaction opens it
         SupportRequire(_chosen?.Command?.TargetPlayerId == 1 - seat, $"Preparing it did not start on the opponent (player {_chosen?.Command?.TargetPlayerId})");
         SupportRequire(PlayerTargetActive && PlayerPicked, "The player is shown as chosen, and may still be changed");
         await SupportCapture("-words-default");

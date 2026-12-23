@@ -96,7 +96,9 @@ public partial class Main
         await EventFrames(6); await SupportCapture("-buttons");
         var honor = View.Players.Single(x => x.Id != seat).Honor;
         await SupportClick(loses); await WaitReactionCapture(); await SupportCapture("-clicked");
-        if (_chosen is not null && StabilizationButtons(_decisionActions).FirstOrDefault(b => b.IsVisibleInTree() && !b.Disabled && b.Name == "CommitAction") is { } commit) { await SupportClick(commit); await WaitReactionCapture(); }
+        SupportRequire(ReactionPick is not null && ReactionControl<Button>("CommitAction").Text == "Resolve Reaction", "A complete outcome choice does not read Resolve Reaction once selected"); // issue #1670
+        await OpenSelectedReaction();
+        if (StabilizationButtons(_decisionActions).FirstOrDefault(b => b.IsVisibleInTree() && !b.Disabled && b.Name == "CommitAction") is { } commit) { await SupportClick(commit); await WaitReactionCapture(); }
         await SupportCapture("-resolved");
         GD.Print($"ARMOR_RESULT: opponent Honor {honor} -> {View.Players.Single(x => x.Id != seat).Honor}");
         SupportRequire(View.Players.Single(x => x.Id != seat).Honor == honor - 2, "Opponent Loses 2 Honor did not cost the opponent 2 Honor");
@@ -318,13 +320,56 @@ public partial class Main
         FocusBattle(); await EventFrames(8);
     }
 
+    // Issue #1670: a Reaction clicked is only selected: the pass gives way to "Play Reaction", nothing is submitted, and pressing it opens the Reaction's choices.
+    private async Task PlaySelectedReaction(long version)
+    {
+        SupportRequire(_chosen is null && View.Version == version && ReactionPick is not null, "Clicking a Reaction did not just select it");
+        SupportRequire(!StabilizationButtons(_root).Any(b => b.IsVisibleInTree() && b.Name == "ReactionDecline"), "The pass is still offered beside a selected Reaction");
+        var play = ReactionControl<Button>("ReactionPlay");
+        SupportRequire(!play.Disabled && play.Text == "Play Reaction", "A selected Reaction with choices does not read Play Reaction");
+        await ReactionNativeClick(play);
+        SupportRequire(_chosen is not null && View.Version == version, "Play Reaction did not open the Reaction's choices, or submitted it");
+    }
+
+    // Issue #1670 (tools/check-reaction-flow-ui.sh "<res> plural-seat0"): The Broken Man bought with Asako Kikugoro in play. His own Invest and Kikugoro's look answer the same entry, so
+    // the pass reads "Pass Reactions"; Kikugoro's look has nothing to choose, so selecting it reads "Resolve Reaction" at once, and that click applies it.
+    private async Task CapturePluralPass(int seat)
+    {
+        var state = ReactionCaptureTable(seat, Phase.Dynasty);
+        var kikugoro = SupportFixtureCard(state, 556, seat, Zone.Home);
+        var broken = state.Cards[state.Players[seat].Provinces[0].CardId!]; broken.DefinitionId = "oracle-l5r-10866"; broken.FaceUp = true;
+        for (var i = 0; i < 6; i++) SupportFixtureCard(state, "training-marketplace", seat, Zone.Home);
+        var engine = ReactionCaptureEngine(state);
+        ReactionCaptureAccept(engine, engine.QueryActions(seat).First(a => a.Enabled && a.Type == "purchase" && a.CardId == broken.Id).Command!);
+        await LoadSupportFixture(engine, seat); await WaitReactionCapture();
+        SupportRequire(View.PendingChoice?.Type == "entryReaction" && View.PriorityPlayerId == seat, "The Broken Man's entry window is not open: " + View.PendingChoice?.Type);
+        CheckReactionCaptureLayout();
+        SupportRequire(ReactionControl<Button>("ReactionDecline").Text == "Pass Reactions", "Two usable Reactions do not read Pass Reactions: " + ReactionControl<Button>("ReactionDecline").Text);
+        await SupportCapture("-plural-pass");
+        var before = View.Version;
+        await ReactionNativeClick(ReactionOption(kikugoro.Id, "kikugoro-henshin-entry"));
+        SupportRequire(_chosen is null && View.Version == before && ReactionPick is not null && !StabilizationButtons(_root).Any(b => b.IsVisibleInTree() && b.Name == "ReactionDecline"),
+            "Clicking Kikugoro's look did not just select it");
+        var resolve = ReactionControl<Button>("CommitAction");
+        SupportRequire(!resolve.Disabled && resolve.Text == "Resolve Reaction", "A Reaction with nothing to choose does not read Resolve Reaction once selected: " + resolve.Text);
+        await SupportCapture("-plural-resolve");
+        await ReactionNativeClick(ReactionOption(kikugoro.Id, "kikugoro-henshin-entry"));
+        SupportRequire(ReactionPick is null && ReactionControl<Button>("ReactionDecline").Text == "Pass Reactions", "Clicking the selected Reaction again did not clear it");
+        await ReactionNativeClick(ReactionOption(kikugoro.Id, "kikugoro-henshin-entry"));
+        await ReactionNativeClick(ReactionControl<Button>("CommitAction")); await WaitReactionCapture();
+        SupportRequire(View.Version == before + 1 && engine.State.PendingChoice?.Type == "lookArrange", "Resolve Reaction did not apply Kikugoro's look in one submission: " + engine.State.PendingChoice?.Type);
+        GD.Print($"REACTION_FLOW_PASS: Pass Reactions with two entry Reactions; Kikugoro's look selected reads Resolve Reaction and applies on that click; seat={seat}");
+        GetTree().Quit();
+    }
+
     private async Task DraftRuya(ReactionCaptureFixture fixture)
     {
         var version = View.Version;
         await ReactionNativeClick(ReactionOption(fixture.Source, "ruya-bow"));
+        await PlaySelectedReaction(version);
         SupportRequire(_chosen?.Command is { AbilityId: "ruya-bow", TargetId: null } && View.Version == version, "Reaction selection submitted or chose a target implicitly");
         var commit = ReactionControl<Button>("CommitAction");
-        SupportRequire(commit.Disabled && commit.Text == "Play Reaction", "Incomplete reaction may be committed or its commit is not the stateful Play Reaction button");
+        SupportRequire(commit.Disabled && commit.Text == "Resolve Reaction", "Incomplete reaction may be committed or its commit is not the stateful Resolve Reaction button");
         var target = _tiles.Single(t => t.Card.Id == fixture.Target);
         SupportRequire(target.LegalTarget, "The actual legal target is not highlighted");
         await ReactionNativeClick(target);
@@ -351,6 +396,7 @@ public partial class Main
             if (_captureMode.Contains("battleplay")) { await CaptureBattleSelectPlay(seat); return; } // issue #1519 (Main.BattleSelectCapture.cs)
             if (_captureMode.Contains("provinceset")) { await CaptureProvinceSet(seat); return; } // issue #1520 (Main.ProvinceSetCapture.cs)
             if (_captureMode.Contains("focus")) { await CaptureReactionFocusFlow(seat); return; } // issue #1380 (Main.ReactionFocusCapture.cs)
+            if (_captureMode.Contains("plural")) { await CapturePluralPass(seat); return; } // issue #1670
             var fixture = forestReview ? ReactionCaptureForest(seat) : ReactionCaptureBow(seat); await PrepareReactionCapture(fixture, seat, input: !layout);
             CheckReactionCaptureLayout(); await SupportCapture("-offer");
             if (layout)
@@ -389,13 +435,17 @@ public partial class Main
             var versionBeforeClick = View.Version; var sourceTile = _tiles.Single(t => t.Card.Id == fixture.Source);
             SupportRequire(sourceTile.LegalTarget, "The card holding the reaction is not highlighted on the table");
             await ReactionNativeClick(sourceTile);
+            await PlaySelectedReaction(versionBeforeClick);
             SupportRequire(_chosen?.Command is { AbilityId: "ruya-bow", TargetId: null } && View.Version == versionBeforeClick, "Clicking the reacting card did not prepare its reaction (or it submitted at once)");
-            SupportRequire(ReactionControl<Button>("CommitAction") is { Disabled: true, Text: "Play Reaction" }, "The prepared reaction may be committed before a target is chosen");
+            SupportRequire(ReactionControl<Button>("CommitAction") is { Disabled: true, Text: "Resolve Reaction" }, "The prepared reaction may be committed before a target is chosen");
             await ReactionNativeClick(_tiles.Single(t => t.Card.Id == fixture.Target));
             SupportRequire(_chosen?.Command?.TargetId == fixture.Target && !ReactionControl<Button>("CommitAction").Disabled && View.Version == versionBeforeClick, "Clicking the target did not complete the prepared reaction");
 
             // One gesture must never activate the next, still-meaningful response.
-            fixture = ReactionCaptureBow(seat, followup: true); await PrepareReactionCapture(fixture, seat); await DraftRuya(fixture);
+            fixture = ReactionCaptureBow(seat, followup: true); await PrepareReactionCapture(fixture, seat);
+            // Issue #1670: the bow window offers one Ruya at a time (the other answers in the next window), so one Reaction can be triggered now.
+            SupportRequire(ReactionControl<Button>("ReactionDecline").Text == "Pass Reaction", "One usable Reaction does not read Pass Reaction: " + ReactionControl<Button>("ReactionDecline").Text);
+            await DraftRuya(fixture);
             before = View.Version; var commitPoint = ReactionControl<Button>("CommitAction").GetGlobalRect().GetCenter();
             await ReactionCaptureFocus(); ReactionCaptureMouse(commitPoint); ReactionCaptureMouse(commitPoint, doubleClick: true); await WaitReactionCapture();
             SupportRequire(View.Version == before + 1 && View.PendingChoice?.Type == "bowReaction" && Actions.Any(a => a.Enabled && a.CardId == fixture.SecondSource),
@@ -463,6 +513,7 @@ public partial class Main
             SupportRequire(Actions.Where(a => a.Enabled && a.Command?.AbilityId == "wl-forest-cover-attach").Select(a => a.Command!.PerformerId).Distinct().Count() == 2,
                 "The real Forest Cover fixture does not offer both performing Scouts");
             await ReactionNativeClick(ReactionOption(fixture.Source, "wl-forest-cover-attach", fixture.SecondSource));
+            await PlaySelectedReaction(before);
             SupportRequire(_chosen?.Command?.PerformerId == fixture.SecondSource && _tiles.Single(t => t.Card.Id == fixture.Performer).LegalTarget,
                 "The other engine-offered performer is not available directly on the table");
             await ReactionNativeClick(_tiles.Single(t => t.Card.Id == fixture.Performer));
@@ -472,7 +523,7 @@ public partial class Main
             var quote = QuoteFor(_chosen!); SupportRequire(quote is { Cost: 2 } && _chosen?.Command?.TargetId == fixture.Target,
                 "Follower target did not obtain its authoritative Gold quote");
             if (quote is { Payments.Length: > 0 }) { GoldClickHoldings(quote.Payments[0].SourceIds); await EventFrames(3); } // the player bows holdings to pay (#731)
-            SupportRequire(!ReactionControl<Button>("CommitAction").Disabled && ReactionControl<Button>("CommitAction").Text.StartsWith("Play Reaction", StringComparison.Ordinal), "Prepared paid reaction lacks its single Play Reaction commit");
+            SupportRequire(!ReactionControl<Button>("CommitAction").Disabled && ReactionControl<Button>("CommitAction").Text.StartsWith("Resolve Reaction", StringComparison.Ordinal), "Prepared paid reaction lacks its single Resolve Reaction commit");
             await SupportCapture("-performer-cost"); await ReactionNativeClick(ReactionControl<Button>("CommitAction")); await WaitReactionCapture();
             SupportRequire(View.Version == before + 1 && fixture.Engine.State.Cards[fixture.Target] is { Zone: Zone.Attached } follower && follower.AttachedTo == fixture.Performer &&
                 fixture.Engine.State.Cards[fixture.Source].Zone == Zone.FateDiscard && fixture.Engine.State.ExtraEndPhaseDraws[seat] == 1,

@@ -528,8 +528,9 @@ public partial class Main
             var choices = Actions.Where(a => a.CardId == option.CardId && a.AlternativeCost?.AbilityId == cost.AbilityId).ToArray();
             var representative = choices.FirstOrDefault(a => a.Enabled) ?? option;
             var performers = choices.Select(a => a.AlternativeCost!.PerformerId).Distinct().ToArray();
-            var grouped = SidebarSkin.Button(cost.ActionLabel + (performers.Length == 1 && cost.PerformerId is { } id && FindCard(id) is { } performer ? " · " + performer.Definition?.Name : ""), () =>
+            var grouped = SidebarSkin.Button((IsReactionPick(representative) ? "✓  " : "") + cost.ActionLabel + (performers.Length == 1 && cost.PerformerId is { } id && FindCard(id) is { } performer ? " · " + performer.Definition?.Name : ""), () =>
             {
+                if (ReactionPickable(representative)) { PickReaction(representative, () => { SelectReactionSource(representative); Choose(representative); }); return; } // issue #1670
                 SelectReactionSource(representative); Choose(representative);
             });
             grouped.SetMeta("alternative_cost_group", key); grouped.Disabled = !representative.Enabled || !DecisionCanSubmit;
@@ -541,11 +542,12 @@ public partial class Main
         }
         var label = option.Type == "discardProvince" ? "Discard" : option.Type is "purchase" or "recruitReserve" ? "Review payment…" : Placard(option);
         if (View.ReactionPresentation is not null && option.Type is "useAbility" or "playStrategy" or "equip")
-            label = ReactionOptionLabel(option);
+            label = (IsReactionPick(option) ? "✓  " : "") + ReactionOptionLabel(option);
         var button = SidebarSkin.Button(label, () =>
         {
             SelectReactionSource(option);
             if (option.Type == "useAbility" && View.PendingChoice?.Type is "bowReaction" or "beforeActionReaction" && option.TargetIds is { Length: 0 } && option.Focus is null && option.Command is { } reaction && QuoteFor(option) is null) _ = Submit(reaction);
+            else if (ReactionPickable(option)) PickReaction(option, () => Choose(option)); // issue #1670: the click selects; "Play Reaction" opens it
             else if (_chosen is null && View.PendingChoice is null && option.Type is "equip" or "playStrategy" or "useAbility" && IsOwnHandCard(option.CardId) && option.Command is not null) BeginPlayPrompt(option); // a reaction window's options are already a deliberate pick
             else if (option.Type is "purchase" or "recruitReserve" or "equip" or "playStrategy" or "attack" or "assignDefense" or "discardHand" or "useAbility" or "chooseOpponentPayment") Choose(option);
             else if (option.Type == "discardProvince") ConfirmDiscardProvince(option);

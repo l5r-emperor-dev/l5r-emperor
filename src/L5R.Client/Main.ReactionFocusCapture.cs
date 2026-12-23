@@ -54,6 +54,7 @@ public partial class Main
             "Before preparing, the table must mark the moving Personality and no decoy");
         await SupportCapture("-focus-offer");
         await ReactionNativeClick(entries[0]); await EventFrames(6);
+        await OpenSelectedReaction(); await EventFrames(6); // issue #1670: the click selects; Play Reaction opens the pane
         SupportRequire(ReactionControl<Label>("ReactionFocusPrompt").Text == "Select a moving Personality", "Pane title: " + ReactionControl<Label>("ReactionFocusPrompt").Text);
         SupportRequire(_chosen?.Command?.TargetId == fixture.Mover, "The moving Personality is not pre-selected: " + _chosen?.Command?.TargetId);
         SupportRequire(_tiles.Where(t => t.Card.Id == fixture.Mover).All(t => t.ChosenTarget), "The pre-selected mover is not marked chosen on the table");

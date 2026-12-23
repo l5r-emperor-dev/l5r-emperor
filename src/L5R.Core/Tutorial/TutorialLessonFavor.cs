@@ -90,7 +90,7 @@ internal static class TutorialLessonFavor
             "Click Doji Dainagon, then click Use Doji Dainagon.", Ability("dainagon-lobby"),
             hint: "Lobby with Doji Dainagon.", highlight: Own(TutorialCards.DojiDainagon), glow: [TutorialGlow.Honor]),
         Do("otomo-token", "Kyuden Otomo", "You took the Imperial Favor, and your Stronghold, Kyuden Otomo, reacts: \"After you take the Imperial Favor: You may discard it; if you did, add a Favor token to this card.\"\n\nTake the Reaction: discard the Favor and add a third Favor token.",
-            "Click Use Kyuden Otomo, then Play Reaction.", Ability("otomo-favor-token"),
+            "Click Use Kyuden Otomo, then Resolve Reaction.", Ability("otomo-favor-token"),
             hint: "Use Kyuden Otomo's Reaction.", highlight: Own(TutorialCards.KyudenOtomoExp)),
         Note("otomo-tokens", "Favor tokens", "Kyuden Otomo doesn't take the Favor instead of you: you took it, then traded it for a token. Its trait reads: \"You may substitute discarding a Favor token from this card for discarding the Imperial Favor as a cost.\" Each token pays any cost that discards the Favor. It also has a Political Open ability that bows one of your honorable Courtiers to add a token.\n\nFavor tokens are not the Favor: holding them doesn't stop you from Lobbying.",
             highlight: Own(TutorialCards.KyudenOtomoExp)),

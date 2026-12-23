@@ -118,7 +118,7 @@ internal static class TutorialLessonSpells
             hint: "Use The Earth's Hunger on Bayushi Waru.", then: c => c.Foe(s => YourAction(c, "sansesuke-redirect")), highlight: All(Own(TutorialCards.TheEarthsHunger), Foe(TutorialCards.BayushiWaru)), glow: Battle,
             targets: look => look.Foe(TutorialCards.BayushiWaru, Zone.Battlefield)),
         Do("redirect", "Protect Natsumi", "The Scorpion player is using the ability The Towers of the Yogo gives Bayushi Hurunayi to bow Natsumi, wisely trying to bow your most powerful remaining Shugenja. If Natsumi is bowed, you'll be in trouble. Shiba Sansesuke's Reaction can make the action target him instead.",
-            "Click Use Shiba Sansesuke in the sidebar, then Play Reaction.",
+            "Click Use Shiba Sansesuke in the sidebar, then Resolve Reaction.",
             Ability("sansesuke-redirect"), hint: "Use Shiba Sansesuke's Reaction.", then: c => c.Foe(s => YourAction(c, "equip-battle")), highlight: Own(TutorialCards.ShibaSansesuke, TutorialCards.Natsumi), glow: Battle),
         Do("equip-tsunami", "Strength of the Tsunami", "It's your action again: time to hit the Scorpion hard. Strength of the Tsunami costs 7 with your Whispering Archive. Your Stronghold's Reaction produces 4 Gold for a Spell in the Combat Segment, even while bowed, and bowing it gives 4 more.",
             "Click Strength of the Tsunami in your hand, then click Natsumi to attach it to her. Tick both Library of Rebirth payment boxes, then click Use ability.",

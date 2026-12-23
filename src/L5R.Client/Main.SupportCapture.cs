@@ -236,9 +236,11 @@ public partial class Main
         await LoadSupportFixture(engine, 1);
         await SupportClick(_tiles.Single(t => t.Card.Id == region.Id));
         var option = Actions.First(a => a.Enabled && a.CardId == region.Id && a.Command?.AbilityId == "fallow-lands-reaction");
-        await SupportClick(StabilizationButton(ReactionOptionLabel(option))); // a reaction window labels its options "Use <card>" (ReactionOptionLabel), not the engine label
+        // Issue #1670: the table click selects the Reaction; "Play Reaction" opens its pane, and its commit reads "Resolve Reaction".
+        if (ReactionPick is null) await SupportClick(StabilizationButton(ReactionOptionLabel(option))); // a reaction window labels its options "Use <card>" (ReactionOptionLabel), not the engine label
+        await OpenSelectedReaction();
         SupportRequire(_chosen?.Command?.AbilityId == "fallow-lands-reaction", "Fallow Lands reaction did not open confirmation");
-        await SupportCapture("-reaction-confirm"); await SupportClick(StabilizationButton("Confirm action")); await EventFrames(25);
+        await SupportCapture("-reaction-confirm"); await SupportClick(StabilizationButton("Resolve Reaction")); await EventFrames(25);
         // The reaction window closes itself once nobody has a reaction left (with motion on, after its animation), so the probe proves the native click used the Region's reaction by the engine's own event.
         // The numeric -2 is not observable here any more: PendingAttack is gone once the window closes.
         bool FallowUsed() => View.Events.Any(e => e.Type == "abilityUsed" && e.Message.StartsWith("Lion: Fallow Lands"));
