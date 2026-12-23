@@ -2,7 +2,7 @@
 
 Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 merged in #1634 at b2397aab. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
 
-**Paused for owner review after Stage 1, first comparison.** Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
+**Active. Gideon Stage 1 retry.** Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
 
 ## Machine and corpus
 
@@ -40,6 +40,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-21 23:33 UTC. At 292/2,052 strength records there were six time cutoffs. The Mac runner shared this machine during part of the block. The CI job at e32121e2 failed on a 10-second HTTP timeout during room creation in AuthorizationAndPrivacy. All five policy cases passed there and the Windows checks passed. Recheck the failed job with the arena idle. Keep all games and record the overlap.
 - 2026-12-22 01:41 UTC. The owner asked to pause as soon as the current games are recorded for morning review. Finish only the existing 2,052 games. Keep every failure, record the fixed results and stop. No retry, new comparison, further CI runs, promotion or opening of the sealed set before resumption.
 - 2026-12-22 04:56:15 UTC. Block 13300 finished in 6:26:52 with 684 records per group, 2,052 total. Proxysearch 361/677 (53.32%), Proxy 227/677 (33.53%), Hard control 337/672 (50.15%). Paused for morning review. Results and handoff retained locally.
+- 2026-12-23 15:47 UTC. Owner resumed. Read the original Gideon brief da64c2e0 on main 8732a75c. The missing tables are resolved. Index unchanged, 124 diagnosis and 34 sealed. Registered 13500, 13600 and 13700 for timing, behaviour and Conan strength respectively. Use 1942b8a7 for the frozen controls. No Highlander freeze yet.
 
 ## Gates
 
@@ -68,4 +69,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Paused at the owner’s request. Keep the 34 replays sealed. The first fixed sample is closed. Review the Stage 1 results and the Mac CI failure before any further work. No retry or release has started.
+Fit the registered binary decision and check for a gain before running any additional games. Recheck the room-creation timeout with no competing tournament.

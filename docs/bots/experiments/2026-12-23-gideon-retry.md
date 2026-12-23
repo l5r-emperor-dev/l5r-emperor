@@ -1,0 +1,15 @@
+# Gideon Stage 1 retry, registered December 23
+
+Tracking issue #1633 and draft #1641. Start 15:47 UTC at campaign counter 1,377,373. Integrated main 8732a75c at eafe52be. The December 22 brief from da64c2e0 supersedes the transcription. Highlander is still in development. Conan is Gate 0 Hard at e4a50ad6, preserved with the Stage 1 harness at 1942b8a7. The newer engine changes attacking offers, purchases and card data. Use the preserved engine for the registered Conan comparison, and record the current build separately when comparing with Highlander. No practice change.
+
+## One change of model form
+
+Hypothesis. A pass can outrank all the individual actions while the evidence in favour of acting is strong. The first Proxy proposed 592 passes on 895 favourable battle decisions where Mendon passed 462 times. The expected count from its probabilities was 454. It also chose 784 passes on 1,835 occasions when Mendon acted at Action priority.
+
+Fit a binary decision to pass or intervene for Action and Battle menus with both types of choice. Use visible pass features and pooled features of the available actions, including which effects are available, cost and tactical opportunities. Each position gets one vote. Keep the prior group assignments and the original conditional ranking within each group. Renormalise within groups to obtain a probability for each command. Test a direct majority decision and a conservative variant that gives a pass some credit for uncertainty over distinct actions. The latter requires action probability above 0.65 to override a pass that leads the individual alternatives. No card identity, inferred intentions, access to hidden cards, search or evaluation changes. Use L2 8. If overfitting, simplify by increasing shrinkage to 32. No arena-based selection.
+
+Use the same 124 games, 16 omitted Strongholds, 10,371 positions, frozen comparator and conditional fits. The first trial's games are excluded. Compare strict, pooled and interchangeable agreement, likelihood and non-pass matches. Retain only a model beating 5,907 pooled matches and 3,423 non-pass matches, meeting 1A in full and with at most a five-point fit gap. Among eligible variants use most pooled matches, then most non-pass matches. If none qualify record that outcome before any arena spend. Estimate under 30 minutes for the binary fits.
+
+## Fresh games if selected
+
+Use the original speed design on 13500, followed by the same 124 diagnosis triples on 13600, then the same three development arms of 684 games each on 13700. Same samples, controls, seats, limits and scoring as the first trial. No extensions. Speed at most 1.5 times Contender. All five original behaviour measures, four closer to Mendon required. Incomplete remains unpassed. Strength at least 65% of decided games against Conan. Show Wilson intervals and exact two-sided sign tests on paired flips. Check divergent controls and report every failure. Estimate 2–20 minutes, 3–8 hours and 7–24 hours respectively. Register the separate Highlander comparison before starting it. No sealed games until the stopping rule.
