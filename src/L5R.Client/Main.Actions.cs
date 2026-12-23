@@ -54,6 +54,7 @@ public partial class Main
         if (RenderDecisionChooser()) { RenderReactionDecline(); AddDecisionReviewNavigation(); return; }
         if (RenderMovement()) return;
         if (RenderAttackTargets()) return;
+        if (RenderSequencedAttackTarget()) return; // issue #1666: Engulfing Flames' second target
         if (RenderReactionFlow()) { AddDecisionReviewNavigation(); return; }
         if (RenderBattleFlow()) { AddDecisionReviewNavigation(); return; }
         if (PresentationBusy)
@@ -111,15 +112,16 @@ public partial class Main
             if (_chosen is null && View.PendingChoice is null) AddUnderList(details, _selected); // issue #1572: the cards under it (The Tachikaze's Followers), above the scan so they are in view
             if (RestrictionRail.HasEffects(_selected)) details.AddChild(Palette.Wrapped(RestrictionRail.Describe(_selected), 17, Palette.Paper));
             if (CreatedCopyStatus.VisibleOn(_selected)) details.AddChild(CreatedCopyStatus.Explanation(_selected));
-            if (CardChanges.Entries(_selected).Length > 0)
-                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true,
-                    inspectSource: id => { if (FindCard(id) is { } source) SelectCard(source); }));
-            // Copies use ordinary engine actions; keep those controls near their result summary.
+            // Copies use ordinary engine actions; keep those controls near their result summary. Mendon: a copied ability (Isawa Mina's, copied by Isawa Ikariya through Extending
+            // Influence) was not seen when Ikariya was selected -- the tall "Currently copied" panel pushed the buttons below the sidebar's fold -- so the actions come first, then the summary.
             if (_chosen is null && View.PendingChoice is null && CardChanges.Entries(_selected).Any(e => e.Copied))
             {
                 foreach (var action in Actions.Where(a => a.CardId == _selected.Id && a.Type is not "proclaim" && Listable(a))) AddAction(details, action);
                 cardActionsRendered = true;
             }
+            if (CardChanges.Entries(_selected).Length > 0)
+                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true,
+                    inspectSource: id => { if (FindCard(id) is { } source) SelectCard(source); }));
             var artwork = CardTile.Artwork(def);
             if (artwork is not null)
             {
@@ -204,7 +206,7 @@ public partial class Main
         var choice = _chosen!;
         var reviewedVersion = choice.Command?.ExpectedVersion ?? View.Version;
         var quote = choice.Quote!;
-        var variants = Actions.Where(a => a.Type == choice.Type && a.CardId == choice.CardId && a.Quote is not null).ToArray();
+        var variants = OfferedPurchaseVariants(choice); // issue #1651: no Proclaim that gains nothing
         _inspector.AddChild(Palette.Text(choice.Type == "recruitReserve" ? "RESERVE RECRUIT OPTIONS" : "PURCHASE OPTIONS", 11, Palette.Gold));
         if (variants.Length > 1)
         {
@@ -444,6 +446,7 @@ public partial class Main
         var answeredAll = !needsProvince && !needsPlayer && !needsTarget && !needsChoice;
         if (IsProvinceTarget(action) && (askProvince || answeredAll)) RenderProvincePicker(action);
         if (PlayerTargetActive && (askPlayer || answeredAll)) RenderPlayerPicker(action);
+        if (OwnDestinationActive && answeredAll) RenderOwnDestinationPicker(action); // issue #1672: the province the target is put into
         if (DraftFocus is { } focus) RenderReactionFocus(focus); // issue #1380: "Select a moving Personality", the affected cards first and one pre-selected
         else if (targets.Length > 0 && (askTarget || answeredAll))
         {
@@ -527,8 +530,9 @@ public partial class Main
             var choices = Actions.Where(a => a.CardId == option.CardId && a.AlternativeCost?.AbilityId == cost.AbilityId).ToArray();
             var representative = choices.FirstOrDefault(a => a.Enabled) ?? option;
             var performers = choices.Select(a => a.AlternativeCost!.PerformerId).Distinct().ToArray();
-            var grouped = SidebarSkin.Button(cost.ActionLabel + (performers.Length == 1 && cost.PerformerId is { } id && FindCard(id) is { } performer ? " · " + performer.Definition?.Name : ""), () =>
+            var grouped = SidebarSkin.Button((IsReactionPick(representative) ? "✓  " : "") + cost.ActionLabel + (performers.Length == 1 && cost.PerformerId is { } id && FindCard(id) is { } performer ? " · " + performer.Definition?.Name : ""), () =>
             {
+                if (ReactionPickable(representative)) { PickReaction(representative, () => { SelectReactionSource(representative); Choose(representative); }); return; } // issue #1670
                 SelectReactionSource(representative); Choose(representative);
             });
             grouped.SetMeta("alternative_cost_group", key); grouped.Disabled = !representative.Enabled || !DecisionCanSubmit;
@@ -540,11 +544,12 @@ public partial class Main
         }
         var label = option.Type == "discardProvince" ? "Discard" : option.Type is "purchase" or "recruitReserve" ? "Review payment…" : Placard(option);
         if (View.ReactionPresentation is not null && option.Type is "useAbility" or "playStrategy" or "equip")
-            label = ReactionOptionLabel(option);
+            label = (IsReactionPick(option) ? "✓  " : "") + ReactionOptionLabel(option);
         var button = SidebarSkin.Button(label, () =>
         {
             SelectReactionSource(option);
             if (option.Type == "useAbility" && View.PendingChoice?.Type is "bowReaction" or "beforeActionReaction" && option.TargetIds is { Length: 0 } && option.Focus is null && option.Command is { } reaction && QuoteFor(option) is null) _ = Submit(reaction);
+            else if (ReactionPickable(option)) PickReaction(option, () => Choose(option)); // issue #1670: the click selects; "Play Reaction" opens it
             else if (_chosen is null && View.PendingChoice is null && option.Type is "equip" or "playStrategy" or "useAbility" && IsOwnHandCard(option.CardId) && option.Command is not null) BeginPlayPrompt(option); // a reaction window's options are already a deliberate pick
             else if (option.Type is "purchase" or "recruitReserve" or "equip" or "playStrategy" or "attack" or "assignDefense" or "discardHand" or "useAbility" or "chooseOpponentPayment") Choose(option);
             else if (option.Type == "discardProvince") ConfirmDiscardProvince(option);

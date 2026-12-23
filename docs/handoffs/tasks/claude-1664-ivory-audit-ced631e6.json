@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Ivory-vs-Emperor audit (ruling R-118): all 88 published cards sharing a name with an Ivory Edition printing were read from their Emperor-era scans. Corrected to the scans: Kitsu Miro cost 7 (was 5), Yasuki Tono 4 (2), Togashi Korimi 7 (5); Bounty Hunter Honor Requirement 1 and Oriole Imperial Vanguard 2 (were none); Shiho was #1659. Every other cost and the two Followers' costs match. stat_corrections.py adds a stat Oracle does not record (empty oracle_value). New PrintingCorrections.cs holds every printing-correction gate (Shiho's moved there): rules revision 19 keeps the old numbers for recorded games, read by CardGoldCost, PrintedGoldCost and every Follower Honor Requirement check.",
+  "validation": "New suite printing-corrections 3/3. forgotten-legacy-batch-2 19/19, embers-of-war-batch-2 14/14, core/FollowerHonorRequirementAudit (both updated for the new numbers). Content unittests 209 OK (library matches published, Honor Requirement included). dotnet format verify: clean. bash tools/check.sh --skip-client: All requested checks passed. ReplayCheck: 175 replays legal. The 5 discrepancies were re-read by hand from the scans.",
+  "remaining": "Scan readings for the 82 matching cards came from three parallel readers; only the discrepancies were re-read by hand. No in-game check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1664",
+  "branch": "claude/1664-ivory-audit",
+  "updated": "2026-12-22T15:23:44.674707+00:00"
+}

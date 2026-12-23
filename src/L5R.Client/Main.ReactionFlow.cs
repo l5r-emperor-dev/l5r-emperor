@@ -142,8 +142,67 @@ public partial class Main
     private bool HasContextualReactionDecline => View.ReactionPresentation is { DeclineLabel.Length: > 0 } &&
         Actions.Any(a => a.Type == "declineReaction" && a.Enabled && a.Command is not null);
 
+    // ---- issue #1670 (Mendon): the window's one primary button says what the next click does ----
+    // Nothing chosen: "Pass Reaction" ("Pass Reactions" when this player is offered two or more usable Reactions; only the viewer's own options are counted). A Reaction clicked in the list
+    // or on the table is selected, and the button reads "Play Reaction", which opens its target/payment step; that step's commit, the last click before the engine applies the Reaction,
+    // reads "Resolve Reaction". A Reaction with nothing left to choose reads "Resolve Reaction" as soon as it is selected. Clicking the selected Reaction again clears the selection.
+    private const string PlayReaction = "Play Reaction", ResolveReaction = "Resolve Reaction";
+    private ActionOption? _reactionPick;
+    private Action? _reactionPickPlay;
+    private long _reactionPickVersion = -1;
+
+    private bool ReactionPickable(ActionOption option) => ReactionFlowOwnsControls && _chosen is null && View.PriorityPlayerId == View.ViewerId
+        && option.Type is "useAbility" or "playStrategy" or "equip" && option.Enabled && option.Command is not null;
+
+    private ActionOption? ReactionPick => _reactionPick is { } pick && _reactionPickVersion == View.Version && ReactionFlowOwnsControls && _chosen is null
+        && View.PriorityPlayerId == View.ViewerId && Actions.Contains(pick) ? pick : null;
+
+    private bool IsReactionPick(ActionOption option) => ReactionPick is { } pick && pick == option;
+
+    private void PickReaction(ActionOption option, Action play)
+    {
+        if (!DecisionCanSubmit) return;
+        if (IsReactionPick(option)) { _reactionPick = null; _reactionPickPlay = null; }
+        else { _reactionPick = option; _reactionPickPlay = play; _reactionPickVersion = View.Version; SelectReactionSource(option); }
+        RenderInspector(); Highlight();
+    }
+
+    // Nothing left to choose: no target, focus, performer or player among several, no Gold, no alternative cost, no movement or multi-target step.
+    private bool ReactionNeedsNoChoice(ActionOption option) => option.Command is { CardIds: null } command && option.AlternativeCost is null && option.Focus is null && !option.NewTarget
+        && !(option.CardId is { } sourceId && FindCard(sourceId) is { } source && IsSupportCard(source)) // a Region's or Holding's pane shows its cost before Resolve
+        && option.Movement is null && option.TargetIds is not { Length: > 0 } && !IsProvinceTarget(option) && !HasMultiTargets(option) && QuoteFor(option) is null
+        && command.Provinces is not { Length: > 1 } // a Reaction moving a card to a battlefield of the player's choice
+        && (NamesItsPlayer(option) // Core's outcome labels (Armor of the Heavens' "Opponent Loses 2 Honor") are each a complete choice
+            || !Actions.Any(a => !ReferenceEquals(a, option) && a.Enabled && a.CardId == option.CardId && a.Type == option.Type && a.Command?.AbilityId == command.AbilityId));
+
+    private int OwnUsableReactions() => Actions.Where(a => a.Enabled && a.Command is not null && a.Type is "useAbility" or "playStrategy" or "equip")
+        .Select(a => (a.CardId, a.Command!.AbilityId)).Distinct().Count();
+
+    private string PassLabel(string label) => label.StartsWith(MatchEngine.PassReactionLabel, StringComparison.Ordinal) && OwnUsableReactions() >= 2
+        ? "Pass Reactions" + label[MatchEngine.PassReactionLabel.Length..] : label;
+
+    private bool RenderReactionPick()
+    {
+        if (ReactionPick is not { } pick) return false;
+        var resolve = ReactionNeedsNoChoice(pick);
+        var note = Palette.Wrapped((resolve ? "Resolving applies this Reaction now." : "Playing opens its choices; Resolve Reaction applies it.") + " Click the Reaction again to clear the selection.", 16, Palette.PaperDim);
+        note.Name = "ReactionPickNote"; _decisionActions.AddChild(note);
+        var button = SidebarSkin.Button(resolve ? ResolveReaction : PlayReaction, () =>
+        {
+            if (ReactionPick is not { } current) return;
+            _reactionPick = null;
+            if (ReactionNeedsNoChoice(current)) _ = Submit(current.Command!);
+            else _reactionPickPlay?.Invoke();
+            _reactionPickPlay = null;
+        }, true);
+        button.Name = resolve ? "CommitAction" : "ReactionPlay"; button.Disabled = !DecisionCanSubmit;
+        _decisionActions.AddChild(button);
+        return true;
+    }
+
     private void RenderReactionDecline()
     {
+        if (_chosen is null && RenderReactionPick()) return;
         // Issue #1538: a trait without "may" that can be used holds the window; Core lists the pass disabled with why, and the player sees that instead of a pass button.
         if (_chosen is null && View.ReactionPresentation is { DeclineLabel.Length: > 0 } && !HasContextualReactionDecline
             && Actions.FirstOrDefault(a => a.Type == "declineReaction" && !a.Enabled && a.Reason is { Length: > 0 }) is { } held)
@@ -157,7 +216,7 @@ public partial class Main
             var presentation = View.ReactionPresentation!;
             var consequence = Palette.Wrapped(presentation.DeclineConsequence, 16, Palette.PaperDim);
             consequence.Name = "ReactionDeclineConsequence"; _decisionActions.AddChild(consequence);
-            var label = presentation.DeclineLabel;
+            var label = PassLabel(presentation.DeclineLabel);
             // The public contract keeps an unplayed hand source unnamed. Only its
             // deciding owner can name this single ordered item from their own view.
             if (View.PendingChoice is { Type: "beforeBattleReaction", CardId: { } id } pending &&
@@ -195,7 +254,7 @@ public partial class Main
         return label;
     }
 
-    // Issue #962: during a reaction window the card a reaction belongs to is clicked on the table. A click prepares the reaction (the "Play Reaction" press commits it); in the announce and order steps
+    // Issue #962: during a reaction window the card a reaction belongs to is clicked on the table. A click selects the reaction (issue #1670: "Play Reaction" opens it, "Resolve Reaction" commits it); in the announce and order steps
     // of a window both players hold a Reaction for, a click announces, retracts or orders the card's one Reaction. Passing, declining and "Done announcing" stay as buttons.
     private static bool IsReactionOrderingOption(ActionOption a) => a.Type is "reactionAnnounce" or "reactionUnannounce" or "reactionOrder";
 
@@ -218,7 +277,9 @@ public partial class Main
         var choices = PlayChoices(card);
         if (choices.Length == 0) return false;
         if (choices.Length > 1) { SetNotice("This card has more than one reaction available. Choose one in the list on the right."); _selected = card; RenderInspector(); Highlight(); return true; }
-        StartPlay(choices[0]);
+        var choice = choices[0];
+        if (ReactionPickable(choice.Option)) PickReaction(choice.Option, () => StartPlay(choice)); // issue #1670: the click selects; "Play Reaction" opens it
+        else StartPlay(choice);
         return true;
     }
 
@@ -283,13 +344,13 @@ public partial class Main
         };
     }
 
-    // The stateful action button: while a reaction window is open, committing a prepared reaction reads "Play Reaction"; the window's own decline reads
-    // "Skip Reaction" before anything is played and "Resolve Reaction" once the round is closing (both come from Core's presentation metadata).
+    // The stateful action button: while a reaction window is open, committing a prepared reaction reads "Resolve Reaction" (issue #1670: the last click before the engine applies it);
+    // the window's own decline reads "Pass Reaction", or "Pass Reaction · close round" once the round is closing (both from Core's presentation metadata).
     // Issue #1509: an option Core marks as choosing a new target for an announced action (a redirecting Reaction's chosen card, No Hiding Place's Attack target) reads "Confirm New Target".
     private const string ConfirmNewTarget = "Confirm New Target";
     private string CommitButtonLabel(ActionOption action) => action.NewTarget ? ConfirmNewTarget :
         View.ReactionPresentation is { DeclineLabel.Length: > 0 } && View.PendingChoice is not null && action.CardId is not null && action.Command is not null
-            && action.Type is "useAbility" or "playStrategy" ? "Play Reaction" : CommitActionLabel(action);
+            && action.Type is "useAbility" or "playStrategy" ? ResolveReaction : CommitActionLabel(action);
 
     private sealed record ReactionSubmission(long Version, int PlayerId, string? CardId, string Name, long EventSequence);
     private ReactionSubmission? _reactionSubmission;

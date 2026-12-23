@@ -30,11 +30,11 @@ public sealed partial class MatchEngine
         int? max = null;
         void Cap(int value) => max = max is int current ? Math.Min(current, value) : value;
         // Times of Strife (issue #259): global, and a ceiling only.
-        if (ControlsEventEffect(0, "times-of-strife") || ControlsEventEffect(1, "times-of-strife")) Cap(province.PrintedStrength);
+        if (ControlsEventEffect(0, "times-of-strife") || ControlsEventEffect(1, "times-of-strife")) Cap(province.PrintedStrength ?? 0);
         // Ancient Feud (issue #418): "This battlefield's province has a maximum strength equal to its base strength" -- while the Terrain is in play there.
-        if (ProvinceIsBattlefieldOfCurrentBattle(province) && TerrainsAtBattlefield(province.Index).Any(t => Definition(t).Effect == "ancient-feud")) Cap(province.PrintedStrength);
-        if (Wave734ProvinceCapped(province)) Cap(province.PrintedStrength); // Mumoku no Oni, Shosuro Tanihara (issue #734): "While attacking at a battlefield, its Province has a maximum strength equal to its printed strength."
-        if (P4ProvinceCapped(province)) Cap(province.PrintedStrength); // The Snow Has Teeth (issue #503): "a maximum strength equal to its base strength until the end of the battle".
+        if (ProvinceIsBattlefieldOfCurrentBattle(province) && TerrainsAtBattlefield(province.Index).Any(t => Definition(t).Effect == "ancient-feud")) Cap(province.PrintedStrength ?? 0);
+        if (Wave734ProvinceCapped(province)) Cap(province.PrintedStrength ?? 0); // Mumoku no Oni, Shosuro Tanihara (issue #734): "While attacking at a battlefield, its Province has a maximum strength equal to its printed strength."
+        if (P4ProvinceCapped(province)) Cap(province.PrintedStrength ?? 0); // The Snow Has Teeth (issue #503): "a maximum strength equal to its base strength until the end of the battle".
         return max;
     }
 

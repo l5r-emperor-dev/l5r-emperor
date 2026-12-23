@@ -14,7 +14,8 @@ Mendon asked for every wired card and every library card to be checked against e
 
 **Rulings on the two open items (Mendon, 2026-11-02).**
 - **Ikoma Shika costs 4.** The wired card and the pinned Lion/Crane deck were right; Oracle's 2 is wrong. `content/oracle/stat-corrections.json` records it and `tools/content/stat_corrections.py` applies it to the card library and deck pool (the raw Oracle snapshots keep Oracle's value).
-- **A Game of Dice: the cost printed inside the Limited action is its Gold Cost.** It is wired with Gold Cost 3 (it was 0, so it was free) and is priced exactly as a card with a central cost, as A Small Favor already is. `ForgottenLegacyBatch3Tests.GameOfDiceCostTerms` checks it against Mysterious Deaths: with Yoritomo Kanaye - exp ("Actions on your Strategies cost 1 less Gold") in play A Game of Dice goes 3 to 2 and Mysterious Deaths 6 to 5.
+- **Superseded 2026-12-22 (issue #1653): A Game of Dice costs 0.** The "Limited, 3 Gold" text below is the later Ivory Edition reprint's; the Forgotten Legacy printing in the game prints 0 Gold and no cost in its Limited action, and no Emperor-era errata was found. `stat-corrections.json` records it; `GameOfDiceCostTerms` is removed.
+- ~~**A Game of Dice: the cost printed inside the Limited action is its Gold Cost.** It is wired with Gold Cost 3 (it was 0, so it was free) and is priced exactly as a card with a central cost, as A Small Favor already is. `ForgottenLegacyBatch3Tests.GameOfDiceCostTerms` checks it against Mysterious Deaths: with Yoritomo Kanaye - exp ("Actions on your Strategies cost 1 less Gold") in play A Game of Dice goes 3 to 2 and Mysterious Deaths 6 to 5.~~
 - **Kaiu Iemasa:** the report is withdrawn; no change.
 
 `tools/content/test_library_matches_published.py` now has no exceptions: the library, the wired cards, their numbers and their text agree.

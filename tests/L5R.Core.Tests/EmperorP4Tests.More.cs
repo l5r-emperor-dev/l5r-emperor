@@ -107,6 +107,9 @@ internal static partial class EmperorP4Tests
         Check(!C(e, ninja).Bowed && !C(e, ninjaFollower).Bowed, "he moved: his unit straightened");
         var choices = ChoiceIds(e, 1);
         Check(choices.Contains("discard-0-1") && choices.Contains("discard-1-0") && !choices.Contains("none"), "any province card, and a card must be discarded: " + string.Join(",", choices));
+        // Issue #1672: each answer names its province, so a click on that province on the table answers.
+        Check(e.QueryActions(1).Single(a => a.Command?.Choice == "discard-0-1") is { ProvinceOwner: 0, Provinces: [1] } && e.QueryActions(1).Single(a => a.Command?.Choice == "discard-1-0") is { ProvinceOwner: 1, Provinces: [0] },
+            "Asset Denial's answers name whose province and which");
         Choose(e, 1, "discard-0-1");
         Check(e.State.Cards[provinceCard].Zone is Zone.DynastyDiscard or Zone.FateDiscard, "the province card was discarded");
         Check(e.State.Players[0].Provinces[1].CardId is not null && e.State.Players[0].Provinces[1].CardId != provinceCard, "and the province refilled");

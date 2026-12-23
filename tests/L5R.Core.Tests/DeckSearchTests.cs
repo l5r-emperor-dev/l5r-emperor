@@ -346,6 +346,7 @@ internal static class DeckSearchTests
             var options = e.QueryActions(0).Where(a => a.Type == "chooseSearchProvince").ToArray();
             Equal(string.Join(",", options.Select(a => a.Command!.Province).Order()), "0,3", "Only provinces that are not destroyed and hold no Region are offered");
             Check(options.All(a => a.Gold is null && a.Enabled), "A free Region needs no payment panel");
+            Check(options.All(a => a.ProvinceOwner == 0 && a.Provinces is [var p] && p == a.Command!.Province), "Each answer names its own province, for a click on the table (issue #1672)");
             Check(e.State.Players[0].DynastyDeck.Any(id => e.State.Cards[id].DefinitionId == FallowLands), "The Region is still in the deck until it is attached");
             Reject(e, ChooseProvince(e, 1)); // already has a Region
             Reject(e, ChooseProvince(e, 2)); // destroyed

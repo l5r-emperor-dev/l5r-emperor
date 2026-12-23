@@ -63,6 +63,14 @@ public sealed partial class MatchEngine
             ? [(false, short_), (true, short_), (false, !short_), (true, !short_)]
             : [(true, short_), (false, short_), (true, !short_), (false, !short_)];
     }
+
+    /// <summary>Issue #1651 (Mendon): Proclaiming this Personality would gain the player no Honor -- the gain FinishProclaim makes (Personal Honor, Hotei's Contentment, Wave 829's bonus)
+    /// is 0 and Doji Hakuseki ("After you Proclaim another Personality: Gain 1 Honor") is not in play. Such a Proclaim only spends the turn's Proclaim, so a client buys him with the
+    /// Clan discount and offers no Proclaim, and the bots buy him with the discount (issue #1658). The engine still accepts a full-cost purchase (replays). Mendon (issue #1658): Hakuseki is
+    /// the only Emperor card that makes it worth Honor; Kuroko's "After you Proclaim Susumu Takuan" is not, as no Susumu Takuan is legal in Emperor.</summary>
+    private bool ProclaimGainsNoHonor(int playerId, CardInstance card) =>
+        Definition(card).PersonalHonor + HoteiProclaimBonus(playerId, card) + Wave829PersonalHonor(card) <= 0
+        && !_state.Cards.Values.Any(c => c.OwnerId == playerId && InPlay(c) && c.Id != card.Id && Definition(c).Effect == Wave740Abilities.HakusekiEffect);
 }
 
 public sealed partial class MatchEngine

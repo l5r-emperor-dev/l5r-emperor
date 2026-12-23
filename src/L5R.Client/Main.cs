@@ -675,7 +675,10 @@ public partial class Main : Node
         if (_session.Busy || PresentationBusy || _playHeld || _endingDragPress) return;
         // Issues #950 and #958: Dark Experiments' province decision is a generic decision, which would take every card click. The card sitting in a province stands for that province, as it does for every other province choice.
         if (EventProvinceChoiceActive && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } eventProvince) { SelectProvince(card.OwnerId, eventProvince); return; }
+        // Issue #1672: a pending answer naming a province (Tested Land, Your Clan Needs You, Asset Denial ...) takes a click on the card sitting in that province.
+        if (card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } pendingProvince && SelectPendingProvince(card.OwnerId, pendingProvince)) return;
         if (SelectEventCard(card) || SelectPendingCandidate(card) || SelectAlternativeCostCard(card)) return;
+        if (SelectSequencedTargetCard(card)) return; // issue #1666: Engulfing Flames' second target is selected on the table too
         if (SelectMultiCard(card)) return;
         if (SelectDiscardCard(card)) return;
         if (SelectReactionSourceCard(card)) return; // issue #962: a reaction's card is clicked on the table
@@ -712,7 +715,7 @@ public partial class Main : Node
         // Issue #960: while a player is being chosen, either player's stronghold stands for that player (the clan plaque does the same).
         if (StrongholdOwner(card) is int strongholdPlayer && ChoosePlayerTarget(strongholdPlayer)) return;
         // Issue #958: while a province is being chosen, the Dynasty card or Region sitting in a province stands for that province (a card that is itself a legal target or performer was taken above).
-        if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
+        if ((ProvinceTargetActive || MultiProvinceActive || ProvinceSetActive || OwnDestinationActive) && card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } cardProvince)
         { SelectProvince(card.OwnerId, cardProvince); return; }
         if (_chosen is not null && ClickablePaymentMethods(card).Length > 0) // the engine names the sources: your own, or a Holding lent to you (Black Riders, Inoue)
         {
@@ -773,6 +776,8 @@ public partial class Main : Node
             tile.LegalTarget |= View.PendingChoice?.Type == "beforeActionReaction" && tile.Card.Id == View.PendingChoice.CardId;
             tile.LegalTarget |= GenericDecisionActive && View.PendingChoice?.Type == "attackTargetSelect" && Actions.Any(a => a.NewTarget && a.Command?.TargetId == tile.Card.Id); // issue #1509: the cards the Attack may target now
             tile.DecisionSelected |= GenericDecisionActive && (tile.Card.Id == _decisionSelection?.Command?.TargetId || _decisionSelection?.DecisionCandidateIds?.Contains(tile.Card.Id) == true);
+            tile.LegalTarget |= IsSequencedTarget(tile.Card.Id); // issue #1666: the cards Engulfing Flames' Attack may target
+            tile.DecisionSelected |= SequencedAttackActive && tile.Card.Id == _sequencedPick;
             tile.LegalTarget |= _chosen?.TargetIds?.Contains(tile.Card.Id) == true && !ClickPaysOnceTargeted(tile.Card) || supportTargets.Contains(tile.Card.Id);
             tile.LegalTarget |= performerClicks.ContainsKey(tile.Card.Id) || reactionSources.Contains(tile.Card.Id);
             tile.LegalTarget |= focusCards.Contains(tile.Card.Id); // issue #1380: the cards a Reaction answers for
@@ -835,6 +840,7 @@ public partial class Main : Node
     {
         if (_shownOpen) ToggleShownCards(false);
         if (!option.Enabled || _session.Busy || PresentationBusy || _playHeld) return;
+        option = PreferredPurchase(option); // issue #1651 (Main.ZeroHonorRecruit.cs)
         // Issue #1380 (Main.ReactionFocus.cs): a Reaction that answers for affected cards starts on Core's first choice, the moving Personality, not on no target.
         if (FocusPreselection(option, keepTarget) is { } focused) { option = focused; keepTarget = true; }
         else if (option.Focus is not null && View.ReactionPresentation is not null) keepTarget = true;

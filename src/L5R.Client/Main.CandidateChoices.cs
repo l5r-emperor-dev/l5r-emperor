@@ -69,6 +69,9 @@ public partial class Main
         if (FocusStraightenChoice(card)) return true; // a remain-bowed card answered out of order (Main.StraightenChoice.cs)
         var matches = Actions.Where(a => a.Enabled && (a.DecisionCandidateIds?.Contains(card.Id) == true || a.Command?.TargetId == card.Id)).ToArray();
         if (matches.Length == 1) SelectCandidateOption(matches[0]);
+        // Issue #1672 (A Moving Battle): one answer per card and battlefield; the card is selected first, then the battlefield's province is clicked.
+        else if (matches.Length > 1 && matches.All(m => m.ProvinceOwner is not null && m.Command?.TargetId == card.Id))
+        { SelectCandidateOption(matches[0]); SetNotice("Now click the battlefield to move to, or choose it in the tray."); }
         else if (matches.Length > 1) SetNotice("This card has more than one option. Choose its method in the tray.");
         return true;
     }

@@ -144,7 +144,7 @@ public sealed partial class MatchEngine
                     var options = _state.Players.SelectMany(p => p.Provinces.Where(pr => !pr.Destroyed && pr.CardId is not null).Select(pr => (Player: p, Province: pr)))
                         .Select(x => new EffectOption($"discard-{x.Player.Id}-{x.Province.Index}",
                             $"Discard the card in {x.Player.Name}'s province {x.Province.Index + 1} ({(Card(x.Province.CardId).FaceUp ? Definition(Card(x.Province.CardId)).Name : "face-down")})",
-                            [$"{P4ProvinceDiscardEffect}{x.Player.Id}:{x.Province.Index}"])).ToArray();
+                            [$"{P4ProvinceDiscardEffect}{x.Player.Id}:{x.Province.Index}"], ProvinceOwner: x.Player.Id, Province: x.Province.Index)).ToArray(); // issue #1672: a click on the province answers
                     SpendHandPlayedCard(player, source);
                     return BeginP4ListedChoice(command, player.Id, options, $"{name}: discard a card in a province.", consumedGrant, playedFromDiscard, opponentHonorBefore, bowedBefore, preExistingGrants);
                 }

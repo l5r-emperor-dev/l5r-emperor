@@ -367,7 +367,8 @@ public sealed class ProvinceState
     // bonus/etc. already mutate directly, in place). Set once at match setup, identically to Strength
     // there, and never touched again by anything -- the one stable value Times of Strife's own clamp
     // (EffectiveProvinceStrength) has to cap back down to.
-    public int PrintedStrength { get; set; }
+    // Null when nothing recorded it (a hand-built test position); 0 is a real printed strength (The Shadow's Lair, issue #1655).
+    public int? PrintedStrength { get; set; }
     public bool Destroyed { get; set; }
     public string? CardId { get; set; }
     // Issue #503 (EmperorP6.cs): Illusory Defense's created province "permanently does not hold Dynasty cards" (never refilled, nothing put into it); Dark Experiments' permanent mark ("until the
@@ -1415,7 +1416,9 @@ public sealed record PurchaseQuote(string CardId, int Cost, bool ClanDiscount, b
     bool ProclaimEligible, string? Error, PaymentOption[] Payments, string? Basis = null,
     // Authoritative methods for this payment, including a card's own production and Reaction's Gold used beside or instead of bowing (Seaside Bazaar, Luxurious Silk, Library of
     // Rebirth), Zlkyt's "destroy your Mine or Farm" (one per Holding, highest Gold Cost first, always last) -- each a source id Payments and GameCommand.SourceIds may name. Null only for older payloads.
-    PaymentSource[]? Sources = null);
+    PaymentSource[]? Sources = null,
+    // Issue #1651 (Mendon): this Proclaim would gain no Honor (0 Personal Honor, nothing adding to it, no "after you Proclaim" Honor). A client offers the Clan discount instead and no Proclaim.
+    bool ProclaimGainsNothing = false);
 public sealed record OverlayQuote(string CardId, string TargetId, int HigherLevel, int LowerLevel, string? Error);
 /// <summary>The one authoritative Gold quote (issue #303) for any action that costs Gold: recruiting,
 /// equipping, playing a Strategy and every costed ability. The client renders this and never derives a
@@ -1459,7 +1462,10 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     // Issue #1388: the pre-selected answer among a choice's options: the player himself for "choose a player who gains Honor", the opponent for "... who loses Honor" (PlayerChoiceDefaults.cs).
     bool Default = false,
     // Issue #1509: committing this option chooses a new target for an action already announced (No Hiding Place's Attack target step, a redirecting Reaction's chosen card): NewTargetChoices.cs.
-    bool NewTarget = false)
+    bool NewTarget = false,
+    // Issue #1672: a complete pending answer that names a province (Tested Land's, a deck-searched Region's, Your Clan Needs You's, Asset Denial's discard, A Moving Battle's or Aroru's
+    // battlefield): whose province it is, with its index in Provinces, so a client can take a click on that province on the table as this answer. Null for every other option.
+    int? ProvinceOwner = null)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an
@@ -1478,7 +1484,9 @@ public sealed record ReactionFocusChoice(string CardId, bool Affected, GameComma
 /// <param name="TargetId">Issue #1507: the Attack's target when it is already chosen (an announced Attack); null while the player is still choosing.</param>
 /// <param name="DestroysTargets">Issue #1507: the targets this Attack would destroy at its current strength if nothing changes it (no Reaction): for an announced Attack its target or none,
 /// for an Attack being chosen each legal target that would be destroyed. Null when the strength is only known later (a Gold amount chosen while paying, tokens destroyed as a cost).</param>
-public sealed record AttackCueView(string Kind, string SourceId, string? TargetId = null, string[]? DestroysTargets = null);
+/// <param name="DestroysByGold">Issue #1666: for an Attack whose strength is the Gold the player chooses to pay (Deliberations), DestroysTargets for each amount the player may choose; null otherwise.
+/// A client shows the entry for the amount being paid; it never prices the Attack itself.</param>
+public sealed record AttackCueView(string Kind, string SourceId, string? TargetId = null, string[]? DestroysTargets = null, Dictionary<int, string[]>? DestroysByGold = null);
 /// <summary>Proposed movement only: reactions may prevent each arrival independently. FixedMoverIds names the source/performer units;
 /// TargetMoves adds the command's selected target. Destinations remain in ActionOption.Provinces. No card-rule inference belongs in the UI.</summary>
 public sealed record MoveDestinationView(int DefenderId, string[] FixedMoverIds, bool TargetMoves);

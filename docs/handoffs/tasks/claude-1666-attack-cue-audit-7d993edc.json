@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Attack tabs for every Strategy Attack (#1666). Unseen Assailant compared against Chi is aimed on the Attack target screen with its Ranged tab; destruction predictions now read the player's 'may compare' choice (Chi, Gold Cost, base Force). Audit of all 33 playable Strategy cards printing an Attack: Engulfing Flames' second target uses a new Attack target screen (select, katana, Confirm attack); Deliberations' katana follows the Gold paid (AttackCueView.DestroysByGold; shared GoldPricedAttackStrength for Deliberations, Celestial Sword of the Mantis, Hiromi); Power of Strength shows its tab while its targets are chosen and the katana at the bow choice; performer-less Strategy Attacks mount the tab on the target (Mendon's choices, docs/decisions/2026-12-22-strategy-attack-tabs.md). Flow summary no longer shows card ids.",
+  "validation": "attack-cue-audit 5/5 (fails 2/5 with the compare-choice fix reverted); tools/check-attack-targets-ui.sh all five modes passed natively, incl. new 'strategies'; bash tools/check.sh --skip-client passed; ReplayCheck 175 legal; dotnet format whitespace clean",
+  "remaining": "At Power of Strength's bow choice the card-choice tray can cover the performer's tab until the camera is moved. No human playtest yet.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1666",
+  "branch": "claude/1666-attack-cue-audit",
+  "updated": "2026-12-22T17:44:04.344080+00:00"
+}

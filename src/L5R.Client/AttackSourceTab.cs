@@ -11,6 +11,8 @@ public partial class AttackSourceTab : Control
     public Func<AttackCueView, Rect2?>? Placement { get; set; }
     public Action<AttackCueView?, Rect2, float>? Arrange { get; set; }
     public bool ReducedMotion { get; set; }
+    /// <summary>Issue #1666: the tab sits against the Attack's target (a Strategy's Attack with no performer), so it slides out of the target's edge on its right side.</summary>
+    public bool Inbound { get; set; }
     public AttackCueView? Desired { get; set; }
     public AttackCueView? Current { get; private set; }
     public float Progress { get; private set; }
@@ -97,13 +99,13 @@ public partial class AttackSourceTab : Control
         if (destroys)
         {
             LayoutWidened(Current.Kind == "Ranged" ? RangedBox : MeleeBox);
-            _widened.Position = new Vector2(-Size.X * (1 - eased), 0);
+            _widened.Position = new Vector2((Inbound ? Size.X : -Size.X) * (1 - eased), 0);
         }
         else
         {
             _sprite.Texture = Current.Kind == "Ranged" ? _ranged : _melee;
             _sprite.Size = Size;
-            _sprite.Position = new Vector2(-Size.X * (1 - eased), 0);
+            _sprite.Position = new Vector2((Inbound ? Size.X : -Size.X) * (1 - eased), 0);
         }
         Show();
     }

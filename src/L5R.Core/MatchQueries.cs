@@ -155,8 +155,8 @@ public sealed partial class MatchEngine
             Dictionary<string, int>? assignments = null, string[]? cardIds = null, string? target = null)
             => new(type, playerId, _state.Version, id, sources, province, discount, allegiance, assignments, cardIds, target);
         void Add(string type, string label, GameCommand? command = null, string? reason = null, string? cardId = null, string[]? targets = null, int[]? provinces = null, PurchaseQuote? quote = null,
-            GoldQuote? gold = null, Dictionary<string, GoldQuote>? targetGold = null)
-            => result.Add(new(type, label, reason is null, reason, command, cardId, targets, provinces, quote, gold, targetGold));
+            GoldQuote? gold = null, Dictionary<string, GoldQuote>? targetGold = null, int? provinceOwner = null)
+            => result.Add(new(type, label, reason is null, reason, command, cardId, targets, provinces, quote, gold, targetGold) { ProvinceOwner = provinceOwner });
         // A Reaction offered inside a reaction window (an Invest, Singh Remnants' attach, ...): same one Gold
         // quote as every other costed action (issue #303), so the client shows the payment panel and the
         // command carries the engine's suggested sources. An unpayable cost is offered disabled with its
@@ -639,7 +639,7 @@ public sealed partial class MatchEngine
             foreach (var p in Player(playerId).Provinces.Where(p => !p.Destroyed && !HoldsNoDynasty(p))) // issue #503
                 // Hidden information: only a face-up card's name may be shown; a face-down card is never revealed by the prompt.
                 Add("chooseYourClanNeedsYouProvince", $"Place into province {p.Index + 1}" + (p.CardId is { } existingId ? Card(existingId).FaceUp ? $" (discarding {Definition(Card(existingId)).Name})" : " (discarding the face-down card)" : ""),
-                    Command("chooseYourClanNeedsYouProvince", province: p.Index));
+                    Command("chooseYourClanNeedsYouProvince", province: p.Index), provinces: [p.Index], provinceOwner: playerId); // issue #1672: a click on the province answers
         else if (_state.PendingChoice is { Type: "conqueror" })
         {
             foreach (var id in _state.PendingConqueror!.CandidateIds)
@@ -779,7 +779,7 @@ public sealed partial class MatchEngine
         {
             if (playerId == testedLand.PlayerId)
                 foreach (var province in TestedLandCandidates(playerId))
-                    Add("testedLandProvince", $"Tested Land: attach it to the enemy province {province.Index + 1}", new GameCommand("testedLandProvince", playerId, _state.Version, Province: province.Index), cardId: testedLand.CardId, provinces: [province.Index]);
+                    Add("testedLandProvince", $"Tested Land: attach it to the enemy province {province.Index + 1}", new GameCommand("testedLandProvince", playerId, _state.Version, Province: province.Index), cardId: testedLand.CardId, provinces: [province.Index], provinceOwner: 1 - playerId);
         }
         else switch (_state.Phase)
             {

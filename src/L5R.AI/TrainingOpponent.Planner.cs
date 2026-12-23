@@ -151,9 +151,13 @@ public static partial class TrainingOpponent
     {
         var quoted = x.Actions.Where(a => a.Type == "purchase" && a.CardId == card.Id && a.Quote is not null).Select(a => a.Quote!).ToArray();
         var eligible = quoted.Length > 0 ? quoted.Any(q => q.ProclaimEligible) : ClanAligned(card.Definition!, x.Self.Clan);
-        if (!eligible) return 0;
+        if (!eligible || PointlessProclaim(x, card.Id)) return 0;
         return x.Profile.StanceFor(x.Self.Honor, x.Opponent.Honor, Ready(x) - cost >= 2) switch { ProclaimStance.Prioritize => 40, ProclaimStance.Neutral => 20, _ => -10 };
     }
+
+    /// <summary>Issue #1658 (Mendon): the engine's quote says this card's Proclaim would gain no Honor (0 Personal Honor, no Doji Hakuseki in play), so paying full price for it buys nothing.</summary>
+    private static bool PointlessProclaim(Ctx x, string? cardId) =>
+        cardId is not null && x.Actions.Any(a => a.Type == "purchase" && a.CardId == cardId && a.Quote is { ProclaimEligible: true, ProclaimGainsNothing: true });
 
     /// <summary>The best set of row cards, by value, that the Gold sources can pay for with each card paid from its own group of sources.</summary>
     private static string[] Slate(Ctx x, PlanIntent intent, int[] sources)

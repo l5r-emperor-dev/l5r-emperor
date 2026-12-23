@@ -637,7 +637,7 @@ public sealed partial class MatchEngine
         var card = Card(search.SelectedCardId);
         foreach (var province in Player(playerId).Provinces.Where(p => !p.Destroyed && !HoldsNoDynasty(p))) // issue #503
             yield return new("chooseSearchProvince", $"Put {Definition(card).Name} into province {province.Index + 1}, face-up, discarding the card there", true, null,
-                new GameCommand("chooseSearchProvince", playerId, _state.Version, Province: province.Index), card.Id, Provinces: [province.Index]);
+                new GameCommand("chooseSearchProvince", playerId, _state.Version, Province: province.Index), card.Id, Provinces: [province.Index], ProvinceOwner: playerId); // issue #1672
     }
 }
 

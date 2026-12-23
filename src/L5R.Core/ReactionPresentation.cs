@@ -57,6 +57,10 @@ public sealed partial class MatchEngine
         return new(title, context, status, label, consequence, parent, nested);
     }
 
+    // Issue #1670 (Mendon): a window's plain pass reads "Pass Reaction"; the pass that closes the round (the other player already passed) "Pass Reaction · close round". "Resolve" is
+    // kept for the click that applies a Reaction. The client makes them plural from its own viewer's options only, so neither label depends on what a hand holds (#722).
+    public const string PassReactionLabel = "Pass Reaction", PassAndClose = "Pass Reaction · close round";
+
     private (string Label, string Consequence) ReactionDecline(PendingChoice pending, bool nested)
     {
         if (pending.Type == "beforeBattleReaction")
@@ -69,21 +73,21 @@ public sealed partial class MatchEngine
             return ("Finish Dynasty phase", "Declines these end-of-Dynasty responses and completes the Dynasty phase.");
         if (_state.ConsecutivePasses == 1)
         {
-            if (nested) return ("Resolve Reaction", "Closes this response round. The pending reaction and the original round continue in order.");
+            if (nested) return (PassAndClose, "Closes this response round. The pending reaction and the original round continue in order.");
             return pending.Type switch
             {
-                "attackReaction" => ("Resolve Reaction", "Closes this response round and continues the pending attack, including any remaining choices."),
+                "attackReaction" => (PassAndClose, "Closes this response round and continues the pending attack, including any remaining choices."),
                 "beforeActionReaction" or "additionalActionReaction" or "announceReaction" or "unimpeachableNameReaction" or "honorChangeReaction" or "proclaimNegateReaction"
-                    => ("Resolve Reaction", "Closes this response round and continues the pending action, including any remaining choices."),
+                    => (PassAndClose, "Closes this response round and continues the pending action, including any remaining choices."),
                 "duelReaction" when _state.PendingDuel is { Stage: "FocusEffectsReaction" }
-                    => ("Resolve Reaction", "Closes this response round and continues the duel's Focus Effects, including any remaining choices."),
-                "duelReaction" => ("Resolve Reaction", "Closes this response round and continues the duel."),
-                _ => ("Resolve Reaction", "Closes this response round and continues play, including any remaining choices.")
+                    => (PassAndClose, "Closes this response round and continues the duel's Focus Effects, including any remaining choices."),
+                "duelReaction" => (PassAndClose, "Closes this response round and continues the duel."),
+                _ => (PassAndClose, "Closes this response round and continues play, including any remaining choices.")
             };
         }
         if (SettledReactionWindows.Contains(pending.Type) && _state.PendingNegatableAbility is null)
-            return ("Skip Reaction", "Declines this opportunity. Any remaining responses happen before play continues.");
-        return ("Skip Reaction", "Declines this opportunity and gives the other player a response opportunity.");
+            return (PassReactionLabel, "Declines this opportunity. Any remaining responses happen before play continues.");
+        return (PassReactionLabel, "Declines this opportunity and gives the other player a response opportunity.");
     }
 
     private GameCommand? CurrentReactionCommand() => _state.PendingHonorChange?.Command ?? _state.PendingAnnouncedAction

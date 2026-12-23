@@ -201,6 +201,7 @@ public static class RuleRegistry
         R("hlAct", "search", "Highlander: Action-phase moves are searched, passing always among them"),
         R("hlActFar", "search", "Highlander: Action-phase playouts run through the bot's next attack"),
         R("hlActCost", "search", "Highlander: with hlAct, only a move that spends something is searched (equip, Gold cost, a Holding's ability)"),
+        K("hlActN", "search", "Highlander: an Action-phase search in which no move spends anything plays this many samples (off: lkN)"),
         K("lkTD", "search", "a defence search's time limit in seconds (lkT)"),
         R("hlDefPass", "search", "Highlander: not defending is always one of the defences searched"),
         R("hlDefFar", "search", "Highlander: defence playouts run through the bot's next attack"),

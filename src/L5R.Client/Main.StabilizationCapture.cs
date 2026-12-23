@@ -140,8 +140,12 @@ public partial class Main
                 if (!_captureMode.Contains("pass"))
                 {
                     await StabilizationClick(ReactionOption(option.CardId!, option.Command!.AbilityId!, option.Command.PerformerId));
-                    // Both reactions open their reviewed action first and execute on Confirm (the Tamoko reaction lists no plain targets, so it takes the same review path as the Hizumi bow).
-                    Check(View.Version == before, "Opening the reaction mutated the match"); GetViewport().GetTexture().GetImage().SavePng(_capturePath + ".target.png"); await StabilizationClick(ReviewedCommitButton());
+                    // Issue #1670: the click selects the reaction; one with choices opens them with "Play Reaction", one with none reads "Resolve Reaction" at once. Either way only the last click executes it.
+                    Check(View.Version == before && ReactionPick is not null, "Selecting the reaction mutated the match or did not select it");
+                    await OpenSelectedReaction();
+                    var resolve = _chosen is null ? StabilizationButtons(_decisionActions).Single(b => b.IsVisibleInTree() && !b.Disabled && b.Name == "CommitAction") : ReviewedCommitButton();
+                    Check(View.Version == before && resolve.Text.StartsWith("Resolve Reaction", StringComparison.Ordinal), "The reaction's last click is not Resolve Reaction: " + resolve.Text);
+                    GetViewport().GetTexture().GetImage().SavePng(_capturePath + ".target.png"); await StabilizationClick(resolve);
                     Check(View.Version == before + 1, "Reaction did not execute exactly once");
                 }
                 for (var n = 0; n < 4 && View.PendingChoice is not null; n++)

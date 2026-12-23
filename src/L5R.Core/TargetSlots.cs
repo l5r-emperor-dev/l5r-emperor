@@ -367,11 +367,12 @@ public sealed partial class MatchEngine
             if (LegalSlotVariant(defaultCommand, options) is { } variant)
             {
                 var variantQuote = QuoteAbilityGold(variant);
-                return new("useAbility", label, true, null, variant with { SourceIds = variantQuote is null ? [] : variantQuote.Payments.FirstOrDefault()?.SourceIds }, sourceId, Gold: variantQuote, Slots: options, MoveTo: ability.Move?.Destination);
+                return new("useAbility", label, true, null, variant with { SourceIds = variantQuote is null ? [] : variantQuote.Payments.FirstOrDefault()?.SourceIds }, sourceId, Gold: variantQuote, Slots: options, MoveTo: ability.Move?.Destination, Attack: AttackCue(variant));
             }
             return new("useAbility", label, false, defaultRefusal, defaultCommand, sourceId, Gold: quote, Slots: options, MoveTo: ability.Move?.Destination);
         }
-        return new("useAbility", label, true, null, defaultCommand, sourceId, Gold: quote, Slots: options, MoveTo: ability.Move?.Destination); // issue #1448: where the moved cards go, for the viewer's last step
+        // Issue #1666: an action that ends in an Attack (Power of Strength) shows its Attack tab while its targets are chosen; the destruction symbol waits for the chosen targets.
+        return new("useAbility", label, true, null, defaultCommand, sourceId, Gold: quote, Slots: options, MoveTo: ability.Move?.Destination, Attack: AttackCue(defaultCommand)); // issue #1448: where the moved cards go, for the viewer's last step
     }
 
     private GameCommand? LegalSlotVariant(GameCommand command, TargetSlotOption[] options)

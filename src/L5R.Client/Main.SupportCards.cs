@@ -124,7 +124,8 @@ public partial class Main
         if (targets.Length > 0 || performers.Length > 1 || IsProvinceTarget(action) && !needsProvince) RenderFlowSummary(action);
         AddFlowBack(action);
         var (cost, ready) = RenderGoldPanel(action);
-        var confirm = SidebarSkin.Button(cost > 0 ? $"Confirm action · {cost} Gold" : "Confirm action", () => _ = Submit(command with { SourceIds = _sources.ToArray() }), true);
+        var verb = View.ReactionPresentation is { DeclineLabel.Length: > 0 } && View.PendingChoice is not null ? ResolveReaction : "Confirm action"; // issue #1670: a Region's or Holding's Reaction too
+        var confirm = SidebarSkin.Button(cost > 0 ? $"{verb} · {cost} Gold" : verb, () => _ = Submit(command with { SourceIds = _sources.ToArray() }), true);
         confirm.Disabled = !action.Enabled || _session.Busy || !ready || needsProvince;
         _decisionActions.AddChild(confirm); _decisionActions.AddChild(SidebarSkin.Button("Cancel action", CancelChoice));
     }

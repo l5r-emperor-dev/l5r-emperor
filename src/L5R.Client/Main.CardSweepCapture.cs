@@ -241,7 +241,7 @@ public partial class Main
 
     private Button? SweepConfirm() => SweepButtons(_decisionActions, b => !b.Disabled && b.Name != "FlowBack" && !b.Text.StartsWith("Cancel", StringComparison.Ordinal) && !b.Text.Contains("Back", StringComparison.Ordinal)
         && !b.Text.StartsWith("Review", StringComparison.Ordinal) && !b.Text.StartsWith("Inspect", StringComparison.Ordinal) && b.Text.Trim().Length > 0 && b.GetMetaList().Count == 0).FirstOrDefault()
-        ?? SweepButtons(_inspector, b => !b.Disabled && b.Text is "Confirm play" or "Play Reaction").FirstOrDefault();
+        ?? SweepButtons(_inspector, b => !b.Disabled && b.Text is "Confirm play" or "Play Reaction" or "Resolve Reaction").FirstOrDefault();
     private Button? SweepCancel() => SweepButtons(_decisionActions, b => b.Text.StartsWith("Cancel", StringComparison.Ordinal)).LastOrDefault() ?? SweepButtons(_inspector, b => b.Text.StartsWith("Cancel", StringComparison.Ordinal)).LastOrDefault();
 
     private async Task<(SweepWalk Walk, bool ReachedConfirm)> SweepWalkOnce(CardDefinition def, MatchEngine engine, string cardId, int seat, ActionOption[] truth, string position, string probeKey, bool cancel, SweepWalk? previous = null)

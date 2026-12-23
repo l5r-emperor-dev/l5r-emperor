@@ -27,6 +27,8 @@ interpretation this register's decision docs already settled.
 - [Copying one ability copies the whole printed action](2026-12-10-copy-whole-printed-action.md) — accepted: "+4 or -4", "bow or destroy", "Battle/Limited" are one ability; copiers get every option and one use; nine unmarked splits given one use.
 - [Pass all battles](2026-10-04-pass-all-battles.md) — accepted: a button that passes a player's actions across every remaining battle; the engine passes and selects battles for them until the opponent acts or a decision needs them.
 
+- [Attack tabs for Strategy Attacks](2026-12-22-strategy-attack-tabs.md) — accepted: every Strategy Attack shows its tab and destruction katana; Engulfing Flames on the Attack target screen, Deliberations' katana follows the Gold, performer-less Attacks put the tab on the target.
+
 - [Show available actions](2026-12-14-available-actions-menu.md) — accepted: a sidebar toggle replaces the sidebar with an Action menu of every action available now, grouped by where the card is; clicking a line begins it.
 
 - [Catalogue check-box filters](2026-10-04-catalogue-checkbox-filters.md) — accepted: every Card Library and Deck Builder filter is an include/exclude check-box group with Select all and Deselect all; the default shape for new filters.
@@ -148,3 +150,5 @@ interpretation this register's decision docs already settled.
 - [Copies of one ability on a card are used separately](2026-12-12-stacked-ability-copies.md) — core rules (Abilities stack): each printed or granted copy of an ability (Spirit of the Scout twice, Spiritual Coalescence) is used once a turn (issue #1515).
 - [Rulings from the card validation sweep](2026-12-13-sweep-rulings.md) — Elite Sentry reads as its scan (once per turn), a trait without "may" is not optional (Shihiro, entry Honor traits, Matsu Rika), Tempest of Flame attaches to any Shugenja, face-down province targets are named by place (issue #1533).
 - [Rulings on the Holding scan audit's open questions](2026-12-19-holding-audit-rulings.md) — Pre-Game Experienced Holdings start in play at Gold Cost 0, Kharmic is once per card in a province, Incense Mill lifts only turn-long effects, Temple Fortress counts a bow paid as its controller's cost, Colonial Dojo covers a raised price (issue #1591).
+- [Practice bot ladder after Highlander; Gideon](2026-12-22-bot-ladder-gideon.md) — accepted: Champion retired; Easy Contender, Moderate Conan, Hard Highlander once improved; the next Hard bot is Gideon.
+- [Reaction buttons say what the next click does](2026-12-23-reaction-button-labels.md) — accepted: Pass Reaction(s) / Play Reaction / Resolve Reaction; the closing pass reads "Pass Reaction · close round"; named passes and the announce/order procedure unchanged (issue #1670).

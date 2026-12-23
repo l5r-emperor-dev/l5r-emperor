@@ -47,7 +47,7 @@ public partial class Main
         await ConfirmAttackTarget();
         SupportRequire(View.PendingChoice?.Type == "announceReaction", "Announcing the Ranged Attack did not open its announce window: " + View.PendingChoice?.Type);
         await SupportClick(_tiles.Single(t => t.Card.Id == hiding.Id)); await EventFrames(20); // the Reaction's card, clicked in the hand
-        await SupportClick(StabilizationButton("Play Reaction")); await WaitDecisionPresentation(); await EventFrames(20);
+        await OpenSelectedReaction(); await SupportClick(StabilizationButton("Resolve Reaction")); await WaitDecisionPresentation(); await EventFrames(20); // issue #1670
         await OtherSeatDeclinesUntil(() => View.PendingChoice?.Type == "attackTargetSelect");
         if (View.PendingChoice?.Type != "attackTargetSelect" && Actions.FirstOrDefault(a => a.Enabled && a.Type == "declineReaction") is { Command: { } close })
         { await _session.Submit(close); await WaitDecisionPresentation(); await EventFrames(20); await OtherSeatDeclinesUntil(() => View.PendingChoice?.Type == "attackTargetSelect"); }
@@ -82,7 +82,7 @@ public partial class Main
         SupportRequire(View.PendingChoice?.Type == "beforeActionReaction" && View.PriorityPlayerId == 0, "The bow did not open the Blade's window: " + View.PendingChoice?.Type);
         var redirect = Actions.First(a => a.Enabled && a.Command?.AbilityId == "blade-of-champions-redirect" && a.Command.TargetId == other.Id);
         var button = StabilizationButtons(_inspector).First(b => b.IsVisibleInTree() && !b.Disabled && b.Name == "ReactionOption" && b.GetMeta("reaction_ability", "").AsString() == "blade-of-champions-redirect" && b.Text.Contains(FindCard(other.Id)!.Definition!.Name));
-        await SupportClick(button); await EventFrames(20);
+        await SupportClick(button); await EventFrames(20); await OpenSelectedReaction(); // issue #1670: the click selects; Play Reaction opens it
         SupportRequire(_chosen?.Command?.TargetId == other.Id && _chosen.NewTarget, "Choosing the Blade's redirect did not draft it: " + _chosen?.Label);
         var commit = DecisionButton("Confirm New Target");
         await SupportCapture("-blade-confirm");

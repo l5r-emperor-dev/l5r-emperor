@@ -51,7 +51,7 @@ internal static class TerrainStaticsTests
     {
         var (s, province, terrain) = Battle(AncientFeud);
         Check(province.PrintedStrength > 0, "a province with a printed strength");
-        var printed = province.PrintedStrength;
+        var printed = province.PrintedStrength!.Value;
         province.Strength = printed + 4; // raised by everything that has acted on it
         var e = MatchEngine.FromTestState(s);
         Eq(ProvinceOf(e, 0, 0).Strength, printed, "read as its base strength while Ancient Feud is in play");
@@ -61,9 +61,9 @@ internal static class TerrainStaticsTests
         var lowered = Edit(e, st => st.Players[0].Provinces[0].Strength = Math.Max(0, printed - 2));
         Eq(ProvinceOf(lowered, 0, 0).Strength, Math.Max(0, printed - 2), "below the maximum, what is read is the current strength");
         // Another province of the Defender's, and the Attacker's own province at the same index, are not the battlefield's province.
-        var other = Edit(e, st => { st.Players[0].Provinces[1].Strength = st.Players[0].Provinces[1].PrintedStrength + 3; st.Players[1].Provinces[0].Strength = st.Players[1].Provinces[0].PrintedStrength + 3; });
-        Eq(ProvinceOf(other, 0, 1).Strength, other.State.Players[0].Provinces[1].PrintedStrength + 3, "another province of the Defender's is not capped");
-        Eq(ProvinceOf(other, 1, 0).Strength, other.State.Players[1].Provinces[0].PrintedStrength + 3, "nor is the Attacker's own province at the same number");
+        var other = Edit(e, st => { st.Players[0].Provinces[1].Strength = st.Players[0].Provinces[1].PrintedStrength!.Value + 3; st.Players[1].Provinces[0].Strength = st.Players[1].Provinces[0].PrintedStrength!.Value + 3; });
+        Eq(ProvinceOf(other, 0, 1).Strength, other.State.Players[0].Provinces[1].PrintedStrength!.Value + 3, "another province of the Defender's is not capped");
+        Eq(ProvinceOf(other, 1, 0).Strength, other.State.Players[1].Provinces[0].PrintedStrength!.Value + 3, "nor is the Attacker's own province at the same number");
         Check(ProvinceOf(other, 0, 1).MaxStrength is null, "and no limit is shown for it");
         // The Terrain leaves play: the province is back at its current strength.
         var gone = Edit(e, st => st.Cards[terrain!.Id].Zone = Zone.FateDiscard);
@@ -81,9 +81,9 @@ internal static class TerrainStaticsTests
         MatchEngine Fight(bool feud)
         {
             var (s, province, _) = Battle(feud ? AncientFeud : null);
-            province.Strength = province.PrintedStrength + 6;
+            province.Strength = province.PrintedStrength!.Value + 6;
             var a = Add(s, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
-            a.Modifiers.Add(new("test", "test", "Force", province.PrintedStrength + 1 - Def(a).Force));
+            a.Modifiers.Add(new("test", "test", "Force", province.PrintedStrength!.Value + 1 - Def(a).Force));
             return MatchEngine.FromTestState(s);
         }
         foreach (var feud in new[] { true, false })

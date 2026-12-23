@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Shosuro Aroru - exp2's redirect offers only cards the held action can legally target (ruling R-117); with none his Reaction is not offered. Rules revision 18 keeps the old offer for recorded games. Audited every other redirect (Blade of Champions, Waystation, Castle of Order, Chugo Seido, Kisada, Ryoshun, Benten, Ezuno, Spirit of the Yojimbo): all already offered only legal targets. Stacked on #1661 (revision 17).",
+  "validation": "emperor-p3 51/51; the two Aroru cases fail without the engine change (a Holding and a card at home offered against the Imperial Favor's Battle action). dotnet format verify: clean. bash tools/check.sh --skip-client: All requested checks passed. ReplayCheck: 175 replays legal.",
+  "remaining": "Merge after #1661. No in-game check.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1662",
+  "branch": "claude/1662-aroru-legal-targets",
+  "updated": "2026-12-22T14:50:33.377412+00:00"
+}

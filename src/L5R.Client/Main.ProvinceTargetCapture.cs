@@ -65,6 +65,12 @@ public partial class Main
     {
         try
         {
+            if (_captureMode.Contains("clicks")) // issue #1672 (Main.ProvinceClickCapture.cs)
+            {
+                await CaptureProvinceClicks();
+                GD.Print("PROVINCE_TARGET_PASS: province clicks: Koan's Whisper, Benediction with another group open, Two Fronts, Scavenging Party's own province and Tested Land each took the province from a click on its card");
+                GetTree().Quit(); return;
+            }
             var state = MatchEngine.CreatePublishedTestMatch(42).State;
             state.Phase = Phase.Action; state.ActivePlayerId = state.PriorityPlayerId = 0; state.PendingChoice = null;
             var shrine = SupportFixtureCard(state, 7227, 0, Zone.Home);

@@ -135,8 +135,18 @@ public partial class Main
             SupportRequire(_battleSequenceOpen && View.Version == version, "Keyboard sequence inspection changed game"); await SupportCapture("-sequence");
             await SupportClick(_battleProgressStrip.StepButton(3)); SupportRequire(!_battleSequenceOpen, "Sequence did not close");
             await SupportClick(StabilizationButtons(_inspector).Single(b => b.IsVisibleInTree() && !b.Disabled && b.HasMeta("reaction_ability") && b.GetMeta("reaction_ability").AsString() == "naval-invasion"));
-            SupportRequire(_chosen?.Command?.AbilityId == "naval-invasion", "Naval action button did not prepare the real command");
-            await SupportClick(ReviewedCommitButton()); await WaitDecisionPresentation(); await EventFrames(18);
+            await OpenSelectedReaction(); // issue #1670: the click selects; Play Reaction opens it
+            if (_chosen is null) // nothing to choose: the selection already reads Resolve Reaction
+            {
+                SupportRequire(ReactionPick?.Command?.AbilityId == "naval-invasion", "Naval action button did not select the real command");
+                await SupportClick(StabilizationButtons(_decisionActions).Single(b => b.IsVisibleInTree() && !b.Disabled && b.Name == "CommitAction" && b.Text == "Resolve Reaction"));
+            }
+            else
+            {
+                SupportRequire(_chosen.Command?.AbilityId == "naval-invasion", "Naval action button did not prepare the real command");
+                await SupportClick(ReviewedCommitButton());
+            }
+            await WaitDecisionPresentation(); await EventFrames(18);
             while (View.PendingChoice?.Type == "engageReaction") await SequenceNativePhase("declineReaction");
             await SequenceSeat(); CheckSequenceLayout();
             SupportRequire(View.BattleStep is { FirstActionReason: BattleSteps.ReasonNaval, FirstActionLimit: BattleSteps.LimitPerformerOnly }, "Naval result not displayed"); await SupportCapture("-naval");

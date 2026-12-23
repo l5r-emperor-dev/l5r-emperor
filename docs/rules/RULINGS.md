@@ -961,3 +961,31 @@ When a player focuses a card they do not own (one given into their hand), that c
 - **Cards/primitives:** `FocuserOf` (Dueling.cs), used by every Focus Effect's application and choice. Rules revision 15; a game recorded before replays with the owner. Test: `core` (GiftedFocusEffectIsTheFocusers).
 - **Date:** 2026-12-21
 - **Source:** Mendon, in session ("Yes, 100%."), to "should a Focus Effect go to the player who focused the card, rather than the card's owner?". Issue #1642.
+
+### R-115 — A Game of Dice costs 0 Gold, as its Forgotten Legacy printing shows
+The Emperor-era printing (Forgotten Legacy) prints Gold Cost 0 and "Limited: Draw two additional cards during your next End Phase." The "Limited, 3 Gold: ... before your turn ends" text is the later Ivory Edition reprint, not errata of this printing; no Emperor-era errata was found. Supersedes the 2026-11-02 reading that the cost inside its Limited action is its Gold Cost.
+
+- **Cards/primitives:** oracle-l5r-25, `content/published/strategy-wave-54.json`, `content/oracle/stat-corrections.json`. Rules revision 16 (`GameOfDiceLegacyCost`); a game recorded before replays paying 3. Test: `forgotten-legacy-batch-3` (GameOfDiceDraws, GameOfDiceLegacyCost, the wave's Gold Cost 0 check).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("A game of dice is trying to charge me 3 gold but has 0 gold on the center of its card. Is there errata for it? If not, fix its cost to 0."). Issue #1653.
+
+### R-116 — Ninube Shiho costs 6 Gold, as his Forgotten Legacy printing shows
+The Emperor-era printing (Forgotten Legacy 39) prints Gold Cost 6, Force 3, Chi 3, Personal Honor 0. Oracle of the Void's Gold Cost 4 is the later Ivory Edition reprint's. Ruling R5 set only his Clan; his cost was never ruled. With the Clan discount he costs 4.
+
+- **Cards/primitives:** oracle-l5r-5591, `content/published/personality-wave-66.json`, `content/oracle/stat-corrections.json`. Rules revision 17 (`PrintingCorrections.cs`); a game recorded before pays 4. Test: `forgotten-legacy-batch-2` (ShihoCost, PublishedShape).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("Ninube Shiho still only costs me 2 gold when not proclaimed. His scan says 6 gold. This is too big of a discount. Please fix this."). Issue #1659.
+
+### R-117 — A redirect offers only targets the action can legally take
+"The action targets it instead, if legal": a new target the action cannot legally take leaves the action on its original target, so the Reaction would do nothing. Only legal new targets are offered, and with none the Reaction is not offered. Shosuro Aroru - exp2 offered any of his player's cards in play (a Holding for the Imperial Favor's "move an enemy attacker home"); every other redirect already offered only legal targets.
+
+- **Cards/primitives:** Shosuro Aroru - exp2 (oracle-l5r-7089, `aroru-exp2-redirect`), `EmperorP3Priority.cs` AroruCanRedirectTo; the redirect filters in `TargetedActionReactions.cs`, `CardAbilities.cs`, `EmperorRemainingF.cs`, `Wave829.cs`. Rules revision 18; a game recorded before keeps Aroru's old offer. Tests: `emperor-p3` (AroruRedirectEdges, AroruFavorLegalTargets).
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("Since selecting a new target that is not legal has no value to a player, do not offer any card. only legal targets."). Issue #1662.
+
+### R-118 — Cards reprinted in Ivory Edition keep their Emperor-era printed costs and Follower Honor Requirements
+Oracle of the Void records a card's latest printing. Where that is an Ivory Edition reprint, its numbers can differ from the Emperor-era printing the game shows. All 88 published cards that share a name with an Ivory printing were checked against their Emperor-era scans. Four costs and two Follower Honor Requirements differed; the scans win: Kitsu Miro (EoW) costs 7, Yasuki Tono (EE) 4, Togashi Korimi (EE) 7, Ninube Shiho (FL) 6 (R-116), Bounty Hunter (TDoW) has Honor Requirement 1 and Oriole Imperial Vanguard (TA) 2.
+
+- **Cards/primitives:** oracle-l5r-4386, oracle-l5r-9467, oracle-l5r-8545, oracle-l5r-1119, oracle-l5r-10337; their published waves, `content/oracle/stat-corrections.json` (an empty Oracle value adds a stat Oracle does not record). Rules revision 19 (`PrintingCorrections.cs`); a game recorded before keeps the old numbers. Test: `printing-corrections`.
+- **Date:** 2026-12-22
+- **Source:** Mendon, in session ("audit the ivory edition prints costs against the emperor edition scan costs and correct them to match the emperor edition wherever there is a discrepancy"; "do this for followers printed in both editions except make sure that their honor requirements accurately reflect Emperor edition"; "in addition to their costs"). Issue #1664.

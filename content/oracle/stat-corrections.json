@@ -30,6 +30,76 @@
       "reason": "Oracle of the Void lists Border Keep - exp at 3 Gold; the Forgotten Legacy scan prints 0 (a Pre-Game setup card, never bought). Mendon (2026-12-19, issue #1591): these start in play. The raw Oracle snapshots keep Oracle's value as evidence.",
       "decided_by": "mdornbrook",
       "reviewed_on": "2026-12-19"
+    },
+    {
+      "card_id": "oracle-l5r-25",
+      "name": "A Game of Dice",
+      "stat": "cost",
+      "oracle_value": "3",
+      "value": "0",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint (\"Limited, 3 Gold: Draw two additional cards before your turn ends.\"); the Forgotten Legacy printing in the game prints 0 Gold and \"Limited: Draw two additional cards during your next End Phase.\" No Emperor-era errata. Mendon (2026-12-22, issue #1653): 0, superseding the 2026-11-02 reading. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-5591",
+      "name": "Ninube Shiho",
+      "stat": "cost",
+      "oracle_value": "4",
+      "value": "6",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's stats (Gold Cost 4); the Forgotten Legacy printing in the game (FL 39) prints Gold Cost 6, Force 3, Chi 3, Personal Honor 0. Ruling R5 set only his Clan. Mendon (2026-12-22, issue #1659): \"His scan says 6 gold.\" The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-4386",
+      "name": "Kitsu Miro",
+      "stat": "cost",
+      "oracle_value": "5",
+      "value": "7",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's Gold Cost 5; the Emperor-era printing in the game, Empire at War (EoW 37), prints Gold Cost 7. Mendon (2026-12-22, issue #1664): Emperor-era scans over Ivory reprints. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-9467",
+      "name": "Yasuki Tono",
+      "stat": "cost",
+      "oracle_value": "2",
+      "value": "4",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's Gold Cost 2; the Emperor-era printing in the game, Emperor Edition (EE 71), prints Gold Cost 4. Mendon (2026-12-22, issue #1664): Emperor-era scans over Ivory reprints. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-8545",
+      "name": "Togashi Korimi",
+      "stat": "cost",
+      "oracle_value": "5",
+      "value": "7",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's Gold Cost 5; the Emperor-era printing in the game, Emperor Edition (EE 98), prints Gold Cost 7. Mendon (2026-12-22, issue #1664): Emperor-era scans over Ivory reprints. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-1119",
+      "name": "Bounty Hunter",
+      "stat": "honor",
+      "oracle_value": "",
+      "value": "1",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's no Honor Requirement; the Emperor-era printing in the game, The Dead of Winter (TDoW), prints Honor Requirement 1. Mendon (2026-12-22, issue #1664): Emperor-era scans over Ivory reprints. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "card_id": "oracle-l5r-10337",
+      "name": "Oriole Imperial Vanguard",
+      "stat": "honor",
+      "oracle_value": "",
+      "value": "2",
+      "reason": "Oracle of the Void carries the later Ivory Edition reprint's no Honor Requirement; the Emperor-era printing in the game, Torn Asunder (TA 81), prints Honor Requirement 2. Mendon (2026-12-22, issue #1664): Emperor-era scans over Ivory reprints. The raw Oracle snapshots keep Oracle's value as evidence.",
+      "decided_by": "mdornbrook",
+      "reviewed_on": "2026-12-22"
     }
   ]
 }

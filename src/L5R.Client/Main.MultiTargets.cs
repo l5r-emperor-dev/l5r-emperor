@@ -188,6 +188,9 @@ public partial class Main
         var others = MultiOpenCardSlots(card.Id).Where(s => s.Slot != _multiActiveSlot).ToArray();
         if (others.Length == 1) { ToggleMultiCard(others[0].Slot, card.Id); return true; }
         if (others.Length > 1) { SetNotice("This card fits more than one group. Open the group you want in the sidebar, then click it."); return true; }
+        // Issue #1672 (Koan's Whisper): the Dynasty card or Region sitting in a province stands for that province, for the province slot that offers it, whichever group is open.
+        if (card.Zone is Zone.Province or Zone.Region && card.ProvinceIndex is { } province && MultiProvinceSlotFor(card.OwnerId, province) is { } provinceSlot)
+        { ChooseMultiProvince(card.OwnerId, province, provinceSlot); return true; }
         // A board click during target selection belongs to the groups first, including when the candidate is itself a Holding. Issue #1572: a card no group takes that pays for the action
         // (your Holding) is chosen or cleared as a Gold source, as it is for any other action.
         if (ClickablePaymentMethods(card).Length > 0) { CycleCardPayment(card); return true; }
@@ -432,6 +435,10 @@ public partial class Main
     {
         if (!MultiTargetActive) return;
         var candidates = MultiUpFront.SelectMany(s => s.CardIds).Append(_chosen!.Command!.PerformerId ?? _chosen.CardId ?? "").ToHashSet();
+        // Issue #1672: a province slot's provinces are framed too, so they can be clicked (the cards sitting in them stand for them).
+        foreach (var choice in MultiUpFront.Where(s => s.Kind == TargetSlotKinds.Province).SelectMany(s => s.ProvinceChoices ?? []))
+            if (View.Players.FirstOrDefault(p => p.Id == choice.Owner)?.Provinces.FirstOrDefault(p => p.Index == choice.Index) is { } province)
+                foreach (var card in ProvincePresentation.Cards(province)) if (card.Id.Length > 0) candidates.Add(card.Id);
         var bounds = _tiles.Where(t => candidates.Contains(t.Card.Id) && _world.IsAncestorOf(t)).Select(t =>
             new Rect2(ScreenToWorld(ScreenCenter(t)) - new Vector2(90, 110), new Vector2(180, 220))).ToArray();
         if (bounds.Length == 0) return;

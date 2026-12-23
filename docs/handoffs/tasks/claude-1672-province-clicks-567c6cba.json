@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Province clicks (issue #1672): every province choice takes a click on the province on the table. Province target slots (Koan's Whisper, Benediction, Grasp of Earth) take a click on the province's card whichever group is open, and the camera frames the offered provinces; enemy-province targets (Two Fronts) use the province picker; ChoosesOwnProvince destinations (Scavenging Party, Forgotten Temple, Overpower, Passing, Minori) get a choose-your-province step (Core's first stays pre-selected); pending answers naming a province carry the new ActionOption.ProvinceOwner + Provinces (Tested Land, Your Clan Needs You, a searched Region's province, Asset Denial's discard, A Moving Battle, Aroru's move) and a province click selects them; the server wire carries ProvinceOwner.",
+  "validation": "bash tools/check.sh --skip-client passed; client transport 29/29. Native: check-province-target-ui.sh all modes (new clicks mode: Koan's Whisper, Benediction with the Holding group open, Two Fronts, Scavenging Party, Tested Land, each by a native click on the province's card) and multi-targets, table-click, event-decisions, deck-search, movement, either-or, reaction-flow passed.",
+  "remaining": "selectBattle: a click on a province's card still inspects the card (the province button, placard and battlefield header choose the battle). Your Clan Needs You, Aroru, A Moving Battle, Asset Denial and the searched Region are covered by core assertions of their ProvinceOwner/Provinces, not by a native click each. The wire envelope still omits MoveTo, ChoiceLabel, Focus, Default and NewTarget (pre-existing).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1672",
+  "branch": "claude/1672-province-clicks",
+  "updated": "2026-12-23T02:35:22.700946+00:00"
+}

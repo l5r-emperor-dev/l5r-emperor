@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander: hlActN knob (fewer Action-search samples when no move spends anything); bundle drops the purchase rules and adds hlActN=2. Block 12106 v hard: -12 games paired (p=0.39), 30% less thinking, cutoffs 9 v 17.",
+  "validation": "Arena block 12106 (4 arms x 684 games, docs/bots/experiments/2026-12-22-highlander-cheap-search.md); Release build; bot-level 2/2 passed.",
+  "remaining": "Block 12107 run: previous bundle as a check arm, hlActN=1, lkT=12/lkTD=16.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1623",
+  "branch": "claude/1623-highlander-cheap",
+  "updated": "2026-12-22T01:44:17.530390+00:00"
+}

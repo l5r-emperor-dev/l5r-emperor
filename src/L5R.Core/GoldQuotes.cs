@@ -271,7 +271,7 @@ public sealed partial class MatchEngine
                 // A Discipline play from a discard pile says so, so the payment panel names the Discipline cost
                 // rather than implying a printed Gold cost the card does not have.
                 {
-                    var printedCost = Definition(source).GoldCost + PromoBSourceCostAdjustment(source); // Economic Manipulation (PromoCelestialB.cs): "This card has -1 Gold Cost if you control a Merchant."
+                    var printedCost = Definition(source).GoldCost + PromoBSourceCostAdjustment(source) + GameOfDiceLegacyCost(source); // Economic Manipulation (PromoCelestialB.cs): "This card has -1 Gold Cost if you control a Merchant."
                     return new(rule, printedCost, $"{Definition(source).Name} {(DisciplineFromDiscard(ability, source) ? "Discipline cost" : "cost")} {printedCost}", null, false, source);
                 }
             case GoldCostBasis.Variable:

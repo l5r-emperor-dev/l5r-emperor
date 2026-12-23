@@ -5219,9 +5219,13 @@ public sealed partial class MatchEngine
     // command choice (how many of his own Fire tokens the player destroyed just now), not a value
     // AttackStrength's own static per-ability-id formula can express -- bypasses that formula entirely
     // when supplied, same final Strength field every other caller already relies on downstream.
+    // An overridden strength plus the player-scoped bonuses every Attack gets; also read by the Attack tab's prediction (issue #1666, AttackPresentation.cs).
+    private int OverriddenAttackStrength(string abilityId, int overridden, string? sourceId, int attackerId) =>
+        overridden + ShishidoRangedBonus(abilityId, sourceId) + P2AttackStrengthBonus(abilityId, attackerId) /* issue #503 */ + TfRangedBonus(abilityId, sourceId) /* issue #622 */;
+
     private bool ResolveOrDeferAttack(string abilityId, PlayerState attacker, string? targetId, string? sourceId = null, bool additional = false, int? strengthOverride = null)
     {
-        var strength = strengthOverride is int overridden ? overridden + ShishidoRangedBonus(abilityId, sourceId) + P2AttackStrengthBonus(abilityId, attacker.Id) /* issue #503 */ + TfRangedBonus(abilityId, sourceId) /* issue #622 */ : EffectiveAttackStrength(abilityId, attacker, targetId is null ? null : Card(targetId), sourceId);
+        var strength = strengthOverride is int overridden ? OverriddenAttackStrength(abilityId, overridden, sourceId, attacker.Id) : EffectiveAttackStrength(abilityId, attacker, targetId is null ? null : Card(targetId), sourceId);
         strength += ConsumeAnnouncedAttackModifiers(abilityId, attacker.Id); // No Hiding Place (issue #498): "Give one Ranged Attack from the action -1 strength".
         // An Attack that targets no card opens no reaction window: nothing card-targeted can react to it (issue #335). The exception is an Attack that targets a province
         // (Mendon, issue #1124): Fallow Lands reacts to that, so the window opens when it can (and only it can use the window, see ValidateAbility).
@@ -6048,7 +6052,7 @@ public sealed partial class MatchEngine
             if (!(attachDef.AttachRequiresKeyword is null || KeywordOrHuman(enteredPersonality, attachDef.AttachRequiresKeyword))) return $"Will only attach to a {attachDef.AttachRequiresKeyword} Personality.";
             if (!(attachDef.AttachExcludesKeyword is null || !KeywordOrHuman(enteredPersonality, attachDef.AttachExcludesKeyword))) return $"Will not attach to a {attachDef.AttachExcludesKeyword} Personality.";
             if (!(attachDef.AttachRequiresName is null || Definition(enteredPersonality).Name == attachDef.AttachRequiresName)) return $"Only attaches to {attachDef.AttachRequiresName}.";
-            if (!(attachDef.HonorRequirement is null || IgnoresFollowerHonorRequirement(enteredPersonality) || CardPersonalHonor(enteredPersonality) >= attachDef.HonorRequirement || RoninIgnoresHonorRequirement(source!, command.PlayerId))) return "The Personality does not meet this Follower's Personal Honor Requirement.";
+            if (!(HonorRequirementOf(attachDef) is not int enteredRequirement || IgnoresFollowerHonorRequirement(enteredPersonality) || CardPersonalHonor(enteredPersonality) >= enteredRequirement || RoninIgnoresHonorRequirement(source!, command.PlayerId))) return "The Personality does not meet this Follower's Personal Honor Requirement.";
             if (!(AttachmentAllowed(source!, enteredPersonality))) return "A Personality may attach only one Armor and, without Kensai or a Kama, only one Weapon.";
             // Gold cost (attachDef.GoldCost) is validated once, generically, in the shared cost
             // computation below -- not duplicated here.
@@ -10111,7 +10115,7 @@ public sealed partial class MatchEngine
             case "celestial-sword-mantis-honor": GainHonor(player.Id, 2, "Celestial Sword of the Mantis", source); break;
             case "celestial-sword-mantis-force": ApplyModifier(Card(source!.AttachedTo!), source.Id, id, "Force", PaidGoldAmount(command) + 2); break;
             case "celestial-sword-mantis-attack":
-                if (ResolveOrDeferAttack(id, player, target?.Id, ActionPerformer(ability, command, source).Id, consumedGrant, strengthOverride: AttackStrength(id, player, target, ActionPerformer(ability, command, source).Id) + (target is null ? 0 : AttackDefenseModifier(target, AttackKind(id))) + 2 * PaidGoldAmount(command) /* issue #503: the override branch adds the player-scoped bonuses once */)) return;
+                if (ResolveOrDeferAttack(id, player, target?.Id, ActionPerformer(ability, command, source).Id, consumedGrant, strengthOverride: GoldPricedAttackStrength(id, command, player, target, ActionPerformer(ability, command, source).Id) /* issue #503: the override branch adds the player-scoped bonuses once */)) return;
                 break;
             case "celestial-sword-scorpion-lose": ApplyPlayerHonorChoice(source!, command.TargetPlayerId!.Value, -2); break;
             // Embers of War pass, batch 6 (issue #460): the three sister Celestial Swords (Lion, Unicorn, the Spider-Clan-restricted "Ancestral Sword of Hantei"),

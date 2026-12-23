@@ -49,7 +49,7 @@ public sealed partial class MatchEngine
                 foreach (var renyu in _state.Cards.Values.Where(c => c.OwnerId == context.PayerId && c.Id != card.Id && InPlay(c) && c.DefinitionId == "oracle-l5r-10275"))
                     if (PrintedGoldCost(card) >= 5) yield return new(-2, "Kuni Renyu");
                 foreach (var kata in _state.Cards.Values.Where(c => InPlay(c) && c.DefinitionId == "oracle-l5r-10952"))
-                    if (Definition(card).HonorRequirement is int requirement && requirement > Player(card.OwnerId).Honor) yield return new(2, "Respect");
+                    if (HonorRequirementOf(Definition(card)) is int requirement && requirement > Player(card.OwnerId).Honor) yield return new(2, "Respect");
             }
         }
         if (context.Kind == EntryCostKind.Equip)

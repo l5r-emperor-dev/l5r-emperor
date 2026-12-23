@@ -101,16 +101,16 @@ internal static partial class Wave734Tests
         {
             var s = Battle();
             var defender = s.Players[0].Provinces[0];
-            var printed = defender.PrintedStrength;
+            var printed = defender.PrintedStrength!.Value;
             defender.Strength = printed + 5; // raised above the printed strength
             var oni = Bf(s, id, 1);
             var e = Engine(s);
             Eq(e.ProvinceStrengthForTest(0, 0), printed, $"{CardCatalog.Get(id).Name} attacking: the raise reads as the printed strength");
             // Not attacking (his controller defends), and not at that battlefield: no ceiling.
             var d = Battle();
-            d.Players[1].Provinces[0].Strength = d.Players[1].Provinces[0].PrintedStrength + 5;
+            d.Players[1].Provinces[0].Strength = d.Players[1].Provinces[0].PrintedStrength!.Value + 5;
             Bf(d, id, 0);
-            Eq(Engine(d).ProvinceStrengthForTest(1, 0), d.Players[1].Provinces[0].PrintedStrength + 5, "defending: no ceiling");
+            Eq(Engine(d).ProvinceStrengthForTest(1, 0), d.Players[1].Provinces[0].PrintedStrength!.Value + 5, "defending: no ceiling");
             var away = Battle();
             away.Players[0].Provinces[0].Strength = printed + 5;
             Bf(away, id, 1, province: 1);

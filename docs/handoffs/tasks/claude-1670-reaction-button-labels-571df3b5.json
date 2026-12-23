@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Reaction buttons (issue #1670, Mendon's decisions): the pass reads Pass Reaction, Pass Reactions (two or more of the viewer's own usable Reactions) or Pass Reaction · close round; clicking a Reaction selects it and the primary button reads Play Reaction (opens its choices), or Resolve Reaction when nothing is left to choose; every final commit reads Resolve Reaction (support-card Reactions too). Named passes, the ordered announce/order flow, duel screen, one-click Reactions, Confirm New Target and Attach are unchanged. Tutorial wording and scripts updated; decision record 2026-12-23-reaction-button-labels.",
+  "validation": "bash tools/check.sh --skip-client passed. Native: check-reaction-flow-ui.sh every mode (new plural-seat0) passed; attack-targets newtarget, support-cards (all 7 modes; motion flaky once, passed on rerun), tutorial, gameplay-controls, table-click, ring-entry, multi-targets, either-or, movement, copy, available-actions, direct-play passed. battle-sequence, stabilization 'before' and interactions fail identically on main (engine-offered reactionAnnounce at BattleSequenceCapture:176; Godot 'canceled' signal already connected), so not caused here; decision-audit not run (timed out at 15 min).",
+  "remaining": "Pre-existing native failures on main noted above (battle-sequence override step, 'canceled' signal double-connect) are not addressed. Decision-audit native check not run.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1670",
+  "branch": "claude/1670-reaction-button-labels",
+  "updated": "2026-12-23T01:33:42.795289+00:00"
+}
