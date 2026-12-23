@@ -193,10 +193,35 @@ The published reference for passing is Hard answering in Mendon’s positions. I
 | Hard mirror | 7,558 | 2.731 | 8.299 | 10.093 | 11.096 | 109.0 | 459.2 |
 | Proxysearch | 3,667 | 1.557 | 6.217 | 10.402 | 17.150 | 73.9 | 440.1 |
 
-## 1C running
+## 1C run
 
 Block 13300 started at 22:29:23 UTC on December 21. Same engine and policies as block 13200. The build differs only by a test of a rejected plan. The newly merged upstream changes to Focus Effects and to all bots’ legal attackers belong to a later build. Do not change any running arm.
 
 ### Integration checkpoint
 
 The block 13300 runner corresponds to 1942b8a7. The source branch subsequently integrated main e024d36d in 05d342e0. PR #1643 fixes Focus Effects and #1645 removes barred attackers from engine offers and bot plans. Neither change is present in any of the running arms. In a separate diagnosis-only test checkout with legacy unsealed fixtures, a one-core Release build succeeded with zero warnings. All five Proxy option tests passed. The updated regression at command 46 of 20261202-100442-335 gives the eligible attacker extra Force in the fixture, checks that the barred Personality is absent from every proposed attack, and simulates a refusal of the eligible unit’s first assignment. The next command must differ and be accepted. The old regression on the actual refusal remains reproducible at 1942b8a7.
+
+## 1C result and pause for review
+
+All 2,052 games were recorded. Block 13300 ran from 2026-12-21 22:29:23 to 2026-12-22 04:56:15 UTC, elapsed 6:26:52. The campaign counter at the review checkpoint was 1,178,527 tokens (553,239 since Stage 1 began, including context and tools). Each group has 684 distinct scheduled records. The saved per-game records match the final reports, including the unfinished games.
+
+**Failed.** Proxysearch won 361 of 677 decided games (53.32%). The requirement was at least 65% of decided games in at least 660 games played. The percentage is based on games with a winner. Paired flips compare the same decks, seed and challenger seat against the labelled Hard control when both games had winners.
+
+| Challenger against Hard | Wins / decided | Win rate | Descriptive 95% Wilson | Unfinished | Paired flips and joint sample | Two-sided sign p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hard | 337/672 | 50.15% | 46.38–53.92% | 12 | Baseline | — |
+| Proxy alone | 227/677 | 33.53% | 30.08–37.17% | 7 | +67 / −176 in 667 | 1.80544e-12 |
+| Proxy with search | 361/677 | 53.32% | 49.56–57.05% | 7 | +118 / −95 in 668 | 0.131512 |
+
+Of 342 duplicate Hard deals, the command traces differed on 20. Eighteen first differed when one search timed out. On 134000056 and 134000058, one trace ended at the game cutoff before the other. The winner field differed on seven deals, including any change from a winner to an unfinished game. Treat the observed +23 net flips as inconclusive (p = 0.132). The standalone pilot won 33.53%, well below the searching version at 53.32%. The latter ranged from 7/36 with Asahina Crane to 30/36 with Unicorn Maidens. These small deck samples are descriptive.
+
+Unfinished outcomes on the frozen version, with engine refusals and time limits retained. Hard had 8 killed, 4 illegal. The Proxy alone had 4 killed, 3 illegal. Proxysearch had 4 killed, 2 illegal, 1 out of time. Across all three groups, 9 game records mention Shieldman in the failure message. An unresolved game remains recorded and contributes no win to either side. The run did not use the subsequent upstream fix.
+
+Timing in seconds for the labelled seat. Per-game summaries include games with zero searches. The Mac CI job overlapped the first part of the block. The wall-clock deadline makes timing sensitive to that load.
+
+| Pilot | Searches | Median | p90 | p99 | Max | Mean thinking per game | Max per game |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hard | 16,932 | 1.401 | 4.133 | 10.008 | 10.892 | 48.8 | 322.5 |
+| Proxy with search | 17,564 | 0.762 | 2.645 | 8.496 | 10.694 | 31.4 | 242.3 |
+
+This result measures play against the pinned Hard bot. There has been no human evaluation of this pilot. The 34 reserved replays remain sealed. The owner requested a pause at the end of the current block. No second attempt, extension or promotion. At e32121e2 the Windows jobs and all five policy tests on macOS passed. Mac CI failed at the server’s ten-second test-room creation timeout. Verification under lower load remains pending.
