@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Asako Kikugoro: validated his Reaction on every Henshin and Ring entry path with real cards; no engine change (Mendon chose no change). Added a regression for a printed Henshin proclaimed (offered before and after the Proclaim), an Experienced Henshin overlaying, and a Ring of Water put into play by Asako Chukage's search.",
+  "validation": "emperor-p3 + multi-window Kikugoro cases 7/7; probe also confirmed Ring of Earth after a won battle and nine printed Henshin purchased; bash tools/check.sh --skip-client passed (All requested checks passed).",
+  "remaining": "None; ready for review. Known: his one look is once per turn across all three triggers (core rules); once spent, a later entry's window has only Pass and the client passes it automatically (Mendon: no change).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1668",
+  "branch": "claude/1668-kikugoro-entry-paths",
+  "updated": "2026-12-22T23:55:43.746641+00:00"
+}
