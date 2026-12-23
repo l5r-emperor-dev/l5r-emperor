@@ -4,6 +4,7 @@ import unittest
 
 import fit
 import restraint
+import joint
 
 
 def option(f, raw=False, hist=False):
@@ -81,6 +82,34 @@ class ConditionalLogitTests(unittest.TestCase):
         grouped, after = fit.evaluate(row, model, True)
         self.assertEqual((flat, grouped), (0, 1))
         self.assertEqual(before["likelihood"], after["likelihood"])
+
+    def test_joint_effect_pool_ignores_labels(self):
+        def menu():
+            base = {"move.useAbility": 1, "source.Personality": 1, "effect.Bow": 1}
+            return [option({"move.pass": 1}), option(dict(base, **{"target.force": .5})),
+                    option(dict(base, **{"target.force": 1.})), option({"move.equip": 1})]
+        first, second = menu(), menu()
+        second[1].update(hist=True, raw=True, accepted=False)
+        joint.augment(first)
+        joint.augment(second)
+        self.assertEqual([o["f"] for o in first], [o["f"] for o in second])
+        self.assertAlmostEqual(first[0]["f"]["menu.groups"], math.log2(3))
+        self.assertEqual(first[1]["f"]["pool.size"], 1.)
+        self.assertEqual(first[1]["f"]["within.Bow.target.force"], .5)
+        self.assertNotIn("pool.size", first[3]["f"])
+
+    def test_intervention_preserves_group_mass_despite_many_targets(self):
+        options = [option({"move.pass": 1}), option({"move.passAllBattles": 1})] + [
+            option({"move.useAbility": 1}) for _ in range(10)]
+        model = dict(intervention={"intercept": math.log(1.5)}, conservative=False)
+        scores = [1000.] * len(options)
+        self.assertEqual(fit.intervene(options, scores, model), 2)
+        exp = [math.exp(s) for s in scores]
+        self.assertAlmostEqual(sum(exp[2:]) / sum(exp), .6)
+        model["conservative"] = True
+        self.assertEqual(fit.intervene(options, [0.] * len(options), model), 0)
+        self.assertIsNone(fit.intervene(options[2:], [0.] * 10, model))
+        self.assertEqual(fit.intervention_features(options)[1], fit.intervention_features(options[:3])[1])
 
     def test_rejection_cannot_rerank(self):
         row = sample("A", option({"f": 1}), option({}, raw=True))

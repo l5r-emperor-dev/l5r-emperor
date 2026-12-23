@@ -108,6 +108,7 @@ internal static class ProxyExport
                             family = Report(view, command, decision.Family),
                             type = command.Type,
                             hard = new { raw, hist, eq = row.GetProperty("equivalent").GetBoolean() },
+                            policyChoice = TrainingOpponent.ProxyChoice(decision),
                             options
                         }));
                         count++;

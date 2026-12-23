@@ -41,6 +41,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-22 01:41 UTC. The owner asked to pause as soon as the current games are recorded for morning review. Finish only the existing 2,052 games. Keep every failure, record the fixed results and stop. No retry, new comparison, further CI runs, promotion or opening of the sealed set before resumption.
 - 2026-12-22 04:56:15 UTC. Block 13300 finished in 6:26:52 with 684 records per group, 2,052 total. Proxysearch 361/677 (53.32%), Proxy 227/677 (33.53%), Hard control 337/672 (50.15%). Paused for morning review. Results and handoff retained locally.
 - 2026-12-23 15:47 UTC. Owner resumed. Read the original Gideon brief da64c2e0 on main 8732a75c. The missing tables are resolved. Index unchanged, 124 diagnosis and 34 sealed. Registered 13500, 13600 and 13700 for timing, behaviour and Conan strength respectively. Use 1942b8a7 for the frozen controls. No Highlander freeze yet.
+- 2026-12-23 15:54 UTC. Two binary fits and the confidence-only simplification failed selection. The joint Action and Battle fit started 15:50:51 on five workers. The separate Conan build compiled. All nine Python checks and 13 server checks passed with original timeouts and sealed fixtures absent.
+- 2026-12-23 16:18 UTC. Joint model passed prediction at 5,981/10,371 with 3,449 non-pass matches, 4.75-point fit gap and 1,325 false passes. All menus and first choices matched the deployed table. Non-client checks passed after refreshing the verification checkout index. Start timing block 13500 on the pinned build. Estimate 2–20 minutes.
+- 2026-12-23 16:22 UTC. Timing 13500 passed at 0.775 times Contender game time. All 152 games finished in identical pairs. Run CI before 13600.
 
 ## Gates
 
@@ -48,6 +51,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | --- | --- | --- |
 | 0 | Pass, with time limit differences explained | 2026-12-21-proxy-stage0.md |
 | 1A | Pass on 16 Strongholds, 56.96% vs 42.87%, gap 4.90 points | 2026-12-21-proxy-stage1.md |
+| Retry 1A | Pass, 57.67% vs 42.87% | 2026-12-23-gideon-retry.md |
 | Speed | Pass on 13400 after failure on 13100 | 0.873 vs 1.5 limit |
 | 1B | Incomplete on 13200 | 4/5 descriptive, two games unfinished |
 | 1C | Failed on 13300 | 361/677 decided (53.32%), 684 played, 65% required |
@@ -69,4 +73,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Fit the registered binary decision and check for a gain before running any additional games. Recheck the room-creation timeout with no competing tournament.
+Check timing on 13500 and finish CI with no active tournament before the registered behaviour and strength blocks.

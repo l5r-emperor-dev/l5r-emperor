@@ -183,6 +183,54 @@ def train(job):
                   for k, rows in DATA.items()}
 
 
+def intervention_features(options):
+    """One vote per opportunity. Multiple targets cannot multiply the evidence for acting."""
+    passing = [i for i, o in enumerate(options)
+               if "move.pass" in o["f"] or "move.passAllBattles" in o["f"]]
+    if not passing or len(passing) == len(options):
+        return None
+    features = {"intercept": 1.}
+    for k, v in options[passing[0]]["f"].items():
+        if k.startswith(("pass.", "stop.", "base.")):
+            features[k] = v
+    for i, opt in enumerate(options):
+        if i in passing:
+            continue
+        f = opt["f"]
+        for k, v in f.items():
+            if k.startswith(("base.", "move.", "effect.", "source.", "target.", "timing.")) or k in (
+                    "free", "draw", "neutralise", "turns.battle", "blocks.buy", "from.hand", "reused",
+                    "exhausts", "gain", "gain.close", "bow.risk", "cost.bow", "cost.card", "friendly"):
+                key = "any." + k
+                features[key] = max(features.get(key, 0.), v)
+        if "free" in f and "from.hand" not in f:
+            features["free.board"] = 1.
+        if "neutralise" in f and "target.bowed" not in f and "friendly" not in f:
+            features["live.removal"] = 1.
+        if "from.hand" in f and "blocks.buy" not in f:
+            features["spare.hand"] = 1.
+    return passing, features
+
+
+def intervene(options, scores, model):
+    menu = intervention_features(options)
+    if menu is None:
+        return None
+    passing, features = menu
+    acting = [i for i in range(len(options)) if i not in passing]
+    z = sum(model["intervention"].get(k, 0.) * x for k, x in features.items())
+    # Log odds of acting. Normalise conditional distributions separately.
+    for group, offset in ((acting, z), (passing, 0.)):
+        high = max(scores[i] for i in group)
+        norm = high + log(sum(exp(scores[i] - high) for i in group))
+        for i in group:
+            scores[i] += offset - norm
+    top = max(range(len(scores)), key=scores.__getitem__)
+    if model["conservative"] and top in passing and z <= log(.65/.35):
+        return top
+    return max(acting if z > 0 else passing, key=scores.__getitem__)
+
+
 def evaluate(row, model, group_assignments=False):
     options = row["options"]
     weights = model["weights"]
@@ -201,6 +249,10 @@ def evaluate(row, model, group_assignments=False):
             if mass(send) != mass(stay):
                 pick = max((send, stay), key=mass)
                 pick = max(pick, key=scores.__getitem__)
+    if model.get("intervention"):
+        choice = intervene(options, scores, model)
+        if choice is not None:
+            pick = choice
     selected = options[pick] if pick is not None else {}
     result = Counter(n=1, options=len(options), empty=int(not options),
                      rejected=sum(not m["accepted"] for m in options),

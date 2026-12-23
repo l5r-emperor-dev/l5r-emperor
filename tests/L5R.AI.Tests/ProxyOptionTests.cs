@@ -102,6 +102,11 @@ internal static class ProxyOptionTests
         var options = Choices();
         if (options.Length != 2 || options.Single(o => o.Command.TargetId == paid).Command.SourceIds is not [var id] || id != source)
             throw new Exception("Retain the correct payment and count each option only once.");
+        var menu = TrainingOpponent.ProxyOptions(view with { Phase = Phase.Action }, [offer, offer], memory);
+        if (menu.Options.Length != 2 || menu.Options.Any(o => o.Features.GetValueOrDefault("pool.size") != 1) ||
+            menu.Options.Count(o => o.Features.Keys.Any(k => k.StartsWith("within.", StringComparison.Ordinal)
+                && k.EndsWith(".free", StringComparison.Ordinal))) != 1)
+            throw new Exception("Two distinct targets should share one opportunity with one free choice.");
         var selected = options.Single(o => o.Command.TargetId == free);
         if (selected.Command.SourceIds is not [] || selected.Features.ContainsKey("cost"))
             throw new Exception("The free target inherited another target's payment.");

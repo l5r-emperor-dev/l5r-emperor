@@ -242,5 +242,56 @@ public static partial class TrainingOpponent
                 N("position", assignment.Values.Min() / 3.0);
             }
         }
+        if (family is "action" or "battle") JointOpportunities(moves);
     }
+
+    // Gideon #1633. Keep the opportunity distinct from the number of ways
+    // to target it. These are the same public categories as joint.py.
+    private static void JointOpportunities(ProxyOption[] moves)
+    {
+        static string Kind(Dictionary<string, double> f, string prefix, bool category = false)
+        {
+            foreach (var key in f.Keys)
+                if (key.StartsWith(prefix, StringComparison.Ordinal) && (!category || char.IsUpper(key[prefix.Length])))
+                    return key[prefix.Length..];
+            return "-";
+        }
+        var groups = new (string Verb, string Effect, string Source)[moves.Length];
+        var counts = new Dictionary<(string, string, string), int>();
+        for (int i = 0; i < moves.Length; i++)
+        {
+            var f = moves[i].Features;
+            var group = groups[i] = (Kind(f, "move."), Kind(f, "effect."), Kind(f, "source.", true));
+            counts[group] = counts.GetValueOrDefault(group) + 1;
+        }
+        for (int i = 0; i < moves.Length; i++)
+        {
+            var f = moves[i].Features;
+            var (verb, effect, source) = groups[i];
+            if (verb is "pass" or "passAllBattles")
+            {
+                f["menu.groups"] = Math.Log2(counts.Count);
+                continue;
+            }
+            double size = Math.Log2(counts[groups[i]]);
+            if (size > 0)
+            {
+                f["pool.size"] = size;
+                f["pool." + verb] = size;
+            }
+            f[$"group.{verb}/{effect}/{source}"] = 1;
+            var op = effect == "-" ? verb : effect;
+            foreach (var key in WithinPlay)
+                if (f.TryGetValue(key, out var value)) f[$"within.{op}.{key}"] = value;
+            foreach (var key in WhenToUse)
+                if (f.TryGetValue(key, out var value)) f[$"use.{op}.{key}"] = value;
+            if (f.TryGetValue("owns.turn." + verb, out var own)) f[$"use.{op}.owns.turn.{verb}"] = own;
+        }
+    }
+
+    private static readonly string[] WithinPlay = ["target.force", "target.bowed", "target.load", "target.cost", "target.chi",
+        "target.focus", "target.answers", "target.ready", "friendly", "cost", "free",
+        "source.force", "source.focus", "base.first", "base.rank", "from.hand", "reused"];
+    private static readonly string[] WhenToUse = ["blocks.buy", "exhausts", "hand.full", "equip.full", "spend.ahead",
+        "spend.ends", "spend.zero", "turns.battle", "neutralise"];
 }
