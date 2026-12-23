@@ -98,7 +98,10 @@ public sealed class BotContext
     // Issue #1623 (Mendon, 2026-12-22, "Yes"): the purchase rules (hlPress, hlProd, lkBuy, lkMix) come out and an Action search where no move spends anything plays 2 samples
     // (hlActN=2): not shown to differ from the full bundle on block 12106 against Hard (-12 games, p = 0.39), with 30% less thinking a game. The purchase rules measured a few games
     // worse to take out on blocks 12105 and 12106, neither near significance; they stay as switches.
-    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "lkT=16", "lkTD=22", "hlActN=2"];
+    // Issue #1623, the check on block 12107: the bundle with the purchase rules (and without hlActN) won 21 games more than the bundle without them (100 to 79, p = 0.13); pooled
+    // with block 12106 the purchase rules are worth 33 games over two blocks (189 to 156, p = 0.08). They go back in, beside hlActN=2 (with the purchase rules: -3 games on block
+    // 12106, p = 0.82). Mendon's adoption was on condition the numbers held ("Yes and continue with the next step"); this check is where they did not.
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2"];
     // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
     public static BotContext Highlander(IEnumerable<string>? extra = null)
     {

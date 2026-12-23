@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Block 12107: the check on the #1623 adoption did not hold (previous bundle +21, p=0.13; pooled +33, p=0.08). Purchase rules restored to HighlanderRules; hlActN=2 kept; hlActN=1 and shorter limits not adopted.",
+  "validation": "Arena block 12107, 4 arms x 684 games against hard, paired; Release build; dotnet build Release 0 errors; L5R.AI.Tests suite 353/353 cases passed.",
+  "remaining": "None; stage 4 (#1649) continues on block 12108.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1623",
+  "branch": "claude/1623-highlander-12107",
+  "updated": "2026-12-23T06:59:57.465476+00:00"
+}
