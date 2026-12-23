@@ -25,7 +25,8 @@ namespace L5R.Core;
 /// <summary>One thing the player may choose: a stable id (GameCommand.Choice names it), the label QueryActions shows, and the effects it
 /// applies in order (BranchEffect names).</summary>
 // CardId (issue #1428): the one card an option acts on (Pillar Tattoo's "Bow X"), offered as the answer's DecisionCandidateIds so a client can show its face and take a click on it on the table.
-public sealed record EffectOption(string Id, string Label, string[] Effects, string? CardId = null);
+// Issue #1672: ProvinceOwner/Province name the province an option acts on (Asset Denial's discard), so a click on that province on the table answers.
+public sealed record EffectOption(string Id, string Label, string[] Effects, string? CardId = null, int? ProvinceOwner = null, int? Province = null);
 
 /// <summary>A branch. When <paramref name="Condition"/> (a BranchCondition) holds at resolution the player picks one of
 /// <paramref name="Options"/>; otherwise <paramref name="Otherwise"/> applies with no choice.</summary>
@@ -264,7 +265,7 @@ public sealed partial class MatchEngine
         var ability = AbilityCatalog.All[pending.Command.AbilityId!];
         foreach (var option in pending.Options?.ToArray() ?? FollowUpOf(ability)!.Options)
             yield return new("chooseEffect", option.Label, true, null, new GameCommand("chooseEffect", playerId, _state.Version, Choice: option.Id), pending.Command.CardId,
-                DecisionCandidateIds: option.CardId is { } card ? [card] : null);
+                DecisionCandidateIds: option.CardId is { } card ? [card] : null, Provinces: option.Province is int province ? [province] : null, ProvinceOwner: option.ProvinceOwner);
     }
 }
 

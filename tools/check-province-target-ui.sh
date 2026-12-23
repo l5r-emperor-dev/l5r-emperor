@@ -6,7 +6,7 @@ cd "$L5R_PROJECT_ROOT"
 mkdir -p artifacts/checks/province-target
 dotnet build src/L5R.Client/L5R.Client.csproj --nologo > artifacts/checks/province-target/build.log
 "$GODOT" --headless --editor --path src/L5R.Client --import > artifacts/checks/province-target/import.log 2>&1
-specs=('1920x1080 normal' '1280x800 compact')
+specs=('1920x1080 normal' '1280x800 compact' '1440x900 clicks') # clicks: issue #1672
 if [ "$#" -gt 0 ]; then specs=("$@"); fi
 for spec in "${specs[@]}"; do
   read -r resolution mode <<< "$spec"

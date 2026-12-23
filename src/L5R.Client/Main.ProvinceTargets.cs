@@ -8,21 +8,24 @@ public partial class Main
     // "Target a province" abilities (Shrine to Nimuro, Ring of Earth, Genji...): Core offers one option per owner of the province, each carrying the provinces that
     // are legal for that owner. The player picks the province themselves, from one list in two groups (the opponent's, then their own), each row naming the
     // province number and the card in it (or that it is face down). Core still validates the command; the client only presents the engine's legal provinces.
+    // Issue #1672: "an enemy province" (Two Fronts) too: Core names no owner on its command, the province is the enemy's (ProvinceOwnerOf).
     private static bool IsProvinceTarget(ActionOption o) =>
-        o is { Type: "useAbility", Provinces: not null, Movement: null, Attack: null, Command: { TargetPlayerId: not null, TargetId: null, CardIds: null, AbilityId: not null } };
+        o is { Type: "useAbility", Provinces: not null, Movement: null, Attack: null, Command: { TargetId: null, CardIds: null, AbilityId: not null } } && ProvinceOwnerOf(o) is not null;
 
     private bool ProvinceTargetActive => _chosen is not null && IsProvinceTarget(_chosen);
 
     private ActionOption[] ProvinceSiblings(ActionOption o) => Actions.Where(a => IsProvinceTarget(a) && a.CardId == o.CardId && a.Command!.AbilityId == o.Command!.AbilityId
         && a.Command.PerformerId == o.Command.PerformerId && a.Command.CostOption == o.Command.CostOption).ToArray();
 
-    // Issue #1520: also a province of a one-or-two province set being chosen (Main.ProvinceSets.cs).
+    // Issue #1520: also a province of a one-or-two province set being chosen (Main.ProvinceSets.cs). Issue #1672: a target's own-province destination, a pending answer naming a province.
     private bool ProvinceTargetLegal(int owner, int province) =>
-        ProvinceTargetActive && ProvinceSiblings(_chosen!).Any(s => s.Enabled && s.Command!.TargetPlayerId == owner && s.Provinces!.Contains(province)) || MultiProvinceLegal(owner, province)
-        || ProvinceSetLegal(owner, province);
+        ProvinceTargetActive && ProvinceSiblings(_chosen!).Any(s => s.Enabled && ProvinceOwnerOf(s) == owner && s.Provinces!.Contains(province)) || MultiProvinceLegal(owner, province)
+        || ProvinceSetLegal(owner, province) || OwnDestinationLegal(owner, province) || PendingProvinceLegal(owner, province);
 
+    // Issue #1672: and the destination or pending answer chosen.
     private bool ProvinceTargetChosen(int owner, int province) =>
-        ProvinceTargetActive && _chosen!.Command is { Province: { } chosen, TargetPlayerId: { } chosenOwner } && chosen == province && chosenOwner == owner || MultiProvinceChosen(owner, province) || ProvinceSetChosen(owner, province);
+        ProvinceTargetActive && _chosen!.Command is { Province: { } chosen } && chosen == province && ProvinceOwnerOf(_chosen) == owner || MultiProvinceChosen(owner, province) || ProvinceSetChosen(owner, province)
+        || OwnDestinationChosen(owner, province) || (_decisionSelection ?? _chosen) is { ProvinceOwner: { } pendingOwner, Provinces: { } pending } && pendingOwner == owner && pending.Contains(province);
 
     // The two owner phrases Core appends so that the per-owner options can be told apart; the grouped button and the picker say it better.
     private static string WithoutProvinceOwner(string label) =>
@@ -59,7 +62,7 @@ public partial class Main
         _inspector.AddChild(Palette.Wrapped("Click a highlighted province on the table or choose below. Hover a row to find its province on the table; nothing happens until you confirm.", 13, Palette.PaperDim));
         foreach (var (heading, owner) in new[] { ("OPPONENT'S PROVINCES", View.Players.First(p => p.Id != View.ViewerId).Id), ("YOUR PROVINCES", View.ViewerId) })
         {
-            var rows = siblings.Where(s => s.Command!.TargetPlayerId == owner).SelectMany(s => s.Provinces!).Distinct().Order().ToArray();
+            var rows = siblings.Where(s => ProvinceOwnerOf(s) == owner).SelectMany(s => s.Provinces!).Distinct().Order().ToArray();
             if (rows.Length == 0) continue;
             _inspector.AddChild(Palette.Text(heading, 11, Palette.Gold));
             foreach (var index in rows)
@@ -97,7 +100,7 @@ public partial class Main
     private void ChooseProvinceTarget(int owner, int index)
     {
         if (!ProvinceTargetActive) return;
-        var option = ProvinceSiblings(_chosen!).FirstOrDefault(s => s.Enabled && s.Command!.TargetPlayerId == owner && s.Provinces!.Contains(index));
+        var option = ProvinceSiblings(_chosen!).FirstOrDefault(s => s.Enabled && ProvinceOwnerOf(s) == owner && s.Provinces!.Contains(index));
         if (option is null) return;
         _chosen = option with { Command = option.Command! with { Province = index } };
         RenderInspector(); Highlight();
