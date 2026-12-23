@@ -41,6 +41,7 @@ public static partial class TrainingOpponent
         // off-plan score (the Contender buys it after, with the Gold left); the Contender's own score still orders a card's own variants (Proclaim). Silent: the Contender decides.
         if (Rule(x, "readF") && action.Type == "purchase" && x.View.Phase == Phase.Dynasty && ReadPurchase(x) is { Choice: { } pick })
             return string.Equals(command.CardId, pick.Id, StringComparison.Ordinal) ? SlateBonus + 300 + Math.Clamp(score, -1000, 1000) * 0.0001 : Math.Min(score, 60);
+        if (CardRuleBars(x, command)) return Math.Min(score, BarredScore); // hlRedraw, hlLoad (issue #1677, TrainingOpponent.CardRules.cs)
         var scored = Contender2Rules(x, action, command, score);
         // keepup (Mendon's Crane game, 2026-11-09): an ability that bows its performer is performed by a unit that cannot straighten others while one that can is offered too; the
         // straightener stays up to straighten the performer and use the ability again (Nanae straightening Yasutora for Shinden Asahina). It only orders the performers.

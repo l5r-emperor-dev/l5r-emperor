@@ -55,6 +55,8 @@ public static partial class TrainingOpponent
         x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor); x.Memory.SeenOwnHonor.TryAdd(x.View.TurnNumber, x.Self.Honor);
         if (FinalTurnMove(x, candidates) is { } final) return final; // hlFinal (issue #1649): the final turn is not left to the search
         if (!Searched(x)) return null;
+        if (candidates.Any(c => CardRuleBars(x, c.Command))) candidates = [.. candidates.Where(c => !CardRuleBars(x, c.Command))]; // hlRedraw, hlLoad (issue #1677): a barred move is not searched
+        if (candidates.Length == 0) return null;
         if (x.View.Phase == Phase.InfantryDeclaration) return FollowAttackPlan(x, sampler, candidates);
         // hlActCost (issue #1586): under hlAct, only a move that spends something is searched: an ability of a Holding (bowing it gives up its Gold) or one with a Gold cost, or an equip.
         if (x.View.Phase == Phase.Action && Rule(x, "hlActCost") && !Rule(x, "lkAct") && !Spends(x, candidates[0])) return null;
