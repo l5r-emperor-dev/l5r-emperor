@@ -76,6 +76,7 @@ public static partial class TrainingOpponent
             && x.Card(command.TargetId) is { Definition.Type: CardType.Personality } challenged && challenged.OwnerId == x.Opponent.Id
             && DuelStatOf(challenger, duelAbility.DuelStat) - DuelStatOf(challenged, duelAbility.DuelStat) < Knob(x, "doM", 1) - (IsDuelist(challenger) && !IsDuelist(challenged) ? 1 : 0))
             return Math.Min(score, BarredScore);
+        if (Rule(x, "hlDuel") && action.Type is "focus" or "strike" && DuelScore(x, action, command) is { } duelling) return duelling; // hlDuel (issue #1677, TrainingOpponent.Duels.cs)
         // duelplay (Mendon's Scottish Lion game, 2026-11-09: ahead on the duel stat he struck at once and kept his cards): strike while the bot's total beats the opponent's (its unseen
         // focused cards counted at dsE each), otherwise focus the highest Focus Value.
         if (Rule(x, "duelplay") && action.Type is "focus" or "strike" && x.View.PendingDuel is { Stage: "Focusing" } duel)
@@ -135,6 +136,7 @@ public static partial class TrainingOpponent
             && !(Rule(x, "body1") && Personalities(x.Self) == 0 && x.Self.TurnsTaken >= 2 && ProvinceCards(x).Any(c => c.Definition!.Type == CardType.Personality && EffectiveCost(x, c) <= Ready(x))))
             // hlProd (issue #1584: of 253 Holdings Hard bought where Mendon bought another, his cost more 192 times and less 33): production counts, cost barely
             return SlateBonus + 50 + (Rule(x, "hlProd") ? 5 * bought.GoldProduction - bought.GoldCost : 5 * (bought.GoldProduction - bought.GoldCost)) + score * 0.0001;
+        if (Rule(x, "hlKeep") && action.Type == "discardProvince" && x.Card(command.CardId)?.Definition?.Type == CardType.Holding && Holdings(x.Self) < 8 && HandOutrunsGold(x)) return -5; // hlKeep (issue #1677)
         if (Rule(x, "econ") && action.Type == "discardProvince" && x.Card(command.CardId)?.Definition is { } kept)
         {
             // discardbad: with six Holdings, one that costs two or more above its production only holds the slot a Personality could fill.

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 5, in progress: hlDuel (focus or strike by Mendon's thresholds) and hlKeep (a Holding is kept while the hand and one more Personality outrun the Gold), off unless named; DuelOpponent overload so the client path can use hlDuel; L5R_HL_ONLY filters the decision tests.",
+  "validation": "Release build 0 errors; L5R.AI.Tests 353/353 cases passed (2 shards); decision tests Q9, Q13, Q14 and Q20 pass with hlFinal,hlRace,hlDuel,hlKeep (Q14 on its own after the hlKeep change).",
+  "remaining": "Other decision positions, card registry, arena on block 12109 after 12108; client routing when Highlander is offered to players.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1677",
+  "branch": "claude/1677-highlander-duels",
+  "updated": "2026-12-23T09:19:40.776618+00:00"
+}

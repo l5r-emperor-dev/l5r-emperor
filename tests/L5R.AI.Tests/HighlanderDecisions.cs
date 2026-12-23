@@ -12,6 +12,7 @@ using L5R.Core;
 // expected to miss most of them.
 //   L5R_HL_DECISIONS=1        run it
 //   L5R_HL_ARM=<arm>          the tournament arm asked (default highlander; hard for the baseline)
+//   L5R_HL_ONLY=<Q9,Q14>      only these positions
 //   L5R_HL_JOBS=<n>           games side by side (default 3); L5R_HL_LOG=1 prints the search's log lines under each asked position
 //   dotnet run -c Release --project tests/L5R.AI.Tests -- --filter highlander-decisions
 //
@@ -63,6 +64,7 @@ internal static class HighlanderDecisions
     {
         var arm = BotTournament.Arms[armName];
         var all = JsonSerializer.Deserialize<Decision[]>(File.ReadAllText(Path.Combine("docs", "bots", "highlander", "decisions.json")), Web) ?? [];
+        if (Env("L5R_HL_ONLY")?.Split(',', StringSplitOptions.TrimEntries) is { } only) all = [.. all.Where(d => only.Contains(d.Q))];
         var results = new ConcurrentDictionary<string, (bool Ok, string Move)>(); var clock = System.Diagnostics.Stopwatch.StartNew();
         Parallel.ForEach(all.GroupBy(d => d.Game), new ParallelOptions { MaxDegreeOfParallelism = Jobs }, group =>
         {
