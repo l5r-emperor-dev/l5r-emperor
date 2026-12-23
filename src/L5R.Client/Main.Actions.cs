@@ -112,15 +112,16 @@ public partial class Main
             if (_chosen is null && View.PendingChoice is null) AddUnderList(details, _selected); // issue #1572: the cards under it (The Tachikaze's Followers), above the scan so they are in view
             if (RestrictionRail.HasEffects(_selected)) details.AddChild(Palette.Wrapped(RestrictionRail.Describe(_selected), 17, Palette.Paper));
             if (CreatedCopyStatus.VisibleOn(_selected)) details.AddChild(CreatedCopyStatus.Explanation(_selected));
-            if (CardChanges.Entries(_selected).Length > 0)
-                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true,
-                    inspectSource: id => { if (FindCard(id) is { } source) SelectCard(source); }));
-            // Copies use ordinary engine actions; keep those controls near their result summary.
+            // Copies use ordinary engine actions; keep those controls near their result summary. Mendon: a copied ability (Isawa Mina's, copied by Isawa Ikariya through Extending
+            // Influence) was not seen when Ikariya was selected -- the tall "Currently copied" panel pushed the buttons below the sidebar's fold -- so the actions come first, then the summary.
             if (_chosen is null && View.PendingChoice is null && CardChanges.Entries(_selected).Any(e => e.Copied))
             {
                 foreach (var action in Actions.Where(a => a.CardId == _selected.Id && a.Type is not "proclaim" && Listable(a))) AddAction(details, action);
                 cardActionsRendered = true;
             }
+            if (CardChanges.Entries(_selected).Length > 0)
+                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true,
+                    inspectSource: id => { if (FindCard(id) is { } source) SelectCard(source); }));
             var artwork = CardTile.Artwork(def);
             if (artwork is not null)
             {

@@ -6,7 +6,7 @@ cd "$L5R_PROJECT_ROOT"
 mkdir -p artifacts/checks/copy
 dotnet build src/L5R.Client/L5R.Client.csproj --nologo > artifacts/checks/copy/build.log
 "$GODOT" --headless --editor --path src/L5R.Client --import > artifacts/checks/copy/import.log 2>&1
-specs=('1920x1080 normal' '1280x800 reduced')
+specs=('1920x1080 normal' '1280x800 reduced' '1440x900 copied') # copied: a copied ability in view (Isawa Ikariya)
 if [ "$#" -gt 0 ]; then specs=("$@"); fi
 for spec in "${specs[@]}"; do
   read -r resolution mode <<< "$spec"

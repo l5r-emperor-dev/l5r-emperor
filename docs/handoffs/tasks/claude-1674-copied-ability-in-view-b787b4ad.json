@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Copied ability in view (issue #1674): Mendon could not find Isawa Mina's ability, copied by Isawa Ikariya through Extending Influence, when selecting Ikariya. The engine offered it and the sidebar listed it, below the tall Currently copied summary and out of view; a copied card's actions now come above that summary. Fire tokens on Ikariya are correct (Comprehensive Rules, Copy: a source's title becomes the copying card's own); Mendon: no correction needed.",
+  "validation": "check-copy-ui.sh all modes passed, including the new copied mode (the real Extending Influence copy, then in the battle the copied button is inside the sidebar's visible area and starts the play). Engine probe: the copied option is enabled on Ikariya in the battle.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1674",
+  "branch": "claude/1674-copied-ability-in-view",
+  "updated": "2026-12-23T02:45:01.637421+00:00"
+}
