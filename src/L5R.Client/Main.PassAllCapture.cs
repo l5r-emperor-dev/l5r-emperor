@@ -47,12 +47,19 @@ public partial class Main
         GetTree().Quit();
     }
 
-    // Clicks a Reaction in the hand, its performer when it asks for one, then Play Reaction.
+    // Clicks a Reaction in the hand (selecting it), Play Reaction when it has choices, its performer when it asks for one, then Resolve Reaction.
     private async Task PlayHandReaction(string cardId, string? performerId)
     {
         await SupportClick(_tiles.Single(t => t.Card.Id == cardId)); await EventFrames(20);
+        await OpenSelectedReaction();
         if (performerId is not null && _chosen?.Command?.PerformerId != performerId && _tiles.SingleOrDefault(t => t.Card.Id == performerId && t.LegalTarget) is { } performer)
         { await SupportClick(performer); await EventFrames(20); }
-        await SupportClick(StabilizationButton("Play Reaction")); await WaitReactionCapture(); await EventFrames(20);
+        await SupportClick(StabilizationButton("Resolve Reaction")); await WaitReactionCapture(); await EventFrames(20);
+    }
+
+    // Issue #1670: a selected Reaction with choices reads "Play Reaction", which opens them; one with none already reads "Resolve Reaction".
+    private async Task OpenSelectedReaction()
+    {
+        if (_decisionActions.FindChild("ReactionPlay", true, false) is Button { Disabled: false } play && play.IsVisibleInTree()) { await SupportClick(play); await EventFrames(20); }
     }
 }

@@ -321,6 +321,12 @@ public partial class Main
             box.ButtonPressed = true;
         }
         else if (verb == "wait") await ToSignal(GetTree().CreateTimer(double.Parse(arg)), SceneTreeTimer.SignalName.Timeout);
+        else if (verb == "playreaction") // issue #1670: a selected Reaction with choices to make reads "Play Reaction" (pressed here to open them); one with none reads "Resolve Reaction" already
+        {
+            var play = _decisionActions.FindChild("ReactionPlay", true, false) as Button;
+            GD.Print("TUTORIAL_UI playreaction " + (play is { Disabled: false } ? "pressed Play Reaction" : "none (Resolve Reaction directly)"));
+            play?.EmitSignal(BaseButton.SignalName.Pressed);
+        }
         else if (verb == "click")
         {
             var button = new[] { _decisionActions, _inspector, _phaseActions }.SelectMany(n => n.FindChildren("*", "Button", true, false).OfType<Button>()).FirstOrDefault(b => !b.Disabled && b.Text.Contains(arg, StringComparison.OrdinalIgnoreCase));
@@ -373,7 +379,7 @@ public partial class Main
         ["destroy-waru"] = "click:Isawa Tomohiro · Bow this Shugenja;click:Bayushi Waru;click:Use The Earth's Hunger",
         ["equip-tsunami"] = "select:Strength of the Tsunami;click:Natsumi ·;check:Library of Rebirth: Reaction;check:Bow this card: 4 Gold;click:Use ability",
         ["utoro-home"] = "click:Bow this card and target an enemy Personality;click:Bayushi Utoro;click:Use Strength of the Tsunami",
-        ["redirect"] = "click:Use Shiba Sansesuke;click:Play Reaction",
+        ["redirect"] = "click:Use Shiba Sansesuke;playreaction;click:Resolve Reaction",
         ["defend"] = "select:Isawa Tomohiro;selectprovince:0/0;select:Natsumi;selectprovince:0/0;select:Shiba Sansesuke;selectprovince:0/0;click:Confirm assignments",
         // Attachments (issue #1077): Equip (Limited) of a Follower, two Items and a Follower again, the attack, and the abilities on your own unbowed attachments in the battle.
         // Keywords (issue #1078): seppuku, one Personality at a time.
@@ -405,8 +411,8 @@ public partial class Main
         ["rx-order-surrounded"] = "click:Resolve Surrounded! next",
         ["rx-order-jiak"] = "click:Resolve Khalimpeh-jiak next",
         ["rx-order-naval"] = "click:Resolve Naval Invasion",
-        ["rx-resolve-surrounded"] = "click:Play Surrounded!;click:Play Reaction",
-        ["rx-resolve-jiak"] = "click:Use Khalimpeh-jiak;click:Utaku Lishan ·;click:Play Reaction",
+        ["rx-resolve-surrounded"] = "click:Play Surrounded!;playreaction;click:Resolve Reaction",
+        ["rx-resolve-jiak"] = "click:Use Khalimpeh-jiak;playreaction;click:Utaku Lishan ·;click:Resolve Reaction",
         ["rx-resolve-naval"] = "click:Use ability · Yoritomo Nakoshi;click:Use ability",
         ["rx-strike"] = "select:Strategic Strike;select:Utaku Ryoko;click:Confirm attack",
         ["rx-pass"] = "click:Pass battle action",
@@ -425,14 +431,14 @@ public partial class Main
         ["rg-engage"] = "click:Fight at province 3",
         ["rg-hizumi"] = "click:Give the current battlefield's province -4 strength;click:Use Togashi Hizumi",
         ["rg-pass"] = "click:Pass battle action",
-        ["rg-fire-play"] = "select:Ring of Fire;click:Play Reaction",
+        ["rg-fire-play"] = "select:Ring of Fire;playreaction;click:Resolve Reaction",
         // Imperial Favor: Lobby, the Favor's two abilities (one paid with the Favor, one with a Kyuden Otomo token), Dazzling Attire, Sosuke twice, Dainagon's Open Lobby and Kyuden Otomo's Reaction.
         ["lobby-nara"] = "select:Kakita Nara;click:Lobby · bow a Personality;click:Use ability",
         ["favor-cycle"] = "select:The Empress' Address;click:Discard Favor and a card;click:The Empress' Address;click:Discard the Imperial Favor;click:Confirm choice",
         ["dazzling-attire"] = "select:Dazzling Attire;click:Use Dazzling Attire",
         ["sosuke-sword"] = "select:Daidoji Sosuke;click:Mirumoto Yumaru;click:Discard the Imperial Favor;click:Confirm choice",
         ["dainagon-lobby"] = "select:Doji Dainagon;click:Use Doji Dainagon",
-        ["otomo-token"] = "click:Use Kyuden Otomo;click:Play Reaction",
+        ["otomo-token"] = "click:Use Kyuden Otomo;playreaction;click:Resolve Reaction",
         ["sosuke-hiroto"] = "selectlast:Daidoji Sosuke;click:Togashi Hiroto;click:Discard a Favor token instead;click:Confirm choice",
         ["pass-dragon"] = "click:Pass action",
         ["favor-defend"] = "select:Daidoji Sosuke;selectprovince:0/0;click:Confirm assignments",
