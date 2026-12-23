@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create a local clickable game launcher for this checkout; never fetch or switch branches."""
 from pathlib import Path
+import argparse
 import plistlib
 import shlex
 import subprocess
@@ -55,9 +56,19 @@ def make_windows_launcher():
     return shortcut
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--taskbar', action='store_true', help='Windows: also add a Start menu shortcut that can be pinned to the taskbar')
+options = parser.parse_args()
+if options.taskbar and sys.platform != 'win32':
+    parser.error('--taskbar is only for Windows.')
+
 if sys.platform == 'darwin':
     print(make_macos_launcher())
 elif sys.platform == 'win32':
     print(make_windows_launcher())
+    if options.taskbar:
+        import windows_taskbar
+        print(windows_taskbar.install_shortcut())
+        print(f'To pin it: open Start, type "{windows_taskbar.NAME}", right-click it and choose Pin to taskbar. Windows lets only you do this step.')
 else:
     sys.exit('No clickable launcher is defined for this platform (macOS or Windows only).')
