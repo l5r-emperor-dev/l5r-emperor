@@ -49,6 +49,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-24 06:57 UTC. 13700 closed in 10h07m06s. All 2052 games recorded. 348/659, 52.81%, paired +115 −91, p=0.109. Second failure below 60%. Stop development, prepare Stage 7 and final evaluation.
 - 2026-12-24 07:08 UTC. #1641 merged at bcfd9984. Stage 7. Compare locked proxysearch and Proxy on the 124 diagnosis trajectories for interview selection. Six games at a time, estimate 1–4 hours. No fitting, changes to play, or claims of out-of-sample accuracy.
 - 2026-12-24 07:09:37–07:29:14 UTC. Collected 968 distinct-play disagreements across 124 replays in 19m37s. Selected 30 different games with the greatest comparable Proxy log probability gap per game. Capture in the native client from seat zero, locally only. ReplayCheck --decks found ten missing games with Kyuden Kitsune on the Hard side. Campaign counter 1,600,334 at capture review.
+- 2026-12-24 07:37 UTC. All thirty native captures passed with both board and battle views at 1920×1080. Local interview packet verified. Duel questions include public focus history where the board still shows a challenge overlay. Keep images private.
 
 ## Gates
 
@@ -67,7 +68,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | 4 | Not started | Inference calibration, then games |
 | 5 | Not started | At most two rounds |
 | 6 | Not started | Blind trial |
-| 7 | Interview prepared, capture in progress | REQUESTS_FOR_MENDON.md |
+| 7 | Prepared 30 positions, 20 proposed starts | REQUESTS_FOR_MENDON.md |
 | 8 | Sealed | Final comparison and report |
 
 ## Decisions taken for Mendon
@@ -80,4 +81,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Verify the local screenshots, then the final evaluation in Section 8. Stage 3 was never reached, so there is no playable entry.
+Proceed to final evaluation under Section 8. Stage 3 was never reached, so there is no playable entry.

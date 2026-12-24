@@ -1,9 +1,9 @@
 {
   "lane": "shared",
   "summary": "Stage 7 prepared 30 questions and 20 seat swaps on diagnosis games only. No playable entry.",
-  "validation": "Release build, proxy-interview on 124 games, 968 distinct-play disagreements. ReplayCheck deck inventory, C# formatting. Local captures running.",
+  "validation": "Release build, proxy-interview on 124 games, 968 distinct-play disagreements. ReplayCheck deck inventory, C# formatting. All 30 native captures verified, 60 local PNGs. Isolated non-client checks passed in 4m46s.",
   "remaining": "Keep art local. Section 8 still outstanding.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
   "branch": "codex/1633-gideon-interview",
-  "updated": "2026-12-24T07:32:33.582145+00:00"
+  "updated": "2026-12-24T07:42:08.629485+00:00"
 }

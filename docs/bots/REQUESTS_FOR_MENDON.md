@@ -54,7 +54,7 @@ Turn 16 · Assign cavalry · Honor 41/24 · Provinces 4/4
 
 ### 06 · practice-20261210-102540-774 #153
 
-Turn 10 · Duel · Honor 3/18 · Provinces 4/3
+Turn 10 · Duel · Honor 3/18 · Provinces 4/3 · Yoshitada challenges Ishibashi. First focus.
 
 - A. Focus from the deck
 - B. Focus with Revenge
@@ -62,7 +62,7 @@ Turn 10 · Duel · Honor 3/18 · Provinces 4/3
 
 ### 07 · practice-20261206-181003-298 #97
 
-Turn 9 · Duel · Honor 13/1 · Provinces 4/4
+Turn 9 · Duel · Honor 13/1 · Provinces 4/4 · Mitsuru challenges Rentatsu. Crab has focused once.
 
 - A. Focus with Discovering a Conspiracy
 - B. Focus from the deck
@@ -142,7 +142,7 @@ Turn 14 · Assign defenders · Honor 37/17 · Provinces 3/4
 
 ### 17 · practice-20261124-111309 #101
 
-Turn 8 · Duel · Honor 6/14 · Provinces 4/3
+Turn 8 · Duel · Honor 6/14 · Provinces 4/3 · Mitsuru challenges Madoka. First focus.
 
 - A. Focus from the deck
 - B. Focus with Running Battle
@@ -150,7 +150,7 @@ Turn 8 · Duel · Honor 6/14 · Provinces 4/3
 
 ### 18 · practice-20261212-231344-951 #127
 
-Turn 9 · Duel · Honor 9/17 · Provinces 4/2
+Turn 9 · Duel · Honor 9/17 · Provinces 4/2 · Mitsuru challenges Torazu. Each side has focused twice.
 
 - A. Focus with Celestial Sword of the Dragon
 - B. Strike
