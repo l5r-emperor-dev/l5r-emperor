@@ -51,8 +51,10 @@ public static partial class TrainingOpponent
 
     private static (GameCommand Command, ActionOption Action)? LookAhead(Ctx x, (ActionOption Action, GameCommand Command, double Score)[] candidates)
     {
-        if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || !Searched(x) || candidates.Length == 0) return null;
-        x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor);
+        if (x.Memory.Sampler is not { } sampler || !Rule(x, "look") || candidates.Length == 0) return null;
+        x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor); x.Memory.SeenOwnHonor.TryAdd(x.View.TurnNumber, x.Self.Honor);
+        if (FinalTurnMove(x, candidates) is { } final) return final; // hlFinal (issue #1649): the final turn is not left to the search
+        if (!Searched(x)) return null;
         // A plan built at declaration may fail a restriction that the engine checks only
         // at assignment. After a refusal, use the next ranked alternative at this version.
         if (Rule(x, "pxPolicy") && x.Memory.RejectionMessages(x.View.Version, "attack").Any()) return null;
@@ -206,11 +208,13 @@ public static partial class TrainingOpponent
         var pass = candidates.FirstOrDefault(c => IsPass(c.Command));
         if (declare.Action is null) return null;
         var options = new List<Option>();
-        if (pass.Action is not null) options.Add(new(pass.Action, pass.Command, "no attack"));
+        // hlRace (issue #1649): behind in the Honor race, the bot attacks (Mendon: "it plays as a military deck until it is ahead").
+        if (pass.Action is not null && !(Rule(x, "hlRace") && BehindInHonorRace(x))) options.Add(new(pass.Action, pass.Command, "no attack"));
         // The policy chooses an assignment from the real infantry offers after declaration.
         // Leave the playout unconstrained for that candidate, alongside the usual shapes.
         if (Rule(x, "pxPolicy")) options.Add(new(declare.Action, declare.Command, "proxy assignment"));
         options.AddRange(AttackShapes(x).Select(s => new Option(declare.Action, declare.Command, s.Label, s.Assignment)));
+        if (options.Count == 1 && options[0].Infantry is { } only) { x.Memory.PlannedAttack = (x.View.TurnNumber, only, options[0].Label); return (options[0].Command, options[0].Action); }
         if (options.Count < 2) return null;
         if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) { x.Memory.PlannedAttack = null; return null; }
         var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];

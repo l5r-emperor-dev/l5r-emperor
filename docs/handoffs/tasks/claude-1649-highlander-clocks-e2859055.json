@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 4: hlFinal (the all-in final turn, Q4) and hlRace (attack when behind in the Honor race, Q6), both off. Arena block 12108: +3 (p=0.51), -1 (p=1.0), both -2 (p=0.80) paired with the bundle; neither adopted.",
+  "validation": "Arena block 12108, 4 arms x 684 games against hard, paired; decision tests 5 of 19 with the rules, 3 without; new regression final-turn (Q4) passes with hlFinal and fails without it; bash tools/check.sh --skip-client on the merge with main: exit 0, all requested checks passed. Client not run locally: no client file changed by this task.",
+  "remaining": "Mendon to say whether hlFinal goes on for matching his ruling at no measured cost; stage 5 (#1677) runs on block 12109.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1649",
+  "branch": "claude/1649-highlander-clocks",
+  "updated": "2026-12-24T08:22:51.386444+00:00"
+}

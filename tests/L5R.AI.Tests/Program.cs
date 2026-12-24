@@ -294,6 +294,7 @@ runner.Run("prudence", PrudenceTests.Tests); // issue #902: Mendon's bot notes
 runner.Run("cavalry-defense", CavalryDefenseTests.Tests); // issue #946: defending against the attacker's possible Cavalry
 runner.Run("cavalry-open-defence", CavalryOpenDefenceTests.Tests); // issue #1336: replay 115409's Cavalry attack and last stand
 runner.Run("battle-ledger", BattleLedgerTests.Tests); // issue #1576: Highlander stage 1, the battle ledger at interview position Q18
+runner.Run("final-turn", FinalTurnTests.Tests); // issue #1649: Highlander stage 4, the final turn at interview position Q4
 runner.Run("bot-profile", BatchProfile.Tests); // issue #888: opt-in timing of seeded bot-vs-bot matches
 runner.Run("human-compare", HumanReplayCompare.Tests);
 runner.Run("proxy-moves", ProxyMoves.Tests);
