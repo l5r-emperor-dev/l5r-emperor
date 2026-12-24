@@ -37,4 +37,8 @@ while [ "$#" -gt 0 ]; do
   esac
   shift
 done
+# Issue #1678: Play Latest.command asks for this, so its command window closes once the game is starting.
+if [ "${L5R_HIDE_CONSOLE:-0}" = 1 ] && [ -n "${L5R_LAUNCH_LOG:-}" ] && [ "${OS:-}" = Windows_NT ]; then
+  exec "$l5r_python" tools/launch_hidden.py "$L5R_LAUNCH_LOG" "$GODOT" "${l5r_engine_args[@]}" "${l5r_game_args[@]}"
+fi
 exec "$GODOT" "${l5r_engine_args[@]}" "${l5r_game_args[@]}"
