@@ -2,7 +2,7 @@
 
 Read this first each session, then HIGHLANDER_PROXY_BRIEF.md. Tracking issue #1633. Stage 0 merged in #1634 at b2397aab. The owner replaced the earlier single-trial plan on December 21. No player-facing changes are live.
 
-**Active. Gideon Stage 1 retry.** Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
+**Gideon Stage 1 failed twice. Development stopped.** Start 2026-12-21 15:15 UTC. Stop by 2027-01-20 15:15 UTC or earlier on delivery of Stage 6 or a second failure of Stage 1. Mendon judges realism in blind play. No default changes.
 
 ## Machine and corpus
 
@@ -44,6 +44,9 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-23 15:54 UTC. Two binary fits and the confidence-only simplification failed selection. The joint Action and Battle fit started 15:50:51 on five workers. The separate Conan build compiled. All nine Python checks and 13 server checks passed with original timeouts and sealed fixtures absent.
 - 2026-12-23 16:18 UTC. Joint model passed prediction at 5,981/10,371 with 3,449 non-pass matches, 4.75-point fit gap and 1,325 false passes. All menus and first choices matched the deployed table. Non-client checks passed after refreshing the verification checkout index. Start timing block 13500 on the pinned build. Estimate 2–20 minutes.
 - 2026-12-23 16:22 UTC. Timing 13500 passed at 0.775 times Contender game time. All 152 games finished in identical pairs. Run CI before 13600.
+- 2026-12-23 16:43 UTC. CI finished with no failures on 89de3023. Start 13600, 124 fresh triples with three triples at a time and 20 minutes per game. Estimate 3–8 hours. Frozen build 1942b8a7 with Proxy features and weights from 89de3023. No extension.
+- 2026-12-23 20:49:42 UTC. 13600 finished in 4h06m03s. All 124 trials decided. 4/5 closer to Mendon. Two Hard controls failed on the same Shieldman assignment. Investigate two divergences. Start the only strength retry on 13700, 684 games each for the Hard mirror, Proxy and proxysearch, three workers per arm and nine minutes per game. Estimate 7–24 hours. No extension.
+- 2026-12-24 06:57 UTC. 13700 closed in 10h07m06s. All 2052 games recorded. 348/659, 52.81%, paired +115 −91, p=0.109. Second failure below 60%. Stop development, prepare Stage 7 and final evaluation.
 
 ## Gates
 
@@ -53,8 +56,10 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | 1A | Pass on 16 Strongholds, 56.96% vs 42.87%, gap 4.90 points | 2026-12-21-proxy-stage1.md |
 | Retry 1A | Pass, 57.67% vs 42.87% | 2026-12-23-gideon-retry.md |
 | Speed | Pass on 13400 after failure on 13100 | 0.873 vs 1.5 limit |
-| 1B | Incomplete on 13200 | 4/5 descriptive, two games unfinished |
+| 1B | Passed 13600, previously incomplete on 13200 | 4/5, all 124 trials decided. Two failed Hard controls |
 | 1C | Failed on 13300 | 361/677 decided (53.32%), 684 played, 65% required |
+| Retry speed | Passed 13500 | 0.775 times Contender |
+| Retry 1C | Failed on 13700 | 348/659 decided (52.81%), 684 played, 65% required |
 | 2 | Not started | Continuation premise |
 | 3 | Not started | Anchored search |
 | 4 | Not started | Inference calibration, then games |
@@ -73,4 +78,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Check timing on 13500 and finish CI with no active tournament before the registered behaviour and strength blocks.
+Prepare Stage 7 diagnosis examples. No playable entry. Then the final evaluation in Section 8.

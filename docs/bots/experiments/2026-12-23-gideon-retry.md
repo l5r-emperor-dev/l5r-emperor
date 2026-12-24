@@ -68,3 +68,35 @@ Formatting passed. The first isolated non-client run timed out during the initia
 ### Timing passed
 
 13500 ran 16:18:10–16:21:42 UTC (3m32s). All 76 games for each pilot ended with a winner. In each arm all 38 duplicate deals reproduced every command and winner. Mean game time 6.460 seconds for the Proxy, 8.332 for the Contender, ratio 0.775 against the 1.5 ceiling. Mean game lengths 15.13 and 14.11 turns respectively. Timing only.
+
+### 1B passed on 13600 with control caveats
+
+16:43:31–20:49:34 UTC (4h06m03s), campaign counter 1,471,671 at collection. All 124 proxysearch trials ended with a winner. Proxysearch won 64 (51.61%, descriptive Wilson 42.90–60.23%). Against control A on the 123 mutually decided deals, 20 flips each way (two-sided exact p = 1). Trial outcomes were 94 military, 26 Honor and 4 Dishonor with 18 refusals.
+
+| Measure | Observed | Hard | Mendon | Closer to Mendon |
+| --- | ---: | ---: | ---: | --- |
+| Pass when ahead | 546/799 = 68.34% | 26.5% | 51.6% | Yes |
+| Battle cards with no Province result | 162/371 = 43.67% | 57% | 25% | No |
+| Hand at turn 10 | 431/64 = 6.73 | 4.0 | 5.6 | Yes |
+| Personalities at turn 8 | 356/124 = 2.87 | 1.9 | 3.3 | Yes |
+| Units lost | 134/64 = 2.09 | 4.25 | 1.22 | Yes |
+
+Four of five under the registered rule. Passing and hand size overshoot Mendon. Across wins and losses, hand is 853/123 = 6.93 and losses 398/124 = 3.21, so the latter reverses and only three measures favour Mendon. Do not infer skill from the behaviour gate.
+
+Hard mirror 126/246 (51.22%, Wilson 45.00–57.40%), 72 refusals. Both labels of seed 137000064 failed after 25 Shieldman assignment refusals each. Of 124 pairs, 44 diverged, 13 changed winner and 42 had a one-sided timeout at the first differing command. On 137000094 only B timed out declaring an attack at v209, then the assignment differed at v210, consistent with the stored attack plan. On 137000009 the first differing assignment at v110 preceded both defence timeouts at v111. No earlier recorded fallback explains it. This one changed winner. Keep as unresolved noise. No replacements.
+
+### 1C failed on 13700. End model development
+
+December 23 20:49:42 to December 24 06:56:48 UTC (10h07m06s). Campaign counter 1,552,733. All 2,052 games recorded. No interim scoring. Heavy load during the run, including a one-minute system load of 115 at 23:50 UTC. Three workers per arm, same schedule but imperfect load control as arms completed at different times.
+
+| Pilot vs Conan | Decided wins | Wilson 95% | Flips vs mirror | Exact p | Cutoffs / stalls / illegal | Refusals |
+| --- | ---: | --- | --- | --- | --- | ---: |
+| Conan | 324/661 (49.02%) | 45.22–52.82% | — | — | 21 / 2 / 0 | 48 |
+| Proxy | 220/677 (32.50%) | 29.08–36.11% | +59 −166 of 656 | 5.75e-13 | 5 / 0 / 2 | 250 |
+| Proxysearch | 348/659 (52.81%) | 48.99–56.59% | +115 −91 of 641 | 0.109 | 21 / 2 / 2 | 443 |
+
+Even giving every unresolved game to proxysearch leaves 373/684 (54.53%), below both 60% and 65%. In 342 duplicate pairs 95 diverged, 24 had different winner fields including unfinished games. 90 diverged at a one-sided timeout. For the other five (pair indices 63, 83, 91, 152, 292), one pilot timed out declaring an attack exactly one command before the first difference, consistent with the assignment following a stored plan. No replacement games.
+
+Median / p90 / p99 search times in seconds were 2.107 / 7.702 / 10.109 for Conan and 1.227 / 4.901 / 10.106 for proxysearch. Mean thinking per game with timing data was 76.8 and 52.8 seconds.
+
+Better agreement alone did not translate into a demonstrated advantage over Conan. The rise in refusals and excess passing warrant review. No causal claim about either. Second failure below 60% ends development. Skip 2–6, prepare diagnosis requests and complete the final evaluation. Do not promote.
