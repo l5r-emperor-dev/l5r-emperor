@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Windows launcher: the command window shows the build and closes when the game starts; a windowless watcher keeps the log and reports a crash.",
+  "validation": "Windows, isolated profile, via Play Latest.command: build window closed after 9s with the game running and its watcher windowless; a failing command showed the error box and logged its output and exit code; a normal quit left no process and no box; L5R_HIDE_CONSOLE=0 kept the console until the game ended. bash -n and py_compile passed. No game or rules code changed, so no game suites were run locally. Not run on macOS (the branch is gated on Windows_NT).",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1678",
+  "branch": "claude/1678-hide-launch-console",
+  "updated": "2026-12-23T09:21:53.348081+00:00"
+}

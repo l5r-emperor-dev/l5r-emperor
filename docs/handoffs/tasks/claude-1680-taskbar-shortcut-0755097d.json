@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Optional Windows Start menu shortcut that can be pinned to the taskbar, for development rebuilds and the friends pack; the running game's window now identifies as the launcher.",
+  "validation": "Windows: --taskbar created the Start menu shortcut (icon, app ID, cmd.exe target; its command line ran a stub launcher in a folder with a space). With an isolated profile, the running game's window reported the launcher command, name, icon and app ID, so pinning it should pin the launcher. The friends-pack script made a correct shortcut from a folder named with ' ( ) & % and !. A stub friends ZIP contains the new files. The Pin to taskbar click itself was not tested (Windows reserves it for the player). No real friends pack was built or published.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1680",
+  "branch": "claude/1680-taskbar-shortcut",
+  "updated": "2026-12-23T09:29:34.628136+00:00"
+}
