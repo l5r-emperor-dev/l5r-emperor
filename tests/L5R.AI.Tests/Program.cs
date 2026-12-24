@@ -299,6 +299,7 @@ runner.Run("human-compare", HumanReplayCompare.Tests);
 runner.Run("proxy-moves", ProxyMoves.Tests);
 runner.Run("proxy-references", ProxyReferences.Tests);
 runner.Run("proxy-export", ProxyExport.Tests);
+runner.Run("proxy-interview", ProxyInterview.Tests);
 runner.Run("proxy-options", ProxyOptionTests.Tests);
 runner.Run("proxy-pairs", ProxyPairs.Tests);
 runner.Run("highlander-extract", HighlanderPositions.Tests); // issue #1556: every decision of every Hard game beside today's Hard with its search

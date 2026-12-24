@@ -47,6 +47,8 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 - 2026-12-23 16:43 UTC. CI finished with no failures on 89de3023. Start 13600, 124 fresh triples with three triples at a time and 20 minutes per game. Estimate 3–8 hours. Frozen build 1942b8a7 with Proxy features and weights from 89de3023. No extension.
 - 2026-12-23 20:49:42 UTC. 13600 finished in 4h06m03s. All 124 trials decided. 4/5 closer to Mendon. Two Hard controls failed on the same Shieldman assignment. Investigate two divergences. Start the only strength retry on 13700, 684 games each for the Hard mirror, Proxy and proxysearch, three workers per arm and nine minutes per game. Estimate 7–24 hours. No extension.
 - 2026-12-24 06:57 UTC. 13700 closed in 10h07m06s. All 2052 games recorded. 348/659, 52.81%, paired +115 −91, p=0.109. Second failure below 60%. Stop development, prepare Stage 7 and final evaluation.
+- 2026-12-24 07:08 UTC. #1641 merged at bcfd9984. Stage 7. Compare locked proxysearch and Proxy on the 124 diagnosis trajectories for interview selection. Six games at a time, estimate 1–4 hours. No fitting, changes to play, or claims of out-of-sample accuracy.
+- 2026-12-24 07:09:37–07:29:14 UTC. Collected 968 distinct-play disagreements across 124 replays in 19m37s. Selected 30 different games with the greatest comparable Proxy log probability gap per game. Capture in the native client from seat zero, locally only. ReplayCheck --decks found ten missing games with Kyuden Kitsune on the Hard side. Campaign counter 1,600,334 at capture review.
 
 ## Gates
 
@@ -65,7 +67,7 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 | 4 | Not started | Inference calibration, then games |
 | 5 | Not started | At most two rounds |
 | 6 | Not started | Blind trial |
-| 7 | Not started | Examples from diagnosis only |
+| 7 | Interview prepared, capture in progress | REQUESTS_FOR_MENDON.md |
 | 8 | Sealed | Final comparison and report |
 
 ## Decisions taken for Mendon
@@ -78,4 +80,4 @@ Apple M1 Max, 10 cores, macOS 26.5.2, pinned .NET SDK 10.0.400, Release for game
 
 ## Next action
 
-Prepare Stage 7 diagnosis examples. No playable entry. Then the final evaluation in Section 8.
+Verify the local screenshots, then the final evaluation in Section 8. Stage 3 was never reached, so there is no playable entry.
