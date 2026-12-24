@@ -80,7 +80,7 @@ public static partial class TrainingOpponent
         if (memory.UsePlanner) x = x with { Plan = PlanFor(x) }; // issue #1185: the turn plan, rebuilt when the table changes
         var offered = x.Actions.Where(a => a.Enabled && a.Type is not ("concede" or "wait")).ToArray();
         if (GameDecidedBeforeNextTurn(x) && offered.Any(a => !SettledGameSkips.Contains(a.Type))) offered = offered.Where(a => !SettledGameSkips.Contains(a.Type)).ToArray();
-        var candidates = offered
+        var candidates = Rule(x, "pxPolicy") ? RankedProxy(x) : offered
             .Select(a => (Action: a, Command: Prepare(x, a)))
             .Where(p => p.Command is not null && !memory.IsRejected(view.Version, p.Command))
             .Select(p => (p.Action, Command: p.Command!, Score: Score(x, p.Action, p.Command!)))

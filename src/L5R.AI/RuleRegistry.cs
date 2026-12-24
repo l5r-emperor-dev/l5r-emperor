@@ -20,6 +20,7 @@ public static class RuleRegistry
     /// <summary>Every name, in the order of the families of docs/bots/strategy/RULE_FAMILIES.md: Dynasty, attack, defence, inside the battle, the Favor and Honor, the search, the Read.</summary>
     public static readonly IReadOnlyList<Entry> Entries =
     [
+        R("pxPolicy", "policy", "Gideon Proxy, rank visible commands by opportunity and target using a regularised model of human choices"),
         // ---- Dynasty: buying, keeping and discarding (family F) ----
         R("econ", "purchase", "fair-value Holdings (cost at most fair above production) are bought first in the early turns, and a province card payable next turn is not discarded"),
         R("econ2", "purchase", "econ keeps buying fair Holdings up to ten"),

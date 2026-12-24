@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Gideon failed its strength gate twice. Stop development. All changes opt-in.",
+  "validation": "1A 57.67%, speed 0.775, 1B four of five, 1C 348/659 decided. All 2052 games recorded. Non-client checks passed with sealed fixtures absent.",
+  "remaining": "Stage 7 diagnosis examples then final comparison, one sealed evaluation and report. No promotion.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1633",
+  "branch": "codex/1633-proxy-model",
+  "updated": "2026-12-24T06:57:46.158338+00:00"
+}

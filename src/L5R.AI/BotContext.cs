@@ -89,6 +89,10 @@ public sealed class BotContext
     // Issue #1336 (Mendon, 2026-11-24): lkStand, the search never turns a last stand into a pass (replay 115409).
     public static readonly string[] HardRules = ["lkDef", "lkVar", "lkPlan", "lkStand"];
     public static BotContext Hard() => Conan(rules: [.. TunedRules, .. HardRules]);
+    /// <summary>#1633. The searching variant carries the Proxy through both playout seats when lookahead removes look.</summary>
+    public static BotContext Proxy(bool search = false) => search
+        ? Conan(rules: [.. TunedRules, .. HardRules, "pxPolicy"])
+        : Contender(rules: [.. TunedRules, .. HardRules, "pxPolicy"]);
     /// <summary>Issue #1568 (docs/bots/HIGHLANDER_ARCHITECTURE.md): Highlander, the bot meant to replace Hard. It starts as Hard exactly; each stage adds its rules to
     /// <see cref="HighlanderRules"/> once measured. <c>extra</c> is for an arm under test. The caller must still supply <see cref="Sampler"/>.</summary>
     // Issue #1576 (stage 1): hlPass, passing searched in a battle the bot is ahead in (+2.0 and +0.9 points against Hard on blocks 12101 and 12102, 50 games to 30 pooled, p = 0.033).
