@@ -217,7 +217,7 @@ public partial class Main
         _turnBloom.Cancel(); if (_duelCoach is not null && _matchDuel is not null) LayoutDuelCoach();
         if (_matchDuel is null || _matchDuel.Paused || _matchDuelReturning || !_autoOpponent || _session.Online || _matchDuel.Screen.Snapshot?.View.LastDuel is not { Complete: false }) return;
         _matchBotClock += delta; if (_matchBotClock < (_reducedMotion ? .15 : .8)) return; _matchBotClock = 0;
-        _session.StepPracticeOpponent(L5R.AI.DuelOpponent.Choose);
+        _session.StepPracticeOpponent((view, actions) => _botMemory is { } memory ? L5R.AI.DuelOpponent.Choose(view, actions, memory) : L5R.AI.DuelOpponent.Choose(view, actions)); // issue #1677: by the level's own duel rule
     }
     private async Task ReconnectMatchDuel()
     {

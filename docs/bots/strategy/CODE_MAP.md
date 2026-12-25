@@ -40,7 +40,7 @@ Tiers:
 
 - **Champion** = `new BotContext()`: flag defaults at `BotContext.cs:124-191`; no rules.
 - **Contender** = `BotContext.Contender()` (`BotContext.cs:52-68`): planner and triage on, plus `TunedRules` (line 73): `econ, presence, lobby, shinden, openbow, ownprov, selflock, surereact, selfboost, nostraighten, provaim, spreadwide, conf, selfplayer, presdepth, pdh=100, keepup, nofoeboost, raid, pdstrong, defwin, nobowgift`.
-- **Conan** = Contender + `look` (`BotContext.cs:75-76`). **Hard** adds `lkDef, lkVar, lkPlan` (79-80); the client's Hard level uses `Hard()` (`BotLevel.cs:11`).
+- **Conan** = Contender + `look` (`BotContext.cs:75-76`). **Hard** adds `lkDef, lkVar, lkPlan` (79-80); the client's Moderate level uses `Hard()` and its Hard level `Highlander()` (`BotLevel.cs:11`).
 
 ## 2. Decision types
 

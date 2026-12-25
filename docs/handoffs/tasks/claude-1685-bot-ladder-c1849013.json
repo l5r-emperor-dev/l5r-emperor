@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Practice levels: Easy is the Contender, Moderate Conan, Hard Highlander; the Champion is retired from play. Moderate now decides off the UI thread with a sampler, as Hard does; the client's duels ask the level's own duel rule (hlDuel, off today).",
+  "validation": "L5R.AI.Tests 365/365 in two shards; native check-practice-setup.sh PASS on the second run (the first stopped on a Godot segfault during the asset import, before the menu opened). No full match was played in the client against the new levels.",
+  "remaining": "The table shows nothing while the bot thinks (up to 16 s a move, 22 s a defence for Hard): Mendon asked whether to add a note. Replays labelled Hard now mean Highlander: see the decision record.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1685",
+  "branch": "claude/1685-bot-ladder",
+  "updated": "2026-12-25T10:01:37.597077+00:00"
+}

@@ -13,13 +13,13 @@ public partial class Main
         _opponentClock = 0;
         if (!MenuVisible) Render();
     }
-    /// <summary>Issue #1214: one decision of the Hard opponent, on a worker thread. <paramref name="copy"/> is a private copy of the match: the sampler redeals every card hidden from the bot's seat on it, so the bot
-    /// reasons about worlds consistent with what it could see, never the real hidden cards. A failure plays the Champion's move instead, so the opponent always acts.</summary>
-    private static GameCommand? ChooseHard(MatchView view, ActionOption[] actions, MatchEngine copy, BotContext memory)
+    /// <summary>Issue #1214: one decision of a Moderate or Hard opponent, on a worker thread. <paramref name="copy"/> is a private copy of the match: the sampler redeals every card hidden from the bot's seat on it, so the bot
+    /// reasons about worlds consistent with what it could see, never the real hidden cards. A failure plays the Contender's move, without a search, instead, so the opponent always acts.</summary>
+    private static GameCommand? ChooseSearching(MatchView view, ActionOption[] actions, MatchEngine copy, BotContext memory)
     {
-        if (view.PendingDuel is not null) return DuelOpponent.Choose(view, actions);
+        if (view.PendingDuel is not null) return DuelOpponent.Choose(view, actions, memory);
         try { memory.Sampler = seed => copy.Sample(view.ViewerId, seed); return TrainingOpponent.Choose(view, actions, memory).Command; }
-        catch (Exception e) when (e is not OutOfMemoryException) { GD.PushWarning("Hard opponent fell back to the Champion: " + e.Message); return TrainingOpponent.Choose(view, actions, new BotContext()).Command; }
+        catch (Exception e) when (e is not OutOfMemoryException) { GD.PushWarning("The practice opponent fell back to a move without a search: " + e.Message); return TrainingOpponent.Choose(view, actions, BotContext.Contender()).Command; }
     }
     private void ShowPracticeSetup()
     {

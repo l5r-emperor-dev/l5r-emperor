@@ -1,13 +1,13 @@
 using L5R.AI;
 using L5R.Core;
 
-// Issue #1214: the practice difficulty. Easy is the Champion, Moderate the Contender, Hard Conan. The client gives Hard a sampler made from a private copy of the match, because it decides off the UI
+// Issue #1214: the practice difficulty. Easy is the Contender, Moderate Conan, Hard Highlander (issue #1685). The client gives Moderate and Hard a sampler made from a private copy of the match, because they decide off the UI
 // thread while the real match goes on; these cases pin the mapping and prove that a Hard opponent on such a copy really searches, plays only legal moves and never touches the real match.
 internal static class BotLevelTests
 {
     public static readonly (string Name, Action Test)[] Tests =
     [
-        ("Difficulty levels (issue #1214): Easy is the Champion, Moderate the Contender, Hard Conan with the best-measured searches; only Hard needs a sampler", Mapping),
+        ("Difficulty levels (issue #1214): Easy is the Contender, Moderate Conan, Hard Highlander (issue #1685); Moderate and Hard need a sampler", Mapping),
         ("Hard (issue #1214): decides on a private copy of the match, searches its Battle decisions on redealt worlds, plays legal moves, and leaves the real match as it was", HardOnACopy),
     ];
 
@@ -16,14 +16,14 @@ internal static class BotLevelTests
     private static void Mapping()
     {
         var easy = BotLevel.Easy.NewMemory(); var moderate = BotLevel.Moderate.NewMemory(); var hard = BotLevel.Hard.NewMemory();
-        Check(!easy.UsePlanner && easy.Rules.Count == 0, "Easy is the Champion: no planner, no tuned rules");
-        Check(moderate.UsePlanner && moderate.Rules.SetEquals(BotContext.TunedRules) && !moderate.Has("look"), "Moderate is the Contender: the planner and the tuned rules, no search");
-        Check(hard.UsePlanner && BotContext.TunedRules.All(hard.Has) && hard.Has("look") && BotContext.HardRules.All(hard.Has), "Hard is Conan: the Contender's rules, the search, and the defence, shape and plan searches");
-        Check(!hard.Has("lkAtk") && !hard.Has("lkVal") && !hard.Has("lkFar") && !hard.Has("lkBuy"), "the searches that measured worse stay off");
+        Check(easy.UsePlanner && easy.Rules.SetEquals(BotContext.TunedRules) && !easy.Has("look"), "Easy is the Contender: the planner and the tuned rules, no search");
+        Check(moderate.UsePlanner && BotContext.TunedRules.All(moderate.Has) && moderate.Has("look") && BotContext.HardRules.All(moderate.Has), "Moderate is Conan: the Contender's rules, the search, and the defence, shape and plan searches");
+        Check(!moderate.Has("lkAtk") && !moderate.Has("lkVal") && !moderate.Has("lkFar") && !moderate.Has("lkBuy") && !moderate.Has("hlPass"), "Conan's searches that measured worse, and Highlander's rules, stay off");
+        Check(moderate.Rules.All(hard.Has) && hard.Has("hlPass") && hard.Has("hlAct") && hard.Has("hlFinal") && !hard.Has("hlRace") && !hard.Has("hlDuel"), "Hard is Highlander: Conan and the rules measured or ruled in");
         var less = BotContext.Highlander(["-hlAct", "-lkT", "hlLedger"]);
         Check(!less.Has("hlAct") && less.Has("hlActFar") && less.Has("hlLedger") && less.Knob("lkT", 10) == 10 && less.Knob("lkTD", 0) == 22,
             "a Highlander arm can take a rule or a knob out of the bundle (issue #1594) and add another");
-        Check(new[] { BotLevel.Easy, BotLevel.Moderate, BotLevel.Hard }.Select(l => l.NeedsSampler()).SequenceEqual([false, false, true]), "only Hard needs a sampler");
+        Check(new[] { BotLevel.Easy, BotLevel.Moderate, BotLevel.Hard }.Select(l => l.NeedsSampler()).SequenceEqual([false, true, true]), "Moderate and Hard need a sampler");
         Check(BotLevels.Parse("Hard") == BotLevel.Hard && BotLevels.Parse("moderate") == BotLevel.Moderate && BotLevels.Parse("") == BotLevel.Easy && BotLevels.Parse("9") == BotLevel.Easy, "a saved level is read back; anything else is Easy");
     }
 

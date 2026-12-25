@@ -227,10 +227,10 @@ public partial class Main : Node
                 var botLevel = _session.TutorialFreePlay ? BotLevel.Hard : _botLevel; // the Rings lesson plays out against the Hard opponent
                 if (_botMemory is null || _botMemoryKey != _session.MatchKey) { if (_botMemory is not null) _botMemory.Abandoned = true; _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
                 var botMemory = _botMemory;
-                if (botLevel.NeedsSampler()) // issue #1214: Hard decides in the background on a copy of the match and plays out its battles on redealt copies of that, so the table never freezes
-                    _session.StepPracticeOpponentAsync((view, actions, copy) => ChooseHard(view, actions, copy, botMemory), (command, error, version) => botMemory.NoteRejection(version, command, error));
+                if (botLevel.NeedsSampler()) // issue #1214: Moderate and Hard decide in the background on a copy of the match and play out their battles on redealt copies of that, so the table never freezes
+                    _session.StepPracticeOpponentAsync((view, actions, copy) => ChooseSearching(view, actions, copy, botMemory), (command, error, version) => botMemory.NoteRejection(version, command, error));
                 else
-                    _session.StepPracticeOpponent((view, actions) => view.PendingDuel is not null ? DuelOpponent.Choose(view, actions) : TrainingOpponent.Choose(view, actions, botMemory).Command,
+                    _session.StepPracticeOpponent((view, actions) => view.PendingDuel is not null ? DuelOpponent.Choose(view, actions, botMemory) : TrainingOpponent.Choose(view, actions, botMemory).Command,
                         (command, error, version) => botMemory.NoteRejection(version, command, error));
             }
             // No delay: this only fires when declining is the player's sole legal option, so there is
