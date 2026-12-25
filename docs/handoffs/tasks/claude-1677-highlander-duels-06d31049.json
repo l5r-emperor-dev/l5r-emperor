@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Highlander stage 5, in progress: hlDuel, hlKeep, and the card rules hlRedraw (CR-6) and hlLoad (attachments spread against a free send-home); all off unless named.",
-  "validation": "Release build 0 errors, 0 warnings; L5R.AI.Tests 353/353 in two shards; decision positions 10 of 19 with the stage 4 and 5 rules (5 with stage 4 alone). With the Action search off, Q13 and Q15 fail without hlRedraw and hlLoad and pass with them.",
-  "remaining": "Arena on block 12109 after the stage 4 run ends; adoption decision; experiment note; the client's duel routing at the ladder step.",
+  "summary": "Highlander stage 5: hlDuel, hlKeep, hlRedraw, hlLoad added, all off (arena block 12109: -8 p=0.24, 0, 0). hlFinal (stage 4) joins the Highlander bundle by Mendon's ruling of 2026-12-24, 'final-turn: yes'.",
+  "validation": "Arena block 12109, 4 arms x 684 games against hard, paired; check.sh --skip-client exit 0 after merging origin/main; new regression duel-card-rules (Q13, Q15, Q20) checks each move with and without its rule; final-turn passes with the plain bundle. Client not run locally.",
+  "remaining": "Mendon to say whether hlKeep, hlRedraw and hlLoad go on at no measured cost; the bot ladder change and the client's duel routing come next.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1677",
   "branch": "claude/1677-highlander-duels",
-  "updated": "2026-12-23T11:19:00.630233+00:00"
+  "updated": "2026-12-25T09:52:39.107369+00:00"
 }
