@@ -55,6 +55,8 @@ public static partial class TrainingOpponent
         x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor); x.Memory.SeenOwnHonor.TryAdd(x.View.TurnNumber, x.Self.Honor);
         if (FinalTurnMove(x, candidates) is { } final) return final; // hlFinal (issue #1649): the final turn is not left to the search
         if (!Searched(x)) return null;
+        if (candidates.Any(c => CardRuleBars(x, c.Command))) candidates = [.. candidates.Where(c => !CardRuleBars(x, c.Command))]; // hlRedraw, hlLoad (issue #1677): a barred move is not searched
+        if (candidates.Length == 0) return null;
         // A plan built at declaration may fail a restriction that the engine checks only
         // at assignment. After a refusal, use the next ranked alternative at this version.
         if (Rule(x, "pxPolicy") && x.Memory.RejectionMessages(x.View.Version, "attack").Any()) return null;

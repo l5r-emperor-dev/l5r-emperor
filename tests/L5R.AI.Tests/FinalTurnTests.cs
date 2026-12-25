@@ -21,9 +21,9 @@ internal static class FinalTurnTests
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
         foreach (var command in replay.Commands.Take(Declare)) Check(game.Execute(command).Accepted, $"the replay is refused before command {Declare}: {command.Type}");
         Check(replay.Commands[Declare] is { Type: "declareAttack", PlayerId: 1 }, $"the position moved: {game.Phase} / {replay.Commands[Declare].Type}");
-        var bot = BotContext.Highlander(["hlFinal"]); bot.Sampler = sample => game.Sample(1, sample);
+        var bot = BotContext.Highlander(); bot.Sampler = sample => game.Sample(1, sample);
         GameCommand? Ask() => HumanReplayCompare.Ask(game.Clone(), 1, bot, roundTrip: false);
-        Check(Ask()?.Type == "declareAttack", "with hlFinal the bot should attack");
+        Check(Ask()?.Type == "declareAttack", "Highlander should attack");
         Check(game.Execute(replay.Commands[Declare]).Accepted, "the attack declaration is refused");
         var attack = Ask();
         var view = game.GetView(1);

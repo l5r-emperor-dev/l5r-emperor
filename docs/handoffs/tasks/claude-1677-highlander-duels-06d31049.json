@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 5: hlDuel, hlKeep, hlRedraw, hlLoad added, all off (arena block 12109: -8 p=0.24, 0, 0). hlFinal (stage 4) joins the Highlander bundle by Mendon's ruling of 2026-12-24, 'final-turn: yes'.",
+  "validation": "Arena block 12109, 4 arms x 684 games against hard, paired; check.sh --skip-client exit 0 after merging origin/main; new regression duel-card-rules (Q13, Q15, Q20) checks each move with and without its rule; final-turn passes with the plain bundle. Client not run locally.",
+  "remaining": "Mendon to say whether hlKeep, hlRedraw and hlLoad go on at no measured cost; the bot ladder change and the client's duel routing come next.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1677",
+  "branch": "claude/1677-highlander-duels",
+  "updated": "2026-12-25T09:52:39.107369+00:00"
+}
