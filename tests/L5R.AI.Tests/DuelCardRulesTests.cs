@@ -17,7 +17,7 @@ internal static class DuelCardRulesTests
         foreach (var command in replay.Commands.Take(at)) if (!game.Execute(command).Accepted) throw new Exception($"the replay is refused before command {at}: {command.Type}");
         string Move(params string[] rules)
         {
-            var bot = BotContext.Highlander(["-hlAct", .. rules]); bot.Sampler = sample => game.Sample(1, sample);
+            var bot = BotContext.Highlander(["-hlAct", "-hlKeep", "-hlRedraw", "-hlLoad", .. rules]); bot.Sampler = sample => game.Sample(1, sample);
             return HumanReplayCompare.Ask(game.Clone(), 1, bot, roundTrip: false) is { } answer ? HumanReplayCompare.Describe(game, answer) : "(none)";
         }
         var (without, with) = (Move(), Move(rule));

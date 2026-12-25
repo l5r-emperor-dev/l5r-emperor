@@ -1,6 +1,6 @@
 # Highlander stage 5: duels, discards and card rules (`hlDuel`, `hlKeep`, `hlRedraw`, `hlLoad`)
 
-Issue #1677; `HIGHLANDER_ARCHITECTURE.md` stage 5, interview positions Q9, Q10, Q13, Q14, Q15 and Q20. All four rules are off unless named.
+Issue #1677; `HIGHLANDER_ARCHITECTURE.md` stage 5, interview positions Q9, Q10, Q13, Q14, Q15 and Q20. `hlDuel` is off unless named; the other three are in the bundle since issue #1687.
 
 - **`hlDuel`**: focus or strike by Mendon's thresholds: strike when the duel is lost, more than 5 ahead, or 75% likely to be won (50% for a deck without many Duelists).
 - **`hlKeep`**: a Holding is not discarded while the hand and one more Personality cost more than the bot's Gold.
@@ -33,8 +33,9 @@ Win rates are of decided games. The machine also ran about 20 minutes of client 
 
 ## Conclusion
 
-None is adopted on strength; all four stay in the registry, off. `hlFinal` (stage 4) joins the bundle here by Mendon's ruling of 2026-12-24, "final-turn: yes": +3 games on block 12108,
-p = 0.51. Whether the three card rules go on for the same reason, playing as he described at no measured cost, is his to decide.
+None is adopted on strength. `hlFinal` (stage 4) joins the bundle here by Mendon's ruling of 2026-12-24, "final-turn: yes": +3 games on block 12108,
+p = 0.51. The three card rules joined it on 2026-12-25 (issue #1687): asked whether they go on for the same reason, playing as he described
+at no measured cost, Mendon answered "yes". `hlDuel` stays off.
 
 ## Next
 

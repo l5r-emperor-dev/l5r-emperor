@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander (practice Hard) plays the three discard and card rules: hlKeep, hlRedraw, hlLoad, by Mendon's ruling of 2026-12-25, 'yes'. hlDuel stays off.",
+  "validation": "L5R.AI.Tests all passed in two shards; duel-card-rules checks Q13, Q15 and Q20 with and without each rule. Arena block 12109: 0 games against Hard, measured without hlFinal.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1687",
+  "branch": "claude/1687-card-rules-on",
+  "updated": "2026-12-25T10:31:06.442485+00:00"
+}
