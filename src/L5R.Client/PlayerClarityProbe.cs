@@ -81,6 +81,14 @@ public partial class PlayerClarityProbe : Control
             if (_engine.Version != _version) throw new Exception("Phase help changed engine state");
             _track.PresentActions(_view, [], true); if (_track.PriorityLabel.Text.Contains("or pass")) throw new Exception("Required choice offers illegal pass");
             _track.PresentActions(_view with { ViewerId = 1 - _view.PriorityPlayerId }, [], true); if (!_track.PriorityLabel.Text.Contains("Opponent")) throw new Exception("Opponent cue ambiguous");
+            // Issue #1688: a long decision is named after its first second, and only in place of the opponent's own cue.
+            var cue = _track.PriorityLabel.Text;
+            _track.PresentThinking(true, .5f); if (_track.PriorityLabel.Text != cue) throw new Exception("A quick decision flashes the thinking cue");
+            _track.PresentThinking(true, .6f); if (!_track.PriorityLabel.Text.Contains("thinking")) throw new Exception("A long decision is not shown");
+            RenderingServer.ForceDraw(); GetViewport().GetTexture().GetImage().SavePng(_output.Replace(".png", "-thinking.png"));
+            _track.PresentThinking(false, .1f); if (_track.PriorityLabel.Text != cue) throw new Exception("The opponent cue does not come back");
+            _track.PriorityLabel.Text = "Battle outcome"; _track.PresentThinking(true, 2); if (_track.PriorityLabel.Text != "Battle outcome") throw new Exception("The thinking cue covers another message");
+            _track.PresentThinking(false, .1f); _track.PresentActions(_view, [], true); _track.PresentThinking(true, 2); if (_track.PriorityLabel.Text.Contains("thinking")) throw new Exception("The thinking cue shows on the player's own decision");
             GD.Print("PLAYER_CLARITY_PASS: same-clan owner/priority split; phase help cannot dispatch commands; no phase-bar Pass; required-choice cue; hidden status suppressed; bowed/stacked keyword labels."); GetTree().Quit();
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }

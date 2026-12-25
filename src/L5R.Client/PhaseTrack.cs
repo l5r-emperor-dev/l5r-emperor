@@ -33,10 +33,25 @@ public partial class PhaseTrack : Control
         PriorityLabel.Text = view.WinnerId is not null ? "Match complete" : view.ReactionPresentation is { } response
             ? own ? response.DeclineLabel.Length == 0 ? "Your choice" : "Your response" : $"{actor.Name} · Responding"
             : own ? (pass is null ? "Your decision" : "You may act or pass") : $"{actor.Name} · Opponent may act";
+        _opponentCue = own || view.WinnerId is not null ? null : PriorityLabel.Text; _thinkingCue = $"{actor.Name} · Opponent is thinking…";
         PriorityLabel.TooltipText = view.PendingChoice?.Prompt ?? PriorityLabel.Text;
         _priorityColor = own ? new Color("9ceafa") : new Color("efb967");
         PriorityLabel.Modulate = _priorityColor;
         UpdateArt();
+    }
+    // Issue #1688: a practice opponent that searches can take many seconds. After the first of them the cue says so and breathes, until it moves. It only ever stands in for the opponent's own cue:
+    // an event decision's or a battle outcome's text stays.
+    private const float ThinkingDelay = 1;
+    private string? _opponentCue;
+    private string _thinkingCue = "";
+    private float _thinkingTime;
+    public void PresentThinking(bool thinking, float delta)
+    {
+        _thinkingTime = thinking ? _thinkingTime + delta : 0;
+        var shown = _thinkingTime >= ThinkingDelay;
+        if (_opponentCue is null || PriorityLabel.Text != (shown ? _opponentCue : _thinkingCue) && !(shown && PriorityLabel.Text == _thinkingCue)) return;
+        PriorityLabel.Text = shown ? _thinkingCue : _opponentCue;
+        PriorityLabel.Modulate = shown && !ReducedMotion ? _priorityColor with { A = .8f + .2f * Mathf.Cos((_thinkingTime - ThinkingDelay) * 3) } : _priorityColor;
     }
     private TextureRect _plate = null!;
     public TurnIndicator TurnCue { get; } = new();
