@@ -19,7 +19,7 @@ internal static class BotLevelTests
         Check(easy.UsePlanner && easy.Rules.SetEquals(BotContext.TunedRules) && !easy.Has("look"), "Easy is the Contender: the planner and the tuned rules, no search");
         Check(moderate.UsePlanner && BotContext.TunedRules.All(moderate.Has) && moderate.Has("look") && BotContext.HardRules.All(moderate.Has), "Moderate is Conan: the Contender's rules, the search, and the defence, shape and plan searches");
         Check(!moderate.Has("lkAtk") && !moderate.Has("lkVal") && !moderate.Has("lkFar") && !moderate.Has("lkBuy") && !moderate.Has("hlPass"), "Conan's searches that measured worse, and Highlander's rules, stay off");
-        Check(moderate.Rules.All(hard.Has) && hard.Has("hlPass") && hard.Has("hlAct") && hard.Has("hlFinal") && !hard.Has("hlRace") && !hard.Has("hlDuel"), "Hard is Highlander: Conan and the rules measured or ruled in");
+        Check(moderate.Rules.All(hard.Has) && hard.Has("hlPass") && hard.Has("hlAct") && hard.Has("hlFinal") && hard.Has("hlKeep") && hard.Has("hlRedraw") && hard.Has("hlLoad") && !hard.Has("hlRace") && !hard.Has("hlDuel"), "Hard is Highlander: Conan and the rules measured or ruled in");
         var less = BotContext.Highlander(["-hlAct", "-lkT", "hlLedger"]);
         Check(!less.Has("hlAct") && less.Has("hlActFar") && less.Has("hlLedger") && less.Knob("lkT", 10) == 10 && less.Knob("lkTD", 0) == 22,
             "a Highlander arm can take a rule or a knob out of the bundle (issue #1594) and add another");

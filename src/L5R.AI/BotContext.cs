@@ -106,7 +106,8 @@ public sealed class BotContext
     // with block 12106 the purchase rules are worth 33 games over two blocks (189 to 156, p = 0.08). They go back in, beside hlActN=2 (with the purchase rules: -3 games on block
     // 12106, p = 0.82). Mendon's adoption was on condition the numbers held ("Yes and continue with the next step"); this check is where they did not.
     // Issue #1677: hlFinal, the all-in final turn, by Mendon's ruling (2026-12-24, "final-turn: yes"), not by strength: +3 games on block 12108 against Hard, p = 0.51.
-    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal"];
+    // Issue #1687: the discard and card rules (hlKeep, hlRedraw, hlLoad), by Mendon's ruling (2026-12-25, "yes"), not by strength: 0 games on block 12109 against Hard (28 to 28).
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal", "hlKeep", "hlRedraw", "hlLoad"];
     // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
     public static BotContext Highlander(IEnumerable<string>? extra = null)
     {
