@@ -1,6 +1,7 @@
 # Practice bot ladder after Highlander; Gideon
 
-**Status:** accepted by Mendon, 2026-12-22. Not yet applied: the levels change when Highlander's stage 5 closes (issue #1649 and after).
+**Status:** accepted by Mendon, 2026-12-22. Applied 2026-12-25 (issue #1685), after Highlander's stage 5 (#1677). Gideon stopped at its strength gate on 2026-12-24
+(`docs/bots/experiments/2026-12-23-gideon-retry.md`).
 
 ## Decision
 
@@ -19,9 +20,18 @@ Mendon: "Once we've gotten Highlander to its improved state, I think we maybe de
 ## Evidence
 
 The Champion is the weakest: the tuned Contender won 65.8% of 360 games against it on a held-out block (one-sided p < 0.0001, `experiments/2026-11-08-contender-tuned.md`) and
-64-67% on two more; Conan 77.7-79.3% (`experiments/2026-11-10-conan-tuning.md`); Hard 80.2% (block 12000). A check of today's Contender against the Champion is run before the
-levels change.
+64-67% on two more; Conan 77.7-79.3% (`experiments/2026-11-10-conan-tuning.md`); Hard 80.2% (block 12000). The check before the change (block 12199, 684 games,
+2026-12-23): today's Contender won 434 to 250, 63.5%, p < 0.0001.
 
 ## Affected
 
 `src/L5R.AI/BotLevel.cs` (the level map, `NeedsSampler` for Moderate), its tests, the practice menu labels; lane shared. Applied by a later PR with a player-visible build.
+
+## What "Hard" means in a replay
+
+`practice.botLevel` records the level's name, not the bot. A game labelled Hard is Conan when it was played on a build before this change and Highlander after it; Moderate is the
+Contender before and Conan after. The analysis tools that select `botLevel == "Hard"` (`tools/bots/highlander/holdout.py`, `benchmark.py`) were written for Conan's games: give them a date
+limit before adding newer ones. The Rings lesson is still played out against Hard (issue #1084), so now against Highlander.
+
+Highlander is frozen for this level at the rules of `BotContext.HighlanderRules` in the commit that applied this. It thinks about 4 minutes a game in the arena, against about 30 seconds for
+Conan, with a limit of 16 seconds a decision and 22 for a defence.
