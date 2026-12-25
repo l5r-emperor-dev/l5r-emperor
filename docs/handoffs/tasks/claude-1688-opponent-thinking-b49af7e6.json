@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Practice: after a second of the opponent's background decision the header cue reads '<name> · Opponent is thinking…' and breathes (steady in reduced motion) until it moves. Asked for by Mendon, 2026-12-25.",
+  "validation": "Native check-player-clarity.sh passed, with new checks: no flash on a quick decision, shown on a long one, the usual cue comes back, other messages and the player's own decision are not covered. Seen on a real board through a replay capture with the cue forced on; not seen during a live Hard decision.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1688",
+  "branch": "claude/1688-opponent-thinking",
+  "updated": "2026-12-25T10:32:31.223920+00:00"
+}
