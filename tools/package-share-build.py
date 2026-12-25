@@ -44,6 +44,31 @@ pause
 exit /b 1
 '''.replace('\n', '\r\n')
 
+# Optional, run by the player. Windows lets only the player pin to the taskbar, so this adds a Start menu shortcut to pin (issue #1680).
+# The folder reaches PowerShell as an environment variable, so no character in its path is read as code.
+SHORTCUT = '''@echo off
+setlocal DisableDelayedExpansion
+set "L5R_ROOT=%~dp0"
+if not exist "%L5R_ROOT%game\\L5R-Emperor.exe" goto missing
+powershell -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $r = $env:L5R_ROOT; $q = [char]34; $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'L5R Emperor.lnk')); $s.TargetPath = $r + 'game\\L5R-Emperor.exe'; $s.Arguments = '--log-file ' + $q + $r + 'game.log' + $q; $s.WorkingDirectory = $r + 'game'; $s.IconLocation = $r + 'game\\l5r-emperor.ico,0'; $s.Save()"
+if errorlevel 1 goto failed
+echo L5R Emperor is now in your Start menu.
+echo.
+echo To play with one click from the taskbar: open Start, type L5R Emperor,
+echo right-click it and choose "Pin to taskbar". Windows lets only you do this step.
+echo If you move this folder, run this again.
+pause
+exit /b 0
+:missing
+echo Extract the entire ZIP first, then open this from the extracted folder.
+pause
+exit /b 1
+:failed
+echo The shortcut could not be created. You can still play with "Play L5R Emperor.cmd".
+pause
+exit /b 1
+'''.replace('\n', '\r\n')
+
 DECKS = '''Choose either Clan (Lion or Crane) from Practice to play solo against the
 built-in opponent, or use Private Match to play online with a friend.
 
@@ -68,6 +93,10 @@ HOW TO PLAY
 3. If Windows shows an unsigned-app warning ("Windows protected your PC"),
    click "More info" then "Run anyway". This is a private development build,
    not a signed public release.
+
+ONE-CLICK PLAY FROM THE TASKBAR (OPTIONAL)
+Double-click "Add Start Menu Shortcut.cmd" once. Then open Start, type
+L5R Emperor, right-click it and choose "Pin to taskbar".
 
 No installation, Godot editor or .NET SDK is required; everything needed to
 run is already inside this ZIP.
@@ -113,6 +142,8 @@ def package_windows(export_zip, output_zip):
     with zipfile.ZipFile(export_zip) as archive:
         archive.extractall(game)
     (folder / 'Play L5R Emperor.cmd').write_bytes(LAUNCHER.encode('utf-8'))
+    (folder / 'Add Start Menu Shortcut.cmd').write_bytes(SHORTCUT.encode('utf-8'))
+    shutil.copyfile(ROOT / 'tools' / 'windows' / 'l5r-emperor.ico', game / 'l5r-emperor.ico')
     (folder / 'READ ME.txt').write_text(READ_ME['windows'], encoding='utf-8')
     if output_zip.exists():
         output_zip.unlink()

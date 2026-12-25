@@ -89,6 +89,10 @@ public sealed class BotContext
     // Issue #1336 (Mendon, 2026-11-24): lkStand, the search never turns a last stand into a pass (replay 115409).
     public static readonly string[] HardRules = ["lkDef", "lkVar", "lkPlan", "lkStand"];
     public static BotContext Hard() => Conan(rules: [.. TunedRules, .. HardRules]);
+    /// <summary>#1633. The searching variant carries the Proxy through both playout seats when lookahead removes look.</summary>
+    public static BotContext Proxy(bool search = false) => search
+        ? Conan(rules: [.. TunedRules, .. HardRules, "pxPolicy"])
+        : Contender(rules: [.. TunedRules, .. HardRules, "pxPolicy"]);
     /// <summary>Issue #1568 (docs/bots/HIGHLANDER_ARCHITECTURE.md): Highlander, the bot meant to replace Hard. It starts as Hard exactly; each stage adds its rules to
     /// <see cref="HighlanderRules"/> once measured. <c>extra</c> is for an arm under test. The caller must still supply <see cref="Sampler"/>.</summary>
     // Issue #1576 (stage 1): hlPass, passing searched in a battle the bot is ahead in (+2.0 and +0.9 points against Hard on blocks 12101 and 12102, 50 games to 30 pooled, p = 0.033).
@@ -101,7 +105,8 @@ public sealed class BotContext
     // Issue #1623, the check on block 12107: the bundle with the purchase rules (and without hlActN) won 21 games more than the bundle without them (100 to 79, p = 0.13); pooled
     // with block 12106 the purchase rules are worth 33 games over two blocks (189 to 156, p = 0.08). They go back in, beside hlActN=2 (with the purchase rules: -3 games on block
     // 12106, p = 0.82). Mendon's adoption was on condition the numbers held ("Yes and continue with the next step"); this check is where they did not.
-    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2"];
+    // Issue #1677: hlFinal, the all-in final turn, by Mendon's ruling (2026-12-24, "final-turn: yes"), not by strength: +3 games on block 12108 against Hard, p = 0.51.
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal"];
     // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
     public static BotContext Highlander(IEnumerable<string>? extra = null)
     {
