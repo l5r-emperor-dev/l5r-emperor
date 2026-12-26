@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Mendon's thirty decisions of 2026-12-26 recorded verbatim, added as decision tests T1 to T30, and Highlander and Conan asked them: 8 of 30 each, the same moves. The decision tool also reports whom an arm sends after declaring. No bot behaviour changes.",
+  "validation": "check.sh --skip-client exit 0; highlander-decisions run for highlander, hard, and highlander with lkFar,lkAny,hlDuel; quotes compared with the saved answers, none missing",
+  "remaining": "None; ready for review. What to build from the patterns is Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1691",
+  "branch": "claude/1691-thirty-answers",
+  "updated": "2026-12-26T10:45:23.026572+00:00"
+}
