@@ -8,6 +8,8 @@ ReplayCheck --decks on December 24 counted 175 indexed games. All 16 pool Strong
 
 ## Thirty decisions
 
+**Answered in full on 2026-12-26:** `docs/bots/interviews/2026-12-26-thirty-decisions.md`. The questions stay here as asked.
+
 Pick A, B or C (another line, please specify). A few words on what you expect the opponent to do would help. Answer any subset. Use your best play now even if you remember doing something different.
 
 The private screenshot packet uses the same numbers. You are seat zero. Honor and surviving Provinces show yours first. Province numbers start at 1. Each replay stem and zero-based command number identifies the frame immediately before you choose. To capture it locally, use capture-positions.sh with the replay filename, command number and output directory. The card images stay out of public Git.

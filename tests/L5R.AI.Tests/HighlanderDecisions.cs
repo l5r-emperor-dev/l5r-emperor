@@ -82,6 +82,8 @@ internal static class HighlanderDecisions
                         var move = answer is null ? "(none)" : HumanReplayCompare.Describe(game, answer);
                         // L5R_HL_LOG=1: the search's own lines for an asked position, under its result
                         var log = Env("L5R_HL_LOG") == "1" ? string.Concat(memory.LookLog.Skip(seen).Select(l => "\n        " + l)) : "";
+                        // declaring costs nothing by itself, so the last position of a game also says whom the arm then sends (issue #1691); it does not change the result
+                        if (index == last && answer?.Type == "declareAttack") log = " => " + Sent(game, answer, memory) + log;
                         foreach (var d in wanted[index].Where(d => d.Seat == command.PlayerId)) results[d.Q] = (Passes(d, move), move + log);
                     }
                     if (!game.Execute(command).Accepted) throw new Exception($"command {index} refused");
@@ -94,6 +96,27 @@ internal static class HighlanderDecisions
             : $"  FAIL {d.Q,-4} not reached").ToList();
         lines.Add($"  {armName}: {all.Count(d => results.TryGetValue(d.Q, out var r) && r.Ok)} of {all.Length} decisions, {clock.Elapsed.TotalMinutes:0.0} min");
         return string.Join('\n', lines);
+    }
+
+    /// <summary>The arm's Infantry assignment after declaring; when it holds everything back, its Cavalry assignment too, with the defender passing in between.</summary>
+    private static string Sent(MatchEngine game, GameCommand declare, BotContext memory)
+    {
+        var seat = declare.PlayerId; var trial = game.Clone();
+        memory.Sampler = s => trial.Sample(seat, s);
+        if (!trial.Execute(declare).Accepted) return "(refused)";
+        var steps = new List<string>();
+        for (var step = 0; step < 6 && trial.GetView(seat).Phase is not (Phase.Battle or Phase.Dynasty); step++)
+        {
+            if (trial.QueryActions(seat).Any(a => a.Enabled && a.Type is "attack" or "pass"))
+            {
+                if (HumanReplayCompare.Ask(trial, seat, memory, roundTrip: false) is not { } next) break;
+                steps.Add(HumanReplayCompare.Describe(trial, next));
+                if (next.Type != "pass" || !trial.Execute(next).Accepted) break;
+            }
+            else if (trial.QueryActions(1 - seat).FirstOrDefault(a => a.Enabled && a.Type == "pass") is null
+                || !trial.Execute(new GameCommand("pass", 1 - seat, trial.GetView(1 - seat).Version)).Accepted) break;
+        }
+        return steps.Count == 0 ? "(nothing asked)" : string.Join(" ; ", steps);
     }
 
     internal static readonly HashSet<string> BattleActionTypes = ["pass", "passAllBattles", "useAbility", "playStrategy", "equip"];
