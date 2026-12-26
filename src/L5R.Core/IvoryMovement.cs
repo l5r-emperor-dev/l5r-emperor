@@ -73,9 +73,9 @@ public static class IvoryMovementAbilities
             Performer: UnbowedSamuraiHonor3, Move: new(MoveSpec.Target, MoveSpec.Home));
         all[SneakAttack] = new("Reaction", "After engaging: The Attacker has the first opportunity to take a Battle action or pass in this battle", "none", Trigger: "after-engaging");
         all[InspiredDevotionFixed] = new("BattleOrOpen", "Choose your performing Yojimbo: Give him +2F", "none",
-            Performer: "own-personality-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], UsageKey: "inspired-devotion");
+            Performer: "own-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], UsageKey: "inspired-devotion");
         all[InspiredDevotionChi] = new("BattleOrOpen", "Choose your performing Yojimbo: Give him a Force bonus equal to the highest Chi of any Courtier or Shugenja you control", "none",
-            Performer: "own-personality-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], UsageKey: "inspired-devotion");
+            Performer: "own-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], UsageKey: "inspired-devotion");
         all[VigilantEyes] = new("Open", "Choose your performing unbowed Samurai and target a Personality: Give him a Force penalty equal to your Samurai's Force", "personality",
             Performer: "own-unbowed-personality-with-keyword-at-any-location", RequiredKeywords: ["Samurai"]);
         return all;

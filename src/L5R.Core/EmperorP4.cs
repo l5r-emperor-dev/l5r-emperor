@@ -78,7 +78,7 @@ public static class EmperorP4Abilities
         // Yojimbo Assemble (oracle-l5r-9507): "Battle: Choose your performing unbowed Yojimbo, and target an enemy card with Force lower than your Yojimbo's Force plus the highest Chi among all
         // Shugenja and Courtiers you control: Bow the target. Destroy it if it has no attachments."
         all[YojimboAssemble] = new("Battle", "Choose your performing unbowed Yojimbo, and target an enemy card with Force lower than your Yojimbo's Force plus the highest Chi among all Shugenja and Courtiers you control: Bow the target. Destroy it if it has no attachments",
-            YojimboAssembleTarget, Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Yojimbo"]);
+            YojimboAssembleTarget, Performer: "own-unbowed-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"]);
         // Ride the Breeze (oracle-l5r-6317): "Battle: Choose your performing unbowed Monk and target an enemy Personality: Move him home. If he moved and your Monk is Air, negate the Personality's
         // (future) movement."
         all[RideTheBreeze] = new("Battle", "Choose your performing unbowed Monk and target an enemy Personality: Move him home. If he moved and your Monk is Air, negate the Personality's (future) movement",

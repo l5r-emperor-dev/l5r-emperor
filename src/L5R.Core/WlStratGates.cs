@@ -240,13 +240,13 @@ public sealed partial class MatchEngine
 
     // ---- Boiling Point's Focus Effect ------------------------------------------------------------------------------------------------------------------------------------
 
-    // ApplyDuelFocusEffectCore's hook: each of the Focus Effect's owner's Yojimbo at the same location as his Personality in this duel gets +1F.
+    // ApplyDuelFocusEffectCore's hook: each of the Focus Effect's owner's Yojimbo (a Follower too, issue #1692) at the same location as his Personality in this duel gets +1F.
     private void ApplyWlStratGatesFocusEffect(string abilityId, int ownerId)
     {
         if (abilityId != WlStratGatesAbilities.BoilingFocus || _state.PendingDuel is not { } duel) return;
         var mine = Card(duel.ChallengerPlayerId == ownerId ? duel.ChallengerId : duel.ChallengedId);
         if (LocationOf(mine) is not { } location) return;
-        foreach (var yojimbo in _state.Cards.Values.Where(c => c.OwnerId == ownerId && Definition(c).Type == CardType.Personality && InPlay(c) && Keyword(c, "Yojimbo") && LocationOf(c) == location).ToArray())
+        foreach (var yojimbo in _state.Cards.Values.Where(c => c.OwnerId == ownerId && IsUnitCardForKeyword(c) && InPlay(c) && Keyword(c, "Yojimbo") && LocationOf(c) == location).ToArray())
             ApplyModifier(yojimbo, abilityId, abilityId, "Force", 1);
     }
 
