@@ -35,7 +35,7 @@ namespace L5R.Core;
 public static class Wave835Abilities
 {
     public const string CleansingBreath = "w835-cleansing-breath", ImperialDeployment = "w835-imperial-deployment", WardedNegate = "w835-warded-negate", WardedPlay = "w835-warded-play",
-        DutyDiscount = "w835-duty-discount", DutyFull = "w835-duty-full", Pierce = "w835-pierce", HeavensDraw = "w835-heavens-draw", HeavensHonor = "w835-heavens-honor", HeavensPay = "w835-heavens-pay",
+        DutyDiscount = "w835-duty-discount", DutyFull = "w835-duty-full", DutyAttachDiscount = "w835-duty-attach-discount", DutyAttachFull = "w835-duty-attach", Pierce = "w835-pierce", HeavensDraw = "w835-heavens-draw", HeavensHonor = "w835-heavens-honor", HeavensPay = "w835-heavens-pay",
         Unbearable = "w835-unbearable", PatronageRedirect = "w835-patronage", PatronageBow = "w835-patronage-bow";
     public const string EggCard = "oracle-l5r-10522", Egg = "w835-egg", EggBowSlot = "bow", EggCopySlot = "copy", OwnUnbowedPersonality = "w835-own-unbowed-personality";
     public const string RevelationsCard = "oracle-l5r-10262", RevelationsEffect = "w835-revelations", RevelationsShown = "w835-revelations-shown", RevelationsOrder = "w835-revelations-order";
@@ -67,6 +67,14 @@ public static class Wave835Abilities
         all[DutyDiscount] = new("Battle", "Battle: If he would be opposed, Recruit your target performing discarded Yojimbo, paying 3 less Gold if you control a Courtier or Shugenja", YojimboDiscard,
             Cost: GoldCostRule.TargetRecruit(-DutyDiscountAmount, floor: 0));
         all[DutyFull] = new("Battle", "Battle: If he would be opposed, Recruit your target performing discarded Yojimbo", YojimboDiscard, Cost: GoldCostRule.TargetRecruit());
+        // The same action for a discarded Yojimbo Follower (Devoted Yojimbo; issue #1696, ruling R-120): he enters play attached to a Personality of the player's at the current battlefield who
+        // may legally attach him, for his Gold Cost at the same two prices.
+        TargetSlot[] attachSlots = [new("attachment", "attachment-in-discard", "Your discarded Yojimbo Follower"), new("personality", "own-personality", "Your Personality at this battlefield to attach him to")];
+        var attachYojimbo = new AttachSpec(AttachSource.Target, AttachPile.Own, AttachWielder.PersonalitySlot, [CardType.Follower], ["Yojimbo"]);
+        all[DutyAttachDiscount] = new("Battle", "Battle: If he would be opposed, bring your performing discarded Yojimbo Follower into play attached to your Personality at this battlefield, paying 3 less Gold if you control a Courtier or Shugenja", "slots",
+            Slots: attachSlots, Cost: GoldCostRule.AttachCost(-DutyDiscountAmount, 0), Attach: attachYojimbo);
+        all[DutyAttachFull] = new("Battle", "Battle: If he would be opposed, bring your performing discarded Yojimbo Follower into play attached to your Personality at this battlefield", "slots",
+            Slots: attachSlots, Cost: GoldCostRule.AttachCost(), Attach: attachYojimbo);
         all[Pierce] = new("Battle", "Battle: Choose your performing unbowed Monk and target an enemy Personality or Follower: Give it -3F. If it has no attachments and you have played two or more other Pierce the Tapestry this battle, destroy it. If this did not destroy it, you may take an additional Battle action to play a Pierce the Tapestry",
             "enemy-personality-or-follower", Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Monk"]);
         all[Egg] = new("Limited", "Limited: Bow one of your target unbowed Personalities. Remove this Item from the game. Create a copy of a target Personality, ignoring costs and restrictions. Bow the second target. He will not straighten, attack, or defend until after your next turn begins. Remove the copy from the game after your next turn begins",
@@ -204,11 +212,15 @@ public sealed partial class MatchEngine
             // "If he would be opposed": an enemy Personality stands at the battlefield the Yojimbo would enter (Mendon: judged when the card is played).
             case Wave835Abilities.DutyDiscount:
             case Wave835Abilities.DutyFull:
+            case Wave835Abilities.DutyAttachDiscount:
+            case Wave835Abilities.DutyAttachFull:
+                var attaches = id is Wave835Abilities.DutyAttachDiscount or Wave835Abilities.DutyAttachFull; var discounted = id is Wave835Abilities.DutyDiscount or Wave835Abilities.DutyAttachDiscount;
+                Require(!attaches || _state.RulesRevision >= 21, "Only a Yojimbo Personality may be chosen in this game.");
                 Require(_state.CurrentBattleProvince is int battlefield && _state.Cards.Values.Any(c => c.OwnerId != player.Id && c.Zone == Zone.Battlefield && c.ProvinceIndex == battlefield && Definition(c).Type == CardType.Personality),
                     "No enemy Personality is at the current battlefield, so he would not be opposed.");
                 // The same printed action, in two prices: three less Gold when the player controls a Courtier or Shugenja, the plain recruit otherwise.
-                Require((id == Wave835Abilities.DutyDiscount) == ControlsCourtierOrShugenja(player.Id), id == Wave835Abilities.DutyDiscount ? "You control no Courtier or Shugenja: the recruit is not discounted." : "You control a Courtier or Shugenja: the recruit is three Gold cheaper.");
-                if (command.TargetId is { } yojimboId && _state.Cards.TryGetValue(yojimboId, out var yojimbo))
+                Require(discounted == ControlsCourtierOrShugenja(player.Id), discounted ? "You control no Courtier or Shugenja: the recruit is not discounted." : "You control a Courtier or Shugenja: the recruit is three Gold cheaper.");
+                if (!attaches && command.TargetId is { } yojimboId && _state.Cards.TryGetValue(yojimboId, out var yojimbo))
                 {
                     Require(Wave835YojimboCandidate(player.Id, yojimbo), "Choose a Yojimbo Personality of yours in your discard pile (not dead).");
                     var quote = QuotePurchase(player.Id, yojimbo.Id, command.ClanDiscount, command.ClanAllegiance, fromDeadPile: true);
@@ -273,6 +285,13 @@ public sealed partial class MatchEngine
                     Require(quote.Error is null && Definition(yojimbo).Type == CardType.Personality, quote.Error ?? "");
                     SpendHandPlayedCard(player, source);
                     return BringDeadPersonalityIntoPlay(player, yojimbo, Definition(source!).Name, battlefield);
+                }
+            case Wave835Abilities.DutyAttachDiscount:
+            case Wave835Abilities.DutyAttachFull:
+                {
+                    var opened = ExecuteAttach(command, c.ability.Attach!, player, source, target);
+                    if (opened) SpendHandPlayedCard(player, source);
+                    return opened;
                 }
             case Wave835Abilities.Pierce:
                 {

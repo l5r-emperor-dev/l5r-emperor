@@ -23,7 +23,7 @@ CARDS: dict[int, tuple[str, str, list[str], str, dict]] = {
     10358: ("strategy", "torn-asunder", ["w835-cleansing-breath"], "none", {}),  # A Cleansing Breath
     10378: ("strategy", "torn-asunder", ["w835-imperial-deployment"], "none", {}),  # Imperial Deployment
     10404: ("strategy", "torn-asunder", ["w835-warded-negate", "w835-warded-play"], "none", {}),  # Warded Premises
-    10370: ("strategy", "torn-asunder", ["w835-duty-discount", "w835-duty-full"], "none", {}),  # Duty Over All Things
+    10370: ("strategy", "torn-asunder", ["w835-duty-discount", "w835-duty-full", "w835-duty-attach-discount", "w835-duty-attach"], "none", {}),  # Duty Over All Things
     10388: ("strategy", "torn-asunder", ["w835-pierce"], "none", {"Name": "Pierce the Tapestry", "DeckCopyLimit": 7}),  # Pierce the Tapestry (Oracle: "Pierce the Tapestery")
     10558: ("strategy", "coils-of-madness", ["w835-heavens-draw", "w835-heavens-honor"], "none", {}),  # The Heavens' Blessing
     10550: ("strategy", "coils-of-madness", ["w835-unbearable"], "none", {}),  # Unbearable Weight
