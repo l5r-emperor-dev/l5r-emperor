@@ -989,3 +989,10 @@ Oracle of the Void records a card's latest printing. Where that is an Ivory Edit
 - **Cards/primitives:** oracle-l5r-4386, oracle-l5r-9467, oracle-l5r-8545, oracle-l5r-1119, oracle-l5r-10337; their published waves, `content/oracle/stat-corrections.json` (an empty Oracle value adds a stat Oracle does not record). Rules revision 19 (`PrintingCorrections.cs`); a game recorded before keeps the old numbers. Test: `printing-corrections`.
 - **Date:** 2026-12-22
 - **Source:** Mendon, in session ("audit the ivory edition prints costs against the emperor edition scan costs and correct them to match the emperor edition wherever there is a discrepancy"; "do this for followers printed in both editions except make sure that their honor requirements accurately reflect Emperor edition"; "in addition to their costs"). Issue #1664.
+
+### R-119 — A Yojimbo Follower may be "your performing Yojimbo"
+A card that asks for "your performing Yojimbo" names no card type, and the Comprehensive Rules (Perform) let a Personality or a Follower perform an action. So the Clay Yojimbo (Yojimbo of Earth) and Devoted Yojimbo may perform it; a card that prints "Yojimbo Personality" still needs a Personality.
+
+- **Cards/primitives:** Performer categories `own-unit-card-with-keyword`, `own-unit-card-with-keyword-at-battle`, `own-unbowed-unit-card-with-keyword-at-battle`; `IsUnitCardForKeyword` (CardAbilities.cs). Rules revision 20; a game recorded before keeps Personalities only. Tests: `yojimbo-followers`, `wl-strat-gates` (DojoAndBoilingFocus), the native direct-play check.
+- **Date:** 2026-12-26
+- **Source:** Mendon, in session ("Validate that the clay yojimbo has all of the specified keywords and may perform actions requiring a performing yojimbo. Audit all cards calling for a yojimbo against all cards (including followers) that have the yojimbo keyword"). Issue #1692; audit and readings in the [decision record](../decisions/2026-12-26-yojimbo-followers.md).
