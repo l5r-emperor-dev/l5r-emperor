@@ -60,7 +60,8 @@ public static partial class TrainingOpponent
         // A plan built at declaration may fail a restriction that the engine checks only
         // at assignment. After a refusal, use the next ranked alternative at this version.
         if (Rule(x, "pxPolicy") && x.Memory.RejectionMessages(x.View.Version, "attack").Any()) return null;
-        if (x.View.Phase == Phase.InfantryDeclaration) return FollowAttackPlan(x, sampler, candidates);
+        if (x.View.Phase == Phase.InfantryDeclaration) return KeepCavalryBack(x, candidates, FollowAttackPlan(x, sampler, candidates));
+        if (x.View.Phase == Phase.CavalryDeclaration) return PlaceCavalry(x, sampler, candidates);
         // hlActCost (issue #1586): under hlAct, only a move that spends something is searched: an ability of a Holding (bowing it gives up its Gold) or one with a Gold cost, or an equip.
         if (x.View.Phase == Phase.Action && Rule(x, "hlActCost") && !Rule(x, "lkAct") && !Spends(x, candidates[0])) return null;
         if (x.View.Phase == Phase.AttackDeclaration && Rule(x, "lkPlan")) return PlanAttack(x, sampler, candidates);
@@ -193,6 +194,7 @@ public static partial class TrainingOpponent
         Phase.Battle => true,
         Phase.AttackDeclaration => Rule(x, "lkAtk") || Rule(x, "lkPlan"),
         Phase.InfantryDeclaration => Rule(x, "lkPlan"),
+        Phase.CavalryDeclaration => Rule(x, "hlCav"),
         Phase.DefenseAssignment or Phase.CavalryDefense => Rule(x, "lkDef"),
         Phase.Dynasty => Rule(x, "lkBuy"),
         Phase.Action => Rule(x, "lkAct") || Rule(x, "hlAct"),
@@ -217,6 +219,13 @@ public static partial class TrainingOpponent
         if (Rule(x, "pxPolicy")) options.Add(new(declare.Action, declare.Command, "proxy assignment"));
         options.AddRange(AttackShapes(x).Select(s => new Option(declare.Action, declare.Command, s.Label, s.Assignment)));
         if (options.Count == 1 && options[0].Infantry is { } only) { x.Memory.PlannedAttack = (x.View.TurnNumber, only, options[0].Label); return (options[0].Command, options[0].Action); }
+        // hlWhy (issue #1695): no shape has a reason, so there is no attack; the Contender's own choice is not asked.
+        if (options.Count == 1 && Rule(x, "hlWhy"))
+        {
+            x.Memory.PlannedAttack = null;
+            x.Memory.PlanLog.Add($"T{x.View.TurnNumber} no attack: no army beats what can defend");
+            return (options[0].Command, options[0].Action);
+        }
         if (options.Count < 2) return null;
         if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) { x.Memory.PlannedAttack = null; return null; }
         var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];
@@ -259,9 +268,8 @@ public static partial class TrainingOpponent
     /// <summary>The attack shapes lkPlan compares: the Contender's own (below), then, under lkRead, the Read's opportunity options that repeat none of them.</summary>
     private static IEnumerable<(string Label, Dictionary<string, int> Assignment)> AttackShapes(Ctx x)
     {
-        var listed = BaseShapes(x).ToList();
-        foreach (var shape in listed) yield return shape;
-        foreach (var shape in ReadShapes(x, listed)) yield return shape;
+        var listed = BaseShapes(x).ToList(); // ReadShapes adds to it as it is read
+        foreach (var shape in listed.ToArray().Concat(ReadShapes(x, listed)).Where(s => !Rule(x, "hlWhy") || HasReason(x, s.Label, s.Assignment))) yield return shape;
     }
 
     private static IEnumerable<(string Label, Dictionary<string, int> Assignment)> BaseShapes(Ctx x)

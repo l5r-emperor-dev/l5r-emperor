@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander stage 6: hlWhy (attack with a reason) and hlCav (hold the Cavalry), both off, with the attack-records tool and the arena plan for block 12110.",
+  "validation": "check.sh --skip-client exit 0; attack-reason 3/3; rule-registry 4/4",
+  "remaining": "Arena block 12110, then Mendon's decision on turning the rules on.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1695",
+  "branch": "claude/1695-attack-reason",
+  "updated": "2026-12-26T11:10:01.838783+00:00"
+}
