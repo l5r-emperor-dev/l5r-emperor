@@ -996,3 +996,10 @@ A card that asks for "your performing Yojimbo" names no card type, and the Compr
 - **Cards/primitives:** Performer categories `own-unit-card-with-keyword`, `own-unit-card-with-keyword-at-battle`, `own-unbowed-unit-card-with-keyword-at-battle`; `IsUnitCardForKeyword` (CardAbilities.cs). Rules revision 20; a game recorded before keeps Personalities only. Tests: `yojimbo-followers`, `wl-strat-gates` (DojoAndBoilingFocus), the native direct-play check.
 - **Date:** 2026-12-26
 - **Source:** Mendon, in session ("Validate that the clay yojimbo has all of the specified keywords and may perform actions requiring a performing yojimbo. Audit all cards calling for a yojimbo against all cards (including followers) that have the yojimbo keyword"). Issue #1692; audit and readings in the [decision record](../decisions/2026-12-26-yojimbo-followers.md).
+
+### R-120 — Duty Over All Things may bring in Devoted Yojimbo, attached to a Personality
+The card does not say "Yojimbo Personality", so a discarded Yojimbo Follower may be chosen as long as one of your Personalities may legally attach him. An ability he used on the turn he was destroyed stays used until the next turn begins. Extends R-070, which still governs the discard pile, the battlefield and the opposing Personality.
+
+- **Cards/primitives:** Duty Over All Things (oracle-l5r-10370), Devoted Yojimbo (oracle-l5r-1992); `w835-duty-attach-discount` / `w835-duty-attach` (the same two prices), `AttachSpec`; the use limit is issue #1366's (`ForgetAbilityUses`). Rules revision 21. Test: `wave-835` (DutyDevotedYojimbo).
+- **Date:** 2026-12-26
+- **Source:** Mendon, in session ("Duty over all things doesn't specify a yojimbo personality. I think Devoted Yojimbo can be attached. They still require a personality to attach but can be targeted as long as a personality may attach them legally."; "if Devoted Yojimbo's ability was used on the turn when it was destroyed (becoming 'discarded'), its ability should still be unavailable until the next turn begins"). Issue #1696.

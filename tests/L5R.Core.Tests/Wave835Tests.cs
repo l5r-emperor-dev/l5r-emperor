@@ -60,6 +60,7 @@ internal static class Wave835Tests
         ("Too Close to Home bars movement between battlefields and to and from home, not assignment; the Perfect Moment restricts only its own player's Personalities", TooCloseAndPerfectMoment),
         ("Warded Premises: the Terrain negates only the Force bonuses actions gave, at its battlefield; it can be put into play with no units there, and not over another Terrain", WardedPremisesTerrain),
         ("Duty Over All Things: recruits a discarded (not dead) Yojimbo at the battlefield when an enemy Personality stands there, three Gold cheaper with a Courtier or Shugenja", DutyOverAllThings),
+        ("Duty Over All Things: a discarded Devoted Yojimbo enters attached to a Personality there who may legally attach him, and an ability he used this turn stays used until the next", DutyDevotedYojimbo),
         ("Pierce the Tapestry: -3F; the third Pierce this battle destroys a target with no attachments; a Pierce that did not destroy grants an additional Pierce action", PierceTheTapestry),
         ("The Heavens' Blessing: no player can gain Honor in Action Phases this turn", HeavensHonor),
         ("The Heavens' Blessing: every card an own Strategy draws in an Action Phase is its own 2 Gold payment, declinable, never shared; a Holding's draw is free", HeavensDraws),
@@ -80,7 +81,7 @@ internal static class Wave835Tests
             (CleansingBreath, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.CleansingBreath]),
             (ImperialDeployment, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.ImperialDeployment]),
             (WardedPremises, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.WardedNegate, Wave835Abilities.WardedPlay]),
-            (Duty, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.DutyDiscount, Wave835Abilities.DutyFull]),
+            (Duty, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.DutyDiscount, Wave835Abilities.DutyFull, Wave835Abilities.DutyAttachDiscount, Wave835Abilities.DutyAttachFull]),
             (Pierce, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.Pierce]),
             (Heavens, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.HeavensDraw, Wave835Abilities.HeavensHonor]),
             (Unbearable, "strategy-wave-835", CardType.Strategy, [Wave835Abilities.Unbearable]),
@@ -300,6 +301,57 @@ internal static class Wave835Tests
         var d5 = Add(open, Duty, 0, Zone.Hand); Add(open, Yojimbo, 0, Zone.DynastyDiscard);
         var e5 = Engine(open);
         Check(!Batch336Support.CanUse(e5, 0, Wave835Abilities.DutyDiscount, d5.Id) && !Batch336Support.CanUse(e5, 0, Wave835Abilities.DutyFull, d5.Id), "with no enemy Personality at the battle it may not be played");
+    }
+
+    // Issue #1696 (R-120). Devoted Yojimbo costs 3 Gold and has Honor Requirement 2.
+    private static void DutyDevotedYojimbo()
+    {
+        const string devoted = "oracle-l5r-1992";
+        (MatchState S, CardInstance Host, CardInstance Low, CardInstance Away, CardInstance Card, CardInstance Follower) Rig(bool courtier, bool opposed = true)
+        {
+            var s = courtier ? Poor(Phase.Battle, 0) : Batch336Support.Table(Phase.Battle, 0);
+            var host = Bf(s, CraneSamurai, 0); var low = Bf(s, CraneSamurai, 0); low.Modifiers.Add(new("test", "test", "PersonalHonor", -5));
+            var away = Add(s, CraneSamurai, 0, Zone.Home); if (courtier) Add(s, Courtier, 0, Zone.Home);
+            if (opposed) Bf(s, LionSamurai, 1);
+            return (s, host, low, away, Add(s, Duty, 0, Zone.Hand), Add(s, devoted, 0, Zone.FateDiscard));
+        }
+        GameCommand On(MatchEngine e, string ability, CardInstance card, CardInstance follower, CardInstance to) =>
+            Batch336Support.Use(e, 0, ability, card.Id, selections: [Batch336Support.Pick("attachment", follower.Id), Batch336Support.Pick("personality", to.Id)]);
+
+        // With a Courtier he costs 3 less: nothing, for a player without Gold.
+        var (s, host, low, away, card, follower) = Rig(courtier: true);
+        var foe = Add(s, devoted, 1, Zone.FateDiscard); var ordinary = Add(s, "training-unique-follower", 0, Zone.FateDiscard);
+        follower.AbilityUses["devoted-yojimbo-straighten"] = s.TurnNumber; // he used his ability this turn, then was destroyed
+        var e = Engine(s);
+        Check(Batch336Support.CanUse(e, 0, Wave835Abilities.DutyAttachDiscount, card.Id), "Devoted Yojimbo is offered");
+        Check(!Batch336Support.CanUse(e, 0, Wave835Abilities.DutyAttachFull, card.Id), "with a Courtier the plain-price version is not");
+        foreach (var (bad, to, why) in new[] { (follower, low, "his Honor Requirement is not met"), (follower, away, "a Personality at home"), (foe, host, "the other player's discard pile"), (ordinary, host, "not a Yojimbo") })
+            Check(!e.Execute(On(e, Wave835Abilities.DutyAttachDiscount, card, bad, to)).Accepted, "refused: " + why);
+        Accept(e, On(e, Wave835Abilities.DutyAttachDiscount, card, follower, host));
+        Pass(e);
+        Check(e.State.Cards[follower.Id] is { Zone: Zone.Attached, ProvinceIndex: 0 } entered && entered.AttachedTo == host.Id, "he is attached to the Personality at the battlefield");
+        Eq(e.State.Cards[card.Id].Zone, Zone.FateDiscard, "the Strategy is spent");
+        var again = Batch336Support.Edit(e, st => { st.PriorityPlayerId = 0; st.Cards[host.Id].Bowed = true; });
+        Check(!Batch336Support.CanUse(again, 0, "devoted-yojimbo-straighten", follower.Id), "the ability he used this turn is still used");
+        var next = Batch336Support.Edit(again, st => st.TurnNumber++);
+        Check(Batch336Support.CanUse(next, 0, "devoted-yojimbo-straighten", follower.Id), "the next turn it is available");
+
+        // Unused before he was destroyed, it is available at once; without a Courtier he costs his 3 Gold.
+        var (p, host2, _, _, card2, follower2) = Rig(courtier: false);
+        var f = Engine(p);
+        var option = Batch336Support.Enabled(f, 0, Wave835Abilities.DutyAttachFull, card2.Id);
+        Accept(f, option.Command! with { TargetId = null, Selections = [Batch336Support.Pick("attachment", follower2.Id), Batch336Support.Pick("personality", host2.Id)], SourceIds = f.PaymentOptions(0, 3).First().SourceIds });
+        Pass(f);
+        f = Batch336Support.Edit(f, st => { st.PriorityPlayerId = 0; st.Cards[host2.Id].Bowed = true; });
+        Check(Batch336Support.CanUse(f, 0, "devoted-yojimbo-straighten", follower2.Id), "an unused ability is available the turn he comes back");
+
+        // Nobody who may attach him, nobody opposing him, or an older recording: not offered.
+        var (n, only, _, _, card3, _) = Rig(courtier: true); only.Modifiers.Add(new("test", "test", "PersonalHonor", -5));
+        Check(!Batch336Support.CanUse(Engine(n), 0, Wave835Abilities.DutyAttachDiscount, card3.Id), "no Personality there may legally attach him");
+        var (u, _, _, _, card4, _) = Rig(courtier: true, opposed: false);
+        Check(!Batch336Support.CanUse(Engine(u), 0, Wave835Abilities.DutyAttachDiscount, card4.Id), "he would not be opposed");
+        var (o, _, _, _, card5, _) = Rig(courtier: true); o.RulesRevision = 20;
+        Check(!Batch336Support.CanUse(Engine(o), 0, Wave835Abilities.DutyAttachDiscount, card5.Id), "a game recorded before revision 21");
     }
 
     // ---- Pierce the Tapestry --------------------------------------------------------------------------------------------------------------------------------------------------------
