@@ -849,6 +849,7 @@ public partial class Main : Node
         // Issue #1631: a Personality already selected that may legally Lobby is the player's pick; with none, or one that cannot Lobby, the eligible list is asked.
         if (!keepTarget && option.Command is { AbilityId: "lobby" } lobby && _selected?.Id is { } lobbier && option.TargetIds?.Contains(lobbier) == true)
             option = option with { Command = lobby with { TargetId = lobbier } };
+        if (!keepTarget) option = WithReactionTargetPick(option); // issue #1706
         ResetDecisionSelection();
         if (option.Movement is not null && option.Command is { } moveCommand) option = option with { Command = moveCommand with { Province = null } };
         if (IsProvinceTarget(option) && option.Command is { } provinceCommand) option = option with { Command = provinceCommand with { Province = null } }; // the player picks the province, not Core's first legal one

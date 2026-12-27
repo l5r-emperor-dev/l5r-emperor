@@ -42,7 +42,7 @@ engine.GrantPlayerTiming(playerId, ActionClass.EquipAny, "Open", thisTurnOnly: t
 engine.RemovePlayerTimingGrant(id);
 ```
 
-A card-free grant is used only when neither the ordinary Equip (Limited) timing nor a card's grant already allows the equip, and a once-per-turn grant is spent once the equip's cost is paid. A Spell takes no granted timing (as before: its Battle action is Equip (Battle)).
+A card-free grant is used only when neither the ordinary Equip (Limited) timing nor a card's grant already allows the equip, and a once-per-turn grant is spent once the equip's cost is paid. A Spell takes no granted timing (as before: its Battle action is Equip (Battle)). *Superseded for card-free grants by ruling R-121 (issue #1706): Practicing Kata's timing covers Spells.*
 
 ## Shared lines edited
 

@@ -26,10 +26,11 @@ public partial class Main
     private static bool IsPaymentChoice(ActionOption option) => option.Command is { } c && AbilityCatalog.All.TryGetValue(c.AbilityId ?? "", out var ability) && ability.Cost?.Basis == GoldCostBasis.TargetRecruit && option.ChoiceLabel is not null;
 
     // Issue #1228: the modes of one printed ability (Wall of Honor's "increase or decrease", Inspired Devotion's two bonuses) are separate abilities in Core that share one use, have no target and
-    // name a performer. They are one play: the card is clicked, the performer is clicked on the table, and the mode is asked last. Reactions keep their own flow.
+    // name a performer. They are one play: the card is clicked, the performer is clicked on the table, and the mode is asked last. Reactions keep their own flow, except one whose modes Core
+    // names (issue #1706: Asako Izuna's Kolat, Ninja or Shadowlands), asked after its target.
     // Issue #1613: Core can also name the modes of a targeted action (AbilityModes: Kaiu Esumi's +2 or -2); those are asked before the target.
     private static AbilityDefinition? ModalAbility(ActionOption option) => option.Command?.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var ability)
-        && ability.UsageKey is not null && ability.Timing != "Reaction" && (ability.Target == "none" && ability.Performer is not null || AbilityModes.ModeLabel(id) is not null) ? ability : null;
+        && ability.UsageKey is not null && (ability.Timing != "Reaction" || AbilityModes.ModeLabel(id) is not null) && (ability.Target == "none" && ability.Performer is not null || AbilityModes.ModeLabel(id) is not null) ? ability : null;
 
     /// <summary>The modes Core enables for the drafted performer, one option each; empty unless there is more than one to choose between.</summary>
     private ActionOption[] ModeVariants(ActionOption option)
@@ -51,7 +52,25 @@ public partial class Main
         return colon >= 0 ? label[(colon + 2)..] : label;
     }
 
-    private bool ChoiceStepActive => IsAbilityDraft(_chosen) && !ReactionFlowOwnsControls && !_choicePicked && ChoiceVariants(_chosen!).Length > 1;
+    /// <summary>The play's text: for one whose mode is not chosen yet, the action naming every mode.</summary>
+    private string? UnchosenModeLabel(ActionOption option) => !_choicePicked && ModalAbility(option) is not null ? AbilityModes.PlayLabel(option.Command?.AbilityId) : null;
+
+    /// <summary>What a Reaction is counted and listed as: its modes are one Reaction.</summary>
+    private static string? ReactionPlayId(ActionOption option) => ModalAbility(option) is { Timing: "Reaction" } modal ? "modes:" + modal.UsageKey : option.Command?.AbilityId;
+
+    // Issue #1706 (Mendon): as for Lobby (issue #1631), a Personality already selected that a modal Reaction may target is the player's pick. Selecting the Reaction selects its own card, so the pick is kept here.
+    private (long Version, string Id)? _reactionTargetPick;
+
+    private void KeepReactionTargetPick(ActionOption option)
+    {
+        if (_selected is null) _reactionTargetPick = null;
+        if (_selected?.Id is { } id && option.TargetIds?.Contains(id) == true && ModalAbility(option) is { Timing: "Reaction" }) _reactionTargetPick = (View.Version, id);
+    }
+
+    private ActionOption WithReactionTargetPick(ActionOption option) => _reactionTargetPick is { } pick && pick.Version == View.Version && option.TargetIds?.Contains(pick.Id) == true
+        && ModalAbility(option) is { Timing: "Reaction" } ? option with { Command = option.Command! with { TargetId = pick.Id } } : option;
+
+    private bool ChoiceStepActive => IsAbilityDraft(_chosen) && (!ReactionFlowOwnsControls || ModalAbility(_chosen!) is { Timing: "Reaction" }) && !_choicePicked && ChoiceVariants(_chosen!).Length > 1;
 
     /// <summary>The drafted play with every target any of its variants allows, so the player can pick any Holding (or other target) from the one list and on the table; ChooseTarget then selects the variant.</summary>
     private ActionOption WithFlowTargets(ActionOption option) => option.ChoiceLabel is null || !IsAbilityDraft(option) ? option
