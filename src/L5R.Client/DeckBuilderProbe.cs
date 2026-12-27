@@ -18,6 +18,11 @@ public partial class DeckBuilderProbe : Node
             _out = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--out="))?[6..] ?? ProjectSettings.GlobalizePath("res://../../artifacts/deck-builder-checks"); Directory.CreateDirectory(_out);
             var storage = Path.Combine(_out, "decks-" + Guid.NewGuid().ToString("N"));
             _screen = new DeckBuilderScreen { StorageDirectory = storage }; AddChild(_screen); _screen.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            if (OS.GetCmdlineUserArgs().Contains("--placards-only"))
+            {
+                await Wait(1); PreloadedDecks.Restore(_screen.Store, PreloadedDecks.Restorable(_screen.Store).Take(1)); await CheckDeckPlacards(_screen.Store.Files().Single());
+                GD.Print("DECK PLACARDS PASS"); GetTree().Quit(); return;
+            }
             await Wait(2); await Capture("empty-decks");
             Check(Button("New deck").Size == Button("Import deck").Size && Button("New deck").Size == Button("Open deck folder").Size, "three equal landing actions");
             Button("New deck").GrabFocus(); await Wait(.2); await Capture("landing-focus"); Click(Button("New deck")); await Wait(3); await Capture("setup");
@@ -141,6 +146,7 @@ public partial class DeckBuilderProbe : Node
             Click(Button("‹ My decks")); await Wait(2); Check(!_screen.ViewStrip.IsVisibleInTree(), "deck views are hidden on the My decks page"); await Capture("saved-decks");
             var deckBack = Walk(_screen).OfType<Button>().Single(b => b.Text == "‹  Back" && b.IsVisibleInTree()); var stored = Walk(_screen).OfType<Label>().Single(l => l.Text.StartsWith("Saved on this device", StringComparison.Ordinal) && l.IsVisibleInTree());
             Check(deckBack.GlobalPosition.Y < _screen.Size.Y * .2f && stored.GlobalPosition.Y > _screen.Size.Y * .85f && !Walk(_screen).OfType<Button>().Any(b => b.Text == "Back to menu" && b.IsVisibleInTree()), "My decks: Back near the top, device caption at the bottom (#1270)");
+            await CheckDeckPlacards(path);
             Click(Button("Open in builder")); await Wait(.5);
             var slider = _screen.Browser.CardSize; var unchanged = _screen.Collection.Cards.Select(c => c.Id).ToArray();
             await DragSlider(slider, .9f); await Wait(.4); await Capture("slider-large");
@@ -189,6 +195,31 @@ public partial class DeckBuilderProbe : Node
             if (!OS.GetCmdlineUserArgs().Contains("--stay")) GetTree().Quit();
         }
         catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
+    }
+    // Issue #1701 (Mendon): every placard on My decks stays inside the window and wears its clan's mon in the upper right.
+    private async Task CheckDeckPlacards(string source)
+    {
+        var added = PreloadedDecks.Restorable(_screen.Store); PreloadedDecks.Restore(_screen.Store, added);
+        var broken = Path.Combine(_screen.Store.DirectoryPath, "Broken placard probe.txt"); File.WriteAllText(broken, "Legality: Emperor\n1 Missing Imaginary Card");
+        var copies = Enumerable.Range(1, 8).Select(i => Path.Combine(_screen.Store.DirectoryPath, $"Placard probe with a rather long deck name {i}.txt")).ToArray();
+        foreach (var copy in copies) File.Copy(source, copy, true);
+        var original = GetWindow().Size;
+        foreach (var size in new[] { new Vector2I(1024, 700), new Vector2I(1280, 800), new Vector2I(1672, 941), new Vector2I(1920, 1080), new Vector2I(2560, 1376) })
+        {
+            GetWindow().Size = size; await Wait(.5); _screen.ShowDecks(); await Wait(1.5);
+            var grid = Walk(_screen).OfType<GridContainer>().Single(g => g.IsVisibleInTree() && g.GetParent() is ScrollContainer);
+            var scroll = grid.GetParent<ScrollContainer>(); var view = scroll.GetGlobalRect(); var bar = scroll.GetVScrollBar(); var right = bar.Visible ? bar.GetGlobalRect().Position.X : view.End.X;
+            var placards = grid.GetChildren().OfType<PanelContainer>().ToArray();
+            Check(placards.Length == added.Length + copies.Length + 2, $"every deck has a placard ({placards.Length})");
+            Check(placards.All(p => p.GetGlobalRect().Position.X >= view.Position.X - 1 && p.GetGlobalRect().End.X <= right + 1), $"no placard is cut off at {size.X}x{size.Y} ({grid.Columns} columns)");
+            Check(placards.All(p => Walk(p).OfType<Button>().All(b => p.GetGlobalRect().Encloses(b.GetGlobalRect()))), $"every placard holds its buttons at {size.X}x{size.Y}");
+            var mons = placards.SelectMany(p => Walk(p).OfType<TextureRect>().Where(t => t.Name == "ClanMon").Select(t => (Placard: p.GetGlobalRect(), Mon: t.GetGlobalRect()))).ToArray();
+            Check(mons.Length == placards.Length - 1 && mons.All(m => m.Placard.Encloses(m.Mon) && m.Mon.GetCenter().X > m.Placard.Position.X + m.Placard.Size.X * .75f && m.Mon.GetCenter().Y < m.Placard.GetCenter().Y), "every readable deck wears its mon in the upper right");
+            await Capture($"placards-{size.X}");
+            scroll.ScrollVertical = (int)bar.MaxValue; await Wait(1); await Capture($"placards-{size.X}-end");
+        }
+        foreach (var file in copies.Append(broken).Concat(added.Select(a => Path.Combine(_screen.Store.DirectoryPath, a + ".txt")))) File.Delete(file);
+        GetWindow().Size = original; await Wait(.4); _screen.ShowDecks(); await Wait(.5);
     }
     // #1281: draws record only texture RIDs. Collect .NET garbage with nothing redrawing and require that no gilded
     // frame, panel cloth or scan turns into Godot's white fallback, as it did after the game sat idle.

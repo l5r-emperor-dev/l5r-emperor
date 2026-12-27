@@ -10,6 +10,7 @@ public partial class DeckBuilderScreen
         foreach (var c in new Control[] { _setupStrip, _left, _toolbar, _deckFooter, _setupTools, _viewStrip, Collection, Mat, _status, _count, _empty, _name, _save, _dirtyLabel, _header.GetNode<Control>("Copy") }) c.Hide();
         _header.Hide(); _library.Show(); BuildDeckList(); _lines.QueueRedraw();
     }
+    private const int PlacardGap = 22;
     private void BuildDeckList()
     {
         Palette.Clear(_library);
@@ -24,24 +25,35 @@ public partial class DeckBuilderScreen
         Put(_library, CatalogueArt.Button("New deck", NewDeck), _library.Size.X - 177, 15, 150, 44);
         var back = CatalogueArt.Button("‹  Back", () => Closed?.Invoke()); back.AccessibilityName = "Back to menu"; Put(_library, back, 20, 72, 130, 44); // issue #1270: Back near the top, as on the Card Library and Practice pages
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; Put(_library, scroll, 20, 128, _library.Size.X - 40, _library.Size.Y - 188);
-        var grid = new GridContainer { Columns = Math.Max(1, (int)((_library.Size.X - 60) / 480)), SizeFlagsHorizontal = SizeFlags.ExpandFill }; grid.AddThemeConstantOverride("h_separation", 22); grid.AddThemeConstantOverride("v_separation", 22); scroll.AddChild(grid);
+        var grid = new GridContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; grid.AddThemeConstantOverride("h_separation", PlacardGap); grid.AddThemeConstantOverride("v_separation", PlacardGap); scroll.AddChild(grid);
         foreach (var path in files)
         {
-            var item = new PanelContainer { CustomMinimumSize = new Vector2(450, 285), SizeFlagsHorizontal = SizeFlags.ExpandFill }; item.AddThemeStyleboxOverride("panel", new DeckPanelStyle()); grid.AddChild(item);
-            var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 12); item.AddChild(box); var name = Path.GetFileNameWithoutExtension(path); box.AddChild(CatalogueArt.Label(name, 26));
+            var item = new PanelContainer { CustomMinimumSize = new Vector2(450, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill }; item.AddThemeStyleboxOverride("panel", new DeckPanelStyle()); grid.AddChild(item);
+            var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 12); item.AddChild(box); var name = Path.GetFileNameWithoutExtension(path);
             try
             {
                 var draft = NewDraft(); draft.Load(DeckFileStore.Read(path)); var review = draft.Review();
-                var hero = new HBoxContainer(); hero.AddThemeConstantOverride("separation", 20); box.AddChild(hero);
-                var info = draft.Cards.FirstOrDefault(c => c.SetupSlot == "Stronghold"); if (info is not null) hero.AddChild(new DeckThumbnail(_byId[info.Id], Scans) { CustomMinimumSize = new Vector2(98, 92) });
+                var info = draft.Cards.FirstOrDefault(c => c.SetupSlot == "Stronghold");
+                // Issue #1701 (Mendon): the clan mon in the upper right, beside the deck's name and counts.
+                var top = new HBoxContainer(); top.AddThemeConstantOverride("separation", 10); box.AddChild(top);
+                var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; words.AddThemeConstantOverride("separation", 12); top.AddChild(words); words.AddChild(CatalogueArt.Label(name, 26));
+                var clan = info is null ? "Unaligned" : _byId[info.Id].Clans.FirstOrDefault() ?? "Unaligned";
+                var mon = CatalogueArt.Clan(clan); mon.Name = "ClanMon"; mon.CustomMinimumSize = new Vector2(68, 68); ((ShaderMaterial)mon.Material).SetShaderParameter("decal_size", mon.CustomMinimumSize); mon.SizeFlagsVertical = SizeFlags.ShrinkBegin; mon.AccessibilityName = clan; top.AddChild(mon);
+                var hero = new HBoxContainer(); hero.AddThemeConstantOverride("separation", 20); words.AddChild(hero);
+                if (info is not null) hero.AddChild(new DeckThumbnail(_byId[info.Id], Scans) { CustomMinimumSize = new Vector2(98, 92) });
                 var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; hero.AddChild(details); details.AddChild(CatalogueArt.Label($"Dynasty {review.Dynasty}  ·  Fate {review.Fate}", 22)); details.AddChild(CatalogueArt.Label(review.ChecksPassed ? "Basic checks passed" : "Draft · needs review", 18)); details.AddChild(CatalogueArt.Label(File.GetLastWriteTime(path).ToString("g"), 15));
-                var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 12); box.AddChild(row);
+                var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 8); box.AddChild(row);
                 row.AddChild(CatalogueArt.Button("Open in builder", () => OpenFile(path))); row.AddChild(CatalogueArt.Button("Duplicate", () => { if (!OpenFile(path)) return; _name.Text = name + " copy"; _currentPath = null; Dirty = true; UpdateStatus(); }));
                 row.AddChild(CatalogueArt.Button("Export", () => ExportFile(draft.ToDeck(), name)));
                 row.AddChild(CatalogueArt.Button("Delete Deck", () => ConfirmDelete(path, name)));
+                foreach (var button in row.GetChildren().OfType<Button>()) button.AddThemeFontSizeOverride("font_size", 16);
             }
-            catch (Exception e) { box.AddChild(Palette.Wrapped("Needs repair: " + e.Message, 18, new Color("e8a896"))); var repair = new HBoxContainer(); repair.AddThemeConstantOverride("separation", 12); box.AddChild(repair); repair.AddChild(CatalogueArt.Button("Troubleshoot", () => { if (!TryTroubleshoot(path)) Notice("Nothing to suggest: " + e.Message); })); repair.AddChild(CatalogueArt.Button("Open folder", () => OS.ShellOpen(Store.DirectoryPath))); repair.AddChild(CatalogueArt.Button("Delete Deck", () => ConfirmDelete(path, Path.GetFileNameWithoutExtension(path)))); }
+            catch (Exception e) { Palette.Clear(box); box.AddChild(CatalogueArt.Label(name, 26)); box.AddChild(Palette.Wrapped("Needs repair: " + e.Message, 18, new Color("e8a896"))); var repair = new HBoxContainer(); repair.AddThemeConstantOverride("separation", 12); box.AddChild(repair); repair.AddChild(CatalogueArt.Button("Troubleshoot", () => { if (!TryTroubleshoot(path)) Notice("Nothing to suggest: " + e.Message); })); repair.AddChild(CatalogueArt.Button("Open folder", () => OS.ShellOpen(Store.DirectoryPath))); repair.AddChild(CatalogueArt.Button("Delete Deck", () => ConfirmDelete(path, Path.GetFileNameWithoutExtension(path)))); }
         }
+        // As many columns as the widest placard really allows; a fixed guess let the last column run off the window.
+        var widest = grid.GetChildren().OfType<Control>().Max(c => c.GetCombinedMinimumSize().X);
+        var room = scroll.Size.X - scroll.GetVScrollBar().GetCombinedMinimumSize().X;
+        grid.Columns = Math.Max(1, (int)((room + PlacardGap) / (widest + PlacardGap)));
         Put(_library, CatalogueArt.Button("Open deck folder", () => { Directory.CreateDirectory(Store.DirectoryPath); OS.ShellOpen(Store.DirectoryPath); }), 20, _library.Size.Y - 44, 220, 38);
         Put(_library, CatalogueArt.Button("Restore shipped decks", ConfirmRestoreShipped), 250, _library.Size.Y - 44, 260, 38);
         var stored = CatalogueArt.Label("Saved on this device · plain-text files you can share", 19); stored.HorizontalAlignment = HorizontalAlignment.Right; stored.VerticalAlignment = VerticalAlignment.Center;
