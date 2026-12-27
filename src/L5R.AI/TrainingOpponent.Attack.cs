@@ -37,7 +37,7 @@ public static partial class TrainingOpponent
         if (candidates.FirstOrDefault(c => c.Command.Type == "attack") is not { Action: not null } attack) return null;
         var riders = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && UnitForce(x, c) > 0 && attack.Action.TargetIds?.Contains(c.Id) != false)
             .OrderByDescending(c => UnitForce(x, c)).ThenBy(c => c.Id, StringComparer.Ordinal).ToArray();
-        var targets = x.Opponent.Provinces.Where(p => !p.Destroyed && attack.Action.Provinces?.Contains(p.Index) != false).OrderBy(p => HeldStrength(x, p)).ThenBy(p => p.Index).ToArray();
+        var targets = ByAim(x, x.Opponent.Provinces.Where(p => !p.Destroyed && attack.Action.Provinces?.Contains(p.Index) != false), p => HeldStrength(x, p));
         if (riders.Length == 0 || targets.Length == 0) return null;
         var options = new List<Option> { new(candidates[0].Action, candidates[0].Command, "contender") };
         void Add(string label, Dictionary<string, int> shape)
@@ -47,7 +47,8 @@ public static partial class TrainingOpponent
         foreach (var province in targets) Add($"cavalry at {province.Index}", riders.ToDictionary(u => u.Id, _ => province.Index, StringComparer.Ordinal));
         var split = new Dictionary<string, int>(StringComparer.Ordinal); var open = targets.ToList();
         foreach (var rider in riders)
-            if (open.LastOrDefault(p => UnitForce(x, rider) + ArmyForce(x.Self.Army.Where(c => c.ProvinceIndex == p.Index)) > HeldStrength(x, p)) is { } beaten) { split[rider.Id] = beaten.Index; open.Remove(beaten); }
+            if (open.Where(p => UnitForce(x, rider) + ArmyForce(x.Self.Army.Where(c => c.ProvinceIndex == p.Index)) > HeldStrength(x, p)).ToArray() is { Length: > 0 } able
+                && (Rule(x, "hlAim") ? able.MaxBy(p => Prize(x, p))! : able[^1]) is var beaten) { split[rider.Id] = beaten.Index; open.Remove(beaten); }
         Add("cavalry split", split);
         if (!IsPass(candidates[0].Command) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } hold) options.Add(new(hold.Action, hold.Command, "no cavalry"));
         if (options.Count < 2 || Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) return null;

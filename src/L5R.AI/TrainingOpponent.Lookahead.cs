@@ -276,13 +276,21 @@ public static partial class TrainingOpponent
     {
         var units = x.Self.Home.Where(c => c.Definition?.Type == CardType.Personality && !c.Bowed && !c.MayNotAttack && UnitForce(x, c) > 0)
             .OrderByDescending(c => UnitForce(x, c)).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
-        var targets = x.Opponent.Provinces.Where(p => !p.Destroyed).OrderBy(p => p.Strength).ThenBy(p => p.Index).ToArray();
+        var targets = ByAim(x, x.Opponent.Provinces.Where(p => !p.Destroyed), p => p.Strength);
         if (units.Count == 0 || targets.Length == 0) yield break;
         var weakest = targets[0]; var defence = ArmyForce(x.Opponent.Home);
         yield return ("all at the weakest", units.ToDictionary(u => u.Id, _ => weakest.Index, StringComparer.Ordinal));
         var raze = new Dictionary<string, int>(StringComparer.Ordinal); var force = 0;
         foreach (var unit in units) { if (force > weakest.Strength + defence) break; raze[unit.Id] = weakest.Index; force += UnitForce(x, unit); }
         if (raze.Count < units.Count) yield return ("enough to raze", raze);
+        // hlAim (issue #1698): the same two at the Province worth most, when that is not the weakest.
+        if (Rule(x, "hlAim") && targets.MaxBy(p => Prize(x, p)) is { } best && best.Index != weakest.Index)
+        {
+            yield return ("all at the best", units.ToDictionary(u => u.Id, _ => best.Index, StringComparer.Ordinal));
+            var enough = new Dictionary<string, int>(StringComparer.Ordinal); var sent = 0;
+            foreach (var unit in units) { if (sent > best.Strength + defence) break; enough[unit.Id] = best.Index; sent += UnitForce(x, unit); }
+            if (enough.Count < units.Count) yield return ("enough at the best", enough);
+        }
         var spread = new Dictionary<string, int>(StringComparer.Ordinal); var free = new Queue<CardView>(units);
         foreach (var province in targets)
         {
@@ -411,7 +419,7 @@ public static partial class TrainingOpponent
         if (Rule(x, "lkVal")) return after.WinnerId is { } decided ? decided == me ? 100 : 0 : 100 / (1 + Math.Exp(-ValueModel.Logit(after)));
         if (after.WinnerId is { } winner) return winner == me ? 1000 : -1000;
         if (Rule(x, "lkClock") && Clock(x, after) is { } clock) return clock;
-        return Material(x, after) - before;
+        return Material(x, after) - before + AimScore(x, after);
     }
 
     /// <summary>lkClock: the Honor win a playout's end leads to before the bot can act again, or null. The player whose turn comes next wins at 40 Honor at its start;

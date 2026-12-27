@@ -10,14 +10,17 @@ internal static class AttackReasonTests
         ("hlWhy: at T8 no army beats the defenders, so there is no attack", () => Expect("practice-20261126-083205.json", 71, "pass", "hlWhy")),
         ("hlWhy: at T27 the army beats the lone defender, so the attack is still made", () => Expect("practice-20261210-095729-210.json", 44, "declareAttack", "hlWhy")),
         ("hlCav: at T22 the whole army is Cavalry, so the Infantry step passes", () => Expect("practice-20261124-115409.json", 214, "pass", "hlCav")),
+        ("hlAim: at T13 every Province has the same Strength, so the attack goes to the one with the face-up Personality, not the first", () =>
+            Expect("practice-20261204-214551-346.json", 45, "attack", a => a.Assignments!.Values.All(p => p == 1), "hlAim")),
     ];
 
-    private static void Expect(string name, int at, string wanted, params string[] rules)
+    private static void Expect(string name, int at, string wanted, params string[] rules) => Expect(name, at, wanted, _ => true, rules);
+    private static void Expect(string name, int at, string wanted, Func<GameCommand, bool> also, params string[] rules)
     {
         var game = HighlanderDecisions.Load(name, out var replay);
         foreach (var command in replay.Commands.Take(at)) if (!game.Execute(command).Accepted) throw new Exception($"the replay is refused before command {at}: {command.Type}");
         var bot = BotContext.Highlander(rules); bot.Sampler = sample => game.Sample(0, sample);
         var answer = HumanReplayCompare.Ask(game, 0, bot, roundTrip: false);
-        if (answer?.Type != wanted) throw new Exception($"wanted {wanted}, got {(answer is null ? "nothing" : HumanReplayCompare.Describe(game, answer))}");
+        if (answer?.Type != wanted || !also(answer)) throw new Exception($"wanted {wanted}, got {(answer is null ? "nothing" : HumanReplayCompare.Describe(game, answer))}");
     }
 }
