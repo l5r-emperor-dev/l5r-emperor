@@ -22,6 +22,8 @@ public sealed class CatalogueData
         public Printing[] Printings { get; set; } = [];
         public CardDefinition? Definition => CardCatalog.Cards.GetValueOrDefault(Id);
         public bool Playable => Definition is { ScenarioOnly: false } && Id.StartsWith("oracle-l5r-", StringComparison.Ordinal);
+        /// <summary>The Clan whose mon stands for this card: the rules' Clan where the card is playable, because the catalogue lists Journey's End Keep - exp (Imperial) with no Clan.</summary>
+        public string EmblemClan => Playable ? Definition!.Clan : Clans.FirstOrDefault() ?? "Unaligned";
         public string SearchText => string.Join(" ", new[] { Name, CurrentOracleText }.Concat(Clans).Concat(Keywords).Concat(Types));
         private string[]? _actions;
         /// <summary>Printed action labels (Limited, Open, Battle, Battle/Open, Reaction); empty when none are printed.</summary>
