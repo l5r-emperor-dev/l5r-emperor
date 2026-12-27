@@ -115,9 +115,12 @@ public partial class Main
                 Native(screen!.CardClickPoint(courtesy.Id)); break;
             case 3: Require(screen!.SelectedInspectionId is not null, $"real hand selection after the introductions (locked {screen.InputLocked}, busy {screen.PresentationBusy}, priority {_session.Snapshot!.View.PriorityPlayerId}, hover {GetViewport().GuiGetHoveredControl()?.GetPath()})"); Native(screen.LandingClickPoint); break;
             case 4:
-                if (_matchProbeSeatStep == 0) { Require(_session.Snapshot!.View.Version == 3, "focus placement submits one command");
+                if (_matchProbeSeatStep == 0)
+                {
+                    Require(_session.Snapshot!.View.Version == 3, "focus placement submits one command");
                     Require(screen!.FocusTagsOf(0).SequenceEqual(["hand"]) && screen.FocusTagsOf(1).SequenceEqual(["deck"]), "each focused card says where it came from (issue #1699)");
-                    Require(View.Players.All(p => screen.PlacardOf(p.Id)?.HandText.StartsWith(p.HandCount + " /", StringComparison.Ordinal) == true), "each placard shows its player's current hand count (issue #1699)"); Shot("focus"); Press("Menu"); _matchProbeSeatStep++; return true; }
+                    Require(View.Players.All(p => screen.PlacardOf(p.Id)?.HandText.StartsWith(p.HandCount + " /", StringComparison.Ordinal) == true), "each placard shows its player's current hand count (issue #1699)"); Shot("focus"); Press("Menu"); _matchProbeSeatStep++; return true;
+                }
                 if (_matchProbeSeatStep == 1) { Press("Switch seat"); _matchProbeSeatStep++; return true; }
                 if (_matchProbeSeatStep == 2) { Require(!screen!.IsVisibleInTree(), "manual handoff covers all private cards before revealing the other seat"); Shot("handoff"); Press("Reveal this seat"); _matchProbeSeatStep++; return true; }
                 if (_matchProbeSeatStep == 3) { Native(screen!.FocusedClickPoint(1)); _matchProbeSeatStep++; return true; }
