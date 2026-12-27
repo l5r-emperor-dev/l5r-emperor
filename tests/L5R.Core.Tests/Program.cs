@@ -16,6 +16,7 @@ var tests = new (string Name, Action Run)[]
     ("Public hand limit matches End Phase enforcement, follows visible modifiers and preserves hand privacy", PublicHandLimitView),
     ("Duel Demo canonical commands, privacy and retained result", DuelDemoChecks.Canonical),
     ("Own focused cards are inspectable from every source without opponent disclosure", DuelDemoChecks.OwnFocusViews),
+    ("Issue #1699: both seats see whether each focused card came from the hand, the deck or the discard pile, never which hidden card it is", DuelDemoChecks.FocusSourcesArePublic),
     ("A card focused from another player's hand stands on the focusing side", DuelDemoChecks.FocusFromAGiftedCard),
     ("A Focus Effect on a gifted card is its focuser's", DuelDemoChecks.GiftedFocusEffectIsTheFocusers),
     ("Duel Demo scenarios and legal decisions", DuelDemoChecks.Decisions),

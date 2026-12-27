@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Duel screen: player placards above the duelists, HAND/DECK/DISCARD under every focused card (through the reveal and result), units shrink to fit under the placard, and the brush font's apostrophe. Core sends each focus's public source in focus order (PlayerView.FocusSlots, DuelReveal.Sources).",
+  "validation": "Windows: 4,848 rules tests (new core/FocusSourcesArePublic), 365 bot, 13 server, 29 transport. Eight native duel play-throughs in a separate copy (normal, effects, refusal, reaction, aftermath, tie, crowded choice, resize); the last four ran with the probe's mouse-warp and window-focus steps removed. Screens read at 1920x1080, 1440x900 and 1120x700.",
+  "remaining": "None; ready for review. Not played in the tutorial's duel lesson.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1699",
+  "branch": "claude/1699-duel-placards",
+  "updated": "2026-12-27T15:11:53.103245+00:00"
+}

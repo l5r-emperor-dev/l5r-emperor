@@ -40,7 +40,7 @@ public partial class DuelScreen
         }
         var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; words.AddThemeConstantOverride("separation", compact ? 9 : 12); row.AddChild(words);
         words.AddChild(DuelUi.Wrapped(heading, compact ? 18 : 20, Palette.PaperDim));
-        var title = DuelUi.Wrapped(source?.Definition?.Name ?? sourceLabel ?? "Duel", compact ? 34 : 38); title.AddThemeFontOverride("font", DuelUi.Heading); words.AddChild(title);
+        var title = DuelUi.Wrapped(DuelUi.Brush(source?.Definition?.Name ?? sourceLabel ?? "Duel"), compact ? 34 : 38); title.AddThemeFontOverride("font", DuelUi.Heading); words.AddChild(title);
         foreach (var line in lines.Take(compact ? 3 : 4)) words.AddChild(DuelUi.Wrapped(line, compact ? 20 : 24));
         if (compact && lines.Length > 3) words.AddChild(DuelUi.Wrapped("More in Duel details", 15, Palette.PaperDim));
         IgnoreHover(_story);

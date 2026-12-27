@@ -28,12 +28,12 @@ public partial class DuelScreen
     internal void SetEntranceCovered(bool covered)
     {
         _uprights.Visible=!covered;
-        _hud.Visible=!covered;
+        _hud.Visible=_standing.Visible=!covered;
         foreach(var tile in _tiles.Values.Where(t=>t.Card.Zone==L5R.Core.Zone.Hand))tile.Visible=!covered;
     }
     internal void RevealEntranceControls()
     {
-        _hud.Show();
+        _hud.Show();_standing.Show();
         foreach(var tile in _tiles.Values.Where(t=>t.Card.Zone==L5R.Core.Zone.Hand))tile.Show();
     }
 }

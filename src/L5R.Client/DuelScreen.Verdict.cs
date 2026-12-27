@@ -15,7 +15,7 @@ public partial class DuelScreen
     internal string ResultExplanation => Snapshot?.View.LastDuel is { Result: { } result } record ? VerdictReason(record, result) : "";
     private double EndingDuration => ConsequencesStart + Math.Max(1, _activeBeats.Length) * BeatDuration + .65;
     private static Vector2 ResultFocusPoint(int side, int index, int count) => count > 2
-        ? new((side == 0 ? 480 : 1200) + (index % 2 - .5f) * 160, 720 + index / 2 * 96)
+        ? new((side == 0 ? 480 : 1200) + (index % 2 - .5f) * 160, 722 + index / 2 * 122)
         : new((side == 0 ? 480 : 1200) + (index - (count - 1) / 2f) * 180, 760);
     private void ResetVerdict()
     {
