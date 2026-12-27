@@ -193,7 +193,7 @@ public sealed partial class MatchEngine
         // already public information (it sat face up in a discard pile), unlike an ordinary
         // hand/deck focus, which stays hidden (FaceUp = duel.Struck) until a Strike reveals it.
         card.Zone = Zone.Focused; card.FaceUp = fromDiscard || duel.Struck; card.ProvinceIndex = null;
-        list.Add(cardId);
+        list.Add(cardId); (duel.FocusedFrom ??= [])[cardId] = fromDiscard ? FocusSources.Discard : command.Choice == "deck" ? FocusSources.Deck : FocusSources.Hand;
         Emit("duelFocused", $"{Player(command.PlayerId).Name} focused a card.", command.PlayerId, cardId);
         duel.TurnPlayerId = 1 - command.PlayerId;
         _state.PriorityPlayerId = duel.TurnPlayerId;
@@ -258,7 +258,7 @@ public sealed partial class MatchEngine
             }
             var newCard = Card(newId);
             newCard.Zone = Zone.Focused; newCard.FaceUp = true; newCard.ProvinceIndex = null; // already revealed -- the duel has Struck
-            list.Add(newId);
+            list.Add(newId); (duel.FocusedFrom ??= [])[newId] = command.Choice == "deck" ? FocusSources.Deck : FocusSources.Hand;
             Emit("duelistRefocused", $"{Player(playerId).Name} discarded a focused card to focus again.", playerId, newId);
         }
         if (command.CardId is not null) RecordDuelReveal("Replacement");

@@ -794,6 +794,9 @@ public sealed class PendingDuel
     // the game instead of the ordinary end-of-duel FateDiscard sweep every other focused card gets).
     public bool[] HikaroDiscardFocusUsed { get; set; } = new bool[2];
     public List<string> DiscardFocusedIds { get; set; } = [];
+    // Issue #1699: where each focused card came from (a FocusSources value), by card id. Public: the hand count and the deck count show it. Null, and not saved, until a card is focused.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? FocusedFrom { get; set; }
 }
 
 public sealed partial class MatchState
@@ -1586,6 +1589,8 @@ public sealed record PlayerView(int Id, string Name, string Clan, int Honor, int
     CardView[]? Underneath = null)
 {
     public HandLimitView? HandLimit { get; init; }
+    /// <summary>Issue #1699: this player's focused cards in the order they were focused, each with its public source. Null outside a duel and from a server older than this field.</summary>
+    public FocusSlot[]? FocusSlots { get; init; }
     /// <summary>Issue #1479 (Mendon, 2026-12-07; replaces the 2026-10-13 ruling): the cards now in this player's Dynasty deck. Public to both seats. Null from a server older than this field.</summary>
     public int? DynastyDeckCount { get; init; }
     /// <summary>The cards now in this player's Fate deck. Public to both seats.</summary>
@@ -1603,6 +1608,10 @@ public sealed record PlayerView(int Id, string Name, string Clan, int Honor, int
 }
 public sealed record HandLimitModifier(string CardId, string CardName, int Amount);
 public sealed record HandLimitView(int Base, int Maximum, HandLimitModifier[] Modifiers);
+/// <summary>Issue #1699: where a focused card came from, as <see cref="FocusSlot"/> and <see cref="DuelReveal"/> name it.</summary>
+public static class FocusSources { public const string Hand = "hand", Deck = "deck", Discard = "discard"; }
+/// <summary>One focused card as this viewer may know it: its public source, and its id only when the viewer may see the card.</summary>
+public sealed record FocusSlot(string? Source, string? CardId);
 /// <summary>Nothing here is hidden information -- both players already know who challenged whom, on
 /// what stat, and whose turn it is; a focused card's own identity is still gated the normal way,
 /// through PlayerView.Focused's own per-viewer visibility.</summary>

@@ -52,7 +52,7 @@ public partial class DuelScreen
         var deckCorners = _piles.ToDictionary(p => p.Key, p => new[] { p.Value.TopFace.Position, p.Value.TopFace.Position + Vector2.Right * p.Value.TopFace.Size.X, p.Value.TopFace.End, p.Value.TopFace.Position + Vector2.Down * p.Value.TopFace.Size.Y }.Select(v => _table.ProjectCanvas(p.Value.Position + v)).ToArray());
         var counts = _piles.ToDictionary(p => p.Key, p => p.Value.ShownCount);
         foreach (var parent in new[] { _plane, _uprights }) foreach (var c in parent.GetChildren()) { parent.RemoveChild(c); if (c is not CardTile || !oldTiles.Values.Contains(c)) c.QueueFree(); }
-        _tiles.Clear(); _piles.Clear(); _tableLabels.Clear(); _landing = null; _dragGhost = null;
+        _tiles.Clear(); _piles.Clear(); _tableLabels.Clear(); _focusTags.Clear(); _landing = null; _dragGhost = null;
         if (Snapshot is null) { foreach (var tile in oldTiles.Values) tile.QueueFree(); return; }
         var view = Snapshot.View; var record = view.LastDuel;
         var priorHand = _priorHandCounts; _priorHandCounts = view.Players.ToDictionary(p => p.Id, p => p.HandCount);
@@ -73,10 +73,10 @@ public partial class DuelScreen
                 var attached = attachments.Where(c => c.AttachedTo == participant.Id).ToArray();
                 if (!_aftermathPlayed || !discarded.ContainsKey(participant.Id))
                 {
-                    // Depth staircase: complete original header and artwork strips remain exposed.
-                    var step = Math.Min(78, 145f / Math.Max(1, attached.Length));
-                    for (var i = attached.Length - 1; i >= 0; i--) AddUpright(attached[i], new Vector2(x - 12 * (i + 1), foot - step * (i + 1)), 340);
-                    AddUpright(participant, new Vector2(x, foot), 350);
+                    // Depth staircase below the player's placard: the whole unit shrinks to fit, and every attachment's name stays exposed (issue #1699).
+                    var (height, step) = UnitFit(attached.Length);
+                    for (var i = attached.Length - 1; i >= 0; i--) AddUpright(attached[i], new Vector2(x - 12 * (i + 1), foot - step * (i + 1)), Math.Min(340, height));
+                    AddUpright(participant, new Vector2(x, foot), height);
                 }
                 else
                 {
@@ -84,18 +84,23 @@ public partial class DuelScreen
                     AddFlat(discarded[participant.Id] with { Bowed = false }, new Vector2(x, 422), 330, () => ShowPile(player.Id, discarded[participant.Id].Zone));
                 }
             }
-            CardView[] known; int count;
-            if (_resultArranged) { var last = record?.Reveals.LastOrDefault(); known = last?.Cards.Where(c => last.FocuserOf(c) == player.Id).ToArray() ?? []; count = known.Length; }
-            else if (_shownReveal is { } shown) { known = shown.Cards.Where(c => shown.FocuserOf(c) == player.Id).ToArray(); count = known.Length; }
+            CardView?[] known; int count; string?[] sources = []; // known: the cards this viewer may see, in the order they were focused (issue #1699)
+            if (_resultArranged) { var last = record?.Reveals.LastOrDefault(); known = last?.Cards.Where(c => last.FocuserOf(c) == player.Id).ToArray() ?? []; count = known.Length; sources = known.Select(c => last!.SourceOf(c!)).ToArray(); }
+            else if (_shownReveal is { } shown) { known = shown.Cards.Where(c => shown.FocuserOf(c) == player.Id).ToArray(); count = known.Length; sources = known.Select(c => shown.SourceOf(c!)).ToArray(); }
             else
             {
                 known = player.Focused ?? []; count = player.FocusCount;
-                if (PresentationBusy && record?.Reveals.LastOrDefault() is { } pending) { count = pending.Cards.Count(c => pending.FocuserOf(c) == player.Id); known = []; }
+                if (player.FocusSlots is { } slots && slots.Length == count)
+                { known = slots.Select(s => player.Focused?.FirstOrDefault(c => c.Id == s.CardId)).ToArray(); sources = slots.Select(s => s.Source).ToArray(); }
+                if (PresentationBusy && record?.Reveals.LastOrDefault() is { } pending) { var mine = pending.Cards.Where(c => pending.FocuserOf(c) == player.Id).ToArray(); count = mine.Length; known = []; sources = mine.Select(pending.SourceOf).ToArray(); }
             }
             for (var i = 0; i < count; i++)
             {
-                var card = i < known.Length ? known[i] : new CardView($"anonymous-{player.Id}-{i}", null, player.Id, Zone.Focused, false, false, null, null, 0);
-                AddFlat(card, _resultArranged ? ResultFocusPoint(side, i, count) : FocusPoint(side, i % 4) + Vector2.Down * (i / 4) * 82, _resultArranged ? (count == 1 ? 265 : count == 2 ? 190 : 120) : 138);
+                var card = (i < known.Length ? known[i] : null) ?? new CardView($"anonymous-{player.Id}-{i}", null, player.Id, Zone.Focused, false, false, null, null, 0);
+                var spot = _resultArranged ? ResultFocusPoint(side, i, count) : FocusPoint(side, i % 4) + Vector2.Down * (i / 4) * 82;
+                var size = _resultArranged ? (count == 1 ? 245 : count == 2 ? 190 : 104) : 138;
+                AddFlat(card, spot, size);
+                if (i < sources.Length && sources[i] is { } from) _focusTags.Add((player.Id, spot + Vector2.Down * (size / 2f + 5), from));
             }
         }
         var hand = view.LastDuel?.Result is not null || FocusChoicePending ? [] : view.Players[view.ViewerId].Hand; var spacing = Math.Min(180, 870f / Math.Max(1, hand.Length));
@@ -236,7 +241,7 @@ public partial class DuelScreen
             var command = option.Command!;
             var amount = new string(option.Label.SkipWhile(c => c != '+').Skip(1).TakeWhile(char.IsDigit).ToArray());
             var button = new Button { Name = "Bonus " + command.Choice + " " + command.CardId, Text = "+" + (amount.Length == 0 ? "?" : amount), CustomMinimumSize = new Vector2(92, 76), Size = new Vector2(92, 76), AccessibilityName = option.Label };
-            button.Position = PlanePoint(new Vector2(FocusPoint(0, 0).X - 76 + index++ * 100, 690)) - button.Size / 2;
+            button.Position = PlanePoint(new Vector2(FocusPoint(0, 0).X - 76 + index++ * 100, 698)) - button.Size / 2;
             button.TooltipText = option.Label + "\n\nYou may apply this bonus to your duel stat instead of focusing a card.";
             foreach (var state in new[] { "normal", "hover", "pressed", "disabled" }) button.AddThemeStyleboxOverride(state, DuelUi.FocusFrame(state == "hover"));
             button.AddThemeStyleboxOverride("focus", Palette.Box(Colors.Transparent, Palette.Paper, 1, 0));

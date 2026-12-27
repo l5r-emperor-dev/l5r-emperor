@@ -10,6 +10,45 @@ static class DuelDemoChecks
         .Where(a => a.Enabled && a.Type == type).Select(a => a.Command!).First(c => predicate?.Invoke(c) ?? true);
     static void Send(MatchEngine e, GameCommand c) => Check(e.Execute(c).Accepted, $"Rejected {c.Type}");
     static void Begin(MatchEngine e, string scenario = "steel") => Send(e, Action(e, "useAbility", c => c.AbilityId == DuelDemoScenarios.Get(scenario).ChallengeAbility));
+    /// <summary>Issue #1699: both seats are told where each focused card came from, in the order they were focused; which card a hidden one is stays with the player who focused it.</summary>
+    public static void FocusSourcesArePublic()
+    {
+        var e = MatchEngine.CreateDuelDemo("four"); Begin(e, "four");
+        string[][] expected = [["hand", "deck"], ["deck", "hand"]];
+        for (var round = 0; round < 2; round++)
+            foreach (var player in new[] { 1, 0 })
+            {
+                var before = e.GetView(1 - player).Players[player].HandCount; var deck = expected[player][round] == "deck";
+                Send(e, Action(e, "focus", c => deck ? c.Choice == "deck" : c.Choice is null && c.CardId is not null));
+                Equal(e.GetView(1 - player).Players[player].HandCount, deck ? before : before - 1);
+            }
+        for (var viewer = 0; viewer < 2; viewer++)
+        {
+            var view = JsonSerializer.Deserialize<MatchView>(JsonSerializer.Serialize(e.GetView(viewer)))!;
+            foreach (var player in view.Players)
+            {
+                Check(player.FocusSlots!.Select(s => s.Source).SequenceEqual(expected[player.Id]), "sources in focus order");
+                Check(player.FocusSlots!.All(s => s.CardId is null == (player.Id != viewer)), "only the focusing player learns which card it is");
+            }
+            foreach (var id in e.State.PendingDuel!.ChallengerFocused.Concat(e.State.PendingDuel.ChallengedFocused).Where(id => e.State.Cards[id].OwnerId != viewer))
+                Check(!JsonSerializer.Serialize(e.GetView(viewer)).Contains(id), "a hidden focus is not named to the other player");
+        }
+        Send(e, Action(e, "strike"));
+        var reveal = e.GetView(0).LastDuel!.Reveals[0];
+        foreach (var player in new[] { 0, 1 }) Check(reveal.Cards.Where(c => reveal.FocuserOf(c) == player).Select(reveal.SourceOf).SequenceEqual(expected[player]), "the revealed cards keep their sources");
+
+        var discard = MatchEngine.CreateDuelDemo("discard"); Begin(discard, "discard");
+        Send(discard, Action(discard, "focus", c => c.Choice == "deck"));
+        var open = Action(discard, "focus", c => c.Choice == "discard"); Send(discard, open);
+        Check(discard.GetView(1 - open.PlayerId).Players[open.PlayerId].FocusSlots!.Single() == new FocusSlot("discard", open.CardId), "a card focused from the discard pile is public, and so is its source");
+
+        var duelist = MatchEngine.CreateDuelDemo("duelist"); Begin(duelist, "duelist");
+        while (duelist.State.PendingDuel!.Stage == "Focusing")
+            Send(duelist, duelist.State.PendingDuel.ChallengerFocused.Count + duelist.State.PendingDuel.ChallengedFocused.Count < 2 ? Action(duelist, "focus", c => c.Choice == "deck") : Action(duelist, "strike"));
+        var swap = Action(duelist, "duelistRefocus", c => c.TargetId is not null); Send(duelist, swap);
+        var last = duelist.GetView(0).LastDuel!.Reveals[^1];
+        Equal(last.SourceOf(last.Cards.Single(c => c.Id == swap.TargetId)), "hand");
+    }
     public static void OwnFocusViews()
     {
         var e = MatchEngine.CreateDuelDemo(); Begin(e);
