@@ -2206,6 +2206,32 @@
       "digest": true
     },
     {
+      "file": "practice-20261204-215454-918.json",
+      "sha256": "db34676bcc0aefbb812e7f8b3d3c851db93215b12c3c4d6c35b13dbaf85225df",
+      "commands": 96,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Monastery of New Thought",
+          "cards": 88,
+          "fingerprint": "d30c76bab139"
+        },
+        {
+          "stronghold": "Kyuden Otomo",
+          "cards": 83,
+          "fingerprint": "9e4e0c32a384"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Dragon Destruction",
+        "opponentDeck": "Crane Favors",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
       "file": "practice-20261204-220550-350.json",
       "sha256": "0268bcb638bcae09f4f6e459d0cf36cfa280b9c753efe1208177b11a04698464",
       "commands": 171,
@@ -2987,6 +3013,32 @@
     },
     {
       "file": "practice-20261209-115952-462.json",
+      "sha256": "86f8515380025ddcb932a551cd01d25bc07492d0c6c97a95ebe42de43d05f059",
+      "commands": 156,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Shamate Keep",
+          "cards": 84,
+          "fingerprint": "fff03f9d737e"
+        },
+        {
+          "stronghold": "The Temple of Death",
+          "cards": 86,
+          "fingerprint": "e464baf79bed"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Scottish Lion Deck",
+        "opponentDeck": "Allan Unicorn",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261209-120243-175.json",
       "sha256": "86f8515380025ddcb932a551cd01d25bc07492d0c6c97a95ebe42de43d05f059",
       "commands": 156,
       "turns": 11,
@@ -4567,6 +4619,578 @@
       "practice": {
         "yourDeck": "Allan Lion MCA",
         "opponentDeck": "Mantis Manipulation",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261219-223117-967.json",
+      "sha256": "a5e3407bbeeb4832d09a6229399680da6ae218b42aa9e3c79316bad5b8a2be1f",
+      "commands": 178,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Bishamon's Tower",
+          "cards": 89,
+          "fingerprint": "8d7073b24eb1"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Bishamon's Tower",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261219-232600-962.json",
+      "sha256": "f8c05ecd910dcb903296b8131637239d31eba5eb2603c1d38adf60c0ab4a4fb7",
+      "commands": 167,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Twin Forks City",
+          "cards": 85,
+          "fingerprint": "a2587e9618b8"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Twin Forks City",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261220-091615-551.json",
+      "sha256": "cdbd01b2104f40cdeeb448bc30fa7c9b35649980910fcc93de9299813c81c3a0",
+      "commands": 221,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Twin Forks City",
+          "cards": 85,
+          "fingerprint": "a2587e9618b8"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Twin Forks City",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261220-102329-012.json",
+      "sha256": "ff214520a6981dc86a13cf55a37377ad4d5df4b4d935f9169df1f5ee59786c9c",
+      "commands": 187,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Carpenter Castle",
+          "cards": 88,
+          "fingerprint": "254ecf4797b1"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Carpenter Castle",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261220-131152-199.json",
+      "sha256": "029d2cac5603a20a16b8a3df068d2f8537437483f7c2460bf6dbf6cf4352d40a",
+      "commands": 283,
+      "turns": 20,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Carpenter Castle",
+          "cards": 88,
+          "fingerprint": "254ecf4797b1"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Carpenter Castle",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261220-230028-523.json",
+      "sha256": "9621f5122e241782d9177b82cec78a9409f639946b80cba8fa4d3c165735dc2b",
+      "commands": 196,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Waystation of the Path",
+          "cards": 83,
+          "fingerprint": "dcd6d86b20a4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Waystation of the Path",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261220-232807-006.json",
+      "sha256": "87aabf596cf98a2f1060762bc973be9ad01ff39089cb17053dd191acd93d2d20",
+      "commands": 288,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 88,
+          "fingerprint": "52c427b06a63"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261221-133436-202.json",
+      "sha256": "5142daace56286ade797db1052f75a9c3beb7f1037f50514f2fce6814a96327a",
+      "commands": 301,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 88,
+          "fingerprint": "52c427b06a63"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261221-145303-677.json",
+      "sha256": "e68d44ab9d8cede4e1cad7a0d2dd8288ed1da097dffa1a46e37f61bff5788628",
+      "commands": 235,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 88,
+          "fingerprint": "52c427b06a63"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261221-161630-303.json",
+      "sha256": "656375046514a46ea1715415b3082a278207f2ca92bf196ca1afcb8a7647e111",
+      "commands": 245,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 85,
+          "fingerprint": "e72e85c7d7e5"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261221-172234-340.json",
+      "sha256": "173ea3bebdd11efe5a8575d07290f191481a13a1a3173334b9c87a05ffbb26fd",
+      "commands": 199,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Spider's Web",
+          "cards": 84,
+          "fingerprint": "de4ee102165f"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Spider's Web",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261222-110638-519.json",
+      "sha256": "e9e92e0723716edb47e414586d7dcdba8852226c18374d2f46fef2208de85fb9",
+      "commands": 230,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Shadow's Lair",
+          "cards": 83,
+          "fingerprint": "e37fb8c697cc"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Shadow's Lair",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261222-142603-511.json",
+      "sha256": "470e82fe5a23f9e3ba6aa174704daf01a38c45a7068b00b58702dc5c15516008",
+      "commands": 278,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Shadow's Lair",
+          "cards": 83,
+          "fingerprint": "e37fb8c697cc"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Shadow's Lair",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261222-164735-136.json",
+      "sha256": "2d8995c0d27246af3837068124adffaeb32a4d723f7573fa1853369c8b4974a3",
+      "commands": 211,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Shadow's Lair",
+          "cards": 84,
+          "fingerprint": "fdfe70ab9d5f"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Shadow's Lair",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261222-222459-505.json",
+      "sha256": "773290aabfe0f9422fdb2c62c12e64535fc963de6883b2cda0b0a03c49188fb1",
+      "commands": 209,
+      "turns": 16,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 84,
+          "fingerprint": "89340960b8c7"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261223-095243-177.json",
+      "sha256": "fb30f33af55a1fc53fffdcfd2a2c98d2d8f0830b88467be6a1e8df6c55b487c8",
+      "commands": 128,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 84,
+          "fingerprint": "fce5e2ae7e25"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261223-102204-814.json",
+      "sha256": "d2971f62f0f642a4e52f170ef717005877c738544cb3c5d5f9d626e7833b3e29",
+      "commands": 299,
+      "turns": 20,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 84,
+          "fingerprint": "fce5e2ae7e25"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261226-190607-890.json",
+      "sha256": "08e15e6055f0a7e60fc394ad4f2926e45058064829542fff16933a31a6e38adb",
+      "commands": 199,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 85,
+          "fingerprint": "ba31043f6cc4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261226-201607-701.json",
+      "sha256": "a499a3395f0bbe71a8150e0f20a9aac2f9c54c1344a47b0a8d32a69f6d9aaf51",
+      "commands": 200,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 85,
+          "fingerprint": "ba31043f6cc4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261227-144449-604.json",
+      "sha256": "41240c19b8c5b78653c3039f7235ed7a15576d1f99c067c566961731f7f44b55",
+      "commands": 147,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 85,
+          "fingerprint": "ba31043f6cc4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261227-154139-264.json",
+      "sha256": "0d6aab266cb348faefdd52840f31b31824615e98a25be570a1aad6fa0b2bffef",
+      "commands": 153,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Waystation of the Path",
+          "cards": 88,
+          "fingerprint": "82d323db3071"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Waystation of the Path",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261227-220615-152.json",
+      "sha256": "78f5142823477033049d0c819fa6d989c6a2f488a0596e8abcc6be59701cb96e",
+      "commands": 266,
+      "turns": 15,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Temple of Purity",
+          "cards": 83,
+          "fingerprint": "2a82fb493fc4"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Temple of Purity",
+        "opponentDeck": "Lion Starter",
         "botLevel": "Hard"
       },
       "digest": true
