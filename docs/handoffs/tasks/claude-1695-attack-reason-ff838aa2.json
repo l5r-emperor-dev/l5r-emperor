@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander attack rules hlWhy and hlCav (off by default), with the arena result: no strength difference",
+  "validation": "check.sh --skip-client exit 0; attack-reason 3/3; arena block 12110, 684 games an arm",
+  "remaining": "Mendon decides whether the rules go on, after the targeting run (#1698)",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1695",
+  "branch": "claude/1695-attack-reason",
+  "updated": "2026-12-27T21:33:06.281230+00:00"
+}
