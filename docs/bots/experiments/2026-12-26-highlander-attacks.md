@@ -40,3 +40,16 @@ Block 12110, one seed, 684 games an arm, against `hard`, Release build, four arm
 
 Each arm is paired with `e-base` on the same games. An arm is stronger at p below 0.05 two-sided; undecided games are reported, because `lkFar` stalled games in November. No extension of the
 block. Agreement with Mendon is not strength: a rule that does not lose may still be adopted, by his decision.
+
+## Arena result, 2026-12-27
+
+Block 12110 against `hard`, 684 games an arm, 123,750 s for the four together. No refused run and no error other than the 25-minute cutoff.
+
+| Arm | Won | Lost | Undecided | Win rate, decided | Against `e-base` on the games both decided | p two-sided | Mean game |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `e-base` | 396 | 275 | 13 | 59.0% | | | 243 s, 13.8 turns |
+| `e-why` | 394 | 271 | 19 | 59.2% | +39 / -38 | 1.00 | 266 s, 14.2 turns |
+| `e-cav` | 393 | 271 | 20 | 59.2% | +50 / -49 | 1.00 | 264 s, 14.2 turns |
+| `e-far` | 366 | 271 | 47 | 57.5% | +71 / -69 | 0.93 | 362 s, 17.2 turns |
+
+No arm is shown to be stronger. `lkFar,lkAny` leaves 47 games undecided against 13 and takes half as long again, so it stays off. `hlWhy` and `hlCav` neither gain nor lose measurably; whether they go on because they play more like Mendon is his decision, after the targeting run on block 12111 (#1698), which tests them again with `hlAim`. All stay off here.
