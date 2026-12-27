@@ -21,6 +21,7 @@ public partial class DeckBuilderProbe : Node
             if (OS.GetCmdlineUserArgs().Contains("--placards-only"))
             {
                 await Wait(1); PreloadedDecks.Restore(_screen.Store, PreloadedDecks.Restorable(_screen.Store).Take(1)); await CheckDeckPlacards(_screen.Store.Files().Single());
+                Check(_screen.OpenFile(_screen.Store.Save("Mon probe", new Deck("Emperor", [new DeckEntry(_screen.Data.Cards.Single(c => c.Id == "oracle-l5r-10406").Name, 1)]))), "a deck with the Imperial stronghold opens"); await Wait(2); await Capture("imperial-editor");
                 GD.Print("DECK PLACARDS PASS"); GetTree().Quit(); return;
             }
             await Wait(2); await Capture("empty-decks");
@@ -203,6 +204,8 @@ public partial class DeckBuilderProbe : Node
         var broken = Path.Combine(_screen.Store.DirectoryPath, "Broken placard probe.txt"); File.WriteAllText(broken, "Legality: Emperor\n1 Missing Imaginary Card");
         var copies = Enumerable.Range(1, 8).Select(i => Path.Combine(_screen.Store.DirectoryPath, $"Placard probe with a rather long deck name {i}.txt")).ToArray();
         foreach (var copy in copies) File.Copy(source, copy, true);
+        // The mon follows the rules' Clan: Journey's End Keep - exp is Imperial though the catalogue lists no Clan; Palace of the Breaking Dawn really has none.
+        var special = new[] { (Id: "oracle-l5r-10406", Clan: "Imperial"), (Id: "oracle-l5r-5863", Clan: "Unaligned") }.Select(x => (x.Clan, Path: _screen.Store.Save("Mon probe " + x.Clan, new Deck("Emperor", [new DeckEntry(_screen.Data.Cards.Single(c => c.Id == x.Id).Name, 1)])))).ToArray();
         var original = GetWindow().Size;
         foreach (var size in new[] { new Vector2I(1024, 700), new Vector2I(1280, 800), new Vector2I(1672, 941), new Vector2I(1920, 1080), new Vector2I(2560, 1376) })
         {
@@ -210,15 +213,17 @@ public partial class DeckBuilderProbe : Node
             var grid = Walk(_screen).OfType<GridContainer>().Single(g => g.IsVisibleInTree() && g.GetParent() is ScrollContainer);
             var scroll = grid.GetParent<ScrollContainer>(); var view = scroll.GetGlobalRect(); var bar = scroll.GetVScrollBar(); var right = bar.Visible ? bar.GetGlobalRect().Position.X : view.End.X;
             var placards = grid.GetChildren().OfType<PanelContainer>().ToArray();
-            Check(placards.Length == added.Length + copies.Length + 2, $"every deck has a placard ({placards.Length})");
+            Check(placards.Length == added.Length + copies.Length + special.Length + 2, $"every deck has a placard ({placards.Length})");
             Check(placards.All(p => p.GetGlobalRect().Position.X >= view.Position.X - 1 && p.GetGlobalRect().End.X <= right + 1), $"no placard is cut off at {size.X}x{size.Y} ({grid.Columns} columns)");
             Check(placards.All(p => Walk(p).OfType<Button>().All(b => p.GetGlobalRect().Encloses(b.GetGlobalRect()))), $"every placard holds its buttons at {size.X}x{size.Y}");
             var mons = placards.SelectMany(p => Walk(p).OfType<TextureRect>().Where(t => t.Name == "ClanMon").Select(t => (Placard: p.GetGlobalRect(), Mon: t.GetGlobalRect()))).ToArray();
             Check(mons.Length == placards.Length - 1 && mons.All(m => m.Placard.Encloses(m.Mon) && m.Mon.GetCenter().X > m.Placard.Position.X + m.Placard.Size.X * .75f && m.Mon.GetCenter().Y < m.Placard.GetCenter().Y), "every readable deck wears its mon in the upper right");
+            foreach (var (clan, _) in special)
+                Check(placards.Any(p => Walk(p).OfType<Label>().Any(l => l.Text == "Mon probe " + clan) && Walk(p).OfType<TextureRect>().Any(t => t.Name == "ClanMon" && t.AccessibilityName == clan)), $"a stronghold the rules call {clan} wears that mon");
             await Capture($"placards-{size.X}");
             scroll.ScrollVertical = (int)bar.MaxValue; await Wait(1); await Capture($"placards-{size.X}-end");
         }
-        foreach (var file in copies.Append(broken).Concat(added.Select(a => Path.Combine(_screen.Store.DirectoryPath, a + ".txt")))) File.Delete(file);
+        foreach (var file in copies.Append(broken).Concat(special.Select(x => x.Path)).Concat(added.Select(a => Path.Combine(_screen.Store.DirectoryPath, a + ".txt")))) File.Delete(file);
         GetWindow().Size = original; await Wait(.4); _screen.ShowDecks(); await Wait(.5);
     }
     // #1281: draws record only texture RIDs. Collect .NET garbage with nothing redrawing and require that no gilded

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Journey's End Keep - exp wears the Imperial mon on My decks and in the deck builder header: the emblem follows the rules' Clan instead of the catalogue's.",
+  "validation": "Native Windows, off-screen: placard check (Imperial and clanless strongholds, five window sizes) and the full deck builder probe pass; captures of My decks and the deck builder header inspected. The probe's one WarpMouse line was removed in the test copy only. Compared all published strongholds: this is the only one where catalogue and rules disagree. Core tests not run locally (client-only change).",
+  "remaining": "None; ready to merge when checks pass.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1703",
+  "branch": "claude/1703-imperial-mon",
+  "updated": "2026-12-27T21:33:38.214220+00:00"
+}

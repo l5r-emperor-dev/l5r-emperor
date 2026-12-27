@@ -182,7 +182,7 @@ public partial class DeckBuilderScreen : Control
     private void BuildSetupStrip()
     {
         Palette.Clear(_setupStrip); if (Draft is null) return;
-        var stronghold = Draft.Cards.FirstOrDefault(c => c.SetupSlot == "Stronghold"); var clan = stronghold is null ? _setupClan : _byId[stronghold.Id].Clans.FirstOrDefault() ?? "Unaligned";
+        var stronghold = Draft.Cards.FirstOrDefault(c => c.SetupSlot == "Stronghold"); var clan = stronghold is null ? _setupClan : _byId[stronghold.Id].EmblemClan;
         var compact = _setupSlot.Length == 0;
         if (compact)
         {
