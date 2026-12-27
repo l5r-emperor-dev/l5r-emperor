@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "My decks: each readable deck's placard wears its stronghold's clan mon in the upper right; columns are counted from the placards' real width so none runs off the window; the empty strip under the buttons is gone. Adds the Godot uid file missed in #1700.",
+  "validation": "Native Windows, off-screen: placard check passes at 1024x700, 1280x800, 1672x941, 1920x1080 and 2560x1376 with 27 decks (2, 2, 3, 3 and 5 columns); captures at 2560, 1920 and 1280 inspected. Full deck builder probe passed on the second run; the first stopped at its list-row hover step, before My decks. The probe's one WarpMouse line was removed in the test copy only. Core tests not run locally (client-only change).",
+  "remaining": "Not seen in a capture: the coin shown for a deck with no clan or no stronghold. Long names end in an ellipsis beside the mon when columns are narrow.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1701",
+  "branch": "claude/1701-deck-placard-mons",
+  "updated": "2026-12-27T21:02:01.039099+00:00"
+}
