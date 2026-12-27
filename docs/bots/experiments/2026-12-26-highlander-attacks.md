@@ -43,7 +43,7 @@ block. Agreement with Mendon is not strength: a rule that does not lose may stil
 
 ## Arena result, 2026-12-27
 
-Block 12110 against `hard`, 684 games an arm, 123,750 s for the four together. No refused run and no error other than the 25-minute cutoff.
+Block 12110 against `hard`, 684 games an arm, 123,750 s for the four together. No error other than the 25-minute cutoff; games with a refused command: 12, 11, 10 and 10 in the order below.
 
 | Arm | Won | Lost | Undecided | Win rate, decided | Against `e-base` on the games both decided | p two-sided | Mean game |
 | --- | --- | --- | --- | --- | --- | --- | --- |
