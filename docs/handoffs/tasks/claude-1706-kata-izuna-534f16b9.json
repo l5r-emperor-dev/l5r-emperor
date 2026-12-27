@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Practicing Kata's Open/Battle Equip covers Spells as well as Items and Followers (R-121, rules revision 22). Asako Izuna's entry Reaction is one entry: Personality (one already selected on the table is used), then the keyword.",
+  "validation": "All L5R.Core.Tests shards run locally: one case failed because it pinned the old Spell exclusion; it was updated and its group rerun green. Server, transport, collection and Python tool tests pass. Native Windows click checks pass: izuna, kata, plural, battleplay, equipbox, direct-play. Two saved revision-21 games replay in full. L5R.AI.Tests left to CI.",
+  "remaining": "None; ready for merge when CI is green. Glory of the Shogun still leaves Spells out, pending Mendon's reading.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1706",
+  "branch": "claude/1706-kata-izuna",
+  "updated": "2026-12-27T22:13:04.916010+00:00"
+}

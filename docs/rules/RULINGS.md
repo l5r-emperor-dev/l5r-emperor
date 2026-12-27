@@ -1003,3 +1003,10 @@ The card does not say "Yojimbo Personality", so a discarded Yojimbo Follower may
 - **Cards/primitives:** Duty Over All Things (oracle-l5r-10370), Devoted Yojimbo (oracle-l5r-1992); `w835-duty-attach-discount` / `w835-duty-attach` (the same two prices), `AttachSpec`; the use limit is issue #1366's (`ForgetAbilityUses`). Rules revision 21. Test: `wave-835` (DutyDevotedYojimbo).
 - **Date:** 2026-12-26
 - **Source:** Mendon, in session ("Duty over all things doesn't specify a yojimbo personality. I think Devoted Yojimbo can be attached. They still require a personality to attach but can be targeted as long as a personality may attach them legally."; "if Devoted Yojimbo's ability was used on the turn when it was destroyed (becoming 'discarded'), its ability should still be unavailable until the next turn begins"). Issue #1696.
+
+### R-121 — Practicing Kata's Equip covers every attachment type
+"You may Equip as a Battle/Open action once per turn" lets the Kata's controller Equip an Item, a Follower or a Spell as an Open or a Battle action. The Equip's other requirements are unchanged: a Spell still attaches to a Shugenja only.
+
+- **Cards/primitives:** Practicing Kata (oracle-l5r-10731), `FreeTimingGrantsOf` in `ResolveEquipTiming` (TimingGrants.cs). Rules revision 22; a game recorded before keeps Spells out. Tests: `wave-740` (KataEveryAttachment), `rulebook-modifiers` (CardFreeOncePerTurn), the native `kata` reaction-flow check.
+- **Date:** 2026-12-27
+- **Source:** Mendon, in session ("practicing kata doesn't seem to be offering me an equip ability as an open action. Troubleshoot this and its battle equip ability (which should cover each attachment type) and resolve it."). Issue #1706.

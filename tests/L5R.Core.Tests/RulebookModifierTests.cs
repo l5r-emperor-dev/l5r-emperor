@@ -23,7 +23,7 @@ internal static class RulebookModifierTests
         ("Equip (Limited) from the owner's discard pile when a modifier allows it: cost paid, offered to its owner only, not counted as attached from a hand; another card, another player's card and no modifier are refused", EquipFromDiscard),
         ("Equip (Battle) from the discard pile and exemptions: a bowed and/or unopposed Shugenja only as far as the exemptions go", EquipBattleExemptions),
         ("Absent and any-target on Favor (Battle): taken without a unit at the battlefield, and aimed at a defending unit, only when a modifier says so", FavorAbsentAnyTarget),
-        ("Card-free timing grant: Equip as a Battle action once per turn without any card in play, spent by use, renewed next turn; a Spell takes none", CardFreeOncePerTurn),
+        ("Card-free timing grant: Equip as a Battle action once per turn without any card in play, spent by use, renewed next turn; a Spell takes it too, except in games before revision 22", CardFreeOncePerTurn),
         ("Card-free timing grant: Open in the other player's segment, one-turn and game-long forms, removal, and a round trip through the saved game", CardFreeForms),
     });
 
@@ -345,17 +345,22 @@ internal static class RulebookModifierTests
         Accept(e, EquipCommand(e, 0, b, wielder));
         Eq(e.State.Cards[b.Id].Zone, Zone.Attached, "the next turn it is available again");
 
-        // The grant is the player's: the opponent has none; a Spell takes no granted timing.
+        // The grant is the player's: the opponent has none. A Spell takes it too (issue #1706, ruling R-121); a game before revision 22 keeps it out.
         var (e2, w2, i2, _) = GrantTable(Phase.Battle, 0, equipper: 1);
         e2.GrantPlayerTiming(0, ActionClass.EquipAny, "BattleOrOpen", oncePerTurn: true);
         Check(Rejection(e2, EquipCommand(e2, 1, i2, w2)).Length > 0, "another player's grant is not yours");
-        var s3 = Published(Phase.Battle, 1); s3.PriorityPlayerId = 0;
-        var sh = Add(s3, "training-shugenja", 0, Zone.Battlefield, province: 0);
-        Add(s3, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
-        var spell = Add(s3, "training-spell", 0, Zone.Hand);
-        var e3 = MatchEngine.FromTestState(s3);
-        e3.GrantPlayerTiming(0, ActionClass.EquipAny, "BattleOrOpen", oncePerTurn: true);
-        Check(Rejection(e3, EquipCommand(e3, 0, spell, sh)).Length > 0, "a Spell takes no granted timing (its Battle action is Equip (Battle))");
+        foreach (var revision in new[] { 21, MatchEngine.CurrentRulesRevision })
+        {
+            var s3 = Published(Phase.Battle, 1); s3.PriorityPlayerId = 0; s3.RulesRevision = revision;
+            var sh = Add(s3, "training-shugenja", 0, Zone.Battlefield, province: 0);
+            Add(s3, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+            var spell = Add(s3, "training-spell", 0, Zone.Hand);
+            var e3 = MatchEngine.FromTestState(s3);
+            e3.GrantPlayerTiming(0, ActionClass.EquipAny, "BattleOrOpen", oncePerTurn: true);
+            if (revision < 22) { Check(Rejection(e3, EquipCommand(e3, 0, spell, sh)).Length > 0, "before revision 22 a Spell takes no granted timing"); continue; }
+            Accept(e3, EquipCommand(e3, 0, spell, sh));
+            Eq(e3.State.Cards[spell.Id].AttachedTo, sh.Id, "a Spell is equipped with the player's own granted timing");
+        }
         // A grant for another class does not apply to this card.
         var (e4, w4, i4, _) = GrantTable(Phase.Battle, 1, equipper: 0);
         e4.GrantPlayerTiming(0, ActionClass.EquipWeapon, "BattleOrOpen");

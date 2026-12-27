@@ -397,6 +397,8 @@ public partial class Main
             if (_captureMode.Contains("provinceset")) { await CaptureProvinceSet(seat); return; } // issue #1520 (Main.ProvinceSetCapture.cs)
             if (_captureMode.Contains("focus")) { await CaptureReactionFocusFlow(seat); return; } // issue #1380 (Main.ReactionFocusCapture.cs)
             if (_captureMode.Contains("plural")) { await CapturePluralPass(seat); return; } // issue #1670
+            if (_captureMode.Contains("izuna")) { await CaptureIzunaReaction(seat); return; } // issue #1706 (Main.KataIzunaCapture.cs)
+            if (_captureMode.Contains("kata")) { await CaptureKataEquip(seat); return; } // issue #1706
             var fixture = forestReview ? ReactionCaptureForest(seat) : ReactionCaptureBow(seat); await PrepareReactionCapture(fixture, seat, input: !layout);
             CheckReactionCaptureLayout(); await SupportCapture("-offer");
             if (layout)

@@ -434,7 +434,7 @@ public partial class Main
             foreach (var (control, at) in _inspector.GetChildren().Skip(start).Select((c, i) => (c, i)).ToArray()) _inspector.MoveChild(control, at);
             return;
         }
-        _inspector.AddChild(Palette.Wrapped(Placard(action, IsProvinceTarget(action) ? WithoutProvinceOwner(action.Label) : action.ChoiceLabel is not null || VariantsOf(action).Length > 1 ? FlowLabel(action) : null), 17, Palette.Gold));
+        _inspector.AddChild(Palette.Wrapped(Placard(action, UnchosenModeLabel(action) is { } everyMode ? everyMode : IsProvinceTarget(action) ? WithoutProvinceOwner(action.Label) : action.ChoiceLabel is not null || VariantsOf(action).Length > 1 ? FlowLabel(action) : null), 17, Palette.Gold));
         if (needsTarget) _inspector.AddChild(Palette.Wrapped("Next: choose a target. Pick a highlighted card on the table or in your hand, or a row in the list below.", 17, Palette.Gold));
         else if (targets.Length > 0) _inspector.AddChild(Palette.Wrapped("Choose a highlighted card on the table or below. Review the arrow, then use the action button.", 13, Palette.PaperDim));
         if (command.PerformerId is string performer)
@@ -513,7 +513,7 @@ public partial class Main
         _decisionActions.AddChild(SidebarSkin.Button("Cancel", CancelChoice));
     }
 
-    private void CancelChoice() { CancelFavorShortcut(); _playPrompt = null; ResetDecisionSelection(); SetNotice("Selection cancelled. No action was taken."); _selected = null; _chosen = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null; RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); }
+    private void CancelChoice() { _reactionTargetPick = null; CancelFavorShortcut(); _playPrompt = null; ResetDecisionSelection(); SetNotice("Selection cancelled. No action was taken."); _selected = null; _chosen = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null; RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); }
 
     // An ability or reaction that cannot be used right now (no legal target or performer, a condition unmet, Honor too low to Lobby) is not offered at all; the engine still
     // lists it with its reason, but a menu of things the player cannot do only hides the ones they can.

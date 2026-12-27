@@ -66,9 +66,10 @@ public sealed partial class MatchEngine
     {
         spent = null;
         var actionClass = EquipActionClass(attachment);
-        // A Spell (Equip (Limited) since issue #501) takes no granted timing: in a battle a Spell is attached with Equip (Battle), unchanged.
+        // A Spell (Equip (Limited) since issue #501) takes no timing a card in play grants. Practicing Kata's "You may Equip" covers every attachment type, Spells included (issue #1706,
+        // Mendon); its Battle equip is the Kata's own, beside the rulebook's Equip (Battle).
         var grants = Definition(attachment).Type == CardType.Spell ? [] : (actionClass is null ? [] : TimingGrantsOf(playerId, actionClass).ToArray()).Concat(GloryOfTheShogunGrants()).ToArray(); // Glory of the Shogun (issue #492, group F)
-        var free = Definition(attachment).Type == CardType.Spell ? [] : FreeTimingGrantsOf(playerId, actionClass, attachment); // P19: grants that belong to the player, not to a card
+        var free = Definition(attachment).Type == CardType.Spell && _state.RulesRevision < 22 ? [] : FreeTimingGrantsOf(playerId, actionClass, attachment); // P19: grants that belong to the player, not to a card
         if (_state.Phase == Phase.Action)
         {
             if (playerId == _state.ActivePlayerId || grants.Any(x => x.Grant.GrantsOpen)) return null;
@@ -95,7 +96,7 @@ public sealed partial class MatchEngine
         var wielders = battle
             ? (_state.CurrentBattleProvince is int province ? Army(playerId, province).ToArray() : [])
             : _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone == Zone.Home && Definition(c).Type == CardType.Personality).ToArray();
-        // Equip (Limited) offers Spells too (Mendon's ruling, issue #501), to a Shugenja only; EquipTimingError keeps them out of a battle (Equip (Battle) is their Battle action).
+        // Equip (Limited) offers Spells too (Mendon's ruling, issue #501), to a Shugenja only; in a battle only Practicing Kata's timing lets them in (EquipTimingError).
         foreach (var card in Player(playerId).Hand.Select(Card).Where(c => Definition(c).Type is CardType.Item or CardType.Follower or CardType.Spell).Concat(RulebookEquipDiscardCandidates(playerId, "equip"))) // P19: plus the owner's discard pile when a modifier allows it
         {
             if (EquipTimingError(playerId, card) is not null) continue;

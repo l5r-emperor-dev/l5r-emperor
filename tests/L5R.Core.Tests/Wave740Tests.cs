@@ -53,6 +53,7 @@ internal static class Wave740Tests
         ("Focus on the Flame: a Fire Shugenja has Duelist during the duel, the loser is bowed and the Spell is destroyed", FlameDuel),
         ("Fortune's Charm: Attacks at the wielder have -2 strength, the Focus Effect grants the winner an additional action, and the Item negates the first destruction in the Action Phase", CharmCard),
         ("Practicing Kata: a Kata whose controller may Equip as a Battle/Open action once per turn while it is in play", KataCard),
+        ("Practicing Kata: its Open and its Battle Equip each take an Item, a Weapon, a Follower and a Spell; games before revision 22 leave the Spell out", KataEveryAttachment),
         ("Harbingers of War: Followers and Items of printed Gold Cost 1 to 4 are equipped as a Battle/Open action, and the first each turn draws a card", HarbingersCard),
         ("Hantei's Guidance: Favor (Battle) is Absent and may target any Personality for its controller, and the Celestial negates a Political action", HanteiCard),
     ]);
@@ -574,6 +575,39 @@ internal static class Wave740Tests
         e = Batch336Support.Edit(e, st => { st.Cards[kata.Id].Zone = Zone.FateDiscard; st.ActivePlayerId = 1; st.PriorityPlayerId = 0; });
         Check(!EquipOffered(e, 0, b), "the Kata is discarded: the timing is gone");
         Eq(e.PlayerTimingGrantCountForTest(), 0, "and so is the grant");
+    }
+
+    // Issue #1706 (Mendon): the Kata's Equip covers every attachment type, as an Open action on another player's turn and as a Battle action.
+    private static void KataEveryAttachment()
+    {
+        foreach (var phase in new[] { Phase.Action, Phase.Battle })
+            foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 21 })
+                foreach (var type in new[] { "training-follower", TrainingItem, "training-weapon", "training-spell" })
+                {
+                    var label = $"{type}, {phase}, revision {revision}";
+                    var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+                    var kata = Add(s, Kata, 0, Zone.Hand); var card = Add(s, type, 0, Zone.Hand); var second = Add(s, type, 0, Zone.Hand);
+                    // Bowed, so the rulebook's own Equip (Battle) cannot be what offers the Spell.
+                    var wielder = Add(s, "training-shugenja", 0, Zone.Home, bowed: phase == Phase.Battle);
+                    var other = Add(s, CraneSamurai, 0, Zone.Home);
+                    Gold(s, 0);
+                    MatchEngine Turn(MatchEngine from) => Batch336Support.Edit(from, st =>
+                    {
+                        st.Phase = phase; st.ActivePlayerId = 1; st.PriorityPlayerId = 0;
+                        if (phase != Phase.Battle) return;
+                        st.CurrentBattleProvince = 0; st.UnresolvedBattlefields = [0];
+                        foreach (var id in new[] { wielder.Id, other.Id }) { st.Cards[id].Zone = Zone.Battlefield; st.Cards[id].ProvinceIndex = 0; }
+                    });
+                    Check(!EquipOffered(Turn(MatchEngine.FromTestState(s)), 0, card), label + ": nothing is offered without the Kata");
+                    var e = MatchEngine.FromTestState(s); Accept(e, Batch336Support.Use(e, 0, Wave740Abilities.KataEnter, kata.Id)); e = Turn(e);
+                    var spell = type == "training-spell";
+                    if (spell && revision < 22) { Check(!EquipOffered(e, 0, card), label + ": an older game keeps its offers"); continue; }
+                    Check(EquipOffered(e, 0, card), label + ": offered");
+                    if (spell) Eq(string.Join(",", e.QueryActions(0).Single(a => a.Type == "equip" && a.CardId == card.Id).TargetIds!), wielder.Id, label + ": only to a Shugenja");
+                    Accept(e, EquipOffer(e, 0, card, wielder));
+                    Eq(e.State.Cards[card.Id].AttachedTo, wielder.Id, label + ": attached");
+                    Check(!EquipOffered(Turn(e), 0, second), label + ": once per turn");
+                }
     }
 
     private static void HarbingersCard()
