@@ -10,7 +10,7 @@ One referee server runs each match. Players never connect to each other.
 
 ```text
 player A ══ sealed connection ═╗
-                               ╠═ App Service front end ═▶ referee server ─▶ Blob Storage
+                               ╠═ App Service front end ═▶ referee server ─▶ Table Storage
 player B ══ sealed connection ═╝   (passes sealed bytes)   (rules engine)    (every move)
 
 sign-in, invitations, downloads  ── Cloudflare ──  lobby pages
@@ -157,28 +157,46 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 | Piece | Where | List price per month |
 |---|---|---|
-| Referee | App Service B1: one core, 1.75 GB | about $12.40 |
-| Moves, recordings, accounts | Azure Storage | under $1 at this scale |
+| Referee | App Service B1: one core, 1.75 GB | $12.41 |
+| Moves, recordings, accounts | Azure Table Storage | a few cents |
 | DNS, downloads, sign-in and lobby pages | Cloudflare | free plan |
 
 For comparison, the virtual machine first proposed (2 processors, 4 GB, 64 GB disk, fixed address) lists at about $39 before backups. Prices are Microsoft's published pay-as-you-go rates in US dollars on 28 December 2026, without tax or traffic.
+
+### Keeping the bill flat
+
+The budget is **$13 a month in total**, and nothing may add to it without the owners agreeing first. The plan is a fixed price; everything else is chosen to stay near zero.
+
+| Matches a month | Saving moves | Keeping them | Traffic out (first 100 GB free) |
+|---|---|---|---|
+| 100 | under $0.01 | under $0.01 | 0.1 GB |
+| 1,000 | $0.02 | under $0.01 | 1 GB |
+| 10,000 | $0.24 | $0.05 | 11 GB |
+
+Estimates at list price, before tax, from about 250 moves and 1.1 MB of traffic a match. The full 10,000 matches would need more processor than this plan has; the table shows that storage and traffic are not what grows.
+
+- **An Azure budget only sends a warning.** [It does not stop anything](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets), and it can lag by a day. The limits below are therefore built into the server.
+- **The server limits itself:** a maximum number of matches at once and per account, message and connection limits per player, and a daily ceiling on saves and traffic. At a limit it refuses new matches with a clear message; matches in progress finish.
+- **It cannot grow by itself.** Basic has no automatic scaling, and the plan stays at one instance.
+- **Not used, because they bill by use or by month:** Application Insights and Log Analytics, Key Vault, a container registry, paid databases, IP-based certificates, paid security add-ons. Logs go to small rotated files in the plan's included storage.
+- **Going public** is a cost decision, not a surprise. When B1 is measured to be near its limit, first make the server cheaper per match, then ask: Basic B2 (two cores) lists at $24.82, and a small independent server starts at about $6.
 
 ### Working within App Service
 
 | Limit | Answer |
 |---|---|
 | TLS ends at the front end | The sealed connection above |
-| The persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux) | Do not use it. Each match is an append blob; every move is one append, confirmed before the player is told |
-| Two copies of the server can briefly overlap | A match belongs to whichever copy holds its [lease](https://learn.microsoft.com/en-us/rest/api/storageservices/lease-blob), and every append [names the position it expects](https://learn.microsoft.com/en-us/rest/api/storageservices/append-block). A copy that has lost a match cannot write to it, and stops |
-| The server can restart without warning | Matches are rebuilt from their moves. On a planned stop, the server refuses new matches, releases its leases and closes connections |
+| The persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux) | Not used for matches. Every move is one row in Table Storage, confirmed before the player is told |
+| Two copies of the server can briefly overlap | Rows are keyed by match and move number, and [a second row with the same key is refused](https://learn.microsoft.com/en-us/rest/api/storageservices/insert-entity). Each save also confirms, in the same transaction, that this copy still owns the match. A copy that has lost a match cannot write to it, and stops |
+| The server can restart without warning | Matches are rebuilt from their moves. On a planned stop, the server refuses new matches, gives up its matches and closes connections |
 | Idle connections may be cut | Both ends send a small message every 30 seconds |
 | No staging slot on Basic | Releases go out when no match is in progress, and only after the same build has passed locally |
 | One core | One command, with both views, took about 25 ms of processor time on the development machine. Measure on B1 before inviting more than a few matches |
 
 - **Always On** is enabled, and the plan stays at one instance.
-- The server reaches storage with a managed identity, so no storage password exists. The referee's key is a protected app setting, or a key vault if one is added.
-- Accounts and invitations use Azure Table Storage, not SQLite or a paid database.
-- Storage sits behind a small interface: files for local play and tests, blobs on Azure. A return to a virtual machine would change only that and the deployment.
+- The server reaches storage with a managed identity, so no storage password exists. The referee's key is a protected app setting.
+- Accounts and invitations use the same storage, not SQLite or a paid database.
+- Storage sits behind a small interface: files for local play and tests, tables on Azure. A return to a virtual machine would change only that and the deployment.
 - .NET 10 is used directly if App Service offers it on Linux, otherwise through the existing container file.
 - **DNS:** the game's subdomain is a CNAME to the app, plus Azure's ownership TXT record, set to DNS only. The free certificate [needs that direct CNAME](https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-certificate).
 - No account names, addresses or keys belong in this repository.
@@ -187,7 +205,8 @@ For comparison, the virtual machine first proposed (2 processors, 4 GB, 64 GB di
 
 - Time to save one move. It adds to every move, and has not been measured.
 - Processor time per command, and how many matches run comfortably at once.
-- How long a match pauses during a restart. A crashed copy's lease must run out first (15 to 60 seconds); a planned stop releases it.
+- How long a match pauses during a restart.
+- The real bill after the first weeks, against the table above.
 
 ## Logs and privacy
 
