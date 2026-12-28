@@ -187,7 +187,7 @@ Estimates at list price, before tax, from about 250 moves and 1.1 MB of traffic 
 |---|---|
 | TLS ends at the front end | The sealed connection above |
 | The persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux) | Not used for matches. Every move is one row in Table Storage, confirmed before the player is told |
-| Two copies of the server can briefly overlap | Rows are keyed by match and move number, and [a second row with the same key is refused](https://learn.microsoft.com/en-us/rest/api/storageservices/insert-entity). Each save also confirms, in the same transaction, that this copy still owns the match. A copy that has lost a match cannot write to it, and stops |
+| Two copies of the server can briefly overlap | Rows are keyed by match and move number, and [a second row with the same key is refused](https://learn.microsoft.com/en-us/rest/api/storageservices/insert-entity). Each save also confirms, in the same transaction, that this copy still owns the match. The code is `TableRoomStore` (#1731). A copy that has lost a match cannot write to it, and stops |
 | The server can restart without warning | Matches are rebuilt from their moves. On a planned stop, the server refuses new matches, gives up its matches and closes connections |
 | Idle connections may be cut | Both ends send a small message every 30 seconds |
 | No staging slot on Basic | Releases go out when no match is in progress, and only after the same build has passed locally |

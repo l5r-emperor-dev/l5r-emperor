@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online play: matches can be kept in Azure Table Storage, one row per move, owned by one copy of the server at a time (#1731)",
+  "validation": "Windows: server checks 18/18 in three parallel runs with an in-memory table, including lost answers and two servers; client transport checks pass. CI runs the storage cases against Microsoft's emulator.",
+  "remaining": "Not tried on Azure itself. Limits on matches, messages, saves and traffic come next. A copy that is shutting down does not yet refuse new connections.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1731",
+  "branch": "claude/1731-match-storage",
+  "updated": "2026-12-28T20:33:23.225958+00:00"
+}

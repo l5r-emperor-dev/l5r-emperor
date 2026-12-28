@@ -20,15 +20,6 @@ All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, and 
 2. Share the returned eight-character `roomCode`. `POST /rooms/{roomCode}/join` reserves player 1; further joins receive HTTP 409.
 3. Each reservation returns `{roomCode, playerId, seatToken, protocolVersion, contentVersion}`. Keep that seat's token locally for reconnection. The server stores only its SHA-256 hash. Do not share tokens or put them in URLs.
 4. Connect a WebSocket to `/rooms/{roomCode}/play` with `Authorization: Bearer <seatToken>`.
-
-### Sealed seats (issue #1729)
-
-The game reserves its seats with an `X-L5R-Device` header: the id of a device key it has just made (`SealedConnection.KeyId`). Such a seat is played only at `/rooms/{roomCode}/sealed`. The WebSocket there carries a TLS session that ends in this process, and the messages below travel inside it unchanged. The server admits only the seat's device key; the game admits only the referee key it expects.
-
-- `/health` returns `refereeId`. The game trusts it from there only when the server is on the same computer. Other servers must be listed in the game (`MatchSession.KnownReferees`, empty until one is hosted).
-- A hosted server is given its key as the secret setting `L5R__RefereeKey`. `dotnet L5R.Server.dll --new-referee-key` prints a new key and its public id. Without the setting, the server makes its own and keeps it as `referee.key` beside the rooms.
-- `/play` is refused when a referee key is configured, when the visitor is on another computer or came through a proxy, and for any seat that names a device key.
-- **Limit:** the seat is still reserved over the outer connection. Whoever ends that connection could swap the device id at that moment. Accounts (#1720) close this.
 5. Send the hello below within ten seconds, using the versions returned by `/health` or the reservation.
 
 ```json
@@ -68,9 +59,20 @@ If a connection drops before its acknowledgment, resend exactly the same envelop
 
 Malformed JSON and handshake errors use `{type:"error", error:{code,message}, protocolVersion, contentVersion}`. Messages are limited to 32 KiB. A new connection with the same seat token replaces the previous socket. Connection/presence changes do not increment the game version. Room creation and joining are limited to 20 requests per minute per direct client IP.
 
+### Sealed seats (issue #1729)
+
+The game reserves its seats with an `X-L5R-Device` header: the id of a device key it has just made (`SealedConnection.KeyId`). Such a seat is played only at `/rooms/{roomCode}/sealed`. The WebSocket there carries a TLS session that ends in this process, and the messages below travel inside it unchanged. The server admits only the seat's device key; the game admits only the referee key it expects.
+
+- `/health` returns `refereeId`. The game trusts it from there only when the server is on the same computer. Other servers must be listed in the game (`MatchSession.KnownReferees`, empty until one is hosted).
+- A hosted server is given its key as the secret setting `L5R__RefereeKey`. `dotnet L5R.Server.dll --new-referee-key` prints a new key and its public id. Without the setting, the server makes its own and keeps it as `referee.key` beside the rooms.
+- `/play` is refused when a referee key is configured, when the visitor is on another computer or came through a proxy, and for any seat that names a device key.
+- **Limit:** the seat is still reserved over the outer connection. Whoever ends that connection could swap the device id at that moment. Accounts (#1720) close this.
+
 ## Persistence and deployment
 
 Each private `*.room.json` contains an atomic recovery snapshot with the full accepted-command replay journal, token hashes, and recent command receipts. It is never available through an HTTP route. Secret seeds, deck order, private cards, and replay records never appear in public state envelopes. Unix-created directories and room files are restricted to the server user.
+
+**On Azure** (issue #1731), set `L5R__TablesEndpoint` to the storage account's table address and matches are kept in Table Storage instead, reached by the web app's managed identity (role: Storage Table Data Contributor), so there is no storage password. `L5R__RefereeKey` is then required. Each accepted command adds one row. If two copies of the server run at once, the newest one takes a match over and the other can no longer save to it. After a save whose outcome is unknown, the match is read back before the next command. The rest of this section describes the files used otherwise.
 
 Writes use a temporary file, disk flush, and atomic replacement. The engine commits in memory only after persistence succeeds. Startup replays every room and fails explicitly on incompatible or malformed storage. This prototype reconstructs a trial engine from its journal before every command to preserve transactional behavior; add engine snapshots when match length and profiling justify the optimization. Run one server process per storage directory; multi-process clustering is not implemented.
 
