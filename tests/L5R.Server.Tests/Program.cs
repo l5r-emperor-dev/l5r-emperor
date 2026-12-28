@@ -11,6 +11,8 @@ var cases = new (string Name, Func<Task> Test)[]
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
     ("a sealed seat plays across a restart, and nothing of the game is readable between the two ends (issue #1729)", SealedConnectionTests.PlaysUnreadably),
     ("a false referee, another device's key, a token without its key and unsealed play on a hosted server are refused (issue #1729)", SealedConnectionTests.Refusals),
+    ("both players' values make the deal, neither sees the other's before giving their own, and a restart in the middle loses nothing (issue #1717)", FairDealTests.Deals),
+    ("a changed commitment, a wrong or early value and a player without a commitment are refused, and nothing is dealt (issue #1717)", FairDealTests.Refusals),
     ("the server refuses new matches when it is full or at its daily limit, and matches in progress go on (issue #1723)", ServerLimitsTests.NewMatches),
     ("a flood of messages or connections is cut off, by the visitor's own address behind a front end (issue #1723)", ServerLimitsTests.Floods),
     ("matches kept in table storage come back exactly, belong to one copy of the server at a time, and are removed completely (issue #1731)", TableRoomStoreTests.Store),
@@ -330,13 +332,16 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
     {
         var hostToken = "host-token-" + seed; var guestToken = "guest-token-" + seed; const string room = "SRCHTEST";
         static string HashToken(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
-        var journal = MatchEngine.CreateDeckSearchShowcase(seed); var reference = MatchEngine.CreateDeckSearchShowcase(seed);
+        // Issue #1717: one of the seeds plays as online matches now do, from a secret key.
+        var key = seed == 33 ? System.Security.Cryptography.SHA256.HashData("a match key"u8) : null;
+        MatchEngine Deal() => key is null ? MatchEngine.CreateDeckSearchShowcase(seed) : MatchEngine.CreateKeyedMatch(MatchEngine.DeckSearchScenario, key);
+        var journal = Deal(); var reference = Deal();
         var shizuka = journal.State.Cards.Values.First(c => c.OwnerId == 0 && c.DefinitionId == "oracle-l5r-10292").Id;
         foreach (var engine in new[] { journal, reference })
             foreach (var command in new[] { new GameCommand("useAbility", 0, 0, shizuka, AbilityId: "shizuka-search"), new GameCommand("chooseSearchDeck", 0, 1, Choice: "Fate"), new GameCommand("selectSearchCard", 0, 2, Choice: "training-terrain") })
                 if (!engine.Execute(command).Accepted) throw new InvalidOperationException("Setup command rejected: " + command.Type);
         var store = new RoomStore(storage);
-        await store.SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), [], key));
 
         JsonElement[] latest = new JsonElement[2];
         async Task Connect(TestServer server, ClientWebSocket[] sockets)
@@ -543,7 +548,7 @@ static async Task DesyncSoak()
         async Task CompareWithReplay()
         {
             var room = (await new RoomStore(storage).LoadAllAsync()).Single(r => r.RoomCode == host.RoomCode);
-            var engine = MatchEngine.Replay(room.Replay);
+            var engine = MatchEngine.Replay(room.Replay, room.MatchKey);
             for (var seat = 0; seat < 2; seat++)
             {
                 var wire = latest[seat]!;

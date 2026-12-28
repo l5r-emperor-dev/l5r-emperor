@@ -506,7 +506,7 @@ public sealed partial class MatchEngine
                     if (HasReconnaissanceAtCurrentBattlefield(player.Id))
                     {
                         var hand = leader.Hand.ToList();
-                        var random = new StableRandom(_state.RngState);
+                        var random = ContinueRandom();
                         random.Shuffle(hand);
                         _state.RngState = random.State;
                         Emit("randomDiscard", $"{Definition(source!).Name}: {player.Name} has Reconnaissance, so {leader.Name} discards a card at random.", leader.Id, source!.Id);

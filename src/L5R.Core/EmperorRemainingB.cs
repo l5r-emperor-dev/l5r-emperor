@@ -429,7 +429,7 @@ public sealed partial class MatchEngine
             if (decider.Hand.Count > 0 && !P2HandDiscardBlocked(decider.Id, p.ActingPlayerId, true, name)) // issue #503: Pillowbook, The Scorpion Wall is Finished
             {
                 var hand = decider.Hand.ToList();
-                var random = new StableRandom(_state.RngState);
+                var random = ContinueRandom();
                 random.Shuffle(hand);
                 _state.RngState = random.State;
                 DiscardFate(decider, Card(hand[0]));

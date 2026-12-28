@@ -56,6 +56,8 @@ Today's shuffle uses a 64-bit seed and SplitMix64, a fast generator that is not 
 5. Each deck order is sealed: every position is hashed with its own salt, and the root of that Merkle tree is sent to both players. A new root is sent whenever an order changes.
 6. When a player may see a card, the referee sends the card, its salt and its path. The client checks it against the root before showing it.
 
+**Built so far:** steps 2 to 4 (`FairDeal`, `MatchEngine.CreateKeyedMatch`). A player's value is made from the private key of their seat, so a restart in the middle of the deal loses nothing. Values are exchanged only after both commitments are in, and the game leaves a match whose commitments change. The key and the server's value are kept in the server's private copy of the match, never in a replay. The deck commitments wait for players' own decks online (#70); the sealed deck orders follow. Checking the server's own value after the match comes with the recordings (#1719, #1721).
+
 A card shuffled back into a deck gets a new copy number, so it cannot be followed.
 
 Only standard algorithms from the .NET library are used: SHA-256, HMAC, HKDF, ECDSA P-256. Truncated or unsalted hashes are not used here. The existing `MatchEngine.Digest()` does not include deck order and has no salt, so it stays a replay check and is **never sent during a match**: a player could try guesses against it.

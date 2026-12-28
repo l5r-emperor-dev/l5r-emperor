@@ -834,7 +834,7 @@ public sealed partial class MatchState
     // Deck search (issue #312): the append-only, PUBLIC record of every card a player has shown the other
     // player (a search shows what it found). Exposed to both players as MatchView.ShownCards.
     public List<ShownCard> ShownCards { get; set; } = [];
-    // Deck search (issue #312): the persisted shuffle generator (SplitMix64, see MatchEngine.StableRandom).
+    // Deck search (issue #312): the persisted shuffle generator (SplitMix64, see MatchEngine.StableRandom; in an online match the next block of MatchEngine.KeyedRandom, issue #1717).
     // Setup continues the very sequence the seed started (so every existing setup is byte-for-byte
     // unchanged), and every mid-game Shuffle reads and advances this one value. It is engine-private: it
     // is part of MatchState only so State/Copy()/Execute rollback carry it, and it appears in no MatchView.

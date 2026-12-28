@@ -23,8 +23,14 @@ static class SealedConnectionTests
                 refereeId = await RefereeId(server);
                 seat = await Reserve(server, SealedConnection.KeyId(device));
                 await using var wire = new Wiretap(server.Http.BaseAddress!.Port);
-                using (var socket = await Connect(wire.Port, seat, device, refereeId))
-                    Check((await FirstReply(socket)).Contains("\"type\":\"state\"", StringComparison.Ordinal), "The seat receives its table.");
+                var opponent = SealedConnection.NewKey();
+                var other = await Reserve(server, SealedConnection.KeyId(opponent), seat.RoomCode);
+                using (var first = await SealedPlayer.Enter(wire.Port, seat, device, refereeId))
+                using (var second = await SealedPlayer.Enter(wire.Port, other, opponent, refereeId))
+                {
+                    await Task.WhenAll(first.Deal(), second.Deal());
+                    Check((await first.Read("state")).GetRawText().Contains("\"hand\"", StringComparison.Ordinal), "The seat receives its table.");
+                }
                 var seen = wire.Seen();
                 Check(seen.Contains("/sealed", StringComparison.Ordinal), "The wiretap sees the outer request.");
                 Check(!seen.Contains("\"state\"", StringComparison.Ordinal) && !seen.Contains("\"hand\"", StringComparison.Ordinal), "No part of the table is readable on the wire.");
@@ -40,8 +46,8 @@ static class SealedConnectionTests
             await using (var restarted = await TestServer.StartAsync(storage))
             {
                 Check(await RefereeId(restarted) == refereeId, "A local referee keeps its key.");
-                using var socket = await Connect(restarted.Http.BaseAddress!.Port, seat, device, refereeId);
-                Check((await FirstReply(socket)).Contains("\"type\":\"state\"", StringComparison.Ordinal), "The seat still belongs to its device after a restart.");
+                using var player = await SealedPlayer.Enter(restarted.Http.BaseAddress!.Port, seat, device, refereeId);
+                Check((await player.Read("state")).ValueKind == JsonValueKind.Object, "The seat still belongs to its device after a restart.");
             }
         }
         finally { if (Directory.Exists(storage)) Directory.Delete(storage, recursive: true); }
@@ -76,21 +82,21 @@ static class SealedConnectionTests
         using (var request = new HttpRequestMessage(HttpMethod.Post, "/rooms") { Headers = { { SealedConnection.DeviceHeader, "not-a-key" } } })
         using (var response = await server.Http.SendAsync(request)) Check(response.StatusCode == HttpStatusCode.BadRequest, "A malformed device id is refused.");
 
-        using var genuine = await Connect(port, seat, device, referee);
-        Check((await FirstReply(genuine)).Contains("\"type\":\"state\"", StringComparison.Ordinal), "The rightful device still plays after all the refusals.");
+        using var genuine = await SealedPlayer.Enter(port, seat, device, referee);
+        Check((await genuine.Read("deal")).ValueKind == JsonValueKind.Object, "The rightful device still plays after all the refusals.");
     }
 
-    private static async Task<string> RefereeId(TestServer server) => (await server.Http.GetFromJsonAsync<JsonElement>("/health")).GetProperty("refereeId").GetString()!;
+    internal static async Task<string> RefereeId(TestServer server) => (await server.Http.GetFromJsonAsync<JsonElement>("/health")).GetProperty("refereeId").GetString()!;
 
-    private static async Task<SeatReservation> Reserve(TestServer server, string deviceId)
+    internal static async Task<SeatReservation> Reserve(TestServer server, string deviceId, string? room = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/rooms") { Headers = { { SealedConnection.DeviceHeader, deviceId } } };
+        using var request = new HttpRequestMessage(HttpMethod.Post, room is null ? "/rooms" : $"/rooms/{room}/join") { Headers = { { SealedConnection.DeviceHeader, deviceId } } };
         using var response = await server.Http.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<SeatReservation>(Protocol.Json))!;
     }
 
-    private static async Task<WebSocket> Connect(int port, SeatReservation seat, string device, string refereeId)
+    internal static async Task<WebSocket> Connect(int port, SeatReservation seat, string device, string refereeId)
     {
         var outer = new ClientWebSocket();
         outer.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);

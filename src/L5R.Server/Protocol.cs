@@ -25,7 +25,12 @@ public sealed record SeatReservation(string RoomCode, int PlayerId, string SeatT
 
 /// <param name="EventDeltas">Issue #1394 (E1): the client keeps the event log itself, so each state after the first carries only the events it has not been sent
 /// (<see cref="StateMessage.EventsFrom"/>). A client that does not ask gets the whole log in every state, as before.</param>
-public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false);
+public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false, string? DealCommitment = null);
+
+/// <summary>Issue #1717: a player opens their commitment, once they have seen all three.</summary>
+public sealed record ClientReveal(string Type, byte[] Value);
+/// <summary>Issue #1717: where the shared deal stands. Values stays null until both players have revealed, so neither can see the other's first. The referee's own is never in it.</summary>
+public sealed record DealMessage(string Type, string RoomCode, string Scenario, string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);
 
 public sealed record CommandEnvelope(string Type, string CommandId, long ExpectedVersion, WireGameCommand Command);
 
@@ -82,9 +87,13 @@ public sealed record SeatCredential(int PlayerId, string TokenHash, string? Devi
 public sealed record CommandReceipt(int PlayerId, string CommandId, string PayloadHash, long Version);
 
 // Entirely server-private: contains secret deck order/seed and token hashes.
+// MatchKey (issue #1717) deals and shuffles the whole match; a room saved before it has none and keeps its seed.
 // Only StateMessage, CommandReply and ErrorMessage may cross the wire.
 public sealed record PersistedRoom(int StorageVersion, string RoomCode, DateTimeOffset CreatedAt,
-    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts);
+    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null, SharedDeal? Deal = null);
+
+/// <summary>Issue #1717: a match whose key both players contribute to. It has no cards until MatchKey is set. Secret is the referee's value, chosen with the room.</summary>
+public sealed record SharedDeal(byte[] Secret, string?[] Commitments, byte[]?[] Values);
 
 public sealed class RoomException(string code, string message, int statusCode = 400) : Exception(message)
 {

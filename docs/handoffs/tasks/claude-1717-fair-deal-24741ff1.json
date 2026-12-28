@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online matches deal and shuffle from a 256-bit secret key with a cryptographic, unbiased generator; practice games, saves and replays are unchanged (#1717, first part)",
+  "validation": "Windows: keyed-match 4/4 (the deal equals an independent implementation), server checks 20/20, client compiles, 200/200 recorded games replay unchanged. Full Core and AI suites run in CI.",
+  "remaining": "The server still picks the key alone: the players' contributions, sealed deck orders and new copy numbers after a shuffle follow in #1717.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1717",
+  "branch": "claude/1717-fair-deal",
+  "updated": "2026-12-28T20:55:55.464919+00:00"
+}

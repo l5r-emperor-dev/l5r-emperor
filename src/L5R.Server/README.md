@@ -68,6 +68,17 @@ The game reserves its seats with an `X-L5R-Device` header: the id of a device ke
 - `/play` is refused when a referee key is configured, when the visitor is on another computer or came through a proxy, and for any seat that names a device key.
 - **Limit:** the seat is still reserved over the outer connection. Whoever ends that connection could swap the device id at that moment. Accounts (#1720) close this.
 
+### The shared deal (issue #1717)
+
+A room created with a device key has no cards until both players have contributed to the deal:
+
+1. Each hello carries `dealCommitment` (`FairDeal.Commitment`). It must be the same at every connection.
+2. The server sends `{type:"deal", refereeCommitment, commitments:[a,b], values:null}` whenever it changes.
+3. With both commitments present, each player sends `{type:"reveal", value}` (base64).
+4. The server deals, sends `deal` once more with both values, and then the first `state`.
+
+A room created without a device key, on this computer only, is dealt at once from a key the server picks.
+
 ## Persistence and deployment
 
 Each private `*.room.json` contains an atomic recovery snapshot with the full accepted-command replay journal, token hashes, and recent command receipts. It is never available through an HTTP route. Secret seeds, deck order, private cards, and replay records never appear in public state envelopes. Unix-created directories and room files are restricted to the server user.

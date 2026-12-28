@@ -38,8 +38,10 @@ internal static class PracticeOpponentTests
         GameCommand? Bogus(MatchView view, ActionOption[] actions, MatchEngine copy) => Legal(actions) with { Type = "bogus" };
         session.StepPracticeOpponentAsync(Bogus, Refused); Wait(session);
         Check(!session.StepPracticeOpponentAsync(Bogus, Refused) && refusals.SequenceEqual([before]) && Version(session) == before, "a refusal is reported at its position and changes nothing");
-        Check(session.StepPracticeOpponentAsync(Bogus, Refused) is false && session.OpponentThinking, "the opponent then chooses again");
-        Wait(session);
+        gate.Reset(); // held back, so the decision cannot be over before it is looked at (it was, on a fast Mac)
+        GameCommand? Held(MatchView view, ActionOption[] actions, MatchEngine copy) { gate.Wait(); return Bogus(view, actions, copy); }
+        Check(session.StepPracticeOpponentAsync(Held, Refused) is false && session.OpponentThinking, "the opponent then chooses again");
+        gate.Set(); Wait(session);
 
         // A new match drops an answer that was still being made for the old one.
         gate.Reset(); session.StartCustomPractice(CustomPractice.Preset("Lion"), CustomPractice.Preset("Crane")); var fresh = Version(session);

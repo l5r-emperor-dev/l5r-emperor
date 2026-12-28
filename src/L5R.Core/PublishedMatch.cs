@@ -5,10 +5,10 @@ public sealed partial class MatchEngine
     // Shared by the live app scenario (PublishedContent.Snapshot) and the frozen test scenario
     // (PublishedContent.TestSnapshot) -- only which deck lists to draw from differs; card behavior for
     // any given id always resolves through the one shared CardCatalog either way.
-    internal static MatchEngine CreatePublished(ulong seed, string scenario, PublishedSnapshot snapshot)
+    internal static MatchEngine CreatePublished(ulong seed, string scenario, PublishedSnapshot snapshot, byte[]? matchKey = null)
     {
         var state = new MatchState { Players = [new() { Id = 0, Name = "Crane", Clan = "Crane" }, new() { Id = 1, Name = "Lion", Clan = "Lion" }] };
-        var random = new StableRandom(seed); var nextId = 0; var ids = OpaqueCardIds(seed);
+        var random = OpenRandom(seed, matchKey); var nextId = 0; var ids = OpaqueCardIds(seed, matchKey);
         CardInstance Add(int owner, string definition, Zone zone, bool faceUp = false, bool bowed = false)
         {
             _ = CardCatalog.Get(definition);
@@ -34,7 +34,7 @@ public sealed partial class MatchEngine
         state.ActivePlayerId = FirstPlayerAtSetup(state, 0); ApplyFootholdStartHonor(state); ApplyImperialSetup(state); // Foothold of the Mad (issue #766, Foothold.cs); Journey's End Keep's Favor (issue #771, Wave771.cs)
         Add(1 - state.ActivePlayerId, "oracle-l5r-679", Zone.Home, true, true);
         OrderCardsById(state);
-        var engine = new MatchEngine(state, seed, scenario);
+        var engine = new MatchEngine(state, seed, scenario, matchKey);
         foreach (var player in state.Players)
         {
             foreach (var province in player.Provinces) engine.Refill(player, province);

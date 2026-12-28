@@ -371,7 +371,7 @@ public sealed partial class MatchEngine
                     GrantReconnaissanceAtCurrentBattlefield(player.Id);
                     var defender = Player(1 - player.Id);
                     var hand = defender.Hand.ToList();
-                    var random = new StableRandom(_state.RngState);
+                    var random = ContinueRandom();
                     random.Shuffle(hand);
                     _state.RngState = random.State;
                     SeeHandCards(player.Id, defender.Id, hand.Take(2), Definition(source!).Name);
