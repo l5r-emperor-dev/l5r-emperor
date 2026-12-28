@@ -143,7 +143,7 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 | Piece | Where |
 |---|---|
-| Referee | One small Linux virtual machine on Azure, US West, with a persistent disk |
+| Referee | The Azure server already available in US West, with a persistent disk |
 | Signing key, recordings | Key vault and object storage |
 | DNS, downloads, sign-in and lobby pages | Cloudflare |
 
@@ -151,7 +151,7 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 - Azure Container Apps does not suit this: a match must live in exactly one process, and [replica counts there are a target, not a guarantee](https://learn.microsoft.com/en-us/azure/container-apps/scale-app). Cloudflare Containers have [temporary disks by default](https://developers.cloudflare.com/containers/).
 - Releases wait for matches in progress to finish: a match saved under another content version is not loaded.
 - US West is a starting point. Move or add a region when it is known where players are.
-- Costs are confirmed with the owners before anything is created. No account names, addresses or keys belong in this repository.
+- Server space is already paid for. Its size, operating system and free capacity are still to be checked; anything that would add cost, such as a key vault or storage, is confirmed with the owners first. No account names, addresses or keys belong in this repository.
 
 ## Logs and privacy
 
@@ -162,12 +162,12 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 ## Build order
 
-0. A baseline match between a Mac and a Windows PC on one home network, with today's server and the published Lion/Crane decks (#73, first part)
+0. A baseline match between a Mac and a Windows PC on one home network, with today's server and the published Lion/Crane decks (#73, first part); then the same match through the Azure server, as soon as deploy access is arranged
 1. Fair deal (#1717) and order format (#1718), tested locally with no hosting
 2. Signed chain and verification (#1719)
 3. Players' own decks (#70) and reaction pauses (#1722)
 4. Accounts and invitations (#1720); reconnection, claims and recordings (#1721)
-5. Hosting (#1723), then a full match over the internet (#73, completed)
+5. Production hosting (#1723), then a full match with every stage in place (#73, completed)
 6. Public matchmaking (#1724), later
 
 ### Testing on two computers
@@ -177,7 +177,7 @@ A Mac and a Windows PC are available, so each stage is played between them befor
 - The server runs on one computer and the other connects through an SSH tunnel. The client accepts only `https://` addresses or this same computer, and a tunnel appears as this same computer, so no certificate and no weaker setting is needed.
 - Both must be built from the same commit; the handshake refuses different versions.
 - Each session covers a full match, pulling the network during a choice and during a payment, closing and reopening one client, and restarting the server.
-- A home network hides real delay. Add artificial delay and loss for a first look; only the hosted match (step 5) shows true internet behaviour.
+- A home network hides real delay. Add artificial delay and loss for a first look; only a match through the Azure server shows true internet behaviour. That early test uses TLS, throwaway seats and the published decks, and the server is stopped afterwards: it has no accounts or sealed deal yet.
 
 **First release:** invite links, reconnect countdown, recordings, rematch, concede, report a problem. **Next:** optional clocks, choosing which phases to stop at, undo when both agree. **When public:** a queue, spectators, rankings, blocking and reporting.
 
@@ -195,7 +195,8 @@ Use the ideas, not the code. Yuzu, Lichess and Keyteki are AGPL.
 
 ## Still open
 
-- Sign-in provider, domain, and who can deploy.
+- Sign-in provider and domain.
+- The Azure server's size and system, and who can deploy to it.
 - How long recordings are kept on the server.
 - How long a match is kept when both players leave.
 - An outside review of the cryptography before public play.
