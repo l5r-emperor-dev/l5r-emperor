@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online design moved from a virtual machine to Azure App Service B1: TLS inside the WebSocket so encryption still ends in the server process, moves as rows in Table Storage, limits built into the server to stay inside $13 a month. Documentation only.",
+  "validation": "Documentation only. Throwaway trial on Windows of SslStream over WebSocketStream: TLS 1.3, mutual keys, 22 bytes per message, false referee and unknown device refused. Prices from Microsoft's public price list. Not tried: macOS, App Service itself, Table Storage save time.",
+  "remaining": "Build stages under #1716; measurements on B1 listed in docs/ONLINE_PLAY.md.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1723",
+  "branch": "claude/1723-app-service",
+  "updated": "2026-12-28T20:05:06.806146+00:00"
+}
