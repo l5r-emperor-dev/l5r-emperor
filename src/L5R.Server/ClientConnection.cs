@@ -15,6 +15,10 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
     /// <summary>How many events of the log this connection has been sent; changed only under its room's gate.</summary>
     public int EventsSent { get; set; }
 
+    /// <summary>Issue #1717: how many deck seals, and the proofs of which cards, this connection has been sent; changed only under its room's gate.</summary>
+    public int SealsSent { get; set; }
+    public HashSet<string> CardsProved { get; } = new(StringComparer.Ordinal);
+
     public async Task SendAsync<T>(T message)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -24,7 +28,7 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
             try
             {
                 if (Socket.State != WebSocketState.Open) return;
-                var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
+                var bytes = message is WrittenMessage written ? written.Json : JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
                 await Socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, timeout.Token);
                 limits?.CountSent(bytes.Length);
             }

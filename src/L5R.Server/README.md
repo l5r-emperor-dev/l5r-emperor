@@ -79,6 +79,8 @@ A room created with a device key has no cards until both players have contribute
 
 A room created without a device key, on this computer only, is dealt at once from a key the server picks.
 
+Every `state` of such a match carries `seals` (deck orders sealed since the last state) and `openings` (the proof of each card this connection sees for the first time). `SealedTable` checks both. Cards are named `deal-0001`; a card's number changes when its deck is shuffled, and an old number is refused.
+
 ## Persistence and deployment
 
 Each private `*.room.json` contains an atomic recovery snapshot with the full accepted-command replay journal, token hashes, and recent command receipts. It is never available through an HTTP route. Secret seeds, deck order, private cards, and replay records never appear in public state envelopes. Unix-created directories and room files are restricted to the server user.

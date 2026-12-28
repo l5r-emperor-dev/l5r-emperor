@@ -72,9 +72,16 @@ public sealed record ServerError(string Code, string Message);
 
 /// <param name="EventsFrom">Issue #1394 (E1): for a client that asked for event deltas, the number of events it already has; View.Events then holds only the events after them.
 /// 0: View.Events is the whole log.</param>
+/// <param name="Seals">Issue #1717: the deck orders sealed since the last state on this connection (<see cref="SealedTable"/>).</param>
+/// <param name="Openings">The proof of each card this state shows for the first time on this connection.</param>
 public sealed record StateMessage(string Type, string RoomCode, int PlayerId, long Sequence,
     MatchView View, AvailableAction[] Actions, bool[] PlayersConnected,
-    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion, int EventsFrom = 0);
+    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion, int EventsFrom = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeckSeal[]? Seals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CardOpening[]? Openings = null);
+
+/// <summary>A message already written as JSON: a <see cref="StateMessage"/> in which the cards have the numbers players may see (issue #1717).</summary>
+public sealed record WrittenMessage(byte[] Json);
 
 public sealed record CommandReply(string Type, string CommandId, bool Accepted, bool Duplicate,
     long Sequence, ServerError? Error = null);

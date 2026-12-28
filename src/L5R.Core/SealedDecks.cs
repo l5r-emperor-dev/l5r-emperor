@@ -1,0 +1,227 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace L5R.Core;
+
+/// <summary>Issue #1717: one sealed deck order. Order is the root over every position (which card lies there), Cards the root over every card (what it is). They are separate because where a
+/// card lay says when it was drawn, which the opponent may not know. Number 0 is the cards that start on the table: they have no order.</summary>
+public sealed record DeckSeal(int Number, int Player, string Deck, int Count, string Order, string Cards);
+
+/// <summary>What proves one card against its seal. Position, PositionSalt and PositionPath are left out for a player who may not know when the card was drawn.</summary>
+public sealed record CardOpening(int Seal, string Card, string Definition, int Index, byte[] Salt, byte[][] Path, int? Position = null, byte[]? PositionSalt = null, byte[][]? PositionPath = null);
+
+/// <summary>The hashing of a seal: a Merkle tree of SHA-256, each leaf with its own secret salt so that nobody can try guesses against it.</summary>
+public static class DeckSealing
+{
+    public static byte[] CardLeaf(string room, int seal, string card, string definition, byte[] salt) => Leaf(FormattableString.Invariant($"card|{room}|{seal}|{card}|{definition}|"), salt);
+    public static byte[] PositionLeaf(string room, int seal, int position, string card, byte[] salt) => Leaf(FormattableString.Invariant($"position|{room}|{seal}|{position}|{card}|"), salt);
+    private static byte[] Leaf(string text, byte[] salt) => SHA256.HashData([0, .. Encoding.UTF8.GetBytes("l5r seal v1|" + text), .. salt]);
+    private static byte[] Join(byte[] left, byte[] right) => SHA256.HashData([1, .. left, .. right]);
+
+    /// <summary>Every level of the tree, the leaves first and the root last. A node without a neighbour moves up unchanged.</summary>
+    public static byte[][][] Tree(byte[][] leaves)
+    {
+        if (leaves.Length == 0) return [[SHA256.HashData("l5r seal v1|empty"u8)]];
+        var levels = new List<byte[][]> { leaves };
+        while (levels[^1].Length > 1) levels.Add([.. levels[^1].Chunk(2).Select(pair => pair.Length == 2 ? Join(pair[0], pair[1]) : pair[0])]);
+        return [.. levels];
+    }
+
+    public static string Root(byte[][][] tree) => Convert.ToHexStringLower(tree[^1][0]);
+
+    public static byte[][] Path(byte[][][] tree, int index)
+    {
+        var path = new List<byte[]>();
+        foreach (var level in tree[..^1]) { if ((index ^ 1) < level.Length) path.Add(level[index ^ 1]); index /= 2; }
+        return [.. path];
+    }
+
+    public static bool Verify(string root, int count, int index, byte[] leaf, byte[][]? path)
+    {
+        if (index < 0 || index >= count || path is null) return false;
+        var used = 0;
+        for (var size = count; size > 1; size = (size + 1) / 2, index /= 2)
+        {
+            if ((index ^ 1) >= size) continue;
+            if (used == path.Length || path[used] is not { Length: 32 } other) return false;
+            leaf = index % 2 == 0 ? Join(leaf, other) : Join(other, leaf);
+            used++;
+        }
+        return used == path.Length && Convert.ToHexStringLower(leaf) == root;
+    }
+
+    /// <summary>Every card a view shows the face of, other than those still in a deck (a search shows them, and says nothing of where they lie).</summary>
+    public static IEnumerable<(string Id, string Definition, Zone Zone, int Owner)> ShownCards(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Array) { foreach (var item in element.EnumerateArray()) foreach (var card in ShownCards(item)) yield return card; yield break; }
+        if (element.ValueKind != JsonValueKind.Object) yield break;
+        if (element.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && element.TryGetProperty("zone", out var zone) && element.TryGetProperty("ownerId", out var owner)
+            && element.TryGetProperty("definition", out var definition) && definition.ValueKind == JsonValueKind.Object)
+        {
+            var place = zone.ValueKind == JsonValueKind.String ? Enum.Parse<Zone>(zone.GetString()!, ignoreCase: true) : (Zone)zone.GetInt32();
+            if (place is not (Zone.DynastyDeck or Zone.FateDeck)) yield return (id.GetString()!, definition.GetProperty("id").GetString()!, place, owner.GetInt32());
+        }
+        foreach (var property in element.EnumerateObject())
+            if (property.Name != "definition") foreach (var card in ShownCards(property.Value)) yield return card;
+    }
+}
+
+/// <summary>The player's side of the seals: keeps what the server has committed to in this match and says what is wrong with a state that does not agree with it.</summary>
+public sealed class SealedTable(string room, int player)
+{
+    private readonly Dictionary<int, DeckSeal> seals = [];
+    private readonly Dictionary<string, CardOpening> opened = [];
+    public int SealCount => seals.Count;
+    public int OpenedCount => opened.Count;
+
+    /// <summary>Null when everything agrees. The view is the state's own JSON, so no card in it can be missed.</summary>
+    public string? Problem(DeckSeal[]? newSeals, CardOpening[]? openings, JsonElement view)
+    {
+        foreach (var seal in newSeals ?? [])
+        {
+            if (seals.TryGetValue(seal.Number, out var known) ? known != seal : seal.Number != seals.Count) return $"seal {seal.Number} changed or is out of turn";
+            seals[seal.Number] = seal;
+        }
+        foreach (var opening in openings ?? [])
+        {
+            if (!seals.TryGetValue(opening.Seal, out var seal) || !DeckSealing.Verify(seal.Cards, seal.Count, opening.Index, DeckSealing.CardLeaf(room, seal.Number, opening.Card, opening.Definition, opening.Salt), opening.Path))
+                return $"{opening.Card} is not the card that was sealed";
+            if (opening.Position is int position && !DeckSealing.Verify(seal.Order, seal.Count, position, DeckSealing.PositionLeaf(room, seal.Number, position, opening.Card, opening.PositionSalt ?? []), opening.PositionPath))
+                return $"{opening.Card} was not where the seal says";
+            if (opened.TryGetValue(opening.Card, out var before) && before.Definition != opening.Definition) return $"{opening.Card} became another card";
+            opened[opening.Card] = opening;
+        }
+        foreach (var (id, definition, zone, owner) in DeckSealing.ShownCards(view))
+        {
+            if (!id.StartsWith(MatchEngine.DealtName, StringComparison.Ordinal)) { if (id.StartsWith("card-", StringComparison.Ordinal)) return $"{id} is a card without a seal"; continue; }
+            if (!opened.TryGetValue(id, out var opening)) return $"{id} was shown without its proof";
+            if (opening.Definition != definition) return $"{id} was sealed as {opening.Definition} and shown as {definition}";
+            if (zone == Zone.Hand && owner == player && opening.Seal > 0 && opening.Position is null) return $"{id} was drawn without saying where it lay";
+        }
+        // While an order is the latest of its deck, only its top cards have left it.
+        var latest = seals.Values.Where(s => s.Number > 0).GroupBy(s => (s.Player, s.Deck)).ToDictionary(g => g.Max(s => s.Number), g => g.MaxBy(s => s.Number)!);
+        var players = view.GetProperty("players");
+        foreach (var opening in opened.Values)
+            if (opening.Position is int position && latest.TryGetValue(opening.Seal, out var seal)
+                && position >= seal.Count - players[seal.Player].GetProperty(seal.Deck == SearchDeck.Fate ? "fateDeckCount" : "dynastyDeckCount").GetInt32())
+                return $"{opening.Card} did not come from the top of the deck";
+        return null;
+    }
+}
+
+// The server's side. It lives in the engine of a keyed match, beside the match key and outside MatchState: a replay of the same moves with the same key rebuilds exactly the same seals.
+public sealed partial class MatchEngine
+{
+    /// <summary>What the numbers of dealt cards start with outside the engine. A card gets a new one each time its deck is shuffled, so nobody can follow it back into the deck. The engine
+    /// itself, its moves and its replays keep one number for a card ("card-0001") for the whole match.</summary>
+    public const string DealtName = "deal-";
+    private const string UnknownCard = "deal-0000";
+    [GeneratedRegex(@"card-\d{4,}\b")] // no boundary before it: in JSON an escaped quote ends in a digit
+     private static partial Regex EngineNames();
+    [GeneratedRegex(@"\b(?:card|deal)-\d+\b")] private static partial Regex OutsideNames();
+
+    private sealed record DeckOrder(DeckSeal Seal, string[] Ids, string[] Names, byte[][][] Order, byte[][][] Cards, int[] Sorted);
+    private readonly record struct Shuffled(int Player, string Deck, string[] Ids, int Event);
+    // Never changed in place, so a clone may share it.
+    private sealed record SealedMatch(DeckOrder[] Orders, Dictionary<string, (int Event, string Name)[]> Names, Dictionary<string, string> Ids, int NextName);
+    private SealedMatch? _sealed;
+    private readonly List<Shuffled> _shuffled = [];
+
+    public bool HasSeals => _sealed is not null;
+
+    /// <summary>The seals from number <paramref name="from"/> on.</summary>
+    public DeckSeal[] SealsFrom(string room, int from) => SealedFor(room).Orders[from..].Select(o => o.Seal).ToArray();
+
+    private string? _sealedRoom;
+    private SealedMatch SealedFor(string room)
+    {
+        if (_sealed is null) throw new InvalidOperationException("This match has no key.");
+        if (_sealedRoom != room) // the room is part of every hash, and an engine does not know its room until it is asked
+        {
+            _sealed = _sealed with { Orders = [.. _sealed.Orders.Select(o => Seal(room, o.Seal.Number, o.Seal.Player, o.Seal.Deck, o.Ids, o.Names))] };
+            _sealedRoom = room;
+        }
+        return _sealed;
+    }
+
+    /// <summary>The proof of a card shown to a player, by its outside name; null when it was never dealt.</summary>
+    public CardOpening? OpeningOf(string room, string name, int viewer)
+    {
+        var match = SealedFor(room);
+        if (!match.Ids.TryGetValue(name, out var id)) return null;
+        var order = match.Orders.Last(o => Array.IndexOf(o.Names, name) >= 0);
+        var position = Array.IndexOf(order.Names, name); var index = Array.IndexOf(order.Sorted, position);
+        var card = Card(id);
+        var opening = new CardOpening(order.Seal.Number, name, card.DefinitionId, index, Salt("cards", order.Seal.Number, position), DeckSealing.Path(order.Cards, index));
+        // Where it lay is for the deck's owner, and for both when it was put into a province straight from the deck, which both players watch.
+        return order.Seal.Number == 0 || viewer != order.Seal.Player && card.Zone != Zone.Province ? opening
+            : opening with { Position = position, PositionSalt = Salt("positions", order.Seal.Number, position), PositionPath = DeckSealing.Path(order.Order, position) };
+    }
+
+    /// <summary>The text as a player sees it: every card under its present name, or the one it had at the given event.</summary>
+    public string NamesOutside(string text, long? atEvent = null) => _sealed is null ? text : EngineNames().Replace(text, m =>
+    {
+        if (!_sealed.Names.TryGetValue(m.Value, out var names)) return UnknownCard;
+        return atEvent is long at ? names.Last(n => n.Event == 0 || n.Event <= at).Name : names[^1].Name;
+    });
+
+    /// <summary>A player's text with the engine's own names. A name that is no longer in use, or was never given out, names no card.</summary>
+    public string NamesInside(string text) => _sealed is null ? text : OutsideNames().Replace(text, m =>
+        _sealed.Ids.TryGetValue(m.Value, out var id) && _sealed.Names[id][^1].Name == m.Value ? id : UnknownCard);
+
+    /// <summary>Seals the decks as they lie before the first card is drawn, and the cards that start on the table.</summary>
+    private void SealFirstDecks()
+    {
+        _sealed = new([], [], [], 1);
+        var decks = _state.Players.SelectMany(p => p.DynastyDeck.Concat(p.FateDeck)).ToHashSet(StringComparer.Ordinal);
+        AddOrder(0, "", [.. _state.Cards.Keys.Where(id => !decks.Contains(id)).Order(StringComparer.Ordinal)], 0);
+        foreach (var player in _state.Players) { AddOrder(player.Id, SearchDeck.Dynasty, [.. player.DynastyDeck], 0); AddOrder(player.Id, SearchDeck.Fate, [.. player.FateDeck], 0); }
+    }
+
+    /// <summary>After an accepted command: seals each shuffle it made, and any deck whose remaining cards are no longer the end of its sealed order.</summary>
+    private void SealDecks()
+    {
+        if (_sealed is null) { _shuffled.Clear(); return; }
+        foreach (var shuffle in _shuffled) AddOrder(shuffle.Player, shuffle.Deck, shuffle.Ids, shuffle.Event);
+        _shuffled.Clear();
+        foreach (var player in _state.Players)
+            foreach (var (deck, ids) in new[] { (SearchDeck.Dynasty, player.DynastyDeck), (SearchDeck.Fate, player.FateDeck) })
+            {
+                var order = _sealed.Orders.Last(o => o.Seal.Number > 0 && o.Seal.Player == player.Id && o.Seal.Deck == deck);
+                if (ids.Count > order.Ids.Length || !order.Ids.AsSpan(order.Ids.Length - ids.Count).SequenceEqual(ids.ToArray())) AddOrder(player.Id, deck, [.. ids], null);
+            }
+    }
+
+    /// <param name="atEvent">The event from which these cards have new names; null keeps the names they have.</param>
+    private void AddOrder(int player, string deck, string[] ids, int? atEvent)
+    {
+        var match = _sealed!; var next = match.NextName; var number = match.Orders.Length;
+        Dictionary<string, (int, string)[]> names = match.Names; Dictionary<string, string> known = match.Ids;
+        if (atEvent is int from)
+        {
+            names = new(names, StringComparer.Ordinal); known = new(known, StringComparer.Ordinal);
+            var given = Enumerable.Range(next, ids.Length).Select(n => $"{DealtName}{n:D4}").ToArray(); next += ids.Length;
+            new KeyedRandom(_matchKey!, "names " + number, 0).Shuffle(given);
+            for (var i = 0; i < ids.Length; i++) { names[ids[i]] = [.. names.GetValueOrDefault(ids[i]) ?? [], (from, given[i])]; known[given[i]] = ids[i]; }
+        }
+        _sealed = new([.. match.Orders, Seal(_sealedRoom ?? "", number, player, deck, ids, [.. ids.Select(id => names[id][^1].Item2)])], names, known, next);
+    }
+
+    private DeckOrder Seal(string room, int number, int player, string deck, string[] ids, string[] names)
+    {
+        var sorted = Enumerable.Range(0, ids.Length).OrderBy(i => names[i], StringComparer.Ordinal).ToArray();
+        var cards = DeckSealing.Tree([.. sorted.Select(i => DeckSealing.CardLeaf(room, number, names[i], _state.Cards[ids[i]].DefinitionId, Salt("cards", number, i)))]);
+        var order = DeckSealing.Tree(number == 0 ? [] : [.. names.Select((name, i) => DeckSealing.PositionLeaf(room, number, i, name, Salt("positions", number, i)))]);
+        return new(new(number, player, deck, ids.Length, DeckSealing.Root(order), DeckSealing.Root(cards)), ids, names, order, cards, sorted);
+    }
+
+    private byte[] Salt(string purpose, int seal, int position)
+    {
+        Span<byte> place = stackalloc byte[8];
+        BinaryPrimitives.WriteInt32BigEndian(place, seal); BinaryPrimitives.WriteInt32BigEndian(place[4..], position);
+        return HMACSHA256.HashData(HKDF.Expand(HashAlgorithmName.SHA256, _matchKey!, 32, Encoding.ASCII.GetBytes("l5r online v1 salts " + purpose)), place);
+    }
+}

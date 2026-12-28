@@ -595,6 +595,13 @@ public sealed partial class MatchSession : IDisposable
                         await FollowDeal(body.Deserialize<DealProgress>(Json)!, socket, token);
                         break;
                     case "state":
+                        if (CardsNotAsSealed(body) is { } wrong)
+                        {
+                            Disconnect(); // first, so whoever hears the notice finds the match already left
+                            Notice?.Invoke($"The cards are not the ones the server sealed ({wrong}), so the game left the match. Do not continue it.");
+                            Changed?.Invoke();
+                            return;
+                        }
                         var view = body.GetProperty("view").Deserialize<MatchView>(Json)!;
                         // Issue #1394 (E1): after the first state, the server sends only the events after those this connection already holds; a gap means something was lost,
                         // so the connection is treated as interrupted and a reconnect brings the whole log again.
@@ -652,6 +659,18 @@ public sealed partial class MatchSession : IDisposable
                 Changed?.Invoke();
             }
         }
+    }
+
+    private SealedTable? _sealedTable; private string? _sealedSeat;
+
+    /// <summary>Issue #1717: checks every card the server shows against the decks it sealed. What it sealed is remembered over a reconnect, so it cannot start over with other decks.</summary>
+    private string? CardsNotAsSealed(JsonElement state)
+    {
+        if (Seat is not { } seat) return null;
+        var sealedDecks = state.TryGetProperty("seals", out var seals) && seals.ValueKind == JsonValueKind.Array;
+        if (!sealedDecks) return seat.DeviceKey is null ? null : "no seals"; // only a seat on this computer may play a match without them
+        if (_sealedTable is null || _sealedSeat != seat.RoomCode + "/" + seat.PlayerId) { _sealedTable = new(seat.RoomCode, seat.PlayerId); _sealedSeat = seat.RoomCode + "/" + seat.PlayerId; }
+        return _sealedTable.Problem(seals.Deserialize<DeckSeal[]>(Json), state.TryGetProperty("openings", out var openings) ? openings.Deserialize<CardOpening[]>(Json) : null, state.GetProperty("view"));
     }
 
     private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);

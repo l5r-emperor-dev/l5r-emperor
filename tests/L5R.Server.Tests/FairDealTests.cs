@@ -45,7 +45,9 @@ static class FairDealTests
                 Check(FairDeal.Opens(deal.GetProperty("refereeCommitment").GetString(), room.RoomCode, FairDeal.Referee, room.Deal!.Secret), "The server used the value it had committed to.");
                 Check(!(first.HeardSoFar + second.HeardSoFar).Contains(Convert.ToBase64String(room.Deal.Secret), StringComparison.Ordinal), "The server's value stays secret during the match.");
                 var expected = MatchEngine.CreateKeyedMatch("starter", FairDeal.MatchKey(room.RoomCode, "starter", room.Deal.Secret, [first.Value, second.Value]));
-                Check(state.GetProperty("view").GetProperty("players")[0].GetProperty("hand").EnumerateArray().Select(c => c.GetProperty("id").GetString()).SequenceEqual(expected.State.Players[0].Hand), "The hand is the one the three values deal.");
+                Check(state.GetProperty("view").GetProperty("players")[0].GetProperty("hand").EnumerateArray().Select(c => c.GetProperty("definition").GetProperty("id").GetString()).SequenceEqual(expected.State.Players[0].Hand.Select(id => expected.State.Cards[id].DefinitionId)), "The hand is the one the three values deal.");
+                Check(new SealedTable(room.RoomCode, 0).Problem(state.GetProperty("seals").Deserialize<DeckSeal[]>(Protocol.Json), state.GetProperty("openings").Deserialize<CardOpening[]>(Protocol.Json), state.GetProperty("view")) is null, "Every card shown is proved.");
+                Check(!System.Text.RegularExpressions.Regex.IsMatch(first.HeardSoFar + second.HeardSoFar, @"card-\d{4}"), "The engine's own card numbers never leave the server.");
             }
         }
         finally { if (Directory.Exists(storage)) Directory.Delete(storage, recursive: true); }

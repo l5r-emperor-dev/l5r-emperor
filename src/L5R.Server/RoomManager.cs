@@ -306,6 +306,8 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
                 trial = room.Engine.Clone();
                 var bound = envelope.Command.BindToSeat(seat.PlayerId, envelope.ExpectedVersion);
                 if (ExecuteFaultForTests?.Invoke(bound) is { } injected) throw injected;
+                // Issue #1717: players know cards by other numbers than the engine does.
+                if (trial.HasSeals) bound = JsonSerializer.Deserialize<GameCommand>(trial.NamesInside(JsonSerializer.Serialize(bound, Protocol.Json)), Protocol.Json)!;
                 result = trial.Execute(bound);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -318,7 +320,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             if (!result.Accepted)
             {
                 logger.LogDebug("Rejected command from player {PlayerId} in room {RoomCode}: illegal_action: {Reason}", seat.PlayerId, seat.RoomCode, result.Error);
-                await RejectAsync(connection, envelope.CommandId, version, "illegal_action", result.Error ?? "The action is not legal.");
+                await RejectAsync(connection, envelope.CommandId, version, "illegal_action", trial.NamesOutside(result.Error ?? "The action is not legal."));
                 return;
             }
 
@@ -346,7 +348,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     private static Task RejectAsync(ClientConnection connection, string commandId, long version, string code, string message)
         => connection.SendAsync(new CommandReply("commandResult", commandId, false, false, version, new ServerError(code, message)));
 
-    private static StateMessage CreateState(Room room, int playerId, ClientConnection connection)
+    private static WrittenMessage CreateState(Room room, int playerId, ClientConnection connection)
     {
         var engine = room.Engine!;
         var view = engine.GetView(playerId);
@@ -354,9 +356,16 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         // the events after the ones this connection already has; a new connection (a reconnect) gets the whole log once.
         var from = connection.EventDeltas && connection.EventsSent > 0 && connection.EventsSent <= view.Events.Length ? connection.EventsSent : 0;
         connection.EventsSent = view.Events.Length;
-        return new("state", room.Record.RoomCode, playerId, view.Version, from == 0 ? view : view with { Events = view.Events[from..] },
+        var message = new StateMessage("state", room.Record.RoomCode, playerId, view.Version, view with { Events = [.. view.Events[from..].Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] },
             engine.QueryActions(playerId).Select(AvailableAction.FromCore).ToArray(),
             [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], EventsFrom: from);
+        if (!engine.HasSeals) return new(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json));
+        // Issue #1717: the seals made since the last state, and the proof of every card shown for the first time. The view is read back as written, so no card in it is missed.
+        var code = room.Record.RoomCode;
+        var shown = JsonSerializer.Deserialize<JsonElement>(engine.NamesOutside(JsonSerializer.Serialize(message.View with { Events = [] }, Protocol.Json)));
+        var seals = engine.SealsFrom(code, connection.SealsSent); connection.SealsSent += seals.Length;
+        var openings = DeckSealing.ShownCards(shown).Select(c => c.Id).Distinct(StringComparer.Ordinal).Where(connection.CardsProved.Add).Select(id => engine.OpeningOf(code, id, playerId)).OfType<CardOpening>().ToArray();
+        return new(System.Text.Encoding.UTF8.GetBytes(engine.NamesOutside(JsonSerializer.Serialize(message with { Seals = seals, Openings = openings }, Protocol.Json))));
     }
 
     // Issue #1394 (V4): one seat's state failing to build no longer stops the other seat's, and is answered with an error instead of escaping after a command was committed.
