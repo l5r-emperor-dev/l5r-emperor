@@ -1,7 +1,7 @@
 {
   "lane": "shared",
   "summary": "Online matches are dealt from both players' secrets and the server's, each committed before any is revealed; the private match window waits for the opponent (#1717, second part)",
-  "validation": "Windows: keyed-match 5/5 (values equal an independent implementation), server checks 22/22 including a restart in mid-deal and every refusal, client transport checks 30/30.",
+  "validation": "Windows: keyed-match 5/5 (values equal an independent implementation), server checks 22/22 including a restart in mid-deal and every refusal, client transport checks 30/30; two game windows against a local server: the waiting window shows the room code, and both reach the table.",
   "remaining": "Sealed deck orders and new copy numbers after a shuffle follow in #1717. The server's own value is checked after a match with the recordings (#1719, #1721).",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1717",
   "branch": "claude/1717-player-contributions",

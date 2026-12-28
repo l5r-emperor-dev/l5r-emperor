@@ -68,9 +68,10 @@ public partial class Main
             connect.Disabled = true; status.Text = "Connecting…";
             try
             {
+                var creating = room.Text.Trim().Length == 0;
                 await _session.CreateOrJoin(address.Text, room.Text, published.ButtonPressed);
                 var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false;
-                SetNotice($"Room {code} · share this code with your opponent.");
+                SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
                 if (!await WaitForTable(dialog, status)) { room.Editable = true; connect.Disabled = false; return; }
                 if (IsInstanceValid(dialog)) dialog.QueueFree();
                 _selected = null; _chosen = null;
@@ -87,6 +88,7 @@ public partial class Main
     /// False when the connection ended or the window was closed first; closing it does not leave the room.</summary>
     private async Task<bool> WaitForTable(Window dialog, Label status)
     {
+        if (_session.Snapshot is null && IsInstanceValid(status)) { status.AddThemeFontSizeOverride("font_size", 20); status.AddThemeColorOverride("font_color", Palette.Gold); }
         while (_session.Snapshot is null)
         {
             if (!IsInstanceValid(dialog)) return false;
