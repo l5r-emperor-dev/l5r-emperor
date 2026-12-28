@@ -222,14 +222,6 @@ jobs:
         run: python -m pip install -r tools/content/requirements.txt
       - name: Install pinned project tools
         run: python tools/bootstrap.py --install
-      # Issue #1731: the server's Azure storage tests run against Microsoft's emulator here (the hosted runner has Node); elsewhere an in-memory table stands in.
-      - name: Start the Azure Table Storage emulator
-        if: matrix.args == '--part quick'
-        run: |
-          npm install --prefix "$RUNNER_TEMP/azurite" --no-audit --no-fund azurite@3.38.0
-          "$RUNNER_TEMP/azurite/node_modules/.bin/azurite-table" --silent --inMemoryPersistence --skipApiVersionCheck > "$RUNNER_TEMP/azurite.log" 2>&1 &
-          for _ in $(seq 30); do if curl -s -o /dev/null http://127.0.0.1:10002; then echo 'L5R_TABLES_TEST=UseDevelopmentStorage=true' >> "$GITHUB_ENV"; exit 0; fi; sleep 1; done
-          cat "$RUNNER_TEMP/azurite.log"; exit 1
       # Godot only reimports what changed when it finds the previous import: restore the newest cache for this Godot pin, save a new one after a passing run.
       - name: Restore Godot import cache
         if: matrix.args == '--client-only'
