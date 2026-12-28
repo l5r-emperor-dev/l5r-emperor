@@ -8,6 +8,7 @@ on:
       - deploy/**
       - src/L5R.Core/**
       - src/L5R.Server/**
+      - tests/L5R.Server.Tests/**
       - content/deck-pool.json
       - content/printed-text.json
       - content/published/**
@@ -57,3 +58,31 @@ jobs:
           done
           docker logs l5r-server
           exit 1
+  storage:
+    # Issue #1731: the server's tests with its Azure storage running against Microsoft's emulator. Elsewhere an in-memory table stands in for it.
+    name: Server tests with the storage emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src/L5R.Core
+            src/L5R.Server
+            content/published
+            tests/L5R.Server.Tests
+      - name: Start the emulator
+        # azurite 3.38.0, pinned by its digest
+        run: >-
+          docker run -d --name azurite -p 127.0.0.1:10002:10002
+          mcr.microsoft.com/azure-storage/azurite@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+          azurite-table --tableHost 0.0.0.0 --inMemoryPersistence --skipApiVersionCheck
+      - name: Run the server tests
+        # As in deploy/Dockerfile, the image's own SDK builds it, without the developer checkout's local package feed.
+        run: |
+          set -o pipefail
+          rm -f global.json NuGet.Config
+          docker run --rm --network host -v "$PWD:/source" -w /source -e L5R_TABLES_TEST=UseDevelopmentStorage=true mcr.microsoft.com/dotnet/sdk:10.0 \
+            dotnet run -c Release --project tests/L5R.Server.Tests | tee server-tests.log || { docker logs azurite; exit 1; }
+          test "$(grep -c 'using the storage emulator' server-tests.log)" -eq 2

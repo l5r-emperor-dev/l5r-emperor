@@ -8,5 +8,10 @@
   <ItemGroup>
     <ProjectReference Include="../L5R.Core/L5R.Core.csproj" />
   </ItemGroup>
+  <!-- Issue #1731: Microsoft's own client for Table Storage, and its sign-in by managed identity. Neither is used unless the server is told to store matches in Azure. -->
+  <ItemGroup>
+    <PackageReference Include="Azure.Data.Tables" Version="12.13.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+  </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="L5R.Server.Tests" /><InternalsVisibleTo Include="L5R.Client.Transport.Tests" /></ItemGroup>
 </Project>

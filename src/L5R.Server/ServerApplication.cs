@@ -3,6 +3,8 @@ using System.Net.WebSockets;
 using System.Security.Authentication;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using Azure.Data.Tables;
+using Azure.Identity;
 using L5R.Core;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -10,7 +12,9 @@ namespace L5R.Server;
 
 public static class ServerApplication
 {
-    public static async Task<WebApplication> BuildAsync(string[] args)
+    public static async Task<WebApplication> BuildAsync(string[] args) => await BuildAsync(args, null);
+
+    internal static async Task<WebApplication> BuildAsync(string[] args, IRoomStore? storeForTests)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -21,7 +25,17 @@ public static class ServerApplication
         builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5210");
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
         var storagePath = builder.Configuration["L5R:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms");
-        builder.Services.AddSingleton(new RoomStore(storagePath));
+        // Issue #1731: on Azure, matches are kept in Table Storage, reached by the web app's own identity: there is no storage password to keep.
+        if (builder.Configuration["L5R:TablesEndpoint"] is { Length: > 0 } tables)
+        {
+            if (string.IsNullOrWhiteSpace(builder.Configuration["L5R:RefereeKey"])) throw new InvalidOperationException("Set L5R:RefereeKey: a server that stores matches in Azure must keep one key across restarts.");
+            var options = new TableClientOptions();
+            // A player is waiting on every save, so a silent request is given up quickly and sent again. A repeated save cannot count twice (TableRoomStore.SaveAsync).
+            options.Retry.NetworkTimeout = TimeSpan.FromSeconds(5); options.Retry.MaxRetries = 2; options.Retry.Delay = TimeSpan.FromMilliseconds(200); options.Retry.MaxDelay = TimeSpan.FromSeconds(1);
+            var credential = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
+            builder.Services.AddSingleton<IRoomStore>(new TableRoomStore(new TableClient(new Uri(tables), "matches", credential, options)));
+        }
+        else builder.Services.AddSingleton(storeForTests ?? new RoomStore(storagePath));
         var referee = new RefereeKey(builder.Configuration["L5R:RefereeKey"], storagePath);
         builder.Services.AddSingleton(_ => referee); // through a factory, so the container disposes it
         builder.Services.AddSingleton<RoomManager>();
@@ -94,7 +108,7 @@ public static class ServerApplication
         var authorization = context.Request.Headers.Authorization.ToString();
         var token = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
             ? authorization[7..].Trim() : null;
-        var seat = manager.Authorize(code, token);
+        var seat = await manager.AuthorizeAsync(code, token, context.RequestAborted);
         // Issue #1729: unsealed play stays possible only on the computer the server runs on, never on a hosted server or through a proxy (whose visitors look local), and never for a seat that belongs to a device key.
         if (!isSealed && (referee.Configured || seat.DeviceId is not null || context.Request.Headers.ContainsKey("X-Forwarded-For") || context.Connection.RemoteIpAddress is not { } address || !IPAddress.IsLoopback(address)))
             throw new RoomException("sealed_required", "This seat must be played over a sealed connection.", 403);

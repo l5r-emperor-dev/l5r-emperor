@@ -6,13 +6,15 @@ using L5R.Core;
 
 namespace L5R.Server;
 
-public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IConfiguration? configuration = null)
+public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, IConfiguration? configuration = null)
 {
     // Issue #1394 (V2): a room ends. One finished this long ago, or untouched this long (no command, no join) with nobody connected, is removed from memory and disk.
     private readonly TimeSpan finishedKept = TimeSpan.FromHours(configuration?.GetValue("L5R:FinishedRoomHours", 24.0) ?? 24);
     private readonly TimeSpan idleKept = TimeSpan.FromDays(configuration?.GetValue("L5R:IdleRoomDays", 30.0) ?? 30);
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private readonly ConcurrentDictionary<string, Room> rooms = new(StringComparer.Ordinal);
+    /// <summary>Stored matches this build cannot run, so that asking again does not replay them again.</summary>
+    private readonly ConcurrentDictionary<string, bool> unusable = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim creationGate = new(1, 1);
 
     /// <summary>Tests only (issue #1394, V4): an exception to throw in place of executing a command, so the failure path can be shown without a real engine fault.</summary>
@@ -24,37 +26,41 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         foreach (var record in await store.LoadAllAsync(cancellationToken, (file, e) => logger.LogError("Room journal {File} could not be read and was set aside as .bad: {Reason}", file, e.Message)))
-        {
-            if (record.Replay.ContentVersion != Protocol.ContentVersion)
-            {
-                if (DateTimeOffset.UtcNow - store.LastWritten(record.RoomCode) > idleKept) { store.Delete(record.RoomCode); logger.LogInformation("Removed room {RoomCode}: saved under other content and untouched for {Days} days.", record.RoomCode, idleKept.TotalDays); continue; }
-                // Saved under other content (e.g. before card ids became opaque, issue #611): leave the file on disk, do not load it,
-                // and keep the server starting. There is no migration of saved match semantics.
-                logger.LogWarning("Skipping room {RoomCode}: saved under incompatible content {SavedVersion}, this build is {Version}.", record.RoomCode, record.Replay.ContentVersion, Protocol.ContentVersion);
-                continue;
-            }
-            if (record.Seats.Length is < 1 or > 2 || record.Seats[0].PlayerId != 0
-                || (record.Seats.Length == 2 && record.Seats[1].PlayerId != 1)
-                || record.Seats.Any(s => s.TokenHash.Length != 64 || !s.TokenHash.All(Uri.IsHexDigit)))
-            {
-                // Issue #1394 (V1): one bad room no longer stops the server.
-                store.SetAside(record.RoomCode);
-                logger.LogError("Room {RoomCode} has invalid seat credentials; its journal was set aside as .bad.", record.RoomCode);
-                continue;
-            }
-            MatchEngine engine;
-            try { engine = MatchEngine.Replay(record.Replay); }
-            catch (Exception e) when (e is not OutOfMemoryException) // issue #1394 (V1): not only ArgumentException; any failure to replay skips this room alone
-            {
-                // Saved commands the rules no longer accept in the same order (a decision the engine now makes itself, issue #894, for example): leave the file on disk and keep the server starting.
-                logger.LogWarning("Skipping room {RoomCode}: its saved commands no longer replay on this build ({Reason}).", record.RoomCode, e.Message);
-                continue;
-            }
-            if (!rooms.TryAdd(record.RoomCode, new Room(record, engine) { LastActivity = store.LastWritten(record.RoomCode) ?? record.CreatedAt }))
-                logger.LogError("Duplicate room {RoomCode} ignored.", record.RoomCode);
-        }
+            await RecoverAsync(record);
         logger.LogInformation("Recovered {RoomCount} private rooms", rooms.Count);
         await SweepAsync(cancellationToken);
+    }
+
+    /// <summary>Replays a saved match into memory. A match this build cannot run is left out, and the server goes on.</summary>
+    private async Task RecoverAsync(PersistedRoom record)
+    {
+        if (record.Replay.ContentVersion != Protocol.ContentVersion)
+        {
+            if (DateTimeOffset.UtcNow - store.LastWritten(record.RoomCode) > idleKept) { await store.DeleteAsync(record.RoomCode); logger.LogInformation("Removed room {RoomCode}: saved under other content and untouched for {Days} days.", record.RoomCode, idleKept.TotalDays); return; }
+            // Saved under other content (e.g. before card ids became opaque, issue #611): leave the file on disk, do not load it,
+            // and keep the server starting. There is no migration of saved match semantics.
+            logger.LogWarning("Skipping room {RoomCode}: saved under incompatible content {SavedVersion}, this build is {Version}.", record.RoomCode, record.Replay.ContentVersion, Protocol.ContentVersion);
+            return;
+        }
+        if (record.Seats.Length is < 1 or > 2 || record.Seats[0].PlayerId != 0
+            || (record.Seats.Length == 2 && record.Seats[1].PlayerId != 1)
+            || record.Seats.Any(s => s.TokenHash.Length != 64 || !s.TokenHash.All(Uri.IsHexDigit)))
+        {
+            // Issue #1394 (V1): one bad room no longer stops the server.
+            await store.SetAsideAsync(record.RoomCode);
+            logger.LogError("Room {RoomCode} has invalid seat credentials; its journal was set aside as .bad.", record.RoomCode);
+            return;
+        }
+        MatchEngine engine;
+        try { engine = MatchEngine.Replay(record.Replay); }
+        catch (Exception e) when (e is not OutOfMemoryException) // issue #1394 (V1): not only ArgumentException; any failure to replay skips this room alone
+        {
+            // Saved commands the rules no longer accept in the same order (a decision the engine now makes itself, issue #894, for example): leave the file on disk and keep the server starting.
+            logger.LogWarning("Skipping room {RoomCode}: its saved commands no longer replay on this build ({Reason}).", record.RoomCode, e.Message);
+            return;
+        }
+        if (!rooms.TryAdd(record.RoomCode, new Room(record, engine) { LastActivity = store.LastWritten(record.RoomCode) ?? record.CreatedAt }))
+            logger.LogError("Duplicate room {RoomCode} ignored.", record.RoomCode);
     }
 
     /// <summary>Issue #1394 (V2): removes rooms that have ended: finished longer ago than <see cref="finishedKept"/>, or untouched longer than <see cref="idleKept"/>. A room with a
@@ -72,7 +78,8 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
                 var finished = room.Engine.WinnerId is not null;
                 if (!(finished && quiet > finishedKept) && quiet <= idleKept) continue;
                 rooms.TryRemove(code, out _);
-                try { store.Delete(code); } catch (IOException e) { logger.LogWarning("Room {RoomCode} was removed from memory but its journal could not be deleted: {Reason}", code, e.Message); }
+                room.Lost = true;
+                try { await store.DeleteAsync(code); } catch (IOException e) { logger.LogWarning("Room {RoomCode} was removed from memory but its journal could not be deleted: {Reason}", code, e.Message); }
                 logger.LogInformation("Removed room {RoomCode}: {Why}.", code, finished ? "finished" : $"untouched for {quiet.TotalDays:0} days");
                 removed++;
             }
@@ -96,7 +103,12 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
             var engine = scenario == PublishedContent.Scenario ? MatchEngine.CreatePublishedMatch(seed) : MatchEngine.CreateStarterMatch(seed);
             var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
                 [new SeatCredential(0, Hash(token), deviceId)], engine.ExportReplay(), []);
-            await store.SaveAsync(record, cancellationToken);
+            try { await store.SaveAsync(record, CancellationToken.None); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RoomLostException)
+            {
+                logger.LogError(ex, "Could not store a new room");
+                throw new RoomException("storage_unavailable", "The server could not store the room. Try again later.", 503);
+            }
             rooms[code] = new Room(record, engine);
             return new SeatReservation(code, 0, token);
         }
@@ -106,14 +118,15 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
     public async Task<SeatReservation> JoinAsync(string code, CancellationToken cancellationToken = default, string? deviceId = null)
     {
         CheckDevice(deviceId);
-        var room = GetRoom(code);
+        var room = await GetRoomAsync(code, cancellationToken);
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
+            await EnsureCurrentAsync(room);
             if (room.Record.Seats.Length == 2) throw new RoomException("room_full", "Both player seats are reserved.", 409);
             var token = NewToken();
             var updated = room.Record with { Seats = [.. room.Record.Seats, new SeatCredential(1, Hash(token), deviceId)] };
-            await store.SaveAsync(updated, cancellationToken);
+            await SaveLockedAsync(room, updated);
             room.Record = updated;
             room.LastActivity = DateTimeOffset.UtcNow;
             return new SeatReservation(code, 1, token);
@@ -121,9 +134,9 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         finally { room.Gate.Release(); }
     }
 
-    public AuthorizedSeat Authorize(string code, string? token)
+    public async Task<AuthorizedSeat> AuthorizeAsync(string code, string? token, CancellationToken cancellationToken = default)
     {
-        var room = GetRoom(code);
+        var room = await GetRoomAsync(code, cancellationToken);
         if (string.IsNullOrEmpty(token) || token.Length > 128)
             throw new RoomException("unauthorized", "A valid seat token is required.", 401);
         var candidate = Convert.FromHexString(Hash(token));
@@ -134,10 +147,11 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
 
     public async Task AttachAsync(AuthorizedSeat seat, ClientConnection connection, CancellationToken cancellationToken = default)
     {
-        var room = GetRoom(seat.RoomCode);
+        var room = await GetRoomAsync(seat.RoomCode, cancellationToken);
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
+            await EnsureCurrentAsync(room);
             if (room.Connections.Remove(seat.PlayerId, out var previous)) previous.Abort();
             room.Connections[seat.PlayerId] = connection; room.LastActivity = DateTimeOffset.UtcNow;
             await BroadcastLockedAsync(room);
@@ -150,7 +164,7 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
     // callers should pass CancellationToken.None, never the token that triggered the detach.
     public async Task DetachAsync(AuthorizedSeat seat, ClientConnection connection, CancellationToken cancellationToken = default)
     {
-        var room = GetRoom(seat.RoomCode);
+        if (!rooms.TryGetValue(seat.RoomCode, out var room)) return; // removed, or run by another copy of the server
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
@@ -165,10 +179,16 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
 
     public async Task SubmitAsync(AuthorizedSeat seat, ClientConnection connection, CommandEnvelope envelope, CancellationToken cancellationToken = default)
     {
-        var room = GetRoom(seat.RoomCode);
+        var room = await GetRoomAsync(seat.RoomCode, cancellationToken);
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
+            try { await EnsureCurrentAsync(room); }
+            catch (RoomException ex) when (ex.StatusCode == 503)
+            {
+                await RejectAsync(connection, envelope.CommandId, room.Engine.Version, ex.Code, ex.Message);
+                return;
+            }
             var version = room.Engine.Version;
             if (room.Connections.GetValueOrDefault(seat.PlayerId) != connection)
                 throw new RoomException("session_replaced", "This seat has reconnected in another session.", 409);
@@ -242,11 +262,10 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
                 Replay = trial.ExportReplay(),
                 Receipts = room.Record.Receipts.Append(receipt).TakeLast(1024).ToArray()
             };
-            try { await store.SaveAsync(updated, cancellationToken); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            try { await SaveLockedAsync(room, updated); }
+            catch (RoomException ex) when (ex.StatusCode == 503)
             {
-                logger.LogError(ex, "Could not persist command for room {RoomCode}; state was not committed", seat.RoomCode);
-                await RejectAsync(connection, envelope.CommandId, version, "storage_unavailable", "The server could not save the action. The match is unchanged; retry later.");
+                await RejectAsync(connection, envelope.CommandId, version, ex.Code, ex.Message);
                 return;
             }
             room.Record = updated;
@@ -284,13 +303,78 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         }
     }));
 
-    private Room GetRoom(string code)
+    private async Task<Room> GetRoomAsync(string code, CancellationToken cancellationToken)
     {
         code = code.ToUpperInvariant();
-        if (!IsValidCode(code) || !rooms.TryGetValue(code, out var room))
-            throw new RoomException("room_not_found", "This room does not exist.", 404);
-        return room;
+        if (IsValidCode(code))
+        {
+            if (rooms.TryGetValue(code, out var room)) return room;
+            // Issue #1731: with shared storage, another copy of the server may have created this match (App Service runs two copies while it replaces one).
+            if (store.Shared && !unusable.ContainsKey(code))
+            {
+                await creationGate.WaitAsync(cancellationToken);
+                try
+                {
+                    if (rooms.TryGetValue(code, out room)) return room;
+                    if (await store.LoadAsync(code, CancellationToken.None) is { } record)
+                    {
+                        await RecoverAsync(record);
+                        if (rooms.TryGetValue(code, out room)) return room;
+                        unusable[code] = true;
+                    }
+                }
+                catch (IOException ex) { throw Unavailable(ex, code); }
+                catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException) { unusable[code] = true; logger.LogError(ex, "Room {RoomCode} could not be read", code); }
+                finally { creationGate.Release(); }
+            }
+        }
+        throw new RoomException("room_not_found", "This room does not exist.", 404);
     }
+
+    /// <summary>Saves under the room's gate. The save is never cancelled with the request that caused it: a save cut short may still have arrived.</summary>
+    private async Task SaveLockedAsync(Room room, PersistedRoom updated)
+    {
+        try { await store.SaveAsync(updated, CancellationToken.None); }
+        catch (RoomLostException) { throw LetGo(room); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { room.Unsure = true; throw Unavailable(ex, room.Record.RoomCode); }
+    }
+
+    /// <summary>Issue #1731: after a save whose outcome is unknown, reads the match back before anything else happens to it. A move that did arrive is then part of the match, and the
+    /// player's own repeat of it is answered as a duplicate.</summary>
+    private async Task EnsureCurrentAsync(Room room)
+    {
+        var code = room.Record.RoomCode;
+        if (room.Lost) throw Moved();
+        if (!room.Unsure) return;
+        try
+        {
+            var saved = await store.LoadAsync(code, CancellationToken.None) ?? throw new IOException($"Room {code} is not in storage.");
+            if (saved.Replay.Commands.Length != room.Record.Replay.Commands.Length) room.Engine = MatchEngine.Replay(saved.Replay);
+            room.Record = saved;
+            room.Unsure = false;
+        }
+        catch (RoomLostException) { throw LetGo(room); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException) { throw Unavailable(ex, code); }
+    }
+
+    private RoomException Unavailable(Exception exception, string code)
+    {
+        logger.LogError(exception, "Storage did not confirm a request for room {RoomCode}", code);
+        return new RoomException("storage_unavailable", "The server could not confirm that the action was saved. Try again.", 503);
+    }
+
+    /// <summary>Another copy of the server runs this match now: forget it here and close its connections, so both players reconnect to the copy that has it.</summary>
+    private RoomException LetGo(Room room)
+    {
+        room.Lost = true;
+        rooms.TryRemove(room.Record.RoomCode, out _);
+        foreach (var connection in room.Connections.Values) connection.Abort();
+        room.Connections.Clear();
+        logger.LogWarning("Room {RoomCode} is now run by another copy of the server", room.Record.RoomCode);
+        return Moved();
+    }
+
+    private static RoomException Moved() => new("room_moved", "This match moved to another copy of the server. Reconnect to continue.", 409);
 
     private static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
@@ -308,6 +392,10 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         public PersistedRoom Record { get; set; } = record;
         public MatchEngine Engine { get; set; } = engine;
         public Dictionary<int, ClientConnection> Connections { get; } = [];
+        /// <summary>The last save may or may not have arrived: read the match back before using it.</summary>
+        public bool Unsure { get; set; }
+        /// <summary>No longer this server's match; anyone still holding this object must stop.</summary>
+        public bool Lost { get; set; }
         public DateTimeOffset LastActivity { get; set; } = DateTimeOffset.UtcNow;
     }
 }

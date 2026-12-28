@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace L5R.Server;
 
-public sealed class RoomStore
+public sealed class RoomStore : IRoomStore
 {
     private readonly string directory;
 
@@ -21,17 +21,7 @@ public sealed class RoomStore
         var result = new List<PersistedRoom>();
         foreach (var path in Directory.EnumerateFiles(directory, "*.room.json").ToArray())
         {
-            try
-            {
-                PersistedRoom? room;
-                await using (var stream = File.OpenRead(path))
-                    room = await JsonSerializer.DeserializeAsync<PersistedRoom>(stream, Protocol.Json, cancellationToken);
-                if (room is null) throw new InvalidDataException($"Empty room journal: {Path.GetFileName(path)}");
-                if (room.StorageVersion != 1 || !RoomManager.IsValidCode(room.RoomCode)
-                    || Path.GetFileName(path) != room.RoomCode + ".room.json")
-                    throw new InvalidDataException($"Unsupported or invalid room journal: {Path.GetFileName(path)}");
-                result.Add(room);
-            }
+            try { result.Add(await ReadAsync(path, cancellationToken)); }
             catch (Exception e) when (e is JsonException or InvalidDataException or NotSupportedException)
             {
                 SetAside(path);
@@ -40,6 +30,28 @@ public sealed class RoomStore
         }
         return result.ToArray();
     }
+
+    private static async Task<PersistedRoom> ReadAsync(string path, CancellationToken cancellationToken)
+    {
+        PersistedRoom? room;
+        await using (var stream = File.OpenRead(path))
+            room = await JsonSerializer.DeserializeAsync<PersistedRoom>(stream, Protocol.Json, cancellationToken);
+        if (room is null) throw new InvalidDataException($"Empty room journal: {Path.GetFileName(path)}");
+        if (room.StorageVersion != 1 || !RoomManager.IsValidCode(room.RoomCode)
+            || Path.GetFileName(path) != room.RoomCode + ".room.json")
+            throw new InvalidDataException($"Unsupported or invalid room journal: {Path.GetFileName(path)}");
+        return room;
+    }
+
+    public bool Shared => false;
+    public async Task<PersistedRoom?> LoadAsync(string code, CancellationToken cancellationToken = default)
+    {
+        if (!RoomManager.IsValidCode(code)) throw new InvalidDataException("Invalid room code.");
+        var path = Path.Combine(directory, code + ".room.json");
+        return File.Exists(path) ? await ReadAsync(path, cancellationToken) : null;
+    }
+    public Task DeleteAsync(string code) { Delete(code); return Task.CompletedTask; }
+    public Task SetAsideAsync(string code) { SetAside(code); return Task.CompletedTask; }
 
     /// <summary>Renames a room's journal to <c>.bad</c> so it is kept for inspection but never read again.</summary>
     public void SetAside(string codeOrPath)
