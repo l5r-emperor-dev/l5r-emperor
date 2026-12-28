@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every deck order of an online match is sealed; the game checks each card it is shown, and a shuffled card gets a new number (#1717, third part)",
+  "validation": "Windows: sealed-decks 3/3 (whole random matches from both seats, each kind of cheating caught), keyed-match 5/5, server 22/22 in three parallel runs with every card of a 160-move match proved, client transport 30/30, client compiles.",
+  "remaining": "Commitments to players' own decks come with custom decks online (#70); checking the server's secret after a match comes with recordings (#1719, #1721). Not run on Azure.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1717",
+  "branch": "claude/1717-sealed-decks",
+  "updated": "2026-12-28T21:30:04.215239+00:00"
+}

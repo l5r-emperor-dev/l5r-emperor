@@ -29,6 +29,7 @@ public sealed partial class MatchEngine
     // A copy, a test state or a continued game already carries the numbers and keeps them.
     private void RecordDeckStarts()
     {
+        if (_matchKey is not null && _state.Players.All(p => p.DynastyDeckStart == 0 && p.FateDeckStart == 0)) SealFirstDecks(); // issue #1717
         foreach (var player in _state.Players)
         {
             if (player.DynastyDeckStart == 0) player.DynastyDeckStart = player.DynastyDeck.Count;
@@ -96,6 +97,7 @@ public sealed partial class MatchEngine
         var clone = new MatchEngine(Copy(_state), _seed, _scenario, _matchKey);
         clone._commands.AddRange(_commands);
         clone._customDecks = _customDecks?.Select(CustomPractice.CopyDeck).ToArray();
+        clone._sealed = _sealed; clone._sealedRoom = _sealedRoom; // issue #1717
         return clone;
     }
 
@@ -217,6 +219,7 @@ public sealed partial class MatchEngine
                 for (var i = 0; i < dynasty.Length; i++) state.Cards[player.DynastyDeck[i]].DefinitionId = dynasty[i];
                 for (var i = 0; i < fate.Length; i++) state.Cards[player.FateDeck[i]].DefinitionId = fate[i];
             }
+            if (matchKey is not null) engine.SealFirstDecks(); // issue #1717: this fixture edits its decks after the deal, so what was sealed is not what is there
         }
         if (scenario == AbilityGrantShowcaseScenario)
         {
@@ -261,10 +264,10 @@ public sealed partial class MatchEngine
         var turnAtStart = _state.TurnNumber;
         // Issue #1394 (E2): a command is all or nothing, including the work done after it is accepted (the after-accepted sweeps and "pass all battles", which can run further commands).
         // ExecuteOne never changes the state it starts from, so that state is the snapshot to go back to if anything after acceptance fails.
-        var before = _state; var recorded = _commands.Count;
+        var before = _state; var recorded = _commands.Count; var shuffles = _shuffled.Count;
         command = WithProvinceCardTarget(command); // issue #1533: a target named by its place ("hidden-p1-province2") is the face-down card there
         var result = ExecuteOne(command);
-        if (!result.Accepted) return result;
+        if (!result.Accepted) { _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); return result; }
         try
         {
             var swept = _state.Events.Count;
@@ -272,17 +275,18 @@ public sealed partial class MatchEngine
             AfterAcceptedFaultForTests?.Invoke(this);
             if (_state.Events.Count > swept) result = result with { Events = [.. result.Events, .. _state.Events.Skip(swept)] }; // events of the sweeps belong to this command's result too
             var finished = RunPassAllBattles(result); // "Pass all battles" (issue #628, PassAllBattles.cs)
+            SealDecks(); // issue #1717
             AfterCommandForTests?.Invoke(this);
             return finished;
         }
         catch (RuleViolation error)
         {
-            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); _paymentDiscards = [];
             return Reject(error.Message);
         }
         catch
         {
-            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); _paymentDiscards = [];
             throw;
         }
     }

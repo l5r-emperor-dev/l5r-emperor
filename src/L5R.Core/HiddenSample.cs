@@ -11,7 +11,7 @@ public sealed partial class MatchEngine
     public MatchEngine Sample(int viewerId, ulong seed)
     {
         var sample = Clone();
-        sample._matchKey = null; // a guess at the match never holds the real match's key
+        sample._matchKey = null; sample._sealed = null; // a guess at the match never holds the real match's key
         var state = sample._state;
         var random = new StableRandom(seed);
         foreach (var player in state.Players)
