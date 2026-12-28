@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace L5R.Server;
 
-public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposable
+public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimits? limits = null) : IDisposable
 {
     private readonly SemaphoreSlim sendGate = new(1, 1);
     public int PlayerId { get; } = playerId;
@@ -24,6 +24,7 @@ public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposab
                 if (Socket.State != WebSocketState.Open) return;
                 var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
                 await Socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, timeout.Token);
+                limits?.CountSent(bytes.Length);
             }
             finally { sendGate.Release(); }
         }

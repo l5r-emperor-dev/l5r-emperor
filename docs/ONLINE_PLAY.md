@@ -176,7 +176,7 @@ The budget is **$13 a month in total**, and nothing may add to it without the ow
 Estimates at list price, before tax, from about 250 moves and 1.1 MB of traffic a match. The full 10,000 matches would need more processor than this plan has; the table shows that storage and traffic are not what grows.
 
 - **An Azure budget only sends a warning.** [It does not stop anything](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets), and it can lag by a day. The limits below are therefore built into the server.
-- **The server limits itself:** a maximum number of matches at once and per account, message and connection limits per player, and a daily ceiling on saves and traffic. At a limit it refuses new matches with a clear message; matches in progress finish.
+- **The server limits itself:** a maximum number of matches at once and per account, message and connection limits per player, and a daily ceiling on saves and traffic. At a limit it refuses new matches with a clear message; matches in progress finish. The code is `ServerLimits`; limits per account wait for accounts (#1720).
 - **It cannot grow by itself.** Basic has no automatic scaling, and the plan stays at one instance.
 - **Not used, because they bill by use or by month:** Application Insights and Log Analytics, Key Vault, a container registry, paid databases, IP-based certificates, paid security add-ons. Logs go to small rotated files in the plan's included storage.
 - **Going public** is a cost decision, not a surprise. When B1 is measured to be near its limit, first make the server cheaper per match, then ask: Basic B2 (two cores) lists at $24.82, and a small independent server starts at about $6.

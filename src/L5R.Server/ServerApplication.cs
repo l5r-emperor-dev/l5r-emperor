@@ -6,6 +6,7 @@ using System.Threading.RateLimiting;
 using Azure.Data.Tables;
 using Azure.Identity;
 using L5R.Core;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace L5R.Server;
@@ -38,6 +39,7 @@ public static class ServerApplication
         else builder.Services.AddSingleton(storeForTests ?? new RoomStore(storagePath));
         var referee = new RefereeKey(builder.Configuration["L5R:RefereeKey"], storagePath);
         builder.Services.AddSingleton(_ => referee); // through a factory, so the container disposes it
+        builder.Services.AddSingleton<ServerLimits>();
         builder.Services.AddSingleton<RoomManager>();
         builder.Services.AddRateLimiter(options =>
         {
@@ -51,10 +53,20 @@ public static class ServerApplication
                     QueueLimit = 0,
                     AutoReplenishment = true
                 }));
+            options.AddPolicy("connections", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = context.RequestServices.GetRequiredService<ServerLimits>().ConnectionsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
         });
 
         var app = builder.Build();
         var manager = app.Services.GetRequiredService<RoomManager>();
+        var limits = app.Services.GetRequiredService<ServerLimits>();
         await manager.LoadAsync();
         // Issue #1394 (V2): ended rooms are removed hourly, not only at start-up.
         var sweep = new PeriodicTimer(TimeSpan.FromHours(1));
@@ -64,6 +76,14 @@ public static class ServerApplication
             try { while (await sweep.WaitForNextTickAsync()) { try { await manager.SweepAsync(); } catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Room sweep failed"); } } }
             catch (ObjectDisposedException) { }
         });
+        // On App Service every visitor arrives from the front end, which adds the visitor's own address last. Only that last one is believed, and only when this setting says a
+        // front end is there: anyone can write the header.
+        if (app.Configuration.GetValue("L5R:BehindProxy", false))
+        {
+            var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor, ForwardLimit = 1 };
+            forwarded.KnownProxies.Clear(); forwarded.KnownIPNetworks.Clear();
+            app.UseForwardedHeaders(forwarded);
+        }
         app.Use(async (context, next) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -92,16 +112,16 @@ public static class ServerApplication
             => Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201))
             .RequireRateLimiting("room-writes");
         app.MapGet("/rooms/{code}/play", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
-            => HandleWebSocketAsync(context, code, manager, logger, referee, isSealed: false));
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: false)).RequireRateLimiting("connections");
         app.MapGet("/rooms/{code}/sealed", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
-            => HandleWebSocketAsync(context, code, manager, logger, referee, isSealed: true));
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: true)).RequireRateLimiting("connections");
         return app;
     }
 
     private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
 
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
-        ILogger<RoomManager> logger, RefereeKey referee, bool isSealed)
+        ILogger<RoomManager> logger, ServerLimits limits, RefereeKey referee, bool isSealed)
     {
         if (!context.WebSockets.IsWebSocketRequest)
             throw new RoomException("websocket_required", "This endpoint requires a WebSocket upgrade.", 400);
@@ -121,7 +141,8 @@ public static class ServerApplication
             logger.LogInformation("Refused a sealed connection to room {RoomCode}, player {PlayerId}: {Reason}", seat.RoomCode, seat.PlayerId, exception.GetType().Name);
             return;
         }
-        using var connection = new ClientConnection(socket, seat.PlayerId);
+        using var connection = new ClientConnection(socket, seat.PlayerId, limits);
+        var rate = new MessageRate(limits.MessagesPerTenSeconds);
         var attached = false;
         try
         {
@@ -147,6 +168,7 @@ public static class ServerApplication
             {
                 var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);
                 if (bytes is null) break;
+                if (rate.Exceeded()) throw new RoomException("too_many_messages", "This connection sent too many messages. Reconnect to continue.", 429);
                 CommandEnvelope? envelope;
                 try { envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json); }
                 catch (JsonException)
