@@ -7,6 +7,7 @@ using static Batch336Support;
 // Crane, player 1 the Lion), driven only through QueryActions and the commands it offers; a refused command must leave the whole state unchanged.
 internal static class WlStratGatesTests
 {
+    private const string ClayYojimbo = "oracle-l5r-11332";
     private const string Allied = "oracle-l5r-10738", Boiling = "oracle-l5r-10717", Chaos = "oracle-l5r-10716", Ruins = "oracle-l5r-10743", Formation = "oracle-l5r-10721", Farmlands = "oracle-l5r-10727",
         Friends = "oracle-l5r-10740", Rage = "oracle-l5r-10725", Dojo = "oracle-l5r-10722", Ivinda = "oracle-l5r-10729", Caravan = "oracle-l5r-10737", Mukudori = "oracle-l5r-10728",
         Nubane = "oracle-l5r-10726", Recovering = "oracle-l5r-10719", Setback = "oracle-l5r-10747", FalseRoute = "oracle-l5r-10744", FinalLesson = "oracle-l5r-10749", Tomb = "oracle-l5r-10750";
@@ -258,7 +259,7 @@ internal static class WlStratGatesTests
     {
         var s = Battle();
         var mine = Add(s, CraneVeteran, 0, Zone.Battlefield, province: 0); var theirs = Add(s, LionVeteran, 1, Zone.Battlefield, province: 0);
-        var near = Kw(Add(s, CraneSamurai, 0, Zone.Battlefield, province: 0), "Yojimbo"); var far = Kw(Add(s, CraneSamurai, 0, Zone.Home), "Yojimbo");
+        var near = Kw(Add(s, CraneSamurai, 0, Zone.Battlefield, province: 0), "Yojimbo"); var far = Kw(Add(s, CraneSamurai, 0, Zone.Home), "Yojimbo"); Add(s, ClayYojimbo, 0, Zone.Attached, province: 0, parent: near.Id);
         var dojo = Add(s, Dojo, 0, Zone.Hand); var boil = Add(s, Boiling, 0, Zone.Hand);
         foreach (var owner in new[] { 0, 1 }) for (var n = 0; n < 4; n++) { var top = Add(s, "training-focus-strategy", owner, Zone.FateDeck); s.Players[owner].FateDeck.Insert(0, top.Id); }
         Strong(mineWins ? mine : theirs);
@@ -293,6 +294,7 @@ internal static class WlStratGatesTests
         Check(e.State.Cards[theirs.Id].Dishonorable && e.State.Cards[theirs.Id].Bowed && e.State.Cards[theirs.Id].Zone == Zone.Battlefield, "the loser is dishonored and bowed, and still in play");
         Check(!e.State.Cards[mine.Id].Dishonorable && !e.State.Cards[mine.Id].Bowed, "the winner is not");
         Eq(Force(e, near), nearForce + 1, "my Yojimbo at the same location: +1F");
+        Eq(Force(e, e.State.Cards.Values.Single(c => c.DefinitionId == ClayYojimbo)), 2, "a Yojimbo Follower there too (issue #1692)");
         Eq(Force(e, far), farForce, "my Yojimbo at home: nothing");
 
         // I lose: the Focus Effect is unconditional, and it is my Personality that is dishonored and bowed.

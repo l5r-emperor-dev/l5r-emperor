@@ -68,8 +68,11 @@ public partial class Main
             connect.Disabled = true; status.Text = "Connecting…";
             try
             {
+                var creating = room.Text.Trim().Length == 0;
                 await _session.CreateOrJoin(address.Text, room.Text, published.ButtonPressed);
-                SetNotice($"Room {_session.Seat!.RoomCode} · share this code with your opponent.");
+                var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false;
+                SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
+                if (!await WaitForTable(dialog, status)) { room.Editable = true; connect.Disabled = false; return; }
                 if (IsInstanceValid(dialog)) dialog.QueueFree();
                 _selected = null; _chosen = null;
             }
@@ -77,8 +80,23 @@ public partial class Main
             catch (Exception e) when (!IsInstanceValid(dialog)) { if (e is OperationCanceledException) SetNotice(e.Message); }
             catch (Exception e) { status.Text = e.Message; connect.Disabled = false; }
         }, true); body.AddChild(connect);
-        if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (await Reconnect() && IsInstanceValid(dialog)) dialog.QueueFree(); }));
+        if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (await Reconnect() && await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
         body.AddChild(Palette.Wrapped("Your player seat is saved locally for reconnecting. Remote play requires an HTTPS server; hosting is not provisioned by this prototype.", 13, Palette.Muted));
+    }
+
+    /// <summary>Issue #1717: the cards are dealt from both players' secrets, so there is no table until the opponent has joined. The window stays open meanwhile and shows the code to share.
+    /// False when the connection ended or the window was closed first; closing it does not leave the room.</summary>
+    private async Task<bool> WaitForTable(Window dialog, Label status)
+    {
+        if (_session.Snapshot is null && IsInstanceValid(status)) { status.AddThemeFontSizeOverride("font_size", 20); status.AddThemeColorOverride("font_color", Palette.Gold); }
+        while (_session.Snapshot is null)
+        {
+            if (!IsInstanceValid(dialog)) return false;
+            if (!_session.Connected) { status.Text = "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
+            status.Text = $"Room {_session.Seat?.RoomCode} · give this code to your opponent. The cards are dealt when you are both here.";
+            await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+        }
+        return true;
     }
 
     private async Task<bool> Reconnect()

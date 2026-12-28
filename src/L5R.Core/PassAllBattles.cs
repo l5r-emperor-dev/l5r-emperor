@@ -45,7 +45,11 @@ public sealed partial class MatchState
     /// 16: A Game of Dice costs its printing's 0 Gold, not 3 (issue #1653, ruling R-115, ForgottenLegacyBatch3.cs GameOfDiceLegacyCost).
     /// 17: Ninube Shiho costs his printing's 6 Gold, not 4 (issue #1659, ruling R-116, PrintingCorrections.cs).
     /// 18: Shosuro Aroru - exp2 offers only cards the held action can legally target (issue #1662, EmperorP3Priority.cs AroruCanRedirectTo).
-    /// 19: Kitsu Miro, Yasuki Tono and Togashi Korimi cost their Emperor-era printings' 7, 4 and 7; Bounty Hunter and Oriole Imperial Vanguard have Honor Requirements 1 and 2 (issue #1664, ruling R-118, PrintingCorrections.cs).</summary>
+    /// 19: Kitsu Miro, Yasuki Tono and Togashi Korimi cost their Emperor-era printings' 7, 4 and 7; Bounty Hunter and Oriole Imperial Vanguard have Honor Requirements 1 and 2 (issue #1664, ruling R-118, PrintingCorrections.cs).
+    /// 20: "your performing Yojimbo" and Boiling Point's "your Yojimbo" include a Follower with the keyword (issue #1692, ruling R-119, CardAbilities.cs IsUnitCardForKeyword).
+    /// 21: Duty Over All Things brings in a discarded Yojimbo Follower, attached to a Personality (issue #1696, ruling R-120, Wave835.cs).
+    /// 22: Practicing Kata's Battle/Open Equip covers Spells, so a player who can use it so is not passed for (issue #1706, TimingGrants.cs).
+    /// 23: Stockpiled Resources and Surrounded! need a performer at the current battlefield (issue #1712, CardAbilities.cs).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -53,7 +57,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 19;
+    public const int CurrentRulesRevision = 23;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

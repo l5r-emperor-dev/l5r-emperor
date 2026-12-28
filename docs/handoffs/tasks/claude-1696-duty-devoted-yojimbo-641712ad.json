@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Duty Over All Things may bring in a discarded Yojimbo Follower (Devoted Yojimbo), attached to a Personality of yours at the current battlefield who may legally attach him, at the same two prices (R-120). An ability he used this turn stays used. Rules revision 21 keeps older replays as played.",
+  "validation": "All 4,847 rules tests (new wave-835 case DutyDevotedYojimbo) and 365 bot tests pass on Windows. No client code changed; the new two-choice action was not clicked through in the native client.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1696",
+  "branch": "claude/1696-duty-devoted-yojimbo",
+  "updated": "2026-12-26T11:06:53.637443+00:00"
+}

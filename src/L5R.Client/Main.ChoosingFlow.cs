@@ -11,6 +11,10 @@ public partial class Main
 
     private bool PerformerStepActive => _chosen is { Command.AbilityId: not null } && !ReactionFlowOwnsControls && !_performerPicked && PerformerClicks().Count > 0; // an alternative-cost draft too (issue #1202)
 
+    // A Follower may perform an action too (issue #1692: a Clay Yojimbo): "Personality" is said only when every performer is one.
+    private string PerformerPrompt => PerformerClicks().Keys.All(id => FindCard(id)?.Definition?.Type == CardType.Personality)
+        ? "Choose the performing Personality: click a highlighted Personality on the table" : "Choose the performer: click a highlighted Personality or Follower on the table";
+
     private void PickPerformer(string id)
     {
         _performerPicked = true;
@@ -20,7 +24,7 @@ public partial class Main
     private void RenderPerformerStep()
     {
         _inspector.AddChild(Palette.Text("STEP · CHOOSE A PERFORMER", 11, Palette.Gold));
-        _inspector.AddChild(Palette.Wrapped("Choose the performing Personality: click a highlighted Personality on the table, or choose below.", 13, Palette.PaperDim));
+        _inspector.AddChild(Palette.Wrapped(PerformerPrompt + ", or choose below.", 13, Palette.PaperDim));
         foreach (var id in PerformerClicks().Keys)
         {
             if (FindCard(id) is not { } card) continue;

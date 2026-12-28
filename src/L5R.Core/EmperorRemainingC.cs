@@ -76,7 +76,7 @@ public static class EmperorRemainingCAbilities
         all["selfless-defense-move"] = new("Battle", "Choose your performing unbowed Yojimbo Personality and target an enemy Personality: Move him home. Bow him if you control a Courtier or Shugenja", "enemy-personality",
             Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Yojimbo"], Move: new(MoveSpec.Target, MoveSpec.Home));
         all["selfless-defense-destroy"] = new("Battle", "Destroy your performing Yojimbo and target one or more of your Courtier or Shugenja Personalities: Move them home", "slots",
-            Performer: "own-personality-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], Costs: [new(CostVerbs.Sacrifice, CostSubject.Performer)],
+            Performer: "own-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"], Costs: [new(CostVerbs.Sacrifice, CostSubject.Performer)],
             Slots: [new("targets", "remc-own-courtier-or-shugenja-other-than-performer", "One or more of your Courtier or Shugenja Personalities", 1, 12)]);
         // Summoned to Justice (oracle-l5r-7639, Political): "Battle: Choose your performing unbowed Courtier at any location and target an attacking Personality: Move him home. If he moved, bow
         // him. If he is dishonorable, his controller loses Honor equal to his base Personal Honor." -- "him" is the target throughout.

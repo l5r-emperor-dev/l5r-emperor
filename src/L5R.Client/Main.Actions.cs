@@ -434,12 +434,12 @@ public partial class Main
             foreach (var (control, at) in _inspector.GetChildren().Skip(start).Select((c, i) => (c, i)).ToArray()) _inspector.MoveChild(control, at);
             return;
         }
-        _inspector.AddChild(Palette.Wrapped(Placard(action, IsProvinceTarget(action) ? WithoutProvinceOwner(action.Label) : action.ChoiceLabel is not null || VariantsOf(action).Length > 1 ? FlowLabel(action) : null), 17, Palette.Gold));
+        _inspector.AddChild(Palette.Wrapped(Placard(action, UnchosenModeLabel(action) is { } everyMode ? everyMode : IsProvinceTarget(action) ? WithoutProvinceOwner(action.Label) : action.ChoiceLabel is not null || VariantsOf(action).Length > 1 ? FlowLabel(action) : null), 17, Palette.Gold));
         if (needsTarget) _inspector.AddChild(Palette.Wrapped("Next: choose a target. Pick a highlighted card on the table or in your hand, or a row in the list below.", 17, Palette.Gold));
         else if (targets.Length > 0) _inspector.AddChild(Palette.Wrapped("Choose a highlighted card on the table or below. Review the arrow, then use the action button.", 13, Palette.PaperDim));
         if (command.PerformerId is string performer)
             _inspector.AddChild(Palette.Wrapped("Performer: " + ShortName(FindCard(performer)!) + (CardTile.UnitLabel(FindCard(performer)!) is { Length: > 0 } unit ? " · " + unit : ""), 14, Palette.Crane));
-        if (!ReactionFlowOwnsControls && PerformerClicks().Count > 0) _inspector.AddChild(Palette.Wrapped("Choose the performing Personality: click a highlighted Personality on the table.", 15, Palette.Gold)); // issue #793
+        if (!ReactionFlowOwnsControls && PerformerClicks().Count > 0) _inspector.AddChild(Palette.Wrapped(PerformerPrompt + ".", 15, Palette.Gold)); // issue #793
         // Choosing flow (issue #1004): only the first unanswered question is asked; answered ones leave the sidebar and appear in the summary.
         var needsPlayer = PlayerTargetActive && !PlayerPicked; // issue #960: "choose a player" is the player's decision, never a default
         var askProvince = needsProvince; var askPlayer = !askProvince && needsPlayer; var askTarget = !askProvince && !askPlayer && needsTarget; var askChoice = !askProvince && !askPlayer && !askTarget && needsChoice;
@@ -513,7 +513,7 @@ public partial class Main
         _decisionActions.AddChild(SidebarSkin.Button("Cancel", CancelChoice));
     }
 
-    private void CancelChoice() { CancelFavorShortcut(); _playPrompt = null; ResetDecisionSelection(); SetNotice("Selection cancelled. No action was taken."); _selected = null; _chosen = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null; RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); }
+    private void CancelChoice() { _reactionTargetPick = null; CancelFavorShortcut(); _playPrompt = null; ResetDecisionSelection(); SetNotice("Selection cancelled. No action was taken."); _selected = null; _chosen = null; _sources.Clear(); _assignments.Clear(); _assignmentUnit = null; RenderBoard(); RenderInspector(); RenderPhaseActions(); Highlight(); }
 
     // An ability or reaction that cannot be used right now (no legal target or performer, a condition unmet, Honor too low to Lobby) is not offered at all; the engine still
     // lists it with its reason, but a menu of things the player cannot do only hides the ones they can.

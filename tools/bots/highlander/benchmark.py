@@ -25,6 +25,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from holdout import hard_games
+
 ROOT = Path(__file__).resolve().parents[3]
 RESULT = ROOT / "docs" / "bots" / "highlander" / "benchmark.json"
 PER_DECK = 10
@@ -133,14 +135,13 @@ def measure(src):
 
 
 def report():
-    data = json.loads((ROOT / "replays" / "index.json").read_text())
-    games = [g for g in data["games"] if (g.get("practice") or {}).get("botLevel") == "Hard"]
+    games = hard_games()
     strongholds = Counter(g["decks"][0]["stronghold"] for g in games)
     decks = Counter((g.get("practice") or {}).get("yourDeck") for g in games)
     target = json.loads(RESULT.read_text()).get("target", {}) if RESULT.exists() else {}
     games_needed, decks_needed = target.get("games", 300), target.get("strongholds", 30)
     thin = sorted((n, s) for s, n in strongholds.items() if n < PER_DECK)
-    print(f"Highlander replay benchmark: {len(games)} Hard games (target {games_needed}), {len(strongholds)} of Mendon's Strongholds (target {decks_needed}), {len(decks)} named decks")
+    print(f"Highlander replay benchmark: {len(games)} Hard games against Conan (target {games_needed}), {len(strongholds)} of Mendon's Strongholds (target {decks_needed}), {len(decks)} named decks")
     print(f"  Strongholds with fewer than {PER_DECK} Hard games: " + (", ".join(f"{s} {n}" for n, s in thin) if thin else "none"))
     if target.get("why"):
         print(f"  basis: {target['why']}")

@@ -9,8 +9,14 @@ public sealed record DuelChallenge(CardView? Source, string AbilityId, string Ab
 // Public explanations captured around actual engine operations, in their execution order.
 public sealed record DuelBeat(int Index, string Kind, CardView? Source, string[] Lines, string[] AffectedCardIds, string? SourceLabel = null);
 // FocusedBy[i] is the player who focused Cards[i]: a card in another player's hand (Naoharu's Gift) is focused for that player's duelist, not its owner's. Older records lack it.
-public sealed record DuelReveal(long Sequence, string Kind, CardView[] Cards, int[]? FocusedBy = null)
+// Sources[i] is where Cards[i] was focused from (a FocusSources value; issue #1699). Older records lack it.
+public sealed record DuelReveal(long Sequence, string Kind, CardView[] Cards, int[]? FocusedBy = null, string?[]? Sources = null)
 {
+    public string? SourceOf(CardView card)
+    {
+        var index = Array.FindIndex(Cards, c => c.Id == card.Id);
+        return Sources is { } from && index >= 0 && index < from.Length ? from[index] : null;
+    }
     public int FocuserOf(CardView card)
     {
         var index = Array.FindIndex(Cards, c => c.Id == card.Id);
@@ -108,7 +114,8 @@ public sealed partial class MatchEngine
             Reveals = [..record.Reveals,
             new(_state.Events[^1].Sequence, kind, duel.ChallengerFocused.Concat(duel.ChallengedFocused)
                 .Select(id => ViewCard(Card(id))).ToArray(),
-                [.. duel.ChallengerFocused.Select(_ => duel.ChallengerPlayerId), .. duel.ChallengedFocused.Select(_ => duel.ChallengedPlayerId)])]
+                [.. duel.ChallengerFocused.Select(_ => duel.ChallengerPlayerId), .. duel.ChallengedFocused.Select(_ => duel.ChallengedPlayerId)],
+                [.. duel.ChallengerFocused.Concat(duel.ChallengedFocused).Select(id => duel.FocusedFrom?.GetValueOrDefault(id))])]
         };
     }
 

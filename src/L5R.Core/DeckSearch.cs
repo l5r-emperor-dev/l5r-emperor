@@ -622,10 +622,11 @@ public sealed partial class MatchEngine
     private void ShuffleDeck(PlayerState player, string deck)
     {
         if (deck is SearchDeck.FateDiscard or SearchDeck.DynastyDiscard or SearchDeck.Hand or SearchDeck.OwnProvinces or SearchDeck.AnyPlayerFateDiscard or SearchDeck.AnyPlayerDynastyDiscard) return; // a discard pile is not shuffled (issue #476 batch 6), nor is a hand (issue #498)
-        var random = new StableRandom(_state.RngState);
+        var random = ContinueRandom();
         random.Shuffle(SearchDeckList(player, deck));
         _state.RngState = random.State;
         Emit("deckShuffled", $"{player.Name} shuffled their {deck} deck.", player.Id);
+        if (_sealed is not null) _shuffled.Add(new(player.Id, deck, [.. SearchDeckList(player, deck)], _state.Events.Count)); // issue #1717, see SealedDecks.cs
     }
 
     // ---- candidates and eligibility ----

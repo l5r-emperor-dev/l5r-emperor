@@ -3,15 +3,21 @@ using System.Text.Json;
 
 namespace L5R.Server;
 
-public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposable
+public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimits? limits = null) : IDisposable
 {
     private readonly SemaphoreSlim sendGate = new(1, 1);
     public int PlayerId { get; } = playerId;
     public WebSocket Socket { get; } = socket;
     /// <summary>Issue #1394 (E1): this client asked for event deltas in its hello.</summary>
     public bool EventDeltas { get; set; }
+    /// <summary>Issue #1717: this player's commitment to their part of the deal.</summary>
+    public string? DealCommitment { get; set; }
     /// <summary>How many events of the log this connection has been sent; changed only under its room's gate.</summary>
     public int EventsSent { get; set; }
+
+    /// <summary>Issue #1717: how many deck seals, and the proofs of which cards, this connection has been sent; changed only under its room's gate.</summary>
+    public int SealsSent { get; set; }
+    public HashSet<string> CardsProved { get; } = new(StringComparer.Ordinal);
 
     public async Task SendAsync<T>(T message)
     {
@@ -22,12 +28,13 @@ public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposab
             try
             {
                 if (Socket.State != WebSocketState.Open) return;
-                var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
+                var bytes = message is WrittenMessage written ? written.Json : JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
                 await Socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, timeout.Token);
+                limits?.CountSent(bytes.Length);
             }
             finally { sendGate.Release(); }
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             Socket.Abort();
         }

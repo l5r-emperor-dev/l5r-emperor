@@ -989,3 +989,38 @@ Oracle of the Void records a card's latest printing. Where that is an Ivory Edit
 - **Cards/primitives:** oracle-l5r-4386, oracle-l5r-9467, oracle-l5r-8545, oracle-l5r-1119, oracle-l5r-10337; their published waves, `content/oracle/stat-corrections.json` (an empty Oracle value adds a stat Oracle does not record). Rules revision 19 (`PrintingCorrections.cs`); a game recorded before keeps the old numbers. Test: `printing-corrections`.
 - **Date:** 2026-12-22
 - **Source:** Mendon, in session ("audit the ivory edition prints costs against the emperor edition scan costs and correct them to match the emperor edition wherever there is a discrepancy"; "do this for followers printed in both editions except make sure that their honor requirements accurately reflect Emperor edition"; "in addition to their costs"). Issue #1664.
+
+### R-119 — A Yojimbo Follower may be "your performing Yojimbo"
+A card that asks for "your performing Yojimbo" names no card type, and the Comprehensive Rules (Perform) let a Personality or a Follower perform an action. So the Clay Yojimbo (Yojimbo of Earth) and Devoted Yojimbo may perform it; a card that prints "Yojimbo Personality" still needs a Personality.
+
+- **Cards/primitives:** Performer categories `own-unit-card-with-keyword`, `own-unit-card-with-keyword-at-battle`, `own-unbowed-unit-card-with-keyword-at-battle`; `IsUnitCardForKeyword` (CardAbilities.cs). Rules revision 20; a game recorded before keeps Personalities only. Tests: `yojimbo-followers`, `wl-strat-gates` (DojoAndBoilingFocus), the native direct-play check.
+- **Date:** 2026-12-26
+- **Source:** Mendon, in session ("Validate that the clay yojimbo has all of the specified keywords and may perform actions requiring a performing yojimbo. Audit all cards calling for a yojimbo against all cards (including followers) that have the yojimbo keyword"). Issue #1692; audit and readings in the [decision record](../decisions/2026-12-26-yojimbo-followers.md).
+
+### R-120 — Duty Over All Things may bring in Devoted Yojimbo, attached to a Personality
+The card does not say "Yojimbo Personality", so a discarded Yojimbo Follower may be chosen as long as one of your Personalities may legally attach him. An ability he used on the turn he was destroyed stays used until the next turn begins. Extends R-070, which still governs the discard pile, the battlefield and the opposing Personality.
+
+- **Cards/primitives:** Duty Over All Things (oracle-l5r-10370), Devoted Yojimbo (oracle-l5r-1992); `w835-duty-attach-discount` / `w835-duty-attach` (the same two prices), `AttachSpec`; the use limit is issue #1366's (`ForgetAbilityUses`). Rules revision 21. Test: `wave-835` (DutyDevotedYojimbo).
+- **Date:** 2026-12-26
+- **Source:** Mendon, in session ("Duty over all things doesn't specify a yojimbo personality. I think Devoted Yojimbo can be attached. They still require a personality to attach but can be targeted as long as a personality may attach them legally."; "if Devoted Yojimbo's ability was used on the turn when it was destroyed (becoming 'discarded'), its ability should still be unavailable until the next turn begins"). Issue #1696.
+
+### R-121 — Practicing Kata's Equip covers every attachment type
+"You may Equip as a Battle/Open action once per turn" lets the Kata's controller Equip an Item, a Follower or a Spell as an Open or a Battle action. The Equip's other requirements are unchanged: a Spell still attaches to a Shugenja only.
+
+- **Cards/primitives:** Practicing Kata (oracle-l5r-10731), `FreeTimingGrantsOf` in `ResolveEquipTiming` (TimingGrants.cs). Rules revision 22; a game recorded before keeps Spells out. Tests: `wave-740` (KataEveryAttachment), `rulebook-modifiers` (CardFreeOncePerTurn), the native `kata` reaction-flow check.
+- **Date:** 2026-12-27
+- **Source:** Mendon, in session ("practicing kata doesn't seem to be offering me an equip ability as an open action. Troubleshoot this and its battle equip ability (which should cover each attachment type) and resolve it."). Issue #1706.
+
+### R-122 — Stockpiled Resources needs a performer at the battle being engaged
+"The target personality must be present at the battle that card is being played as an engage reaction of." A Personality at home, or at another battlefield, may not perform it. This is R-092 applied: the card's own text names the current battlefield.
+
+- **Cards/primitives:** Stockpiled Resources (oracle-l5r-7492), `PerformerMustBeAtCurrentBattlefield` (CardAbilities.cs). The same printed words are enforced on Surrounded!'s performer. Rules revision 23; a game recorded before keeps the old offers. Test: `single-reaction-3` (EngageLocation).
+- **Date:** 2026-12-28
+- **Source:** Mendon, in session ("stockpiled resources was allowed to choose a personality not at the battle (zansho) and attach a follower to him. The target personality must be present at the battle that card is being played as an engage reaction of."). Issue #1712; audit in the [decision record](../decisions/2026-12-28-engage-reaction-location.md).
+
+### R-123 — Loyal blocks a change of control as well as recruitment
+A Loyal Personality will not become controlled by a player who does not share a Clan alignment with it, by entering play or by changing control (Comprehensive Rules, Glossary, Loyal). So The Shadow Dragon cannot take Shinjo Min-Hee for a Spider player. The rest of such an action still applies. The engine already did this; two tutorial lessons said otherwise and were corrected.
+
+- **Cards/primitives:** `LoyaltyAllowsControl` (CardAbilities.cs), `TransferUnitControl` (EmperorMechB.cs); tutorial lessons Recruiting and Keywords 2. Test: `emperor-mech-B` (DragonEdges).
+- **Date:** 2026-12-28
+- **Source:** Mendon, in session, after reading the Comprehensive Rules' text against the tutorial's ("correct the tutorial"). Issue #1714.

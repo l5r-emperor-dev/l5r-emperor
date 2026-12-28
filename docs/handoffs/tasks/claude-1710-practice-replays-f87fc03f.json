@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: adds the 2026-12-28 practice game (200 in the corpus); ReplayCheck --decks lists the remaining Strongholds that have a deck in the local deck folder and names the decks. Adds the missing .uid of a capture file from #1707.",
+  "validation": "check_replays.py: 200 plain exports; ReplayCheck: 200 rebuilt, every card and move legal, none retired; --decks run with the local folder (37 decks, 36 Strongholds), with no folder, and with a folder holding one remaining deck, one first-set deck and an unreadable file",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1710",
+  "branch": "claude/1710-practice-replays",
+  "updated": "2026-12-28T13:43:15.578866+00:00"
+}

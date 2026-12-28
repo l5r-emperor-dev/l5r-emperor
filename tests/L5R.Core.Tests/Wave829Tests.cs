@@ -407,6 +407,13 @@ internal static class Wave829Tests
         Eq(e.State.Cards[mine[0].Id].OwnerId, 1, "the first stays given");
         Check(e.State.PendingChoice is null && e.State.Phase == Phase.Action, "the Events Phase went on: " + e.State.Phase);
         Eq(e.State.Cards[ev.Id].Zone, Zone.Province, "the Event stays face-up in its province");
+        // Issue #1726: giving a Loyal Personality the other player cannot control says so first; the choice stays legal.
+        var (l, _, lmine, _) = EventsTable(Wedding);
+        l = Batch336Support.Edit(l, st => st.Cards[lmine[0].Id].GrantedKeywords.Add(new("Loyal", "test-fixture", GrantDuration.Permanent)));
+        Call(l, "EventsPhaseForTest", 0);
+        var gifts = l.QueryActions(0);
+        string? Asked(CardInstance given) => ControlWarnings.For(gifts.Single(a => a.Command?.TargetId == given.Id).Command!, gifts);
+        Check(Asked(lmine[0]) is { } why && why.Contains("Loyal") && Asked(lmine[1]) is null, "only the Loyal gift is warned about");
         // The other player controls nothing else: nothing to give back.
         var (n, nev, nmine, ntheirs) = EventsTable(Wedding, theirs: 0);
         Call(n, "EventsPhaseForTest", 0);

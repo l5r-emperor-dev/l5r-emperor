@@ -634,6 +634,51 @@ internal static partial class SingleReaction3Tests
             }
     }
 
+    // ---- Issue #1712 (Mendon): "at the current battlefield" on an Engage Reaction names the card's location. A Personality who is not there may not perform Stockpiled Resources or
+    // Surrounded!; a game recorded before rules revision 23 keeps the old offers. Detained's target was always held to it. --------------------------------------------------------------------------------------
+    private static void EngageLocation()
+    {
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 22 })
+            foreach (var owner in new[] { 0, 1 })
+                foreach (var (ownerAttacks, elsewhere) in new[] { (true, false), (true, true), (false, false), (false, true) })
+                    foreach (var (ability, keyword) in new (string, string?)[] { ("stockpiled-attach", null), ("stockpiled-attach-commander", "Commander"), ("p2-surrounded-recon", "Scout"), ("detained-move", "Magistrate") })
+                    {
+                        var foe = 1 - owner; var label = $"{ability}, revision {revision}, player {owner} {(ownerAttacks ? "attacking" : "defending")}, the other Personality {(elsewhere ? "at another battlefield" : "at home")}";
+                        CardInstance Absent(MatchState s, string id, int seat) => elsewhere ? Add(s, id, seat, Zone.Battlefield, province: 1) : Add(s, id, seat, Zone.Home);
+                        var detained = ability == "detained-move"; var old = revision == 22;
+                        CardInstance card = null!, here = null!, home = null!, there = null!, away = null!, item = null!;
+                        void Field(MatchState s, bool someoneHere)
+                        {
+                            s.RulesRevision = revision; if (elsewhere) s.UnresolvedBattlefields = [0, 1];
+                            here = Bf(s, "training-crane-samurai", owner); home = Absent(s, "training-crane-samurai", owner);
+                            if (keyword is not null) { Kw(home, keyword); if (someoneHere) Kw(here, keyword); }
+                            there = Bf(s, "training-lion-samurai", foe); away = Absent(s, "training-lion-samurai", foe); there.Dishonorable = away.Dishonorable = true;
+                            item = Add(s, "training-item", owner, Zone.Hand); card = Add(s, Def(ability), owner, Zone.Hand);
+                        }
+                        var e = Engage(ownerAttacks ? owner : foe, s => Field(s, true));
+                        if (e.State.PriorityPlayerId != owner) Accept(e, Decline(e));
+                        Check(CanUse(e, owner, ability, card.Id, here.Id), label + ": the Personality at the battle may perform it");
+                        var target = detained ? there.Id : ability.StartsWith("stockpiled", StringComparison.Ordinal) ? item.Id : null;
+                        var command = Options(e, owner, ability, card.Id, here.Id).First(o => o.Enabled).Command! with { PerformerId = here.Id, TargetId = target };
+                        if (detained)
+                        {
+                            var targets = Options(e, owner, ability, card.Id, here.Id).Where(o => o.Enabled).SelectMany(o => o.TargetIds ?? []).ToHashSet();
+                            Check(targets.Contains(there.Id) && !targets.Contains(away.Id), label + ": the absent enemy: " + string.Join(",", targets) + " of " + there.Id + "," + away.Id);
+                            Rejection(e, command with { TargetId = away.Id });
+                        }
+                        else
+                        {
+                            Eq(CanUse(e, owner, ability, card.Id, home.Id), old, label + ": the absent one may perform it only in an old game");
+                            if (!old) Rejection(e, command with { PerformerId = home.Id });
+                        }
+                        Accept(e, command);
+                        if (old || detained || keyword is null) continue;
+                        // The only card with the keyword is absent.
+                        var none = Engage(ownerAttacks ? owner : foe, s => Field(s, false), expectWindow: false);
+                        Check(!CanUse(none, owner, ability, card.Id), label + ": nobody at the battle can perform it, so it is not offered");
+                    }
+    }
+
     // ---- Flesh Cutter Arrows: after a Ranged Attack performed by this Personality targets a card without attached Armor, bow this card: +2 strength -------------------------------------------------------------
     private static void FleshCutterArrows()
     {
@@ -2032,6 +2077,7 @@ internal static partial class SingleReaction3Tests
         ("Blade of Champions: a Battle action against a card in its unit opens the controller's window (either seat); the Blade bows and the action lands on the chosen own card; declined it lands on the wielder; not for an Open action, another unit or a bowed Blade", BladeRedirect),
         ("Chrysanthemum Blossom: when its Personality is assigned (as Attacker or Defender) the controller gets a +1F token and 1 Honor, once; declined or another Personality assigned gives nothing; dishonorable wearer is rehonored", ChrysanthemumBoost),
         ("Confusion at Court: before either player's Favor-discarding action resolves (Action phase or Battle) the other player negates its effects while the Favor is still discarded; not for an action with no Favor cost", ConfusionNegate),
+        ("Engage Reactions that name the current battlefield: a Personality who is not there may not perform Stockpiled Resources or Surrounded!, nor be Detained's target", EngageLocation),
         ("Detained: after engaging (as Attacker or Defender) bow an unbowed Magistrate to move an enemy dishonorable Personality home, bow his unit, and his controller loses 2 Honor; not once the Engage window is over", DetainedMove),
         ("Flesh Cutter Arrows: when its wielder's Ranged Attack targets a card without Armor, bow it for +2 strength (4 becomes 6 and kills a Force 5), for either seat; not with Armor, another attacker or no Attack", FleshCutterArrows),
         ("Grateful Reward: after engaging (either seat) the performing Samurai gets a created 1F Ashigaru Cavalry Follower; a Paragon also gains 2 Honor and draws; non-Samurai never a performer", GratefulRewardCreate),

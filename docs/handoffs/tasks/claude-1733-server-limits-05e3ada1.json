@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online play: the server limits matches, saves, traffic, messages and connections itself, so the hosting bill stays flat (#1733)",
+  "validation": "Windows: server checks 20/20 in three parallel runs; client transport checks 30/30; client compiles.",
+  "remaining": "Limits per account wait for accounts (#1720). The defaults are estimates until measured on App Service. The daily counts restart with the server.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1733",
+  "branch": "claude/1733-server-limits",
+  "updated": "2026-12-28T20:37:33.197965+00:00"
+}

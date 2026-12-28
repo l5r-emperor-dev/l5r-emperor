@@ -118,7 +118,7 @@ public sealed partial class MatchEngine
             var player = Player(watch.PlayerId);
             if (player.Hand.Count == 0) continue;
             var hand = player.Hand.ToList();
-            var random = new StableRandom(_state.RngState);
+            var random = ContinueRandom();
             random.Shuffle(hand);
             _state.RngState = random.State;
             Emit("randomDiscard", $"Seeking the Truth: {player.Name} destroyed neither the province nor an army and discards a card at random.", player.Id);

@@ -249,6 +249,7 @@ public partial class Main : Node
         if (_capturePath is not null && _captureMode.StartsWith("published-cancel-audit", StringComparison.Ordinal)) { ProcessCancelAuditCapture(delta); return; } // issue #1422
         if (_capturePath is not null && _captureMode.StartsWith("published-decision-audit", StringComparison.Ordinal)) { ProcessDecisionAuditCapture(delta); return; } // issue #1438
         if (_capturePath is not null && _captureMode.StartsWith("published-ring-entry", StringComparison.Ordinal)) { ProcessRingEntryCapture(delta); return; } // issue #1424
+        if (_capturePath is not null && _captureMode.StartsWith("published-control-warning", StringComparison.Ordinal)) { ProcessControlWarningCapture(delta); return; } // issue #1726
         if (_capturePath is not null && _captureMode.StartsWith("published-variant-steps", StringComparison.Ordinal)) { ProcessVariantStepsCapture(delta); return; } // issue #1202
         if (_capturePath is not null && _captureMode.StartsWith("published-table-menu", StringComparison.Ordinal)) { ProcessTableMenuCapture(delta); return; }
         if (_capturePath is not null && _captureMode.StartsWith("published-table-click", StringComparison.Ordinal)) { ProcessTableClickCapture(delta); return; }
@@ -849,6 +850,7 @@ public partial class Main : Node
         // Issue #1631: a Personality already selected that may legally Lobby is the player's pick; with none, or one that cannot Lobby, the eligible list is asked.
         if (!keepTarget && option.Command is { AbilityId: "lobby" } lobby && _selected?.Id is { } lobbier && option.TargetIds?.Contains(lobbier) == true)
             option = option with { Command = lobby with { TargetId = lobbier } };
+        if (!keepTarget) option = WithReactionTargetPick(option); // issue #1706
         ResetDecisionSelection();
         if (option.Movement is not null && option.Command is { } moveCommand) option = option with { Command = moveCommand with { Province = null } };
         if (IsProvinceTarget(option) && option.Command is { } provinceCommand) option = option with { Command = provinceCommand with { Province = null } }; // the player picks the province, not Core's first legal one
@@ -872,6 +874,7 @@ public partial class Main : Node
         if (_provinceReviewView is not null || _battlefieldReviewView is not null) { SetNotice("Presentation preview · game actions are disabled."); return; }
         if (PresentationBusy || _playHeld) return;
         if (AskOtherTextRing(command)) return; // issue #1424: a Ring entering play by another card's text is shown first (Main.RingEntry.cs)
+        if (AskControlRefused(command)) return; // a Loyal Personality will not change control: asked first (issue #1726, Main.ControlWarning.cs)
         if (_session.Online && (_session.Snapshot?.PlayersConnected?.Any(p => !p) ?? false))
         {
             SetNotice("Both players need to be connected before continuing."); return;

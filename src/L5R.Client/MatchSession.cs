@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,7 +10,10 @@ namespace L5R.Client;
 
 public sealed record SessionSnapshot(MatchView View, ActionOption[] Actions, string Mode, string? RoomCode = null,
     bool[]? PlayersConnected = null);
-public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion);
+/// <param name="DeviceKey">Issue #1729: the private key this seat was reserved with. Secret, like the token: it stays in the seat file and never reaches a server, log or replay.</param>
+/// <param name="Commitments">Issue #1717: the three commitments this match was dealt from, kept from the moment they were first seen; none may change after that.</param>
+/// <param name="RefereeId">The referee that issued the seat (<see cref="SealedConnection.KeyId"/>).</param>
+public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion, string? DeviceKey = null, string? RefereeId = null, string? Commitments = null);
 
 /// <summary>The presentation submits intentions here. It never changes engine state.</summary>
 public sealed partial class MatchSession : IDisposable
@@ -44,7 +48,8 @@ public sealed partial class MatchSession : IDisposable
     // FromTestState review positions have no reconstructible replay initial state.
     // Keep this lifecycle flag in the session, including across hotseat changes.
     private bool _preparedReview;
-    private ClientWebSocket? _socket;
+    private WebSocket? _socket;
+    private string _seatServer = "";
     private CancellationTokenSource? _connection;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -383,7 +388,7 @@ public sealed partial class MatchSession : IDisposable
     // Issue #1394 (C8): an action the server never answers (a connection that died without closing, a stalled server) no longer locks the table for ever. After a wait the table
     // is released and the player told; a late answer still arrives and is applied as usual.
     private long _submissions;
-    private async Task ReleaseIfUnanswered(ClientWebSocket? socket, long submission)
+    private async Task ReleaseIfUnanswered(WebSocket? socket, long submission)
     {
         await Task.Delay(BusyTimeoutForTests ?? TimeSpan.FromSeconds(15));
         if (!Busy || submission != _submissions || !ReferenceEquals(_socket, socket)) return;
@@ -448,14 +453,30 @@ public sealed partial class MatchSession : IDisposable
         var generation = Generation;
         using var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(12) };
         var path = string.IsNullOrWhiteSpace(roomCode) ? (published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{Uri.EscapeDataString(roomCode.Trim().ToUpperInvariant())}/join";
+        var refereeId = await RefereeFor(uri, client);
+        var deviceKey = SealedConnection.NewKey();
+        client.DefaultRequestHeaders.Add(SealedConnection.DeviceHeader, SealedConnection.KeyId(deviceKey));
         using var response = await client.PostAsync(path, null);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException("Could not enter the room. Check the server address and room code.");
+            throw new InvalidOperationException(await Refusal(response));
         var seat = await response.Content.ReadFromJsonAsync<RoomSeat>(Json) ?? throw new InvalidOperationException("The server sent an invalid room response.");
+        seat = seat with { DeviceKey = deviceKey, RefereeId = refereeId };
         SeatCreated?.Invoke(seat, uri.ToString());
         // The seat is saved for Reconnect, but a match started while the server answered keeps the table (issue #1103).
         if (Generation != generation) throw new OperationCanceledException("A new match started while connecting. Your seat is saved; use Reconnect to join it.");
         await Connect(uri, seat);
+    }
+
+    /// <summary>The server's own reason, when it gave one (it is full, or at its limit for the day).</summary>
+    private static async Task<string> Refusal(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(Json);
+            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && body.GetProperty("error").GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return reason;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or NotSupportedException) { }
+        return "Could not enter the room. Check the server address and room code.";
     }
 
     public Task Resume(string baseUrl, RoomSeat seat) => Connect(ValidateServer(baseUrl), seat);
@@ -469,40 +490,66 @@ public sealed partial class MatchSession : IDisposable
         return uri;
     }
 
+    /// <summary>Issue #1729: the referees this version of the game trusts, by host name. A server on another computer that is not listed here is refused: its key could not be checked.</summary>
+    private static readonly Dictionary<string, string> KnownReferees = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The referee key to expect at a server. Only a server on this same computer may name its own key.</summary>
+    private static async Task<string> RefereeFor(Uri server, HttpClient client)
+    {
+        if (KnownReferees.TryGetValue(server.Host, out var known)) return known;
+        if (!server.IsLoopback) throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
+        var health = await client.GetFromJsonAsync<JsonElement>("health");
+        return health.TryGetProperty("refereeId", out var id) && SealedConnection.IsKeyId(id.GetString()) ? id.GetString()!
+            : throw new InvalidOperationException("That server is from another version of the game.");
+    }
+
     private async Task Connect(Uri server, RoomSeat seat)
     {
+        // A seat saved before issue #1729 has no device key. It can finish its game against a server on this computer, and nowhere else.
+        var isSealed = seat.DeviceKey is not null;
+        var refereeId = KnownReferees.GetValueOrDefault(server.Host) ?? (server.IsLoopback ? seat.RefereeId : null);
+        if (isSealed ? refereeId is null : !server.IsLoopback) throw new InvalidOperationException("This seat cannot be checked against a referee this version of the game knows.");
         if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) { Generation++; StopAutosave(); }
         Disconnect();
         _engine = null;
         _preparedReview = false;
         Snapshot = null;
-        Seat = seat;
+        Seat = seat; _seatServer = server.ToString();
         MatchKey = server.AbsoluteUri + seat.RoomCode;
         var connection = new CancellationTokenSource();
         var token = connection.Token;
-        var socket = new ClientWebSocket();
+        var outer = new ClientWebSocket();
+        WebSocket socket = outer;
         // Issue #1394 (C8): a ping every 20 s and a 30 s limit on the answer, so a connection that died without closing (Wi-Fi, a laptop asleep) is found instead of waited on.
-        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20); socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
+        outer.Options.KeepAliveInterval = TimeSpan.FromSeconds(20); outer.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
         _connection = connection;
         _socket = socket;
-        socket.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);
-        var builder = new UriBuilder(new Uri(server, $"rooms/{Uri.EscapeDataString(seat.RoomCode)}/play")) { Scheme = server.Scheme == "https" ? "wss" : "ws" };
+        outer.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);
+        var builder = new UriBuilder(new Uri(server, $"rooms/{Uri.EscapeDataString(seat.RoomCode)}/{(isSealed ? "sealed" : "play")}")) { Scheme = server.Scheme == "https" ? "wss" : "ws" };
         Busy = true;
         Changed?.Invoke();
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(12));
-            await socket.ConnectAsync(builder.Uri, timeout.Token);
+            await outer.ConnectAsync(builder.Uri, timeout.Token);
             token.ThrowIfCancellationRequested();
+            if (isSealed)
+            {
+                var inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [refereeId!], timeout.Token);
+                socket = inner;
+                token.ThrowIfCancellationRequested();
+                _socket = inner;
+            }
             _onlineEvents = [];
-            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests }, socket, token);
+            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests, dealCommitment = seat.DeviceKey is null ? null : FairDeal.Commitment(seat.RoomCode, seat.PlayerId, FairDeal.PlayerValue(seat.DeviceKey, seat.RoomCode, seat.PlayerId)) }, socket, token);
             _ = Receive(socket, token);
         }
-        catch
+        catch (Exception e)
         {
             if (ReferenceEquals(_socket, socket)) Disconnect();
             else { socket.Dispose(); connection.Dispose(); }
+            if (e is AuthenticationException) throw new InvalidOperationException("The server could not prove that it is the genuine referee, so the game did not join. No move was sent.", e);
             throw;
         }
     }
@@ -515,7 +562,7 @@ public sealed partial class MatchSession : IDisposable
         return Send(message, socket, connection.Token);
     }
 
-    private async Task Send(object message, ClientWebSocket socket, CancellationToken token)
+    private async Task Send(object message, WebSocket socket, CancellationToken token)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Json);
         await _sendLock.WaitAsync(token);
@@ -523,7 +570,7 @@ public sealed partial class MatchSession : IDisposable
         finally { _sendLock.Release(); }
     }
 
-    private async Task Receive(ClientWebSocket socket, CancellationToken token)
+    private async Task Receive(WebSocket socket, CancellationToken token)
     {
         var buffer = new byte[16384];
         try
@@ -544,7 +591,17 @@ public sealed partial class MatchSession : IDisposable
                 var body = doc.RootElement;
                 switch (body.GetProperty("type").GetString())
                 {
+                    case "deal":
+                        await FollowDeal(body.Deserialize<DealProgress>(Json)!, socket, token);
+                        break;
                     case "state":
+                        if (CardsNotAsSealed(body) is { } wrong)
+                        {
+                            Disconnect(); // first, so whoever hears the notice finds the match already left
+                            Notice?.Invoke($"The cards are not the ones the server sealed ({wrong}), so the game left the match. Do not continue it.");
+                            Changed?.Invoke();
+                            return;
+                        }
                         var view = body.GetProperty("view").Deserialize<MatchView>(Json)!;
                         // Issue #1394 (E1): after the first state, the server sends only the events after those this connection already holds; a gap means something was lost,
                         // so the connection is treated as interrupted and a reconnect brings the whole log again.
@@ -590,7 +647,7 @@ public sealed partial class MatchSession : IDisposable
             {
                 // An unexpected kind is reported for the crash report, and the socket is aborted so the session no longer claims a connection nothing can arrive on; it stays a
                 // private table (Online), exactly as after a dropped connection, with Reconnect offered.
-                if (e is not (WebSocketException or JsonException or InvalidOperationException)) { Failure?.Invoke("online message", e); socket.Abort(); }
+                if (e is not (WebSocketException or IOException or JsonException or InvalidOperationException)) { Failure?.Invoke("online message", e); socket.Abort(); }
                 Notice?.Invoke("Connection interrupted. Your seat is saved; use Reconnect to resume.");
             }
         }
@@ -602,6 +659,46 @@ public sealed partial class MatchSession : IDisposable
                 Changed?.Invoke();
             }
         }
+    }
+
+    private SealedTable? _sealedTable; private string? _sealedSeat;
+
+    /// <summary>Issue #1717: checks every card the server shows against the decks it sealed. What it sealed is remembered over a reconnect, so it cannot start over with other decks.</summary>
+    private string? CardsNotAsSealed(JsonElement state)
+    {
+        if (Seat is not { } seat) return null;
+        var sealedDecks = state.TryGetProperty("seals", out var seals) && seals.ValueKind == JsonValueKind.Array;
+        if (!sealedDecks) return seat.DeviceKey is null ? null : "no seals"; // only a seat on this computer may play a match without them
+        if (_sealedTable is null || _sealedSeat != seat.RoomCode + "/" + seat.PlayerId) { _sealedTable = new(seat.RoomCode, seat.PlayerId); _sealedSeat = seat.RoomCode + "/" + seat.PlayerId; }
+        return _sealedTable.Problem(seals.Deserialize<DeckSeal[]>(Json), state.TryGetProperty("openings", out var openings) ? openings.Deserialize<CardOpening[]>(Json) : null, state.GetProperty("view"));
+    }
+
+    private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);
+
+    /// <summary>Issue #1717: this player's part of the shared deal. The game reveals its value only when it has all three commitments, and stops if one of them ever changes: a changed
+    /// commitment would let somebody pick their value after seeing ours.</summary>
+    private async Task FollowDeal(DealProgress deal, WebSocket socket, CancellationToken token)
+    {
+        if (Seat is not { DeviceKey: { } deviceKey } seat) throw new InvalidOperationException("This seat takes no part in a deal.");
+        var value = FairDeal.PlayerValue(deviceKey, seat.RoomCode, seat.PlayerId);
+        if (deal.Commitments is not [{ } first, { } second])
+        {
+            Busy = false; // waiting for the other player to join
+            Changed?.Invoke();
+            return;
+        }
+        var commitments = string.Join('|', deal.RefereeCommitment, first, second);
+        if (!FairDeal.IsCommitment(deal.RefereeCommitment) || !FairDeal.Opens(deal.Commitments[seat.PlayerId], seat.RoomCode, seat.PlayerId, value)
+            || (seat.Commitments is { } known && known != commitments)
+            || (deal.Values is { } values && !(values.Length == 2 && FairDeal.Opens(first, seat.RoomCode, 0, values[0]) && FairDeal.Opens(second, seat.RoomCode, 1, values[1]))))
+        {
+            Disconnect(); // first, so whoever hears the notice finds the match already left
+            Notice?.Invoke("The server changed how this match was dealt, so the game left it. Do not continue this match.");
+            Changed?.Invoke();
+            return;
+        }
+        if (seat.Commitments is null) { Seat = seat with { Commitments = commitments }; SeatCreated?.Invoke(Seat, _seatServer); } // saved before our value leaves
+        if (deal.Values is null) await Send(new { type = "reveal", value }, socket, token);
     }
 
     public void Disconnect()

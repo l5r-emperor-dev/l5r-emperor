@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Follower with the Yojimbo keyword (Clay Yojimbo, Devoted Yojimbo) may be 'your performing Yojimbo': Inspired Devotion, Ceaseless Vigil, Lessons Never Forgotten, Yojimbo Assemble, A Yojimbo's Duty and Selfless Defense's second ability; Boiling Point's bonus reaches him too. Rules revision 20 keeps older replays as played. Audit of every Yojimbo card against its scan in the decision record.",
+  "validation": "All 4,846 rules tests (new yojimbo-followers suite) and 365 bot tests pass on Windows; native direct-play check passes on Windows, clicking the Clay Yojimbo's exposed strip to choose him as the performer; 43 Yojimbo keyword cards compared with their scans by eye.",
+  "remaining": "Mendon to confirm three readings in docs/decisions/2026-12-26-yojimbo-followers.md (Boiling Point, Duty Over All Things with Devoted Yojimbo, A Yojimbo's Duty with a 0-cost Clay Yojimbo).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1692",
+  "branch": "claude/1692-yojimbo-followers",
+  "updated": "2026-12-26T10:41:20.920881+00:00"
+}

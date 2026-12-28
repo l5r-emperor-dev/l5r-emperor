@@ -22,10 +22,15 @@ INDEX = ROOT / "replays" / "index.json"
 OUT = ROOT / "docs" / "bots" / "highlander" / "holdout.json"
 
 
+# "Hard" was Conan until the ladder change of 2026-12-25 (PR #1686, docs/decisions/2026-12-22-bot-ladder-gideon.md) and is Highlander after it. The split and the
+# benchmark are about games against Conan, so later games are left out. Export names carry the UTC time.
+LADDER_CHANGE = "practice-20261225-101158"
+
+
 def hard_games():
     data = json.loads(INDEX.read_text())
     games = data["games"] if isinstance(data, dict) else data
-    return [g for g in games if (g.get("practice") or {}).get("botLevel") == "Hard"]
+    return [g for g in games if (g.get("practice") or {}).get("botLevel") == "Hard" and g["file"] < LADDER_CHANGE]
 
 
 def split(games, keep=None):

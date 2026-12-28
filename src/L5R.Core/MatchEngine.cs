@@ -10,11 +10,13 @@ public sealed partial class MatchEngine
     /// can never claim a protocol whose command/state members the peer would reject (UnmappedMemberHandling.Disallow).
     /// 2: commands carry createdCard, and the state message carries the attack cue and per-action attack/movement/
     /// alternative-cost metadata.
-    /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).</summary>
-    public const int ProtocolVersion = 4;
+    /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).
+    /// 5: a sealed match begins with the shared deal (issue #1717, FairDeal): the hello carries a commitment, and deal and reveal messages come before the first state.</summary>
+    public const int ProtocolVersion = 5;
     private MatchState _state;
     private readonly ulong _seed;
     private readonly string _scenario;
+    private byte[]? _matchKey; // issue #1717, see KeyedRandom.cs: secret, and absent from State, every view and every replay
     private readonly List<GameCommand> _commands = [];
     private static readonly string[] Limits = [
         "Training fixtures only. These are synthetic cards and decks, not verified Emperor tournament content.",
@@ -22,11 +24,12 @@ public sealed partial class MatchEngine
         "Not implemented: published card abilities, Border Keep filtering, Imperial Favor, cavalry, duels, dishonored cards, Rings, events, regions, spells and general nested reactions."
     ];
 
-    private MatchEngine(MatchState state, ulong seed, string scenario) { _state = state; _seed = seed; _scenario = scenario; EngineHooks.Initialize(); AssignUnitNumbers(); RecordDeckStarts(); }
+    private MatchEngine(MatchState state, ulong seed, string scenario, byte[]? matchKey = null) { _state = state; _seed = seed; _scenario = scenario; _matchKey = matchKey; EngineHooks.Initialize(); AssignUnitNumbers(); RecordDeckStarts(); }
     // Issue #1479: every setup builds the engine on its shuffled decks before filling the Provinces and drawing the opening hand, so the first engine built on a state sees the decks as the game began.
     // A copy, a test state or a continued game already carries the numbers and keeps them.
     private void RecordDeckStarts()
     {
+        if (_matchKey is not null && _state.Players.All(p => p.DynastyDeckStart == 0 && p.FateDeckStart == 0)) SealFirstDecks(); // issue #1717
         foreach (var player in _state.Players)
         {
             if (player.DynastyDeckStart == 0) player.DynastyDeckStart = player.DynastyDeck.Count;
@@ -91,9 +94,10 @@ public sealed partial class MatchEngine
     // Replay(ExportReplay()), never crosses a trust boundary itself.
     public MatchEngine Clone()
     {
-        var clone = new MatchEngine(Copy(_state), _seed, _scenario);
+        var clone = new MatchEngine(Copy(_state), _seed, _scenario, _matchKey);
         clone._commands.AddRange(_commands);
         clone._customDecks = _customDecks?.Select(CustomPractice.CopyDeck).ToArray();
+        clone._sealed = _sealed; clone._sealedRoom = _sealedRoom; // issue #1717
         return clone;
     }
 
@@ -103,12 +107,13 @@ public sealed partial class MatchEngine
 
     /// <summary>The match a replay records, played to its end. Any failure (another content version, a command the rules refuse, a different final position, or the engine failing part-way)
     /// is an <see cref="ArgumentException"/> (issue #1394, E3: one documented failure type for every caller, the server's start-up and the practice autosave among them).</summary>
-    public static MatchEngine Replay(ReplayRecord replay)
+    /// <param name="matchKey">The key of an online match (<see cref="CreateKeyedMatch"/>), which a replay does not carry.</param>
+    public static MatchEngine Replay(ReplayRecord replay, byte[]? matchKey = null)
     {
         MatchEngine engine;
         try
         {
-            engine = Setup(replay);
+            engine = Setup(replay, matchKey);
             foreach (var command in replay.Commands)
             {
                 var result = engine.Execute(command);
@@ -122,12 +127,12 @@ public sealed partial class MatchEngine
 
     /// <summary>The match a replay records, set up and before its first command (its seed, scenario or two deck snapshots, idle battle passes); for tools that step through
     /// the commands themselves. Replay is Setup and every command.</summary>
-    public static MatchEngine Setup(ReplayRecord replay)
+    public static MatchEngine Setup(ReplayRecord replay, byte[]? matchKey = null)
     {
         if (replay.ContentVersion != ContentVersion) throw new ArgumentException("Replay content version is not supported.");
         var engine = replay.Scenario == CustomPractice.Scenario
             ? replay.CustomDecks is { Length: 2 } decks ? CreateCustomMatch(replay.Seed, decks[0], decks[1]) : throw new ArgumentException("Custom replay is missing its two deck snapshots.")
-            : Create(replay.Seed, replay.Scenario);
+            : matchKey is null ? Create(replay.Seed, replay.Scenario) : CreateKeyedMatch(replay.Scenario, matchKey);
         if (replay.IdleBattlePasses) engine.AllowIdleBattlePasses(); // match setup, before the first command (issue #894)
         if (replay.RulesRevision is < 0 or > CurrentRulesRevision) throw new ArgumentException("Replay was recorded under rules this build does not know.");
         engine._state.RulesRevision = replay.RulesRevision; // issue #1489: the automatic decisions of the build that recorded it
@@ -146,15 +151,15 @@ public sealed partial class MatchEngine
         return "d1:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString())))[..32];
     }
 
-    private static MatchEngine Create(ulong seed, string scenario)
+    private static MatchEngine Create(ulong seed, string scenario, byte[]? matchKey = null)
     {
         if (scenario.StartsWith("duel-demo/", StringComparison.Ordinal)) return CreateDuelDemoState(seed, scenario[10..]);
-        if (scenario == PublishedContent.Scenario) return CreatePublished(seed, PublishedContent.Scenario, PublishedContent.Snapshot);
+        if (scenario == PublishedContent.Scenario) return CreatePublished(seed, PublishedContent.Scenario, PublishedContent.Snapshot, matchKey);
         if (scenario == PublishedContent.TestScenario) return CreatePublished(seed, PublishedContent.TestScenario, PublishedContent.TestSnapshot);
         if (scenario is not ("starter" or "economy" or DeckSearchScenario or CopyShowcaseScenario or AbilityGrantShowcaseScenario or EitherOrShowcaseScenario or OpponentPaymentShowcaseScenario)) throw new ArgumentException("Unknown scenario.");
         var state = new MatchState { Players = [new() { Id = 0, Name = "Crane", Clan = "Crane", Honor = 8 }, new() { Id = 1, Name = "Lion", Clan = "Lion", Honor = 6 }] };
-        var random = new StableRandom(seed);
-        var nextId = 0; var ids = OpaqueCardIds(seed);
+        var random = OpenRandom(seed, matchKey);
+        var nextId = 0; var ids = OpaqueCardIds(seed, matchKey);
         CardInstance Add(int owner, string definition, Zone zone, bool faceUp = false, bool bowed = false)
         {
             _ = CardCatalog.Get(definition);
@@ -181,7 +186,7 @@ public sealed partial class MatchEngine
         }
         state.RngState = random.State; // Deck search (issue #312): later shuffles continue this exact sequence.
         OrderCardsById(state);
-        var engine = new MatchEngine(state, seed, scenario);
+        var engine = new MatchEngine(state, seed, scenario, matchKey);
         foreach (var player in state.Players)
         {
             foreach (var province in player.Provinces) engine.Refill(player, province);
@@ -214,6 +219,7 @@ public sealed partial class MatchEngine
                 for (var i = 0; i < dynasty.Length; i++) state.Cards[player.DynastyDeck[i]].DefinitionId = dynasty[i];
                 for (var i = 0; i < fate.Length; i++) state.Cards[player.FateDeck[i]].DefinitionId = fate[i];
             }
+            if (matchKey is not null) engine.SealFirstDecks(); // issue #1717: this fixture edits its decks after the deal, so what was sealed is not what is there
         }
         if (scenario == AbilityGrantShowcaseScenario)
         {
@@ -258,10 +264,10 @@ public sealed partial class MatchEngine
         var turnAtStart = _state.TurnNumber;
         // Issue #1394 (E2): a command is all or nothing, including the work done after it is accepted (the after-accepted sweeps and "pass all battles", which can run further commands).
         // ExecuteOne never changes the state it starts from, so that state is the snapshot to go back to if anything after acceptance fails.
-        var before = _state; var recorded = _commands.Count;
+        var before = _state; var recorded = _commands.Count; var shuffles = _shuffled.Count;
         command = WithProvinceCardTarget(command); // issue #1533: a target named by its place ("hidden-p1-province2") is the face-down card there
         var result = ExecuteOne(command);
-        if (!result.Accepted) return result;
+        if (!result.Accepted) { _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); return result; }
         try
         {
             var swept = _state.Events.Count;
@@ -269,17 +275,18 @@ public sealed partial class MatchEngine
             AfterAcceptedFaultForTests?.Invoke(this);
             if (_state.Events.Count > swept) result = result with { Events = [.. result.Events, .. _state.Events.Skip(swept)] }; // events of the sweeps belong to this command's result too
             var finished = RunPassAllBattles(result); // "Pass all battles" (issue #628, PassAllBattles.cs)
+            SealDecks(); // issue #1717
             AfterCommandForTests?.Invoke(this);
             return finished;
         }
         catch (RuleViolation error)
         {
-            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); _paymentDiscards = [];
             return Reject(error.Message);
         }
         catch
         {
-            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _paymentDiscards = [];
+            _state = before; _commands.RemoveRange(recorded, _commands.Count - recorded); _shuffled.RemoveRange(shuffles, _shuffled.Count - shuffles); _paymentDiscards = [];
             throw;
         }
     }
@@ -2169,7 +2176,7 @@ public sealed partial class MatchEngine
         var fromDiscard = card.Zone == Zone.FateDiscard && RulebookDiscardSource("equip", command.PlayerId, command.TargetId, card); // P19 (RulebookModifiers.cs): the owner's discard pile, when a modifier allows it
         Require(card.OwnerId == command.PlayerId && (card.Zone == Zone.Hand || fromDiscard) && def.Type is CardType.Item or CardType.Follower or CardType.Spell, "Choose a supported attachment from your hand.");
         // Equip (Limited) attaches a Spell too (Mendon's ruling, issue #501): only to a Shugenja (core rules Glossary), every other restriction as for any attachment. A Spell in a battle
-        // is Equip (Battle)'s, a separate player ability with its own rules; the timing grants (Foothills Keep, Glory of the Shogun) name Weapons, Items and Followers only (EquipTimingError).
+        // is Equip (Battle)'s, a separate player ability with its own rules; the timing grants of cards in play (Foothills Keep, Glory of the Shogun) name Weapons, Items and Followers only; Practicing Kata's covers Spells (issue #1706).
         Require(def.Type != CardType.Spell || Keyword(target, "Shugenja"), "Only a Shugenja can attach a Spell.");
         // Equip (Limited) -- or, with a player-level timing grant (Foothills Keep: "Equipping Weapons is a Battle/Open action for you", TimingGrants.cs), an
         // Open equip in any player's action segment or a Battle equip: then the wielder must be a Personality at the current battlefield, not at Home.
@@ -3746,18 +3753,18 @@ public sealed partial class MatchEngine
     // opaque-id order so enumeration order carries no setup information (issue #611). Setup shuffles use the deck lists, not this order.
     private static void OrderCardsById(MatchState state) =>
         state.Cards = state.Cards.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value);
-    private static string[] OpaqueCardIds(ulong seed)
+    private static string[] OpaqueCardIds(ulong seed, byte[]? matchKey = null)
     {
         var ids = Enumerable.Range(1, 2000).Select(n => $"card-{n:D4}").ToArray();
-        new StableRandom(seed ^ 0xA5A5C0DE5EEDF00DUL).Shuffle(ids);
+        (matchKey is null ? new StableRandom(seed ^ 0xA5A5C0DE5EEDF00DUL) : (MatchRandom)new KeyedRandom(matchKey, "card numbers", 0)).Shuffle(ids);
         return ids;
     }
-    private sealed class StableRandom(ulong seed)
+    private sealed class StableRandom(ulong seed) : MatchRandom
     {
         private ulong _value = seed;
         // The generator's whole state is this one value (deck search, issue #312): persisted in
         // MatchState.RngState so a mid-game shuffle continues the exact sequence the setup shuffles started.
-        public ulong State => _value;
+        public override ulong State => _value;
         private ulong Next()
         {
             // SplitMix64; owned algorithm makes shuffles stable across .NET versions.
@@ -3765,9 +3772,6 @@ public sealed partial class MatchEngine
             z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
             return z ^ (z >> 31);
         }
-        public void Shuffle<T>(IList<T> cards)
-        {
-            for (var i = cards.Count - 1; i > 0; i--) { var j = (int)(Next() % (ulong)(i + 1)); (cards[i], cards[j]) = (cards[j], cards[i]); }
-        }
+        protected override int Below(int count) => (int)(Next() % (ulong)count);
     }
 }

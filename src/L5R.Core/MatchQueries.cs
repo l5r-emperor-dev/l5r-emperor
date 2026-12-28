@@ -67,7 +67,7 @@ public sealed partial class MatchEngine
                 FocusCount: focused.Count(c => c.Focuser == player.Id),
                 Underneath: owned.Where(c => c.Zone == Zone.Underneath).Select(c => ViewUnder(c, playerId)).ToArray())
             // Issue #1479: deck sizes are public to both seats; contents and order are not.
-            { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, HandLimit = HandLimitFor(player.Id), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
+            { DynastyDeckCount = player.DynastyDeck.Count, FateDeckCount = player.FateDeck.Count, DynastyDeckStart = player.DynastyDeckStart, FateDeckStart = player.FateDeckStart, HandLimit = HandLimitFor(player.Id), FocusSlots = FocusSlotsOf(pendingDuel, player.Id, playerId), DynastyActionTaken = player.DynastyActionTaken, WinsWhenTurnBegins = MeetsHonorVictory(player) || MeetsEnlightenmentVictory(player), PlansWithinPlansArmed = player.Id == playerId && LimitedInsteadOfOpen(player.Id) }; // issue #503: The New Foundries
         }).ToArray();
         var duel = _state.PendingDuel;
         return new(ContentVersion, _scenario, _state.Version, _state.TurnNumber, playerId, _state.ActivePlayerId, _state.PriorityPlayerId,
@@ -80,6 +80,11 @@ public sealed partial class MatchEngine
             _state.LastDuel is null ? null : Copy(_state.LastDuel), BuildPendingAttackCue(), BuildProvinceSights(playerId), BuildBattlefieldViews(), BuildHandSights(playerId)) // issue #503: hand sights
         { ReactionPresentation = BuildReactionPresentation(), HeldActions = BuildHeldActions(), ReactionOrder = BuildReactionOrderView(), PhaseOrder = _state.PhaseOrder.IsDefault ? null : [.. _state.PhaseOrder.Order], PendingProvinceOrder = BuildProvinceOrderView(playerId), PendingHarshChoices = BuildHarshChoicesView(), ActionPhaseTurnPlayerId = _state.WinnerId is null ? R1.Aside?.TurnPlayerId : null, ResolutionArea = BuildResolutionAreaView(), BattleActions = BuildBattleActionViews(playerId) }; // Plains of Otosan Uchi (issue #554); public context only, the paused effect stays engine-private.
     }
+
+    // Issue #1699: the source of a focus is public; which card it is stays private to the player who focused it until it is face up.
+    private FocusSlot[]? FocusSlotsOf(PendingDuel? duel, int playerId, int viewerId) => duel is null ? null :
+        (playerId == duel.ChallengerPlayerId ? duel.ChallengerFocused : duel.ChallengedFocused).Where(id => Card(id).Zone == Zone.Focused)
+            .Select(id => new FocusSlot(duel.FocusedFrom?.GetValueOrDefault(id), playerId == viewerId || Card(id).FaceUp ? id : null)).ToArray();
 
     // The reveal-order decision (PR #544's own contract): PUBLIC identity/prompt, options PRIVATE to the deciding
     // seat (the other seat gets an empty array and shows waiting UI instead).

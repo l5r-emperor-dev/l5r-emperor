@@ -51,6 +51,7 @@ public partial class DuelScreen : Control
         _plane = new Control(); _table.Canvas.AddChild(_plane);
         _uprights = new Control { MouseFilter = MouseFilterEnum.Ignore }; _scene.AddChild(_uprights);
         _flights = new Control { MouseFilter = MouseFilterEnum.Ignore }; _scene.AddChild(_flights);
+        _standing = new Control { MouseFilter = MouseFilterEnum.Ignore }; AddChild(_standing);
         _hud = new Control { MouseFilter = MouseFilterEnum.Ignore }; AddChild(_hud);
         CreateCinema();
         Resized += Layout; Layout();
@@ -105,7 +106,7 @@ public partial class DuelScreen : Control
         _table.Scale = Vector2.One * density;
         _table.ResizePlane(DuelCinematicStage.StageCanvas / DuelCinematicStage.Density, Math.Max(.8f, density * 1.2f));
         _table.Position = _stage.TableOffset; // after ResizePlane, which resets Position when no drawing area is given
-        _plane.Size = _table.CanvasSize; _hud.Size = size; _scene.Size = size;
+        _plane.Size = _table.CanvasSize; _hud.Size = _standing.Size = size; _scene.Size = size;
         _uprights.Position = _offset; _uprights.Scale = Vector2.One * _scale;
         ResetCamera();
         RenderCards(false); RenderActions();
@@ -134,7 +135,7 @@ public partial class DuelScreen : Control
     private void RenderActions()
     {
         if (!CinematicBusy) ClearStory();
-        RenderActionsCore(); RenderGuidance(); RefreshVerdict();
+        RenderActionsCore(); RenderStanding(); RenderGuidance(); RefreshVerdict();
         var phaseKey = $"{Snapshot?.View.LastDuel?.Id}:{Snapshot?.View.PendingDuel?.Stage}:{Snapshot?.View.PendingChoice?.Type}:{Snapshot?.View.PriorityPlayerId}:{PresentationBusy}:{CanContinue}";
         if (_phaseUiKey != phaseKey) { _phaseUiKey = phaseKey; _phaseUiClock = ReducedMotion ? .25 : 0; }
         _hud.Modulate = new Color(1, 1, 1, Ease(_phaseUiClock / .25));
@@ -157,7 +158,7 @@ public partial class DuelScreen : Control
         _status.AddThemeFontSizeOverride("font_size", Math.Max(13, (int)(19 * _scale)));
         if (stage == "Focusing")
         {
-            _status.Text = view.PriorityPlayerId == view.ViewerId ? "YOUR MOVE" : "OPPONENT’S MOVE";
+            _status.Text = view.PriorityPlayerId == view.ViewerId ? "YOUR MOVE" : DuelUi.Brush("OPPONENT’S MOVE");
             _status.AddThemeFontOverride("font", DuelUi.Heading); _status.AddThemeFontSizeOverride("font_size", Math.Max(22, (int)((view.PriorityPlayerId == view.ViewerId ? 70 : 56) * _scale)));
             ribbon.Position = _offset + new Vector2(606, 280) * _scale; ribbon.Size = new Vector2(460, 56) * _scale;
         }
@@ -172,7 +173,7 @@ public partial class DuelScreen : Control
         {
             var record = view.LastDuel;
             var outcome = result.Kind == "Refused" ? "Challenge refused" : result.WinnerId is null ? "Equal totals · both lose" : $"{(result.WinnerId == record.Challenger.Id ? record.Challenger : record.Challenged).Definition!.Name} wins";
-            _status.Text = outcome;
+            _status.Text = DuelUi.Brush(outcome);
             ribbon.Visible = !_resultArranged;
             ribbon.Position = _offset + new Vector2(644, 170) * _scale;
             ribbon.Size = new Vector2(384, 136) * _scale;

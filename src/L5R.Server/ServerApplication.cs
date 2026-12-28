@@ -1,13 +1,21 @@
+using System.Net;
 using System.Net.WebSockets;
+using System.Security.Authentication;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using Azure.Data.Tables;
+using Azure.Identity;
+using L5R.Core;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace L5R.Server;
 
 public static class ServerApplication
 {
-    public static async Task<WebApplication> BuildAsync(string[] args)
+    public static async Task<WebApplication> BuildAsync(string[] args) => await BuildAsync(args, null);
+
+    internal static async Task<WebApplication> BuildAsync(string[] args, IRoomStore? storeForTests)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -17,8 +25,21 @@ public static class ServerApplication
         });
         builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5210");
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
-        builder.Services.AddSingleton(new RoomStore(builder.Configuration["L5R:StoragePath"]
-            ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms")));
+        var storagePath = builder.Configuration["L5R:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms");
+        // Issue #1731: on Azure, matches are kept in Table Storage, reached by the web app's own identity: there is no storage password to keep.
+        if (builder.Configuration["L5R:TablesEndpoint"] is { Length: > 0 } tables)
+        {
+            if (string.IsNullOrWhiteSpace(builder.Configuration["L5R:RefereeKey"])) throw new InvalidOperationException("Set L5R:RefereeKey: a server that stores matches in Azure must keep one key across restarts.");
+            var options = new TableClientOptions();
+            // A player is waiting on every save, so a silent request is given up quickly and sent again. A repeated save cannot count twice (TableRoomStore.SaveAsync).
+            options.Retry.NetworkTimeout = TimeSpan.FromSeconds(5); options.Retry.MaxRetries = 2; options.Retry.Delay = TimeSpan.FromMilliseconds(200); options.Retry.MaxDelay = TimeSpan.FromSeconds(1);
+            var credential = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
+            builder.Services.AddSingleton<IRoomStore>(new TableRoomStore(new TableClient(new Uri(tables), "matches", credential, options)));
+        }
+        else builder.Services.AddSingleton(storeForTests ?? new RoomStore(storagePath));
+        var referee = new RefereeKey(builder.Configuration["L5R:RefereeKey"], storagePath);
+        builder.Services.AddSingleton(_ => referee); // through a factory, so the container disposes it
+        builder.Services.AddSingleton<ServerLimits>();
         builder.Services.AddSingleton<RoomManager>();
         builder.Services.AddRateLimiter(options =>
         {
@@ -32,10 +53,20 @@ public static class ServerApplication
                     QueueLimit = 0,
                     AutoReplenishment = true
                 }));
+            options.AddPolicy("connections", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = context.RequestServices.GetRequiredService<ServerLimits>().ConnectionsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
         });
 
         var app = builder.Build();
         var manager = app.Services.GetRequiredService<RoomManager>();
+        var limits = app.Services.GetRequiredService<ServerLimits>();
         await manager.LoadAsync();
         // Issue #1394 (V2): ended rooms are removed hourly, not only at start-up.
         var sweep = new PeriodicTimer(TimeSpan.FromHours(1));
@@ -45,6 +76,14 @@ public static class ServerApplication
             try { while (await sweep.WaitForNextTickAsync()) { try { await manager.SweepAsync(); } catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Room sweep failed"); } } }
             catch (ObjectDisposedException) { }
         });
+        // On App Service every visitor arrives from the front end, which adds the visitor's own address last. Only that last one is believed, and only when this setting says a
+        // front end is there: anyone can write the header.
+        if (app.Configuration.GetValue("L5R:BehindProxy", false))
+        {
+            var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor, ForwardLimit = 1 };
+            forwarded.KnownProxies.Clear(); forwarded.KnownIPNetworks.Clear();
+            app.UseForwardedHeaders(forwarded);
+        }
         app.Use(async (context, next) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -63,29 +102,47 @@ public static class ServerApplication
         {
             status = "ok",
             protocolVersion = Protocol.Version,
-            contentVersion = Protocol.ContentVersion
+            contentVersion = Protocol.ContentVersion,
+            refereeId = referee.Id // public: the game trusts it from here only when the server is on the same computer
         }, Protocol.Json));
-        app.MapPost("/rooms", async (RoomManager manager, string? scenario, CancellationToken cancellationToken)
-            => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter"), Protocol.Json, statusCode: 201))
+        app.MapPost("/rooms", async (HttpContext context, RoomManager manager, string? scenario, CancellationToken cancellationToken)
+            => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)), Protocol.Json, statusCode: 201))
             .RequireRateLimiting("room-writes");
-        app.MapPost("/rooms/{code}/join", async (string code, RoomManager manager, CancellationToken cancellationToken)
-            => Results.Json(await manager.JoinAsync(code, cancellationToken), Protocol.Json, statusCode: 201))
+        app.MapPost("/rooms/{code}/join", async (HttpContext context, string code, RoomManager manager, CancellationToken cancellationToken)
+            => Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201))
             .RequireRateLimiting("room-writes");
-        app.MapGet("/rooms/{code}/play", HandleWebSocketAsync);
+        app.MapGet("/rooms/{code}/play", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: false)).RequireRateLimiting("connections");
+        app.MapGet("/rooms/{code}/sealed", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: true)).RequireRateLimiting("connections");
         return app;
     }
 
+    private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
+
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
-        ILogger<RoomManager> logger)
+        ILogger<RoomManager> logger, ServerLimits limits, RefereeKey referee, bool isSealed)
     {
         if (!context.WebSockets.IsWebSocketRequest)
             throw new RoomException("websocket_required", "This endpoint requires a WebSocket upgrade.", 400);
         var authorization = context.Request.Headers.Authorization.ToString();
         var token = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
             ? authorization[7..].Trim() : null;
-        var seat = manager.Authorize(code, token);
-        using var socket = await context.WebSockets.AcceptWebSocketAsync();
-        using var connection = new ClientConnection(socket, seat.PlayerId);
+        var seat = await manager.AuthorizeAsync(code, token, context.RequestAborted);
+        // Issue #1729: unsealed play stays possible only on the computer the server runs on, never on a hosted server or through a proxy (whose visitors look local), and never for a seat that belongs to a device key.
+        if (!isSealed && (referee.Configured || seat.DeviceId is not null || context.Request.Headers.ContainsKey("X-Forwarded-For") || context.Connection.RemoteIpAddress is not { } address || !IPAddress.IsLoopback(address)))
+            throw new RoomException("sealed_required", "This seat must be played over a sealed connection.", 403);
+        if (isSealed && seat.DeviceId is null) throw new RoomException("device_required", "This seat was reserved without a device key.", 403);
+        using var outer = await context.WebSockets.AcceptWebSocketAsync();
+        WebSocket socket;
+        try { socket = isSealed ? await SealedConnection.AcceptAsync(outer, referee.Identity, seat.DeviceId!, context.RequestAborted) : outer; }
+        catch (Exception exception) when (exception is AuthenticationException or IOException or WebSocketException or OperationCanceledException)
+        {
+            logger.LogInformation("Refused a sealed connection to room {RoomCode}, player {PlayerId}: {Reason}", seat.RoomCode, seat.PlayerId, exception.GetType().Name);
+            return;
+        }
+        using var connection = new ClientConnection(socket, seat.PlayerId, limits);
+        var rate = new MessageRate(limits.MessagesPerTenSeconds);
         var attached = false;
         try
         {
@@ -103,6 +160,7 @@ public static class ServerApplication
                     return;
                 }
                 connection.EventDeltas = hello.EventDeltas;
+                connection.DealCommitment = hello.DealCommitment;
             }
 
             attached = true; // issue #1394 (V4): set first, so a failed attach is still detached in the finally and never left listed as connected
@@ -111,6 +169,13 @@ public static class ServerApplication
             {
                 var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);
                 if (bytes is null) break;
+                if (rate.Exceeded()) throw new RoomException("too_many_messages", "This connection sent too many messages. Reconnect to continue.", 429);
+                if (manager.AwaitsDeal(seat))
+                {
+                    ClientReveal? reveal = null;
+                    try { reveal = JsonSerializer.Deserialize<ClientReveal>(bytes, Protocol.Json); } catch (JsonException) { } // a command sent before there are cards is answered below
+                    if (reveal is { Type: "reveal" }) { await manager.RevealAsync(seat, connection, reveal.Value, context.RequestAborted); continue; }
+                }
                 CommandEnvelope? envelope;
                 try { envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json); }
                 catch (JsonException)
@@ -135,7 +200,7 @@ public static class ServerApplication
         {
             await connection.SendAsync(new ErrorMessage("error", new ServerError(exception.Code, exception.Message)));
         }
-        catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception exception) when (exception is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             logger.LogDebug("Player {PlayerId} disconnected from room {RoomCode}", seat.PlayerId, seat.RoomCode);
         }
@@ -147,7 +212,7 @@ public static class ServerApplication
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
                 try { await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Session ended", timeout.Token); }
-                catch (Exception exception) when (exception is WebSocketException or OperationCanceledException) { }
+                catch (Exception exception) when (exception is WebSocketException or IOException or OperationCanceledException) { }
             }
         }
     }

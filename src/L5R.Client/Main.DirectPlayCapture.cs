@@ -113,6 +113,25 @@ public partial class Main
             StabilizationButtons(_inspector).First(b => b.HasMeta("performer_row")).EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(4);
             SupportRequire(!PerformerStepActive, "One click on a performer row moves on");
 
+            // 4a. Issue #1692 (Mendon): a Clay Yojimbo, a Follower on a Shugenja, may be the performing Yojimbo: he is highlighted beside a Yojimbo Personality and clicked on the table.
+            CardInstance clay = null!;
+            await LoadDirectPlay(s =>
+            {
+                s.Phase = Phase.Action; SupportFixtureCard(s, 6814, 0, Zone.Home);
+                var guarded = SupportFixtureCard(s, "training-shugenja", 0, Zone.Home);
+                clay = SupportFixtureCard(s, 11332, 0, Zone.Attached); clay.AttachedTo = guarded.Id;
+                SupportFixtureCard(s, 3774, 0, Zone.Hand);
+            });
+            SelectCard(View.Players[0].Hand.Single()); await EventFrames(4);
+            if (_playPrompt is not null && ActionTextBlocks().FirstOrDefault() is { } devotionRow) { devotionRow.EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(4); }
+            SupportRequire(PerformerStepActive && PerformerClicks().Count == 2 && PerformerClicks().ContainsKey(clay.Id), "Inspired Devotion asks which Yojimbo performs, the Clay Yojimbo among them: " + string.Join(",", PerformerClicks().Keys));
+            SupportRequire(StabilizationText(_inspector).Contains("click a highlighted Personality or Follower on the table"), "The prompt says a Follower may be clicked");
+            var clayTile = _tiles.Single(t => t.Card.Id == clay.Id);
+            SupportRequire(clayTile.LegalTarget, "The Clay Yojimbo is not highlighted on the table");
+            await SupportCapture("-clay-yojimbo");
+            await SupportClick(clayTile, reachable: true); await EventFrames(6);
+            SupportRequire(_chosen?.Command?.PerformerId == clay.Id && !PerformerStepActive, "Clicking the Clay Yojimbo chooses him as the performer");
+
             // 4b. Issue #1004, the choosing flow end to end with The Sound of Thunder: performer, then target, one question at a time; the summary appears once both are answered; Back undoes the last answer.
             CardInstance foe = null!;
             await LoadDirectPlay(s =>

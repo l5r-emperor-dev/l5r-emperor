@@ -9,6 +9,15 @@ using Microsoft.AspNetCore.Builder;
 var cases = new (string Name, Func<Task> Test)[]
 {
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
+    ("a sealed seat plays across a restart, and nothing of the game is readable between the two ends (issue #1729)", SealedConnectionTests.PlaysUnreadably),
+    ("a false referee, another device's key, a token without its key and unsealed play on a hosted server are refused (issue #1729)", SealedConnectionTests.Refusals),
+    ("both players' values make the deal, neither sees the other's before giving their own, and a restart in the middle loses nothing (issue #1717)", FairDealTests.Deals),
+    ("a changed commitment, a wrong or early value and a player without a commitment are refused, and nothing is dealt (issue #1717)", FairDealTests.Refusals),
+    ("the server refuses new matches when it is full or at its daily limit, and matches in progress go on (issue #1723)", ServerLimitsTests.NewMatches),
+    ("a flood of messages or connections is cut off, by the visitor's own address behind a front end (issue #1723)", ServerLimitsTests.Floods),
+    ("matches kept in table storage come back exactly, belong to one copy of the server at a time, and are removed completely (issue #1731)", TableRoomStoreTests.Store),
+    ("a match moves to a new copy of the server without losing a move, and a match created by another copy is found (issue #1731)", TableRoomStoreTests.TwoServers),
+    ("a move whose save got no answer is neither lost nor played twice (issue #1731)", TableRoomStoreTests.UnansweredSaves),
     ("duplicate commands, stale versions and recovery across restart", IdempotencyAndRecovery),
     ("concurrent commands serialize into exactly one accepted change", ConcurrentCommands),
     ("persistence failures leave gameplay unchanged", PersistenceRollback),
@@ -323,13 +332,16 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
     {
         var hostToken = "host-token-" + seed; var guestToken = "guest-token-" + seed; const string room = "SRCHTEST";
         static string HashToken(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
-        var journal = MatchEngine.CreateDeckSearchShowcase(seed); var reference = MatchEngine.CreateDeckSearchShowcase(seed);
+        // Issue #1717: one of the seeds plays as online matches now do, from a secret key.
+        var key = seed == 33 ? System.Security.Cryptography.SHA256.HashData("a match key"u8) : null;
+        MatchEngine Deal() => key is null ? MatchEngine.CreateDeckSearchShowcase(seed) : MatchEngine.CreateKeyedMatch(MatchEngine.DeckSearchScenario, key);
+        var journal = Deal(); var reference = Deal();
         var shizuka = journal.State.Cards.Values.First(c => c.OwnerId == 0 && c.DefinitionId == "oracle-l5r-10292").Id;
         foreach (var engine in new[] { journal, reference })
             foreach (var command in new[] { new GameCommand("useAbility", 0, 0, shizuka, AbilityId: "shizuka-search"), new GameCommand("chooseSearchDeck", 0, 1, Choice: "Fate"), new GameCommand("selectSearchCard", 0, 2, Choice: "training-terrain") })
                 if (!engine.Execute(command).Accepted) throw new InvalidOperationException("Setup command rejected: " + command.Type);
         var store = new RoomStore(storage);
-        await store.SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), [], key));
 
         JsonElement[] latest = new JsonElement[2];
         async Task Connect(TestServer server, ClientWebSocket[] sockets)
@@ -348,7 +360,7 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             Check(reply.GetProperty("accepted").GetBoolean(), $"The server rejected {command.Type}: {reply.GetRawText()}");
             var sequence = reply.GetProperty("sequence").GetInt64();
             for (var s = 0; s < 2; s++) latest[s] = await ReadLargeTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == sequence);
-            var mirrored = reference.Execute(command.BindToSeat(seat, reference.Version));
+            var mirrored = reference.Execute(JsonSerializer.Deserialize<GameCommand>(reference.NamesInside(JsonSerializer.Serialize(command.BindToSeat(seat, reference.Version))))!); // issue #1717: players use other card numbers
             Check(mirrored.Accepted && mirrored.Version == sequence, "The reference match rejected what the server accepted: " + mirrored.Error);
         }
         static string? Pick(IEnumerable<(string Type, bool Enabled)> actions) => actions.Where(a => a.Enabled).Select(a => a.Type).FirstOrDefault(t => t == "endDynasty") ?? actions.Where(a => a.Enabled).Select(a => a.Type).FirstOrDefault(t => t is "pass" or "discardHand");
@@ -365,7 +377,8 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             Check(host.GetProperty("shownCards").GetArrayLength() == 1 && guest.GetProperty("shownCards").GetArrayLength() == 1
                 && host.GetProperty("shownCards").GetRawText() == guest.GetProperty("shownCards").GetRawText(), "The shown-cards record is public and recovered");
             var foundId = reference.State.Players[0].Hand.Select(id => reference.State.Cards[id]).Single(c => c.DefinitionId == "training-terrain").Id;
-            Check(!latest[1].GetRawText().Contains('"' + foundId + '"', StringComparison.Ordinal), "The recovered opponent envelope holds no id of the hand card that was found");
+            Check(latest[0].GetRawText().Contains('"' + reference.NamesOutside(foundId) + '"', StringComparison.Ordinal), "The searcher sees the card that was found");
+            Check(!latest[1].GetRawText().Contains('"' + reference.NamesOutside(foundId) + '"', StringComparison.Ordinal) && !latest[1].GetRawText().Contains('"' + foundId + '"', StringComparison.Ordinal), "The recovered opponent envelope holds no id of the hand card that was found");
             Check(!latest[1].GetRawText().Contains("rngState", StringComparison.OrdinalIgnoreCase), "No generator state on the wire");
             var actionTypes = latest[0].GetProperty("actions").EnumerateArray().Where(a => a.GetProperty("enabled").GetBoolean()).Select(a => a.GetProperty("type").GetString()).ToArray();
             Check(actionTypes.Contains("chooseSearchDiscard") && actionTypes.All(t => t is "chooseSearchDiscard" or "concede"), "The recovered searcher is offered exactly the discard choice");
@@ -393,9 +406,9 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             }
             Check(latest[0].GetProperty("view").GetProperty("activePlayerId").GetInt32() == 1, "Player 0's turn ended");
             var serverHand = latest[0].GetProperty("view").GetProperty("players")[0].GetProperty("hand").EnumerateArray().Select(c => c.GetProperty("id").GetString()).ToArray();
-            var referenceHand = reference.GetView(0).Players[0].Hand.Select(c => c.Id).ToArray();
+            var referenceHand = reference.GetView(0).Players[0].Hand.Select(c => reference.NamesOutside(c.Id)).ToArray();
             Check(serverHand.SequenceEqual(referenceHand), $"Seed {seed}: the cards drawn from the shuffled Fate deck differ after a restart");
-            Check(latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(reference.GetView(0).Events, Protocol.Json), "The public event log survives the restart unchanged");
+            Check(latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(EventsOutside(reference, reference.GetView(0)).Events, Protocol.Json), "The public event log survives the restart unchanged");
             foreach (var socket in sockets) socket.Dispose();
         }
     }
@@ -522,13 +535,15 @@ static async Task DesyncSoak()
         await using var server = await TestServer.StartAsync(storage);
         var host = await server.CreateAsync(); var guest = await server.JoinAsync(host.RoomCode);
         using var sockets = new DisposableSockets(await server.ConnectAsync(host), await server.ConnectAsync(guest));
-        var latest = new StateMessage?[2];
+        var latest = new StateMessage?[2]; SealedTable[] tables = [new(host.RoomCode, 0), new(host.RoomCode, 1)];
         async Task Refresh(long sequence)
         {
             for (var seat = 0; seat < 2; seat++)
             {
                 var element = await ReadTypeAsync(sockets[seat], "state", state => state.GetProperty("sequence").GetInt64() >= sequence);
                 latest[seat] = element.Deserialize<StateMessage>(Protocol.Json) ?? throw new InvalidOperationException("Empty state message.");
+                var problem = tables[seat].Problem(latest[seat]!.Seals, latest[seat]!.Openings, element.GetProperty("view")); // issue #1717: every card shown in the whole match is proved
+                Check(problem is null, $"Seat {seat} cannot accept the cards at {sequence}: {problem}");
             }
         }
         await Refresh(0);
@@ -536,13 +551,13 @@ static async Task DesyncSoak()
         async Task CompareWithReplay()
         {
             var room = (await new RoomStore(storage).LoadAllAsync()).Single(r => r.RoomCode == host.RoomCode);
-            var engine = MatchEngine.Replay(room.Replay);
+            var engine = MatchEngine.Replay(room.Replay, room.MatchKey);
             for (var seat = 0; seat < 2; seat++)
             {
                 var wire = latest[seat]!;
-                Check(JsonSerializer.Serialize(wire.View, Protocol.Json) == JsonSerializer.Serialize(engine.GetView(seat), Protocol.Json), $"After {accepted} commands the view seat {seat} received differs from the authoritative engine's.");
+                Check(JsonSerializer.Serialize(wire.View, Protocol.Json) == engine.NamesOutside(JsonSerializer.Serialize(EventsOutside(engine, engine.GetView(seat)), Protocol.Json)), $"After {accepted} commands the view seat {seat} received differs from the authoritative engine's.");
                 var expectedActions = engine.QueryActions(seat).Select(AvailableAction.FromCore).ToArray();
-                Check(JsonSerializer.Serialize(wire.Actions, Protocol.Json) == JsonSerializer.Serialize(expectedActions, Protocol.Json), $"After {accepted} commands the action list seat {seat} received differs from the authoritative engine's.");
+                Check(JsonSerializer.Serialize(wire.Actions, Protocol.Json) == engine.NamesOutside(JsonSerializer.Serialize(expectedActions, Protocol.Json)), $"After {accepted} commands the action list seat {seat} received differs from the authoritative engine's.");
             }
             checkpoints++;
         }
@@ -568,6 +583,9 @@ static async Task DesyncSoak()
     }
     finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
 }
+
+// Issue #1717: an event keeps the card numbers of its own time, so a card shuffled into a deck afterwards cannot be found through the log.
+static MatchView EventsOutside(MatchEngine engine, MatchView view) => view with { Events = [.. view.Events.Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] };
 
 static void VerifyPrivacy(JsonElement state, int playerId)
 {
@@ -619,12 +637,13 @@ static Task<JsonElement> ReadTypeAsync(ClientWebSocket socket, string type, Func
 sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : IAsyncDisposable
 {
     public HttpClient Http { get; } = new() { BaseAddress = new Uri(app.Urls.Single()), Timeout = TimeSpan.FromSeconds(10) };
-    public static async Task<TestServer> StartAsync(string? storage = null)
+    public static async Task<TestServer> StartAsync(string? storage = null, string? refereeKey = null, IRoomStore? store = null, params string[] settings)
     {
         var owns = storage is null;
         storage ??= Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
         var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
-            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical"]);
+            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical",
+            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. settings], store);
         await app.StartAsync();
         return new TestServer(app, storage, owns);
     }

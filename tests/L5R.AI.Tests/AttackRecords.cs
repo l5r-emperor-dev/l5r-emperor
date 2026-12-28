@@ -51,12 +51,28 @@ internal static class AttackRecords
                 openTurn = v.TurnNumber; var asked = game;
                 open = new()
                 {
-                    ["game"] = name, ["i"] = i, ["turn"] = v.TurnNumber, ["declared"] = c.Type == "declareAttack", ["sent"] = 0, ["at"] = 0, ["infantryStep"] = 0,
-                    ["myHonor"] = me.Honor, ["theirHonor"] = them.Honor, ["myProvinces"] = me.Provinces.Count(p => !p.Destroyed), ["theirProvinces"] = them.Provinces.Count(p => !p.Destroyed),
-                    ["myForces"] = mine, ["theirForces"] = theirs, ["myUnits"] = Units(me).Length, ["theirUnits"] = Units(them).Length, ["theirAll"] = Units(them).Sum(u => Force(them, u, true)),
-                    ["myHand"] = me.HandCount, ["theirHand"] = them.HandCount, ["strengths"] = them.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).Order().ToArray(),
+                    ["game"] = name,
+                    ["i"] = i,
+                    ["turn"] = v.TurnNumber,
+                    ["declared"] = c.Type == "declareAttack",
+                    ["sent"] = 0,
+                    ["at"] = 0,
+                    ["infantryStep"] = 0,
+                    ["myHonor"] = me.Honor,
+                    ["theirHonor"] = them.Honor,
+                    ["myProvinces"] = me.Provinces.Count(p => !p.Destroyed),
+                    ["theirProvinces"] = them.Provinces.Count(p => !p.Destroyed),
+                    ["myForces"] = mine,
+                    ["theirForces"] = theirs,
+                    ["myUnits"] = Units(me).Length,
+                    ["theirUnits"] = Units(them).Length,
+                    ["theirAll"] = Units(them).Sum(u => Force(them, u, true)),
+                    ["myHand"] = me.HandCount,
+                    ["theirHand"] = them.HandCount,
+                    ["strengths"] = them.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).Order().ToArray(),
                     ["myStrengths"] = me.Provinces.Where(p => !p.Destroyed).Select(p => p.Strength).Order().ToArray(),
-                    ["myFaceUp"] = me.Provinces.Count(p => !p.Destroyed && p.Card?.Definition?.Type == CardType.Personality), ["theirFaceUp"] = them.Provinces.Count(p => !p.Destroyed && p.Card?.Definition?.Type == CardType.Personality)
+                    ["myFaceUp"] = me.Provinces.Count(p => !p.Destroyed && p.Card?.Definition?.Type == CardType.Personality),
+                    ["theirFaceUp"] = them.Provinces.Count(p => !p.Destroyed && p.Card?.Definition?.Type == CardType.Personality)
                 };
                 if (mine.Length > 0) foreach (var (label, make) in Arms)
                 {

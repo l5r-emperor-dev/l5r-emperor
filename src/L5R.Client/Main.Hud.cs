@@ -11,7 +11,7 @@ public partial class Main
     /// <summary>What one player's plaque shows, plus a key of everything it is built from. A plaque is about 40 nodes, mostly text, and every command rebuilt both, so a plaque whose key has not changed is kept.</summary>
     private (int Production, string Turn, string Action, bool Acting, bool TurnOwner, string Key) PlaqueFacts(PlayerView player)
     {
-        var production = player.Home.Concat(player.Army).Append(player.Stronghold).Where(c => !c.Bowed).Sum(c => Production(c, player));
+        var production = AvailableGold(player);
         var own = player.Id == View.ViewerId;
         var turn = View.WinnerId is int winner ? (winner == player.Id ? "VICTORY" : "MATCH ENDED") :
             EventDecisionActive && View.PendingChoice!.PlayerId == player.Id ? (own ? "YOUR DECISION" : "OPPONENT DECIDING") :
@@ -22,6 +22,9 @@ public partial class Main
         var key = $"{player.Clan}|{player.Honor}|{production}|{View.FavorPlayerId == player.Id}|{action}|{turn}|{acting}|{turnOwner}|{ClanPlaque.DescribeHand(player.HandCount, player.HandLimit)}|{player.HandLimit?.Maximum}|{_reducedMotion}";
         return (production, turn, action, acting, turnOwner, key);
     }
+
+    /// <summary>The Gold a placard shows: what the player's unbowed cards would produce now.</summary>
+    internal static int AvailableGold(PlayerView player) => player.Home.Concat(player.Army).Append(player.Stronghold).Where(c => !c.Bowed).Sum(c => Production(c, player));
 
     private void RenderClanHud()
     {

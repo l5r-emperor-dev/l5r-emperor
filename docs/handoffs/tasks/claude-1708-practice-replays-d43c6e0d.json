@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "24 practice games (2026-12-04 to 2026-12-27) added; corpus 199. ReplayCheck --decks now shows what the 36 remaining Strongholds need instead of the first set of 16. The Highlander holdout and benchmark count only games against Conan, exported before the 2026-12-25 ladder change.",
+  "validation": "check_replays.py: 199 plain. ReplayCheck: 199 rebuilt, every card and move legal. holdout.py --refresh and benchmark.py run. tools/content Python tests pass.",
+  "remaining": "Notes on the new games are empty until Mendon gives any.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1708",
+  "branch": "claude/1708-practice-replays",
+  "updated": "2026-12-27T22:30:05.748143+00:00"
+}

@@ -96,7 +96,9 @@
       "Focus": 4,
       "Abilities": [
         "w835-duty-discount",
-        "w835-duty-full"
+        "w835-duty-full",
+        "w835-duty-attach-discount",
+        "w835-duty-attach"
       ],
       "Effect": "none"
     },

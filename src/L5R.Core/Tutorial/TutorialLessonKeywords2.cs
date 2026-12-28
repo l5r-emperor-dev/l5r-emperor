@@ -65,7 +65,7 @@ internal static class TutorialLessonKeywords2
             highlight: Own(TutorialCards.TravelingPeddler)),
         Note("loyal", "Loyal", "The last of the three is Loyal. Isawa Sanetomo has it. She appears in your Provinces and in the Dragon player's. A Loyal Personality will only join a player who shares her Clan alignment: she is Phoenix Clan, so you may recruit her and the Dragon player may not.",
             highlight: All(Own(TutorialCards.IsawaSanetomo), Foe(TutorialCards.IsawaSanetomo))),
-        Note("loyal-control", "Loyal and control", "Loyal only governs recruiting. Once a Loyal Personality is in play, control over her may change like any other Personality: if the Dragon player were able to take control of Sanetomo with an action, Loyal would not prevent her from joining them.",
+        Note("loyal-control", "Loyal and control", "Loyal also applies once she is in play. Some actions take control of another player's Personality, but a Loyal Personality will not change control to a player who does not share her Clan alignment: if the Dragon player tried to take control of Sanetomo with an action, she would stay with you.",
             highlight: Own(TutorialCards.IsawaSanetomo)),
         Note("sensei", "Sensei", "A note on Sensei. Sanetomo is a Sensei Personality. Sensei is not a functional keyword, but every Sensei Personality's own text says: \"After [he or she] enters play: Discard all your other Sensei Personalities.\"\n\nSo bringing in a Sensei Personality usually discards any other Sensei Personality you control, other copies of the same card included. It works much like a new Celestial replacing your old one.",
             then: c => c.Reset(DestinedTable, DestinedOpening), highlight: Own(TutorialCards.IsawaSanetomo)),

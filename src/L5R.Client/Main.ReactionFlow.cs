@@ -122,10 +122,11 @@ public partial class Main
                     actions.AddChild(Palette.Wrapped(source.Definition.Name, 21, Palette.Gold));
                     // Issue #1380: a focused Reaction is one entry, however many cards Core lists it for; its pane asks which.
                     // Issue #1388: a choice of player with Core's default (Words Have Strength: the opponent) is one entry, the default; its draft lets the player choose the other.
-                    foreach (var option in group.Where((o, i) => (o.Focus is null || group.Take(i).All(p => p.Focus is null || p.Command?.AbilityId != o.Command?.AbilityId))
+                    foreach (var option in group.Where((o, i) => group.Take(i).All(p => ModalAbility(o) is null || ReactionPlayId(p) != ReactionPlayId(o)) /* issue #1706: Izuna's three keywords are one Reaction */
+                        && (o.Focus is null || group.Take(i).All(p => p.Focus is null || p.Command?.AbilityId != o.Command?.AbilityId))
                         && !(o.Command?.TargetPlayerId is not null && !o.Default && !NamesItsPlayer(o) /* Core's outcome labels (Armor of the Heavens) are each a complete choice */ && group.Any(p => p.Default && p.Command is { } c && c.AbilityId == o.Command.AbilityId && c.PerformerId == o.Command.PerformerId))))
                     {
-                        if ((option.Focus is null ? Placard(option) : FlowLabel(option)) is var caption && caption != ReactionOptionLabel(option)) actions.AddChild(Palette.Wrapped(caption, 15, Palette.PaperDim)); // issue #1240: not twice when the button already says it
+                        if ((option.Focus is null ? Placard(option, UnchosenModeLabel(option)) : FlowLabel(option)) is var caption && caption != ReactionOptionLabel(option)) actions.AddChild(Palette.Wrapped(caption, 15, Palette.PaperDim)); // issue #1240: not twice when the button already says it
                         AddAction(actions, option);
                         if (!option.Enabled && option.Reason is { } reason)
                             actions.AddChild(Palette.Wrapped(reason, 14, Palette.PaperDim));
@@ -176,7 +177,7 @@ public partial class Main
             || !Actions.Any(a => !ReferenceEquals(a, option) && a.Enabled && a.CardId == option.CardId && a.Type == option.Type && a.Command?.AbilityId == command.AbilityId));
 
     private int OwnUsableReactions() => Actions.Where(a => a.Enabled && a.Command is not null && a.Type is "useAbility" or "playStrategy" or "equip")
-        .Select(a => (a.CardId, a.Command!.AbilityId)).Distinct().Count();
+        .Select(a => (a.CardId, ReactionPlayId(a))).Distinct().Count();
 
     private string PassLabel(string label) => label.StartsWith(MatchEngine.PassReactionLabel, StringComparison.Ordinal) && OwnUsableReactions() >= 2
         ? "Pass Reactions" + label[MatchEngine.PassReactionLabel.Length..] : label;
@@ -286,7 +287,7 @@ public partial class Main
     private void SelectReactionSource(ActionOption option)
     {
         if (View.ReactionPresentation is not null && option.CardId is { } id &&
-            option.Type is "useAbility" or "playStrategy" or "equip") _selected = FindCard(id);
+            option.Type is "useAbility" or "playStrategy" or "equip") { KeepReactionTargetPick(option); _selected = FindCard(id); }
     }
 
     private ActionOption[] ReactionPerformerOptions() => ReactionFlowOwnsControls && !_reviewingAlternativeCost &&

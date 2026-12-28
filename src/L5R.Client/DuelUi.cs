@@ -7,6 +7,8 @@ internal static class DuelUi
 {
     private static Font Body => GD.Load<FontFile>("res://Art/Fonts/Caudex-Regular.ttf");
     internal static Font Heading => GD.Load<FontFile>("res://Art/Fonts/MusashiBrush.otf");
+    /// <summary>The brush font has no curly apostrophe and leaves a wide gap in its place; its straight one is drawn and kerned (issue #1699).</summary>
+    internal static string Brush(string text) => text.Replace('’', '\'');
     internal static Font Prompt => GD.Load<FontFile>("res://Art/Fonts/Satoshi-Bold.otf");
     internal static Font UiHeading => GD.Load<FontFile>("res://Art/Fonts/WeatheredQuill-Regular.ttf");
 
@@ -49,7 +51,7 @@ internal static class DuelUi
     }
     public static Label Text(string text, int size = 16, Color? color = null, bool title = false)
     {
-        var label = Palette.Text(text, size, color, title); label.AddThemeFontOverride("font", title ? Heading : Body); return label;
+        var label = Palette.Text(title ? Brush(text) : text, size, color, title); label.AddThemeFontOverride("font", title ? Heading : Body); return label;
     }
     public static Label Wrapped(string text, int size = 16, Color? color = null)
     {

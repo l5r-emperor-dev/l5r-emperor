@@ -2264,7 +2264,7 @@ public static class AbilityCatalog
         ["ceaseless-vigil-focus"] = new("FocusEffect", "As a Focus Effect: After this duel ends, straighten a Personality", "none"),
         // The scan prints "Choose your performing Yojimbo" (the catalogue "Target your performing Yojimbo"): a performer, so no reaction window opens for him.
         ["ceaseless-vigil-watch"] = new("BattleOrOpen", "Choose your performing Yojimbo: The next time (this turn) another player's action would target one of your Personalities, it targets the Yojimbo instead, if legal. You may take an additional action", "none",
-            Performer: "own-personality-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"]),
+            Performer: "own-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"]),
         ["ruthless-onslaught-watch"] = new("Battle", "Choose your performing Personality: The next time this battle another player's Battle action would target one of your cards, it targets your performer, if legal. If he has 7 or more base Force, you may take an additional Battle action", "none",
             Performer: "own-personality-at-battle"),
         ["metsubushi-attack"] = new("Battle", "Choose your performing unbowed Ninja: Ranged 4 Attack. The next time this battle the enemy leader takes a Battle action, if it can legally target the Ninja, it must target him", "attack",
@@ -2861,7 +2861,7 @@ public static class AbilityCatalog
         // costs but reducing his Gold cost to enter play by your Yojimbo's base Gold Cost plus 1." -- Goju Plot's own shape (a Sacrifice-performer cost, GoldCostRule.TargetRecruit(minusPerformerCost)), read off the performer's
         // PRINTED Gold Cost (StatBase), plus the extra 1 (modifier -1, never below 0); the recruit enters at home (an Open action has no battlefield).
         ["yojimbos-duty-recruit"] = new("Open", "Destroy your performing Yojimbo and target your discarded Courtier or Shugenja: Recruit him, paying less Gold equal to your Yojimbo's printed Gold Cost plus 1",
-            "own-discarded-courtier-or-shugenja", Performer: "own-personality-with-keyword", RequiredKeywords: ["Yojimbo"],
+            "own-discarded-courtier-or-shugenja", Performer: "own-unit-card-with-keyword", RequiredKeywords: ["Yojimbo"],
             Cost: GoldCostRule.TargetRecruit(-1, floor: 0, minusPerformerCost: true) with { StatBase = true }, Costs: [new(CostVerbs.Sacrifice, CostSubject.Performer)]),
         // "Battle/Open: Choose your performing Personality: Straighten him. You may take an additional action appropriate to this phase." -- Shinjo Katsuo's own
         // straighten-plus-additional-action shape (katsuo-straighten); the Action-phase grant is consumed by a Limited/Open action (issue #453 batch 4).
@@ -2990,7 +2990,7 @@ public static class AbilityCatalog
         // Lessons Never Forgotten (oracle-l5r-9914): "Battle: Choose your performing unbowed Yojimbo: Melee 4 Attack. If you own a dead Courtier or Shugenja, you may target and destroy an
         // attachment." -- the Attack, then (inline or after its reaction window) the optional second target chosen from the attachments at the battlefield (ShadowsEmbraceBatch3.cs).
         ["lessons-never-forgotten-attack"] = new("Battle", "Choose your performing unbowed Yojimbo: Melee 4 Attack. If you own a dead Courtier or Shugenja, you may target and destroy an attachment", "attack",
-            Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Yojimbo"]),
+            Performer: "own-unbowed-unit-card-with-keyword-at-battle", RequiredKeywords: ["Yojimbo"]),
         // Methodical Questioning (oracle-l5r-9915, keywords Dark Virtue, Knowledge): "Limited: Choose your performing unbowed Samurai and you may bow him: He interrogates a witness. Look at
         // the top 3 cards of any Fate deck. Put them back in any order. If you bowed your Samurai, put this card into your hand from your discard pile before this turn ends." -- Signs and
         // Portents' own any-Fate-deck look without its discard (DeckLook.cs); the optional bow is the choice between two ids sharing one use, the bowing one also returning the card to hand
@@ -4645,6 +4645,11 @@ public sealed partial class MatchEngine
     private bool AtAnyLocation(CardInstance card) =>
         card.Zone == Zone.Home || card.Zone == Zone.Battlefield && card.ProvinceIndex is int p && _state.UnresolvedBattlefields.Contains(p);
     private bool HasHalls(int owner) => Definition(Card(Player(owner).StrongholdId)).Effect == "halls-memory";
+    /// <summary>A Personality or Follower in play with every keyword the ability asks of its performer (issue #1692). A game recorded before RulesRevision 20 keeps Personalities only.</summary>
+    private bool IsUnitCardWithKeywords(CardInstance card, AbilityDefinition ability) =>
+        IsUnitCardForKeyword(card) && InPlay(card) && HasKeywords(card, ability.RequiredKeywords);
+    private bool IsUnitCardForKeyword(CardInstance card) =>
+        Definition(card).Type == CardType.Personality || Definition(card).Type == CardType.Follower && _state.RulesRevision >= 20;
     private bool ControlsKeyword(int owner, string keyword) => _state.Cards.Values.Any(c => c.OwnerId == owner && InPlay(c) && Keyword(c, keyword));
     // Unique/Singular (issue #202): both restrict simultaneous in-play copies of the SAME-NAMED card
     // (any printing -- an Experienced overlay counts as the same card as its base) to one per
@@ -5473,7 +5478,9 @@ public sealed partial class MatchEngine
     // very method for a copy of the ability whose Target is that slot's category -- so every category keeps its one definition here.
     // Reactions that print "choose your performing X at the current battlefield" (Grateful Reward): a Reaction is not a Battle action, so the generic performer category would let an X
     // at home perform it, although the text names the location (issue #833). Watchers in the Dark names it too but uses its own explicit-at-battle category.
-    private static bool PerformerMustBeAtCurrentBattlefield(string abilityId) => abilityId == "grateful-reward-create";
+    // Stockpiled Resources and Surrounded! print the same words (issue #1712); a game recorded before rules revision 23 keeps the performer at home.
+    private bool PerformerMustBeAtCurrentBattlefield(string abilityId) => abilityId == "grateful-reward-create"
+        || _state.RulesRevision >= 23 && abilityId is "stockpiled-attach" or "stockpiled-attach-commander" or EmperorP2Abilities.SurroundedRecon;
 
     // Issue #890: the validator returns the first reason it refuses (null when the command is legal) so the action listing, which asks about hundreds of commands per
     // decision and finds most of them illegal, does not pay for an exception each time. Checks still inside a try body or a helper that throws are caught below, so the
@@ -6108,6 +6115,11 @@ public sealed partial class MatchEngine
                 "own-unbowed-personality-with-keyword-at-any-location" => Definition(performer).Type == CardType.Personality && !performer.Bowed &&
                     HasKeywords(performer, ability.RequiredKeywords) && (!actingAsBattle || AtAnyLocation(performer)),
                 // Hibernation: "your performing Nonhuman" -- an unbowed Personality or Follower in play with the keyword, wherever it is.
+                // "Your performing Yojimbo" (issue #1692): a keyword with no card type named. Only Personalities and Followers perform actions (CR, Perform), so either may be
+                // chosen; a card that prints "Yojimbo Personality" keeps the Personality categories. The listing twins are in the performer listing below.
+                "own-unit-card-with-keyword" => IsUnitCardWithKeywords(performer, ability),
+                "own-unit-card-with-keyword-at-battle" => IsUnitCardWithKeywords(performer, ability) && (!actingAsBattle || AtBattle(performer)),
+                "own-unbowed-unit-card-with-keyword-at-battle" => IsUnitCardWithKeywords(performer, ability) && !performer.Bowed && (!actingAsBattle || AtBattle(performer)),
                 "own-unbowed-unit-with-keyword" => Definition(performer).Type is CardType.Personality or CardType.Follower && InPlay(performer) && !performer.Bowed && HasKeywords(performer, ability.RequiredKeywords),
                 // On the Hunt: "your performing Samurai with an attachment" (any bow state, at any location: the action is an Open one).
                 "own-samurai-with-attachment" => Definition(performer).Type == CardType.Personality && Keyword(performer, "Samurai") && HasAttachments(performer),
@@ -6224,7 +6236,7 @@ public sealed partial class MatchEngine
                 // -- no unbowed qualifier, no keyword gate. own-personality's own at-battle variant,
                 // which did not exist yet (every prior "at battle, no other restriction" Performer also
                 // carried either "unbowed" or a keyword gate).
-                "own-personality-at-battle" => Definition(performer).Type == CardType.Personality && InPlay(performer) && (!actingAsBattle || AtBattle(performer)), // in play (issue #1114: Megumi's Guidance's Open)
+                "own-personality-at-battle" => Definition(performer).Type == CardType.Personality && InPlay(performer) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(performer)), // in play (issue #1114: Megumi's Guidance's Open)
                 // Kensai's Blade (Emperor Edition remaining-cards pass, issue #492 group G): "choose your performing Personality at the current battlefield" on a Reaction (never acting as Battle), so the location is checked explicitly.
                 "own-personality-explicitly-at-battle" => Definition(performer).Type == CardType.Personality && AtBattle(performer),
                 // Consuming Weakness (oracle-l5r-1467, issue #295): own-unbowed-spider-personality-at-
@@ -11559,6 +11571,9 @@ public sealed partial class MatchEngine
                     _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && !c.Bowed && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-personality-with-keyword-at-any-location" =>
                     _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && !c.Bowed && (!actingAsBattle || AtAnyLocation(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-unit-card-with-keyword" or "own-unit-card-with-keyword-at-battle" or "own-unbowed-unit-card-with-keyword-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId
+                    && IsUnitCardWithKeywords(c, ability) && (ability.Performer != "own-unbowed-unit-card-with-keyword-at-battle" || !c.Bowed)
+                    && (ability.Performer == "own-unit-card-with-keyword" || !actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-unit-with-keyword" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type is CardType.Personality or CardType.Follower && !c.Bowed && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-samurai-with-attachment" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && Keyword(c, "Samurai") && HasAttachments(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-wielder" => source is { Zone: Zone.Attached, AttachedTo: { } wielderId } ? [wielderId] : [],
@@ -11597,7 +11612,7 @@ public sealed partial class MatchEngine
                     && (Definition(c).Type == CardType.Personality || Definition(c).Type == CardType.Follower && c.Zone == Zone.Attached)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-weapon-of-source" => _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone == Zone.Attached && c.AttachedTo == source?.Id && !c.Bowed && Definition(c).Type == CardType.Item && Keyword(c, "Weapon")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-unit-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type is CardType.Personality or CardType.Follower && !c.Bowed && AtBattle(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
-                "own-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && InPlay(c) && (!actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && InPlay(c) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-personality-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && AtBattle(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(), // Kensai's Blade (issue #492 group G)
                 "own-shadowlands-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && HasClanAffiliation(c, "Shadowlands") && (!actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-personality-with-fire-token-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && AtBattle(c) && HasToken(c, "Fire")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
