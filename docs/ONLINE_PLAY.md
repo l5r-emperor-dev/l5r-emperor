@@ -143,15 +143,17 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 | Piece | Where |
 |---|---|
-| Referee | The Azure server already available in US West, with a persistent disk |
+| Referee | Azure, US West: a small Linux virtual machine with a persistent disk (recommended; see below) |
 | Signing key, recordings | Key vault and object storage |
 | DNS, downloads, sign-in and lobby pages | Cloudflare |
 
 - **Game traffic goes straight to the referee.** Cloudflare's proxy decrypts what passes through it, so decks and moves do not use it. The cost is that the server's address is public.
+- **Virtual machine or App Service: not decided.** A Basic App Service plan (one core, 1.75 GB) has the capacity and supports WebSockets, a persistent folder and free certificates, with less upkeep. Three things count against it for real matches: [TLS ends at Microsoft's front end](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container), not in our server; its persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux), and every action is saved before it is confirmed; and a restart after a configuration change can briefly run two copies, while a match must live in one. It is suitable for the early test.
+- **Capacity:** the engine and card data took 105 MB of memory before any match, and each match in progress about 0.3 MB. A command, including both players' views, took about 25 ms of processor time on the development machine (12 recorded games). Processor time, not memory, sets the limit; the load test finds the real figure.
 - Azure Container Apps does not suit this: a match must live in exactly one process, and [replica counts there are a target, not a guarantee](https://learn.microsoft.com/en-us/azure/container-apps/scale-app). Cloudflare Containers have [temporary disks by default](https://developers.cloudflare.com/containers/).
 - Releases wait for matches in progress to finish: a match saved under another content version is not loaded.
 - US West is a starting point. Move or add a region when it is known where players are.
-- Server space is already paid for. Its size, operating system and free capacity are still to be checked; anything that would add cost, such as a key vault or storage, is confirmed with the owners first. No account names, addresses or keys belong in this repository.
+- An Azure subscription and a domain on Cloudflare are available; no server has been created yet. Anything that adds cost is confirmed with the owners first.
 
 ## Logs and privacy
 
@@ -195,8 +197,8 @@ Use the ideas, not the code. Yuzu, Lichess and Keyteki are AGPL.
 
 ## Still open
 
-- Sign-in provider and domain.
-- The Azure server's size and system, and who can deploy to it.
+- Sign-in provider.
+- Virtual machine or App Service, and who can deploy.
 - How long recordings are kept on the server.
 - How long a match is kept when both players leave.
 - An outside review of the cryptography before public play.
