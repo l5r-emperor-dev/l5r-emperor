@@ -5194,6 +5194,32 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261228-104936-619.json",
+      "sha256": "991c9924674fcb2eb93dc7c626ab4212769670881149b70bc5d1f4d393f5151b",
+      "commands": 217,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Temple of Purity",
+          "cards": 83,
+          "fingerprint": "755e6cfa1481"
+        },
+        {
+          "stronghold": "Halls of Memory",
+          "cards": 83,
+          "fingerprint": "29787b731e5e"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Temple of Purity",
+        "opponentDeck": "Lion Starter",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [

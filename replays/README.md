@@ -13,7 +13,7 @@ Agents follow the repository skill `upload-replays` (`.claude/skills/upload-repl
 2. From the repository root: `bash -c 'source tools/env.sh && dotnet run -c Release --project tools/ReplayCheck -- --write-index'` adds them to the index and replays them.
 3. Optionally add a `note` to each new entry, then commit `games/` and `index.json` together.
 
-`dotnet run -c Release --project tools/ReplayCheck -- --decks` prints the games each remaining Stronghold (every one outside the first set of 16) still needs for bot training, grouped by clan, then a clan summary and one line on the first set (5 played by Mendon, 10 played by the bot at Hard; the reasoning and the first set are in `tools/ReplayCheck/DeckTable.cs`).
+`dotnet run -c Release --project tools/ReplayCheck -- --decks` prints the games each remaining Stronghold (every one outside the first set of 16 that has a deck in the local deck folder, `L5R_DECKS_DIR`; all of them when there is no folder) still needs for bot training, grouped by clan, then a clan summary and one line on the first set (5 played by Mendon, 10 played by the bot at Hard; the reasoning and the first set are in `tools/ReplayCheck/DeckTable.cs`).
 
 ## What the checks prove (`.github/workflows/replays.yml`)
 

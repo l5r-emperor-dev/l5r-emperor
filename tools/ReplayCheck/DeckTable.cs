@@ -26,6 +26,25 @@ internal static class DeckTable
         "Koshin Keep", "Kyuden Kitsune", "Library of Rebirth", "The Towers of the Yogo", "Steel Soul Dojo", "Plains of the Maiden", "The Temple of Death"
     };
 
+    // Mendon, 2026-12-28: of the remaining Strongholds, the table shows those the player has a deck for. The decks are read from the folder the game itself reads in a development
+    // checkout (L5R_DECKS_DIR, set by tools/env.sh); they are never part of the repository. Null: no folder here, so every remaining Stronghold is shown.
+    private static Dictionary<string, List<string>>? LocalDecks()
+    {
+        if (Environment.GetEnvironmentVariable("L5R_DECKS_DIR") is not { Length: > 0 } folder || !Directory.Exists(folder)) return null;
+        var decks = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(folder, "*.txt").Order(StringComparer.Ordinal))
+        {
+            var name = Path.GetFileNameWithoutExtension(file); string? stronghold = null;
+            try { stronghold = CustomPractice.Review(DeckFormat.Parse(File.ReadAllText(file))).StrongholdId; }
+            catch (Exception e) when (e is IOException or FormatException or ArgumentException or InvalidOperationException) { Console.Error.WriteLine($"{name}: {e.Message}"); }
+            if (stronghold is null) { Console.Error.WriteLine($"{name}: no Stronghold could be read, so this deck is not in the table"); continue; }
+            var key = CardCatalog.Get(stronghold).Name;
+            if (!decks.TryGetValue(key, out var names)) decks[key] = names = [];
+            names.Add(name);
+        }
+        return decks;
+    }
+
     public static string Fingerprint(Deck deck)
     {
         var lines = deck.Entries.OrderBy(e => e.Name, StringComparer.Ordinal).Select(e => $"{e.Count} {e.Name}");
@@ -69,14 +88,15 @@ internal static class DeckTable
         static string Short((int Human, int Bot) need) => need == (0, 0) ? "none"
             : string.Join(", ", new[] { need.Human > 0 ? $"{need.Human} played by you" : null, need.Bot > 0 ? $"{need.Bot} played by the bot" : null }.Where(x => x is not null));
         var ordered = rows.OrderBy(r => clans[r.Key], StringComparer.Ordinal).ThenBy(r => r.Key, StringComparer.Ordinal).ToArray();
-        var first = ordered.Where(r => FirstSet.Contains(r.Key)).ToArray(); var remaining = ordered.Where(r => !FirstSet.Contains(r.Key)).ToArray();
-        Console.WriteLine($"Needed games, remaining Strongholds: {games.Length} games in replays/index.json, {rows.Count} Strongholds, {first.Length} in the first set, {remaining.Length} remaining. " +
+        var first = ordered.Where(r => FirstSet.Contains(r.Key)).ToArray(); var outside = ordered.Where(r => !FirstSet.Contains(r.Key)).ToArray();
+        var local = LocalDecks(); var remaining = local is null ? outside : outside.Where(r => local.ContainsKey(r.Key)).ToArray();
+        Console.WriteLine($"Needed games, remaining Strongholds: {games.Length} games in replays/index.json, {rows.Count} Strongholds, {first.Length} in the first set, {outside.Length} remaining{(local is null ? " (no local deck folder, so all are listed)" : $", {remaining.Length} of them with a local deck")}. " +
             $"Targets per Stronghold: {HumanTarget} played by you, {BotTarget} played by the bot (Hard) against you.");
         Console.WriteLine();
-        Console.WriteLine("| Clan | Stronghold | You played (won) | Bot played at Hard (bot won) | Bot played, other level | Needed |");
-        Console.WriteLine("|---|---|---|---|---|---|");
+        Console.WriteLine("| Clan | Stronghold | Your deck | You played (won) | Bot played at Hard (bot won) | Bot played, other level | Needed |");
+        Console.WriteLine("|---|---|---|---|---|---|---|");
         foreach (var (name, row) in remaining)
-            Console.WriteLine($"| {clans[name]} | {name} | {row.Human} ({row.HumanWon}) | {row.BotHard} ({row.BotHardWon}) | {row.BotOther} | {Short(Needed(row))} |");
+            Console.WriteLine($"| {clans[name]} | {name} | {(local is null ? "" : string.Join("; ", local[name]))} | {row.Human} ({row.HumanWon}) | {row.BotHard} ({row.BotHardWon}) | {row.BotOther} | {Short(Needed(row))} |");
         Console.WriteLine();
         Console.WriteLine("| Clan | Remaining Strongholds | At your target | At both targets | Still needed |");
         Console.WriteLine("|---|---|---|---|---|");
@@ -85,6 +105,7 @@ internal static class DeckTable
         Console.WriteLine();
         Console.WriteLine($"Still needed: {Short((remaining.Sum(r => Needed(r.Value).Human), remaining.Sum(r => Needed(r.Value).Bot)))} at Hard, across the {remaining.Length} remaining Strongholds " +
             "(one game can count for both: your Stronghold and the bot's).");
+        if (outside.Length > remaining.Length) Console.WriteLine($"Remaining Strongholds without a local deck: {string.Join(", ", outside.Except(remaining).Select(r => r.Key))}.");
         var open = first.Where(r => Needed(r.Value) != (0, 0)).Select(r => $"{r.Key} ({Short(Needed(r.Value))})").ToArray();
         Console.WriteLine($"First set: {first.Length - open.Length} of {first.Length} Strongholds at both targets{(open.Length == 0 ? "" : "; still short: " + string.Join(", ", open))}.");
         return 0;
