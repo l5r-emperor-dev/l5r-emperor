@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander targeting: which Provinces Mendon attacks, rules hlAim and hlRow (off by default), and the arena result: no strength difference",
+  "validation": "check.sh --skip-client exit 0 with main merged; formatting verified; arena block 12111, 684 games an arm",
+  "remaining": "Mendon decides which of hlWhy, hlCav, hlAim, hlRow go on",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1698",
+  "branch": "claude/1698-province-targets",
+  "updated": "2026-12-28T22:38:46.967651+00:00"
+}
