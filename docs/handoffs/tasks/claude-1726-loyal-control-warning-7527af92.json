@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "An action whose change of control Loyal (or a like restriction) will refuse now asks Continue / Go back first. The engine names the refusal on the option (ActionOption.ControlRefusals, ControlWarnings.cs) for every ability that takes or gives control of a Personality and for Cross-Clan Wedding; the client only asks. No rules result changes.",
+  "validation": "check.sh --skip-client on Windows: all core, AI and small stages passed; the python stage failed only on test_repo_skills because of a local, untracked l5r-refresh skill, and the suites after it were run separately and passed. After a later line-break change to the message, emperor-mech-B 21/21, Cross-Clan Wedding and action-option-input 2/2 passed again. New native check tools/check-control-warning-ui.sh passed on Windows with Shadow Dragon and Shinjo Min-Hee; screenshot inspected.",
+  "remaining": "Mendon has not yet seen the dialog in his own game. Unique/Singular refusals of a control change are still only logged, not asked about.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1726",
+  "branch": "claude/1726-loyal-control-warning",
+  "updated": "2026-12-28T20:01:24.403629+00:00"
+}
