@@ -4,6 +4,9 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
     restart: unless-stopped
+    environment:
+      # Secret (issue #1729). Make one with `dotnet L5R.Server.dll --new-referee-key` and set it outside this file.
+      L5R__RefereeKey: ${L5R_REFEREE_KEY:?set the referee key}
     ports:
       - "127.0.0.1:5210:8080"
     volumes:

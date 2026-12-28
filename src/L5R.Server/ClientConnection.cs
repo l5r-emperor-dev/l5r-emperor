@@ -27,7 +27,7 @@ public sealed class ClientConnection(WebSocket socket, int playerId) : IDisposab
             }
             finally { sendGate.Release(); }
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             Socket.Abort();
         }

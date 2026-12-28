@@ -77,7 +77,8 @@ public sealed record CommandReply(string Type, string CommandId, bool Accepted, 
 public sealed record ErrorMessage(string Type, ServerError Error,
     int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion);
 
-public sealed record SeatCredential(int PlayerId, string TokenHash);
+/// <param name="DeviceId">Issue #1729: the device key this seat was reserved with (<see cref="SealedConnection.KeyId"/>). A seat that names one is played only over a connection sealed with it.</param>
+public sealed record SeatCredential(int PlayerId, string TokenHash, string? DeviceId = null);
 public sealed record CommandReceipt(int PlayerId, string CommandId, string PayloadHash, long Version);
 
 // Entirely server-private: contains secret deck order/seed and token hashes.

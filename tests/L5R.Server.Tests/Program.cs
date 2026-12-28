@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Builder;
 var cases = new (string Name, Func<Task> Test)[]
 {
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
+    ("a sealed seat plays across a restart, and nothing of the game is readable between the two ends (issue #1729)", SealedConnectionTests.PlaysUnreadably),
+    ("a false referee, another device's key, a token without its key and unsealed play on a hosted server are refused (issue #1729)", SealedConnectionTests.Refusals),
     ("duplicate commands, stale versions and recovery across restart", IdempotencyAndRecovery),
     ("concurrent commands serialize into exactly one accepted change", ConcurrentCommands),
     ("persistence failures leave gameplay unchanged", PersistenceRollback),
@@ -619,12 +621,13 @@ static Task<JsonElement> ReadTypeAsync(ClientWebSocket socket, string type, Func
 sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : IAsyncDisposable
 {
     public HttpClient Http { get; } = new() { BaseAddress = new Uri(app.Urls.Single()), Timeout = TimeSpan.FromSeconds(10) };
-    public static async Task<TestServer> StartAsync(string? storage = null)
+    public static async Task<TestServer> StartAsync(string? storage = null, string? refereeKey = null)
     {
         var owns = storage is null;
         storage ??= Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
         var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
-            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical"]);
+            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical",
+            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey]]);
         await app.StartAsync();
         return new TestServer(app, storage, owns);
     }
