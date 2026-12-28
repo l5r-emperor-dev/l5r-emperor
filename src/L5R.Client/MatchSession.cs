@@ -456,13 +456,25 @@ public sealed partial class MatchSession : IDisposable
         client.DefaultRequestHeaders.Add(SealedConnection.DeviceHeader, SealedConnection.KeyId(deviceKey));
         using var response = await client.PostAsync(path, null);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException("Could not enter the room. Check the server address and room code.");
+            throw new InvalidOperationException(await Refusal(response));
         var seat = await response.Content.ReadFromJsonAsync<RoomSeat>(Json) ?? throw new InvalidOperationException("The server sent an invalid room response.");
         seat = seat with { DeviceKey = deviceKey, RefereeId = refereeId };
         SeatCreated?.Invoke(seat, uri.ToString());
         // The seat is saved for Reconnect, but a match started while the server answered keeps the table (issue #1103).
         if (Generation != generation) throw new OperationCanceledException("A new match started while connecting. Your seat is saved; use Reconnect to join it.");
         await Connect(uri, seat);
+    }
+
+    /// <summary>The server's own reason, when it gave one (it is full, or at its limit for the day).</summary>
+    private static async Task<string> Refusal(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(Json);
+            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && body.GetProperty("error").GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return reason;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or NotSupportedException) { }
+        return "Could not enter the room. Check the server address and room code.";
     }
 
     public Task Resume(string baseUrl, RoomSeat seat) => Connect(ValidateServer(baseUrl), seat);

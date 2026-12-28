@@ -6,7 +6,7 @@ using L5R.Core;
 
 namespace L5R.Server;
 
-public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, IConfiguration? configuration = null)
+public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, ServerLimits limits, IConfiguration? configuration = null)
 {
     // Issue #1394 (V2): a room ends. One finished this long ago, or untouched this long (no command, no join) with nobody connected, is removed from memory and disk.
     private readonly TimeSpan finishedKept = TimeSpan.FromHours(configuration?.GetValue("L5R:FinishedRoomHours", 24.0) ?? 24);
@@ -95,6 +95,8 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, I
         await creationGate.WaitAsync(cancellationToken);
         try
         {
+            var recent = DateTimeOffset.UtcNow.AddMinutes(-10);
+            limits.CheckNewMatch(rooms.Values.Count(r => r.Connections.Count > 0 || r.Record.CreatedAt > recent), rooms.Count);
             string code;
             do { code = string.Concat(Enumerable.Range(0, 8).Select(_ => CodeAlphabet[RandomNumberGenerator.GetInt32(CodeAlphabet.Length)])); }
             while (rooms.ContainsKey(code));
@@ -103,6 +105,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, I
             var engine = scenario == PublishedContent.Scenario ? MatchEngine.CreatePublishedMatch(seed) : MatchEngine.CreateStarterMatch(seed);
             var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
                 [new SeatCredential(0, Hash(token), deviceId)], engine.ExportReplay(), []);
+            limits.CountSave();
             try { await store.SaveAsync(record, CancellationToken.None); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RoomLostException)
             {
@@ -334,6 +337,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, I
     /// <summary>Saves under the room's gate. The save is never cancelled with the request that caused it: a save cut short may still have arrived.</summary>
     private async Task SaveLockedAsync(Room room, PersistedRoom updated)
     {
+        limits.CountSave();
         try { await store.SaveAsync(updated, CancellationToken.None); }
         catch (RoomLostException) { throw LetGo(room); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { room.Unsure = true; throw Unavailable(ex, room.Record.RoomCode); }
