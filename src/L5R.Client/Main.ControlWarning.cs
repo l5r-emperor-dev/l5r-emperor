@@ -7,7 +7,7 @@ public partial class Main
 {
     private GameCommand? _controlWarned; // the command the player chose to go on with
 
-    /// <summary>Before an action tries to take (or give) control of a Personality whose Loyal will not allow it: Core names the refusal (ControlWarnings), the client only asks. Continue sends the action for
+    /// <summary>Before an action tries to take (or give) control of a Personality whose Loyal, Unique or Singular will not allow it: Core names the refusal (ControlWarnings), the client only asks. Continue sends the action for
     /// its other effects; Go back sends nothing and leaves the draft open, so another target can be chosen.</summary>
     private bool AskControlRefused(GameCommand command)
     {

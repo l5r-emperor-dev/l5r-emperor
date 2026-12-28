@@ -124,6 +124,11 @@ internal static class Wave827Tests
         Check(offered.Where(o => o.Command?.TargetId is not null).All(o => o.DecisionCandidateIds is [var only] && only == o.Command!.TargetId), "each Personality is a candidate card the client can show and highlight");
         Check(e.QueryActions(1).All(o => o.Type is "wait" or "concede"), "the other player can only wait: nothing can react to the question");
         NoChange(e, new(Wave827Abilities.KokujinCommand, 0, e.Version, TargetId: loser.Id), "an enemy Personality is not a legal sacrifice");
+        // Issue #1726: a Unique loser the player already has a copy of cannot be taken, so each sacrifice is warned about, except destroying the copy itself.
+        Check(offered.All(o => o.ControlRefusals is null), "nothing to warn about here");
+        var u = Batch336Support.Edit(e, st => { st.Cards[loser.Id].GrantedKeywords.Add(new("Unique", "test-fixture", GrantDuration.Permanent)); Add(st, LionSamurai, 0, Zone.Home); });
+        var answers = u.QueryActions(0).Where(o => o.Type == Wave827Abilities.KokujinCommand && o.Command?.TargetId is not null).ToArray();
+        Check(answers.Length == 4 && answers.All(o => ControlWarnings.For(o.Command!, answers) is null == (u.State.Cards[o.Command!.TargetId!].DefinitionId == LionSamurai)), "every sacrifice but the copy is warned about");
         Accept(e, offered.First(o => o.Command?.TargetId == bowed.Id).Command!);
         Check(e.State.PendingChoice is null && e.State.PendingDuel is null, "the duel is over");
         Eq(e.State.Cards[bowed.Id].Zone, Zone.Dead, "the bowed Personality was destroyed");

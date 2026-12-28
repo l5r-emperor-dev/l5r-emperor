@@ -56,6 +56,19 @@ public partial class Main
             version = View.Version;
             await Draft(plain.Id); await Commit(); await WaitDecisionPresentation(); await EventFrames(10);
             SupportRequire(OpenConfirmDialog() is null && View.Version > version && FindCard(plain.Id)?.OwnerId == 0, "A target who can be taken is taken without a question");
+
+            // Unique: the player's own Shadow Dragon stops them taking the enemy's.
+            CardInstance rival = null!;
+            await LoadDirectPlay(s =>
+            {
+                BattleSetup(s); s.PriorityPlayerId = 0;
+                dragon = SupportFixtureCard(s, 6653, 0, Zone.Battlefield, s.CurrentBattleProvince);
+                rival = SupportFixtureCard(s, 6653, 1, Zone.Battlefield, s.CurrentBattleProvince);
+            });
+            version = View.Version;
+            await Draft(rival.Id); await Commit(); await EventFrames(8);
+            dialog = OpenConfirmDialog(); SupportRequire(dialog?.DialogText.Contains("Shadow Dragon is Unique, and you already control a copy") == true && View.Version == version, "A second copy of a Unique Personality must ask first: " + dialog?.DialogText);
+            await SupportCapture("-3-unique");
             GD.Print("CONTROL_WARNING_PASS: Loyal target asked about first; Go back keeps the draft; Continue plays the other effects; no question for a target who changes control");
             GetTree().Quit(0);
         }

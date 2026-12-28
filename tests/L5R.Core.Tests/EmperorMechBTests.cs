@@ -90,7 +90,7 @@ internal static class EmperorMechBTests
         // Items 8 and 9: returns.
         ("Shadow Dragon - exp2, Battle: the enemy target permanently gets Ninja and Shadowlands and joins its army; the next time the ability is announced he returns to his owner's side (a new target is taken)", DragonTakeAndReturn),
         ("Shadow Dragon - exp2, edges: a Loyal target of another Clan keeps his controller (Ninja and Shadowlands still given, no return owed); a copy of Shadow Dragon has neither of his abilities", DragonEdges),
-        ("Issue #1726: an option whose change of control Loyal will refuse says so for that card only, the action stays legal, and every ability that changes a Personality's control is covered", ControlRefusalsAreNamed),
+        ("Issue #1726: an option whose change of control Loyal, Unique or Singular will refuse says so for that card only, the action stays legal, and every ability that changes a Personality's control is covered", ControlRefusalsAreNamed),
         ("Shadow Dragon - exp2, Open: from the dead pile he is brought into play paying all costs, and his entry costs 5 Honor; not while he is in play", DragonFromDeadPile),
         ("The Dark Naga, Battle: a Nonhuman enemy joins his army, a human one has his unit bowed; either is destroyed before the turn ends -- a taken one into his OWNER's dead pile", NagaBattle),
         ("The Dark Naga, Reaction: when another player's action targets him he may bow one of his Forests to negate his destruction from it; nothing without an unbowed Forest", NagaForestReaction),
@@ -430,6 +430,22 @@ internal static class EmperorMechBTests
         var beast = Add(s2, "training-lion-samurai", 1, Zone.Battlefield, province: 0); GiveKeyword(beast, "Loyal"); GiveKeyword(beast, "Nonhuman");
         var e2 = MatchEngine.FromTestState(s2);
         Check(ControlWarnings.For(Offer(e2, 0, NagaTake, naga.Id, human.Id), e2.QueryActions(0)) is null && ControlWarnings.For(Offer(e2, 0, NagaTake, naga.Id, beast.Id), e2.QueryActions(0)) is not null, "only the Nonhuman would change control");
+        // Unique / Singular: named while the taker controls a copy, and not once the copy is gone.
+        foreach (var keyword in new[] { "Unique", "Singular" })
+        {
+            var s3 = Table(Phase.Battle, 1); s3.PriorityPlayerId = 0;
+            var taker = Add(s3, Dragon, 0, Zone.Battlefield, province: 0);
+            var copy = Add(s3, "training-lion-samurai", 0, Zone.Home);
+            var other = Add(s3, "training-lion-samurai", 1, Zone.Battlefield, province: 0); GiveKeyword(other, keyword);
+            var e3 = MatchEngine.FromTestState(s3);
+            var said = ControlWarnings.For(Offer(e3, 0, DragonTake, taker.Id, other.Id), e3.QueryActions(0));
+            Check(said is not null && said.Contains($"is {keyword}, and you already control a copy"), keyword + ": the copy is named: " + said);
+            Accept(e3, Offer(e3, 0, DragonTake, taker.Id, other.Id));
+            Check(C(e3, other).OwnerId == 1, keyword + ": control is indeed refused");
+            s3.Cards[copy.Id].Zone = Zone.Dead;
+            var free = MatchEngine.FromTestState(s3);
+            Check(ControlWarnings.For(Offer(free, 0, DragonTake, taker.Id, other.Id), free.QueryActions(0)) is null, keyword + ": no copy in play, no warning");
+        }
         // Every ability whose text takes or gives control of a Personality is in the table (an attachment's change of control is not a Personality's).
         var missing = AbilityCatalog.All.Where(a => System.Text.RegularExpressions.Regex.IsMatch(a.Value.Label, "(take|give) control of|under your control", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !ControlWarnings.Abilities.ContainsKey(a.Key))
             .Select(a => a.Key).Where(id => id != "black-pearl-recruit").ToArray(); // Black Pearl recruits: a Loyal Personality of another Clan is not a legal target at all

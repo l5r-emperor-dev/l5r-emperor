@@ -1469,7 +1469,7 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     // Issue #1672: a complete pending answer that names a province (Tested Land's, a deck-searched Region's, Your Clan Needs You's, Asset Denial's discard, A Moving Battle's or Aroru's
     // battlefield): whose province it is, with its index in Provinces, so a client can take a click on that province on the table as this answer. Null for every other option.
     int? ProvinceOwner = null,
-    // The cards whose control this option would try to change, but whose Loyal (or a like restriction) will not allow it: the reason in the player's words, by card id. The option stays legal, since the
+    // The cards whose control this option would try to change, but whose Loyal, Unique or Singular (or a like restriction) will not allow it: the reason in the player's words, by card id. The option stays legal, since the
     // rest of the action still happens; a client asks before sending it (ControlWarnings.For). Null for every other option.
     Dictionary<string, string>? ControlRefusals = null)
 {
