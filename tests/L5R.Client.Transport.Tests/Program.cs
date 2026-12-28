@@ -747,8 +747,8 @@ static async Task FalseReferee(string url)
     Check(session.Seat!.Commitments is { } kept && kept.Split('|').Length == 3, "The seat keeps the deal's three commitments.");
     var notices = new ConcurrentQueue<string>(); session.Notice += notices.Enqueue;
     await session.Resume(url, seat with { Commitments = new string('0', 64) + "|" + new string('1', 64) + "|" + new string('2', 64) });
-    await WaitFor(() => !notices.IsEmpty);
-    Check(!session.Online && notices.Any(n => n.Contains("changed how this match was dealt")), "The game leaves a match whose deal changed, and says why.");
+    await WaitFor(() => notices.Any(n => n.Contains("changed how this match was dealt")));
+    Check(!session.Online, "The game leaves a match whose deal changed, and says why.");
 }
 
 static async Task InvalidConnections(string url)

@@ -673,8 +673,8 @@ public sealed partial class MatchSession : IDisposable
             || (seat.Commitments is { } known && known != commitments)
             || (deal.Values is { } values && !(values.Length == 2 && FairDeal.Opens(first, seat.RoomCode, 0, values[0]) && FairDeal.Opens(second, seat.RoomCode, 1, values[1]))))
         {
+            Disconnect(); // first, so whoever hears the notice finds the match already left
             Notice?.Invoke("The server changed how this match was dealt, so the game left it. Do not continue this match.");
-            Disconnect();
             Changed?.Invoke();
             return;
         }
