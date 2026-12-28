@@ -160,6 +160,7 @@ public static class ServerApplication
                     return;
                 }
                 connection.EventDeltas = hello.EventDeltas;
+                connection.DealCommitment = hello.DealCommitment;
             }
 
             attached = true; // issue #1394 (V4): set first, so a failed attach is still detached in the finally and never left listed as connected
@@ -169,6 +170,12 @@ public static class ServerApplication
                 var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);
                 if (bytes is null) break;
                 if (rate.Exceeded()) throw new RoomException("too_many_messages", "This connection sent too many messages. Reconnect to continue.", 429);
+                if (manager.AwaitsDeal(seat))
+                {
+                    ClientReveal? reveal = null;
+                    try { reveal = JsonSerializer.Deserialize<ClientReveal>(bytes, Protocol.Json); } catch (JsonException) { } // a command sent before there are cards is answered below
+                    if (reveal is { Type: "reveal" }) { await manager.RevealAsync(seat, connection, reveal.Value, context.RequestAborted); continue; }
+                }
                 CommandEnvelope? envelope;
                 try { envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json); }
                 catch (JsonException)

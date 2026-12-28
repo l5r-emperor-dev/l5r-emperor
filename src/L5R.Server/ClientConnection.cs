@@ -10,6 +10,8 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
     public WebSocket Socket { get; } = socket;
     /// <summary>Issue #1394 (E1): this client asked for event deltas in its hello.</summary>
     public bool EventDeltas { get; set; }
+    /// <summary>Issue #1717: this player's commitment to their part of the deal.</summary>
+    public string? DealCommitment { get; set; }
     /// <summary>How many events of the log this connection has been sent; changed only under its room's gate.</summary>
     public int EventsSent { get; set; }
 

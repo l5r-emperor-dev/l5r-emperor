@@ -320,6 +320,7 @@ static async Task DemoSession()
 static async Task LeaveTable(string url)
 {
     using var online = new MatchSession(); await online.CreateOrJoin(url, null, true);
+    using var opponent = new MatchSession(); await opponent.CreateOrJoin(url, online.Seat!.RoomCode); // the cards are dealt once both are here (issue #1717)
     await WaitFor(() => online.Snapshot is not null && !online.Busy);
     var seat = online.Seat!; var version = online.Snapshot!.View.Version;
     online.LeavePrivateTable(); Check(!online.Online && online.Snapshot is null, "Private seat cleared");
@@ -334,7 +335,7 @@ static async Task OnlineEventDeltas(string url)
     {
         MatchSession.FullEventsForTests = full;
         var host = new MatchSession(); var guest = new MatchSession();
-        await host.CreateOrJoin(url, null); await WaitFor(() => host.Snapshot is not null && !host.Busy);
+        await host.CreateOrJoin(url, null);
         await guest.CreateOrJoin(url, host.Seat!.RoomCode); await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
         await WaitFor(() => host.Snapshot?.PlayersConnected?.All(v => v) == true && guest.Snapshot?.PlayersConnected?.All(v => v) == true);
         for (var i = 0; i < 120 && host.Snapshot!.View.WinnerId is null; i++)
@@ -389,7 +390,7 @@ static async Task UnansweredAction(string url)
     using var guest = new MatchSession();
     var notices = new ConcurrentQueue<string>();
     host.Notice += notices.Enqueue; guest.Notice += notices.Enqueue;
-    await host.CreateOrJoin(url, null); await WaitFor(() => host.Snapshot is not null && !host.Busy);
+    await host.CreateOrJoin(url, null);
     await guest.CreateOrJoin(url, host.Seat!.RoomCode); await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
     await WaitFor(() => host.Snapshot?.PlayersConnected?.All(v => v) == true && guest.Snapshot?.PlayersConnected?.All(v => v) == true);
     var actor = host.Snapshot!.View.PriorityPlayerId == 0 ? host : guest;
@@ -418,8 +419,8 @@ static async Task LivePlay(string url)
     host.Notice += notices.Enqueue;
     guest.Notice += notices.Enqueue;
     await host.CreateOrJoin(url, null);
-    await WaitFor(() => host.Snapshot is not null && !host.Busy);
-    Check(savedHost is not null && savedHost == host.Seat, "Creating a room delivers a resumable seat.");
+    await WaitFor(() => !host.Busy);
+    Check(savedHost is not null && savedHost == host.Seat && host.Connected && host.Snapshot is null, "Creating a room delivers a resumable seat, and no cards until the opponent is there.");
     await guest.CreateOrJoin(url, host.Seat!.RoomCode);
     await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
     await WaitFor(() => host.Snapshot?.PlayersConnected?.All(value => value) == true
@@ -458,11 +459,10 @@ static async Task Reconnect(string url)
     using var host = new MatchSession();
     using var guest = new MatchSession();
     await host.CreateOrJoin(url, null);
-    await WaitFor(() => host.Snapshot is not null && !host.Busy);
-    var saved = host.Seat!;
     var matchKey = host.MatchKey;
-    await guest.CreateOrJoin(url, saved.RoomCode);
-    await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
+    await guest.CreateOrJoin(url, host.Seat!.RoomCode);
+    await WaitFor(() => guest.Snapshot is not null && !guest.Busy && host.Snapshot is not null && !host.Busy);
+    var saved = host.Seat!;
     var actor = host.Snapshot!.View.PriorityPlayerId == 0 ? host : guest;
     await actor.Submit(actor.Snapshot!.Actions.First(a => a.Command?.Type == "pass").Command!);
     await WaitFor(() => host.Snapshot!.View.Version == 1 && guest.Snapshot!.View.Version == 1);
@@ -730,6 +730,7 @@ static async Task FalseReferee(string url)
 {
     using var session = new MatchSession();
     await session.CreateOrJoin(url, null);
+    using var opponent = new MatchSession(); await opponent.CreateOrJoin(url, session.Seat!.RoomCode);
     await WaitFor(() => session.Snapshot is not null);
     var seat = session.Seat!;
     Check(seat.DeviceKey is not null && seat.RefereeId is not null, "A new seat is sealed.");
@@ -741,6 +742,13 @@ static async Task FalseReferee(string url)
     await session.Resume(url, seat);
     await WaitFor(() => session.Snapshot is not null);
     Check(session.Connected, "The same seat still resumes with the genuine referee.");
+
+    // Issue #1717: the commitments a match was dealt from are kept with the seat, and may never change.
+    Check(session.Seat!.Commitments is { } kept && kept.Split('|').Length == 3, "The seat keeps the deal's three commitments.");
+    var notices = new ConcurrentQueue<string>(); session.Notice += notices.Enqueue;
+    await session.Resume(url, seat with { Commitments = new string('0', 64) + "|" + new string('1', 64) + "|" + new string('2', 64) });
+    await WaitFor(() => !notices.IsEmpty);
+    Check(!session.Online && notices.Any(n => n.Contains("changed how this match was dealt")), "The game leaves a match whose deal changed, and says why.");
 }
 
 static async Task InvalidConnections(string url)
@@ -790,7 +798,6 @@ static async Task PublishedPlay(string url)
 {
     using var crane = new MatchSession(); using var lion = new MatchSession();
     await crane.CreateOrJoin(url, null, published: true);
-    await WaitFor(() => crane.Snapshot is not null && !crane.Busy);
     await lion.CreateOrJoin(url, crane.Seat!.RoomCode);
     await WaitFor(() => lion.Snapshot is not null && !lion.Busy && crane.Snapshot?.PlayersConnected?.All(p => p) == true);
     Check(lion.Snapshot!.View.Scenario == PublishedContent.Scenario && lion.Snapshot.View.PriorityPlayerId == 1, "Published setup reaches both clients.");

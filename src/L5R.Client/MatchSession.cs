@@ -11,8 +11,9 @@ namespace L5R.Client;
 public sealed record SessionSnapshot(MatchView View, ActionOption[] Actions, string Mode, string? RoomCode = null,
     bool[]? PlayersConnected = null);
 /// <param name="DeviceKey">Issue #1729: the private key this seat was reserved with. Secret, like the token: it stays in the seat file and never reaches a server, log or replay.</param>
+/// <param name="Commitments">Issue #1717: the three commitments this match was dealt from, kept from the moment they were first seen; none may change after that.</param>
 /// <param name="RefereeId">The referee that issued the seat (<see cref="SealedConnection.KeyId"/>).</param>
-public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion, string? DeviceKey = null, string? RefereeId = null);
+public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion, string? DeviceKey = null, string? RefereeId = null, string? Commitments = null);
 
 /// <summary>The presentation submits intentions here. It never changes engine state.</summary>
 public sealed partial class MatchSession : IDisposable
@@ -48,6 +49,7 @@ public sealed partial class MatchSession : IDisposable
     // Keep this lifecycle flag in the session, including across hotseat changes.
     private bool _preparedReview;
     private WebSocket? _socket;
+    private string _seatServer = "";
     private CancellationTokenSource? _connection;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -512,7 +514,7 @@ public sealed partial class MatchSession : IDisposable
         _engine = null;
         _preparedReview = false;
         Snapshot = null;
-        Seat = seat;
+        Seat = seat; _seatServer = server.ToString();
         MatchKey = server.AbsoluteUri + seat.RoomCode;
         var connection = new CancellationTokenSource();
         var token = connection.Token;
@@ -540,7 +542,7 @@ public sealed partial class MatchSession : IDisposable
                 _socket = inner;
             }
             _onlineEvents = [];
-            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests }, socket, token);
+            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests, dealCommitment = seat.DeviceKey is null ? null : FairDeal.Commitment(seat.RoomCode, seat.PlayerId, FairDeal.PlayerValue(seat.DeviceKey, seat.RoomCode, seat.PlayerId)) }, socket, token);
             _ = Receive(socket, token);
         }
         catch (Exception e)
@@ -589,6 +591,9 @@ public sealed partial class MatchSession : IDisposable
                 var body = doc.RootElement;
                 switch (body.GetProperty("type").GetString())
                 {
+                    case "deal":
+                        await FollowDeal(body.Deserialize<DealProgress>(Json)!, socket, token);
+                        break;
                     case "state":
                         var view = body.GetProperty("view").Deserialize<MatchView>(Json)!;
                         // Issue #1394 (E1): after the first state, the server sends only the events after those this connection already holds; a gap means something was lost,
@@ -647,6 +652,34 @@ public sealed partial class MatchSession : IDisposable
                 Changed?.Invoke();
             }
         }
+    }
+
+    private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);
+
+    /// <summary>Issue #1717: this player's part of the shared deal. The game reveals its value only when it has all three commitments, and stops if one of them ever changes: a changed
+    /// commitment would let somebody pick their value after seeing ours.</summary>
+    private async Task FollowDeal(DealProgress deal, WebSocket socket, CancellationToken token)
+    {
+        if (Seat is not { DeviceKey: { } deviceKey } seat) throw new InvalidOperationException("This seat takes no part in a deal.");
+        var value = FairDeal.PlayerValue(deviceKey, seat.RoomCode, seat.PlayerId);
+        if (deal.Commitments is not [{ } first, { } second])
+        {
+            Busy = false; // waiting for the other player to join
+            Changed?.Invoke();
+            return;
+        }
+        var commitments = string.Join('|', deal.RefereeCommitment, first, second);
+        if (!FairDeal.IsCommitment(deal.RefereeCommitment) || !FairDeal.Opens(deal.Commitments[seat.PlayerId], seat.RoomCode, seat.PlayerId, value)
+            || (seat.Commitments is { } known && known != commitments)
+            || (deal.Values is { } values && !(values.Length == 2 && FairDeal.Opens(first, seat.RoomCode, 0, values[0]) && FairDeal.Opens(second, seat.RoomCode, 1, values[1]))))
+        {
+            Notice?.Invoke("The server changed how this match was dealt, so the game left it. Do not continue this match.");
+            Disconnect();
+            Changed?.Invoke();
+            return;
+        }
+        if (seat.Commitments is null) { Seat = seat with { Commitments = commitments }; SeatCreated?.Invoke(Seat, _seatServer); } // saved before our value leaves
+        if (deal.Values is null) await Send(new { type = "reveal", value }, socket, token);
     }
 
     public void Disconnect()

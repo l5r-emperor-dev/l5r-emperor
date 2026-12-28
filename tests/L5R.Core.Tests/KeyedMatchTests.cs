@@ -14,6 +14,7 @@ internal static class KeyedMatchTests
             ("The keyed deal equals the one an independent implementation makes of the same key (HKDF and HMAC-SHA256, written outside this engine)", KnownDeal),
             ("The same key gives the same match and another key another one; a match without a key is unchanged by any of this", KeysDecide),
             ("A keyed match, a mid-game shuffle included, replays exactly with its key and is refused without it or with another", Replays),
+            ("The shared deal's values, commitments and key equal an independent implementation's, and every part of it changes the key", SharedDeal),
             ("The key and what is derived from it appear in no state, view or replay", KeyStaysSecret),
         ];
         runner.Run("keyed-match", tests);
@@ -51,6 +52,20 @@ internal static class KeyedMatchTests
         Eq(Json(engine.Clone().State), Json(engine.State));
         Check(Refused(() => MatchEngine.Replay(replay)), "without its key the replay is refused");
         Check(Refused(() => MatchEngine.Replay(replay, new byte[32])), "the wrong key is refused");
+    }
+
+    private static void SharedDeal()
+    {
+        var device = Convert.ToBase64String([.. Enumerable.Range(0, 40).Select(n => (byte)n)]);
+        var value = FairDeal.PlayerValue(device, "ABCDEFGH", 1);
+        Eq(Convert.ToHexStringLower(value), "0a7e7e14f77dd6d6b4737dd6ba9c83ed64da554e13ffcc510a27be80d35cbb1c"); Eq(FairDeal.Commitment("ABCDEFGH", 1, value), "c3c568d856d81b74580ae6e192fb8f959b1baab86ff961145dbe7be8b68d0522");
+        static byte[] Of(byte n) => [.. Enumerable.Repeat(n, 32)];
+        static string Made(string room, string scenario, byte secret, byte first, byte second) => Convert.ToHexStringLower(FairDeal.MatchKey(room, scenario, Of(secret), [Of(first), Of(second)]));
+        var key = Made("ABCDEFGH", "starter", 1, 2, 3);
+        Eq(key, "a9705b2235fb8c873873ac56cd917a917afe0581333b690e46f8ed157b00fb4a");
+        string[] others = [Made("ABCDEFGJ", "starter", 1, 2, 3), Made("ABCDEFGH", "lion-crane-v1", 1, 2, 3), Made("ABCDEFGH", "starter", 4, 2, 3), Made("ABCDEFGH", "starter", 1, 4, 3), Made("ABCDEFGH", "starter", 1, 2, 4), Made("ABCDEFGH", "starter", 1, 3, 2)];
+        Eq(others.Append(key).Distinct().Count(), 7, "the room, the decks, each value and whose it is all matter");
+        Check(!FairDeal.Opens(FairDeal.Commitment("ABCDEFGH", 0, value), "ABCDEFGH", 1, value), "one player's commitment cannot be passed off as the other's");
     }
 
     private static void KeyStaysSecret()

@@ -10,8 +10,9 @@ public sealed partial class MatchEngine
     /// can never claim a protocol whose command/state members the peer would reject (UnmappedMemberHandling.Disallow).
     /// 2: commands carry createdCard, and the state message carries the attack cue and per-action attack/movement/
     /// alternative-cost metadata.
-    /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).</summary>
-    public const int ProtocolVersion = 4;
+    /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).
+    /// 5: a sealed match begins with the shared deal (issue #1717, FairDeal): the hello carries a commitment, and deal and reveal messages come before the first state.</summary>
+    public const int ProtocolVersion = 5;
     private MatchState _state;
     private readonly ulong _seed;
     private readonly string _scenario;
