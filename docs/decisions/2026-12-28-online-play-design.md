@@ -8,6 +8,7 @@ Status: accepted by Mendon, 28 December 2026. Issue #1716. Full design: [ONLINE_
 - **Both players see everything after a match**, including both decks, so each client can verify the whole game.
 - **Friends by invitation first.** Public matchmaking may follow. Players sign in.
 - **US West** for now; where players are is not yet known.
+- **A small Linux virtual machine on Azure** runs the referee, not App Service: encryption ends in our own server, moves are saved to a real disk, and one copy runs at a time.
 - **After 5 minutes without a reconnect the opponent is given the option to win.** They may keep waiting.
 - **A compact order format of our own**, small defined orders with no images or other large content on the wire.
 - **Reaction pauses that hide whether a player holds a reaction are on by default.**
