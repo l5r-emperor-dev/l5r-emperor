@@ -119,8 +119,8 @@ public sealed partial class MatchEngine
     /// itself, its moves and its replays keep one number for a card ("card-0001") for the whole match.</summary>
     public const string DealtName = "deal-";
     private const string UnknownCard = "deal-0000";
-    [GeneratedRegex(@"card-\d{4,}\b")] // no boundary before it: in JSON an escaped quote ends in a digit
-     private static partial Regex EngineNames();
+    // No word boundary before it: in JSON an escaped quote ends in a digit.
+    [GeneratedRegex(@"card-\d{4,}\b")] private static partial Regex EngineNames();
     [GeneratedRegex(@"\b(?:card|deal)-\d+\b")] private static partial Regex OutsideNames();
 
     private sealed record DeckOrder(DeckSeal Seal, string[] Ids, string[] Names, byte[][][] Order, byte[][][] Cards, int[] Sorted);
