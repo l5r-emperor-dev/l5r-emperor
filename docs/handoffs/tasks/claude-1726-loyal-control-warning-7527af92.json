@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "An action whose change of control Loyal, Unique or Singular (or a like restriction) will refuse now asks Continue / Go back first. The engine names the refusal on the option (ActionOption.ControlRefusals, ControlWarnings.cs) for every ability that takes or gives control of a Personality, Cross-Clan Wedding, and Kokujin's sacrifice when the Unique loser could not be taken; the client only asks. No rules result changes.",
+  "validation": "Before Unique/Singular was added, check.sh --skip-client on Windows passed every core, AI and small stage (python failed only on test_repo_skills, from a local untracked skill). With Unique/Singular: 140/140 focused core cases (emperor-mech, wave-82x, action-option-input) passed; the full suites are left to CI on this commit. Native check tools/check-control-warning-ui.sh passed on Windows for Shadow Dragon with Shinjo Min-Hee (Loyal) and with a second Shadow Dragon (Unique); screenshots inspected.",
+  "remaining": "Mendon has not yet seen the dialog in his own game.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1726",
+  "branch": "claude/1726-loyal-control-warning",
+  "updated": "2026-12-28T20:06:39.778059+00:00"
+}
