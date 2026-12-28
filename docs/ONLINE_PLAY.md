@@ -9,9 +9,9 @@ Rules, hidden information and storage stay in `L5R.Core` and `src/L5R.Server`. T
 One referee server runs each match. Players never connect to each other.
 
 ```text
-player A  ── TLS 1.3 ──┐                     ┌── TLS 1.3 ──  player B
-                       └──  referee server ──┘
-                            (rules engine, one worker per match)
+player A ══ sealed connection ═╗
+                               ╠═ App Service front end ═▶ referee server ─▶ Blob Storage
+player B ══ sealed connection ═╝   (passes sealed bytes)   (rules engine)    (every move)
 
 sign-in, invitations, downloads  ── Cloudflare ──  lobby pages
 ```
@@ -32,6 +32,18 @@ sign-in, invitations, downloads  ── Cloudflare ──  lobby pages
 | Someone poses as the referee or as a friend | Prevented by the referee's signing key and by sign-in |
 
 **Not covered:** a dishonest server could secretly tell one player the other's hand, a server could abandon a match before the deal, and a player could take advice from a person or a program. The first needs trust in whoever runs the server.
+
+## Sealed connection
+
+The referee runs on Azure App Service, which [ends TLS at its own front end](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container). To keep hands private up to our own process, each player's connection carries a second TLS session inside the WebSocket.
+
+- **Outside:** `wss://` with an ordinary certificate, ending at the front end.
+- **Inside:** TLS between the client and the referee process, using .NET's `SslStream` over `WebSocketStream`. No cryptography of our own.
+- **Both ends prove who they are.** The client accepts only the referee key it already knows; the referee accepts only the device key named in the match ticket. The public certificate system plays no part in the inner session.
+
+A trial on Windows, both ends on one computer: TLS 1.3 with AES-256-GCM, 22 bytes added to each message, a median round trip of 0.18 ms, and nothing readable outside. A false referee and an unknown device were both refused. **Not yet tried on a Mac**; if TLS 1.3 is unavailable there, TLS 1.2 with the same class of cipher is the fallback.
+
+Whoever administers the Azure account could still read the server's memory. No hosting choice removes that.
 
 ## Provably fair deal (#1717)
 
@@ -100,9 +112,9 @@ Players therefore see each other's whole deck after a match. This was chosen: wi
 
 - **Sign-in** opens the system browser and uses an established provider (OpenID Connect with PKCE). The game never handles a password. The provider is not chosen yet.
 - **Device key:** each device creates a signing key, keeps it in the operating system's protected storage and ties it to the account.
-- **The referee proves itself** twice: by its TLS certificate, and by a signature from a key the client already knows. The client ships with the current key and the next one, so it can be replaced.
+- **The referee proves itself** in the sealed connection and in its signatures, with keys the client already knows. The client ships with the current key and the next one, so it can be replaced.
 - **Invitations** are single use, expire, and show who sent them. Only the invited account can take the seat.
-- **Match ticket:** the lobby issues a short-lived, single-use ticket bound to the device key. The game connection accepts nothing else.
+- **Match ticket:** the lobby issues a short-lived, single-use ticket bound to the device key. The device key is also what opens the sealed connection.
 
 Together these stop someone in the middle: they would need the referee's private key to pose as it, and the player's device key to pose as the player.
 
@@ -123,7 +135,7 @@ L5R has many windows, so the time this adds is measured on recorded games before
 - Short drops add up, so returning briefly does not reset the time. Server outages and restarts do not count. The claimant must be connected, and absence is checked again when the claim arrives.
 - If both players are absent, no win is offered. How long such a match is kept is still to be set.
 
-The server already saves every accepted action before confirming it and restores matches after a restart.
+The server already saves every accepted action before confirming it and restores matches after a restart. App Service can restart or move the server at any time, so this path is routine, not exceptional: clients reconnect by themselves and the match carries on.
 
 ## Recordings (#1721)
 
@@ -141,19 +153,41 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 ## Hosting (#1723)
 
-| Piece | Where |
-|---|---|
-| Referee | Azure, US West: a small Linux virtual machine with a persistent disk |
-| Signing key, recordings | Key vault and object storage |
-| DNS, downloads, sign-in and lobby pages | Cloudflare |
+**Azure App Service, Basic B1 on Linux, one instance, West US 3** (decided 28 December 2026, for cost).
 
-- **Game traffic goes straight to the referee.** Cloudflare's proxy decrypts what passes through it, so decks and moves do not use it. The cost is that the server's address is public.
-- **A virtual machine, not App Service** (decided 28 December 2026). A Basic App Service plan (one core, 1.75 GB) has the capacity and supports WebSockets, a persistent folder and free certificates, with less upkeep. Three things count against it for real matches: [TLS ends at Microsoft's front end](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container), not in our server; its persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux), and every action is saved before it is confirmed; and a restart after a configuration change can briefly run two copies, while a match must live in one. The cost of a virtual machine is that we keep it updated ourselves: automatic security updates, key-only sign-in, and only the needed ports open.
-- **Capacity:** the engine and card data took 105 MB of memory before any match, and each match in progress about 0.3 MB. A command, including both players' views, took about 25 ms of processor time on the development machine (12 recorded games). Processor time, not memory, sets the limit; the load test finds the real figure.
-- Azure Container Apps does not suit this: a match must live in exactly one process, and [replica counts there are a target, not a guarantee](https://learn.microsoft.com/en-us/azure/container-apps/scale-app). Cloudflare Containers have [temporary disks by default](https://developers.cloudflare.com/containers/).
-- Releases wait for matches in progress to finish: a match saved under another content version is not loaded.
-- US West is a starting point. Move or add a region when it is known where players are.
-- An Azure subscription and a domain on Cloudflare are available; no server has been created yet. Anything that adds cost is confirmed with the owners first.
+| Piece | Where | List price per month |
+|---|---|---|
+| Referee | App Service B1: one core, 1.75 GB | about $12.40 |
+| Moves, recordings, accounts | Azure Storage | under $1 at this scale |
+| DNS, downloads, sign-in and lobby pages | Cloudflare | free plan |
+
+For comparison, the virtual machine first proposed (2 processors, 4 GB, 64 GB disk, fixed address) lists at about $39 before backups. Prices are Microsoft's published pay-as-you-go rates in US dollars on 28 December 2026, without tax or traffic.
+
+### Working within App Service
+
+| Limit | Answer |
+|---|---|
+| TLS ends at the front end | The sealed connection above |
+| The persistent folder is [a network share that cannot lock files](https://learn.microsoft.com/en-us/azure/app-service/faq-app-service-linux) | Do not use it. Each match is an append blob; every move is one append, confirmed before the player is told |
+| Two copies of the server can briefly overlap | A match belongs to whichever copy holds its [lease](https://learn.microsoft.com/en-us/rest/api/storageservices/lease-blob), and every append [names the position it expects](https://learn.microsoft.com/en-us/rest/api/storageservices/append-block). A copy that has lost a match cannot write to it, and stops |
+| The server can restart without warning | Matches are rebuilt from their moves. On a planned stop, the server refuses new matches, releases its leases and closes connections |
+| Idle connections may be cut | Both ends send a small message every 30 seconds |
+| No staging slot on Basic | Releases go out when no match is in progress, and only after the same build has passed locally |
+| One core | One command, with both views, took about 25 ms of processor time on the development machine. Measure on B1 before inviting more than a few matches |
+
+- **Always On** is enabled, and the plan stays at one instance.
+- The server reaches storage with a managed identity, so no storage password exists. The referee's key is a protected app setting, or a key vault if one is added.
+- Accounts and invitations use Azure Table Storage, not SQLite or a paid database.
+- Storage sits behind a small interface: files for local play and tests, blobs on Azure. A return to a virtual machine would change only that and the deployment.
+- .NET 10 is used directly if App Service offers it on Linux, otherwise through the existing container file.
+- **DNS:** the game's subdomain is a CNAME to the app, plus Azure's ownership TXT record, set to DNS only. The free certificate [needs that direct CNAME](https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-certificate).
+- No account names, addresses or keys belong in this repository.
+
+### To measure on B1 before friends are invited
+
+- Time to save one move. It adds to every move, and has not been measured.
+- Processor time per command, and how many matches run comfortably at once.
+- How long a match pauses during a restart. A crashed copy's lease must run out first (15 to 60 seconds); a planned stop releases it.
 
 ## Logs and privacy
 
@@ -168,7 +202,7 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 1. Fair deal (#1717) and order format (#1718), tested locally with no hosting
 2. Signed chain and verification (#1719)
 3. Players' own decks (#70) and reaction pauses (#1722)
-4. Accounts and invitations (#1720); reconnection, claims and recordings (#1721)
+4. Sealed connection and match storage on Azure (#1723, first part); accounts and invitations (#1720); reconnection, claims and recordings (#1721)
 5. Production hosting (#1723), then a full match with every stage in place (#73, completed)
 6. Public matchmaking (#1724), later
 
@@ -198,7 +232,8 @@ Use the ideas, not the code. Yuzu, Lichess and Keyteki are AGPL.
 ## Still open
 
 - Sign-in provider.
-- The size of the virtual machine (first estimate: 2 processors, 4 GB), and who can deploy.
+- Who can deploy.
+- The sealed connection on a Mac.
 - How long recordings are kept on the server.
 - How long a match is kept when both players leave.
 - An outside review of the cryptography before public play.
