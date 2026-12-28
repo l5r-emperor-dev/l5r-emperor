@@ -52,12 +52,22 @@ internal static class AttackTargets
                 var v = game.GetView(0); var me = v.Players.Single(p => p.Id == 0); var them = v.Players.Single(p => p.Id == 1); turn = v.TurnNumber;
                 steps.Add(new()
                 {
-                    ["game"] = name, ["i"] = i, ["turn"] = v.TurnNumber, ["step"] = v.Phase.ToString(), ["myProvinces"] = me.Provinces.Count(p => !p.Destroyed),
-                    ["provinces"] = them.Provinces.Where(p => !p.Destroyed).Select(p => Prov(p)).ToArray(), ["myRow"] = me.Provinces.Where(p => !p.Destroyed).Select(p => Prov(p)).ToArray(),
+                    ["game"] = name,
+                    ["i"] = i,
+                    ["turn"] = v.TurnNumber,
+                    ["step"] = v.Phase.ToString(),
+                    ["myProvinces"] = me.Provinces.Count(p => !p.Destroyed),
+                    ["provinces"] = them.Provinces.Where(p => !p.Destroyed).Select(p => Prov(p)).ToArray(),
+                    ["myRow"] = me.Provinces.Where(p => !p.Destroyed).Select(p => Prov(p)).ToArray(),
                     ["theirGold"] = them.Home.Append(them.Stronghold).Sum(h => h?.Definition?.GoldProduction ?? 0),
                     ["offered"] = Units(me).Where(u => offer.TargetIds is null || offer.TargetIds.Contains(u.Id)).Select(u => Unit(me, u)).ToArray(),
-                    ["mine"] = Units(me).Select(u => Unit(me, u)).ToArray(), ["theirs"] = Units(them).Select(u => Unit(them, u)).ToArray(),
-                    ["myHonor"] = me.Honor, ["theirHonor"] = them.Honor, ["myHand"] = me.HandCount, ["theirHand"] = them.HandCount, ["sent"] = c.Type == "attack" ? c.Assignments ?? [] : []
+                    ["mine"] = Units(me).Select(u => Unit(me, u)).ToArray(),
+                    ["theirs"] = Units(them).Select(u => Unit(them, u)).ToArray(),
+                    ["myHonor"] = me.Honor,
+                    ["theirHonor"] = them.Honor,
+                    ["myHand"] = me.HandCount,
+                    ["theirHand"] = them.HandCount,
+                    ["sent"] = c.Type == "attack" ? c.Assignments ?? [] : []
                 });
                 var standing = them.Provinces.Where(p => !p.Destroyed).ToArray(); var shown = standing.Count(p => p.Card is { FaceUp: true, Definition.Type: CardType.Personality }); var asked = game;
                 if (c.Assignments is { Count: > 0 } && standing.Length > 1 && (shown > 0 && shown < standing.Length || v.Phase == Phase.CavalryDeclaration)) foreach (var (label, make) in Arms)
@@ -77,7 +87,8 @@ internal static class AttackTargets
     private static CardView[] Units(PlayerView p) => [.. p.Home.Concat(p.Army).Where(IsUnit)];
     private static object Prov(ProvinceView p) => new
     {
-        index = p.Index, strength = p.Strength,
+        index = p.Index,
+        strength = p.Strength,
         cards = (p.DynastySlots?.Select(s => s.Card) ?? [p.Card]).OfType<CardView>().Select(k => k.Definition is { } d && k.FaceUp
             ? new { kind = d.Type.ToString(), name = d.Name, force = d.Force, chi = d.Chi, cost = d.GoldCost, gold = d.GoldProduction, text = d.Abilities?.Length ?? 0 } : new { kind = "FaceDown", name = "", force = 0, chi = 0, cost = 0, gold = 0, text = 0 }).ToArray()
     };
@@ -85,7 +96,15 @@ internal static class AttackTargets
     {
         var all = p.Home.Concat(p.Army).ToArray(); var riders = all.Where(c => c.AttachedTo == u.Id && c.Definition?.Type == CardType.Follower);
         bool Horse(CardView c) => c.Definition?.Keywords?.Contains("Cavalry") == true || c.GrantedKeywords?.Any(k => k.Keyword == "Cavalry") == true;
-        return new { id = u.Id, name = u.Definition!.Name, cost = u.Definition.GoldCost, bowed = u.Bowed, at = u.ProvinceIndex, cavalry = Horse(u) && riders.All(Horse),
-            force = (u.Bowed ? 0 : Math.Max(0, u.Force)) + riders.Where(c => !c.Bowed).Sum(c => Math.Max(0, c.Force)) };
+        return new
+        {
+            id = u.Id,
+            name = u.Definition!.Name,
+            cost = u.Definition.GoldCost,
+            bowed = u.Bowed,
+            at = u.ProvinceIndex,
+            cavalry = Horse(u) && riders.All(Horse),
+            force = (u.Bowed ? 0 : Math.Max(0, u.Force)) + riders.Where(c => !c.Bowed).Sum(c => Math.Max(0, c.Force))
+        };
     }
 }
