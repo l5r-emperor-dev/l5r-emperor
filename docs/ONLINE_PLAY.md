@@ -162,12 +162,22 @@ These are the ideas worth taking from [Yuzu](https://github.com/DevNullLtd/Yuzu)
 
 ## Build order
 
+0. A baseline match between a Mac and a Windows PC on one home network, with today's server and the published Lion/Crane decks (#73, first part)
 1. Fair deal (#1717) and order format (#1718), tested locally with no hosting
 2. Signed chain and verification (#1719)
 3. Players' own decks (#70) and reaction pauses (#1722)
 4. Accounts and invitations (#1720); reconnection, claims and recordings (#1721)
-5. Hosting (#1723), then a real match between two computers (#73)
+5. Hosting (#1723), then a full match over the internet (#73, completed)
 6. Public matchmaking (#1724), later
+
+### Testing on two computers
+
+A Mac and a Windows PC are available, so each stage is played between them before it counts as done, starting before any hosting exists.
+
+- The server runs on one computer and the other connects through an SSH tunnel. The client accepts only `https://` addresses or this same computer, and a tunnel appears as this same computer, so no certificate and no weaker setting is needed.
+- Both must be built from the same commit; the handshake refuses different versions.
+- Each session covers a full match, pulling the network during a choice and during a payment, closing and reopening one client, and restarting the server.
+- A home network hides real delay. Add artificial delay and loss for a first look; only the hosted match (step 5) shows true internet behaviour.
 
 **First release:** invite links, reconnect countdown, recordings, rematch, concede, report a problem. **Next:** optional clocks, choosing which phases to stop at, undo when both agree. **When public:** a queue, spectators, rankings, blocking and reporting.
 
