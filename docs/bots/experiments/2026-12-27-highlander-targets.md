@@ -69,3 +69,21 @@ Block 12111, one seed, 684 games an arm, against `hard`, Release build, four arm
 | `f-row` | `hlWhy,hlCav,hlAim,hlRow` |
 
 Each arm is paired with `f-base` on the same games; stronger at p below 0.05 two-sided, undecided games reported, no extension. `f-cav` against `f-aim` asks whether holding the Cavalry back pays once targets have a value (it also carries `hlWhy`, which showed nothing alone on block 12110). `f-row` against `f-cav` asks about `hlRow`.
+
+## Arena result, 2026-12-28
+
+Block 12111 against `hard`, 684 games an arm, 90,078 s for the four together. No error other than the 25-minute cutoff; games with a refused command: 10, 11, 18 and 15 in the order below.
+
+| Arm | Won | Lost | Undecided | Win rate, decided | Against `f-base` on the games both decided | p two-sided |
+| --- | --- | --- | --- | --- | --- | --- |
+| `f-base` | 403 | 267 | 14 | 60.1% | | |
+| `f-aim` | 393 | 279 | 12 | 58.5% | +30 / -41 | 0.24 |
+| `f-cav` | 403 | 270 | 11 | 59.9% | +56 / -59 | 0.85 |
+| `f-row` | 396 | 276 | 12 | 58.9% | +56 / -66 | 0.42 |
+
+No arm is shown to be stronger or weaker. The two questions set before the run:
+
+- `f-cav` against `f-aim`: +44 / -36, p = 0.43. The direction is the one Mendon expected (holding the Cavalry back does better once targets have a value), but it is within chance.
+- `f-row` against `f-cav`: +5 / -11, p = 0.21. Nothing in favour of `hlRow`, and it loses T21.
+
+One block cannot see a small effect: with about 115 games that differ, a net of 21 games (3 points) either way is within chance. All rules stay off here; which go on is Mendon's decision.
