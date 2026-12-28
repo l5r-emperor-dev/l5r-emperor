@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Stockpiled Resources and Surrounded! need their performer at the battle being engaged (R-122); rules revision 23, earlier games keep the old offers. Audit of every Reaction that names a battlefield.",
+  "validation": "New test failed before the fix and passes after it (single-reaction-3/EngageLocation: both seats, attacking and defending, absent Personality at home or at another battlefield, revisions 22 and 23); tools/check.sh --skip-client: 4850 core and 369 AI cases and the small stage passed; its python stage failed one test locally only, because the Git-excluded private l5r-refresh skill has two differing copies on this machine, and that test group passes 36/36 on a clean copy of the change; three recorded games of 2026-12-28 replay in full under revision 22",
+  "remaining": "Mendon to confirm whether Detained's Magistrate must be at the battle; unchanged.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1712",
+  "branch": "claude/1712-engage-location",
+  "updated": "2026-12-28T15:47:06.416916+00:00"
+}
