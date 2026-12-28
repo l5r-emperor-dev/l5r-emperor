@@ -5478,7 +5478,9 @@ public sealed partial class MatchEngine
     // very method for a copy of the ability whose Target is that slot's category -- so every category keeps its one definition here.
     // Reactions that print "choose your performing X at the current battlefield" (Grateful Reward): a Reaction is not a Battle action, so the generic performer category would let an X
     // at home perform it, although the text names the location (issue #833). Watchers in the Dark names it too but uses its own explicit-at-battle category.
-    private static bool PerformerMustBeAtCurrentBattlefield(string abilityId) => abilityId == "grateful-reward-create";
+    // Stockpiled Resources and Surrounded! print the same words (issue #1712); a game recorded before rules revision 23 keeps the performer at home.
+    private bool PerformerMustBeAtCurrentBattlefield(string abilityId) => abilityId == "grateful-reward-create"
+        || _state.RulesRevision >= 23 && abilityId is "stockpiled-attach" or "stockpiled-attach-commander" or EmperorP2Abilities.SurroundedRecon;
 
     // Issue #890: the validator returns the first reason it refuses (null when the command is legal) so the action listing, which asks about hundreds of commands per
     // decision and finds most of them illegal, does not pay for an exception each time. Checks still inside a try body or a helper that throws are caught below, so the
@@ -6234,7 +6236,7 @@ public sealed partial class MatchEngine
                 // -- no unbowed qualifier, no keyword gate. own-personality's own at-battle variant,
                 // which did not exist yet (every prior "at battle, no other restriction" Performer also
                 // carried either "unbowed" or a keyword gate).
-                "own-personality-at-battle" => Definition(performer).Type == CardType.Personality && InPlay(performer) && (!actingAsBattle || AtBattle(performer)), // in play (issue #1114: Megumi's Guidance's Open)
+                "own-personality-at-battle" => Definition(performer).Type == CardType.Personality && InPlay(performer) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(performer)), // in play (issue #1114: Megumi's Guidance's Open)
                 // Kensai's Blade (Emperor Edition remaining-cards pass, issue #492 group G): "choose your performing Personality at the current battlefield" on a Reaction (never acting as Battle), so the location is checked explicitly.
                 "own-personality-explicitly-at-battle" => Definition(performer).Type == CardType.Personality && AtBattle(performer),
                 // Consuming Weakness (oracle-l5r-1467, issue #295): own-unbowed-spider-personality-at-
@@ -11610,7 +11612,7 @@ public sealed partial class MatchEngine
                     && (Definition(c).Type == CardType.Personality || Definition(c).Type == CardType.Follower && c.Zone == Zone.Attached)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-weapon-of-source" => _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone == Zone.Attached && c.AttachedTo == source?.Id && !c.Bowed && Definition(c).Type == CardType.Item && Keyword(c, "Weapon")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-unit-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type is CardType.Personality or CardType.Follower && !c.Bowed && AtBattle(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
-                "own-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && InPlay(c) && (!actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && InPlay(c) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-personality-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && AtBattle(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(), // Kensai's Blade (issue #492 group G)
                 "own-shadowlands-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && HasClanAffiliation(c, "Shadowlands") && (!actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-personality-with-fire-token-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && AtBattle(c) && HasToken(c, "Fire")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),

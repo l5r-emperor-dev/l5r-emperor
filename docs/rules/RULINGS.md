@@ -1010,3 +1010,10 @@ The card does not say "Yojimbo Personality", so a discarded Yojimbo Follower may
 - **Cards/primitives:** Practicing Kata (oracle-l5r-10731), `FreeTimingGrantsOf` in `ResolveEquipTiming` (TimingGrants.cs). Rules revision 22; a game recorded before keeps Spells out. Tests: `wave-740` (KataEveryAttachment), `rulebook-modifiers` (CardFreeOncePerTurn), the native `kata` reaction-flow check.
 - **Date:** 2026-12-27
 - **Source:** Mendon, in session ("practicing kata doesn't seem to be offering me an equip ability as an open action. Troubleshoot this and its battle equip ability (which should cover each attachment type) and resolve it."). Issue #1706.
+
+### R-122 — Stockpiled Resources needs a performer at the battle being engaged
+"The target personality must be present at the battle that card is being played as an engage reaction of." A Personality at home, or at another battlefield, may not perform it. This is R-092 applied: the card's own text names the current battlefield.
+
+- **Cards/primitives:** Stockpiled Resources (oracle-l5r-7492), `PerformerMustBeAtCurrentBattlefield` (CardAbilities.cs). The same printed words are enforced on Surrounded!'s performer. Rules revision 23; a game recorded before keeps the old offers. Test: `single-reaction-3` (EngageLocation).
+- **Date:** 2026-12-28
+- **Source:** Mendon, in session ("stockpiled resources was allowed to choose a personality not at the battle (zansho) and attach a follower to him. The target personality must be present at the battle that card is being played as an engage reaction of."). Issue #1712; audit in the [decision record](../decisions/2026-12-28-engage-reaction-location.md).
