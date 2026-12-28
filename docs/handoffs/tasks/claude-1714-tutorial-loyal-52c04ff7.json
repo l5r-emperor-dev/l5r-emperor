@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Recruiting and Keywords 2 tutorial lessons now say Loyal also blocks a change of control (R-123), as the Comprehensive Rules and the engine do. Text only; no engine change.",
+  "validation": "Core tests: tutorial 98/98, emperor-mech-B 20/20 (a Loyal target keeps his controller). The two notes were not viewed on screen; both are shorter than or within the length of other notes in the same lessons.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1714",
+  "branch": "claude/1714-tutorial-loyal",
+  "updated": "2026-12-28T16:53:13.889054+00:00"
+}

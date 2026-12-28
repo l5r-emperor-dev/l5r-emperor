@@ -1017,3 +1017,10 @@ The card does not say "Yojimbo Personality", so a discarded Yojimbo Follower may
 - **Cards/primitives:** Stockpiled Resources (oracle-l5r-7492), `PerformerMustBeAtCurrentBattlefield` (CardAbilities.cs). The same printed words are enforced on Surrounded!'s performer. Rules revision 23; a game recorded before keeps the old offers. Test: `single-reaction-3` (EngageLocation).
 - **Date:** 2026-12-28
 - **Source:** Mendon, in session ("stockpiled resources was allowed to choose a personality not at the battle (zansho) and attach a follower to him. The target personality must be present at the battle that card is being played as an engage reaction of."). Issue #1712; audit in the [decision record](../decisions/2026-12-28-engage-reaction-location.md).
+
+### R-123 — Loyal blocks a change of control as well as recruitment
+A Loyal Personality will not become controlled by a player who does not share a Clan alignment with it, by entering play or by changing control (Comprehensive Rules, Glossary, Loyal). So The Shadow Dragon cannot take Shinjo Min-Hee for a Spider player. The rest of such an action still applies. The engine already did this; two tutorial lessons said otherwise and were corrected.
+
+- **Cards/primitives:** `LoyaltyAllowsControl` (CardAbilities.cs), `TransferUnitControl` (EmperorMechB.cs); tutorial lessons Recruiting and Keywords 2. Test: `emperor-mech-B` (DragonEdges).
+- **Date:** 2026-12-28
+- **Source:** Mendon, in session, after reading the Comprehensive Rules' text against the tutorial's ("correct the tutorial"). Issue #1714.
