@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online play redesigned: one referee server, provably fair sealed deal, signed order chain with after-match verification, compact order format, invite-only sign-in, 5-minute win claim, reaction pauses hidden by default. Documentation only; replaces the #880 plan.",
+  "validation": "Documentation only; no code changed. Sizes and engine times come from throwaway scripts over recorded games (12 and 9 games); the compact sizes are estimates, not a working format. Relative links checked.",
+  "remaining": "Build stages #1717 to #1724 with #70 and #73; sign-in provider, domain, recording retention and hosting access are open.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1716",
+  "branch": "claude/1716-online-design",
+  "updated": "2026-12-28T19:22:54.391060+00:00"
+}
