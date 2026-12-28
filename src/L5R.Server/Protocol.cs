@@ -82,9 +82,10 @@ public sealed record SeatCredential(int PlayerId, string TokenHash, string? Devi
 public sealed record CommandReceipt(int PlayerId, string CommandId, string PayloadHash, long Version);
 
 // Entirely server-private: contains secret deck order/seed and token hashes.
+// MatchKey (issue #1717) deals and shuffles the whole match; a room saved before it has none and keeps its seed.
 // Only StateMessage, CommandReply and ErrorMessage may cross the wire.
 public sealed record PersistedRoom(int StorageVersion, string RoomCode, DateTimeOffset CreatedAt,
-    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts);
+    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null);
 
 public sealed class RoomException(string code, string message, int statusCode = 400) : Exception(message)
 {

@@ -15,6 +15,7 @@ public sealed partial class MatchEngine
     private MatchState _state;
     private readonly ulong _seed;
     private readonly string _scenario;
+    private byte[]? _matchKey; // issue #1717, see KeyedRandom.cs: secret, and absent from State, every view and every replay
     private readonly List<GameCommand> _commands = [];
     private static readonly string[] Limits = [
         "Training fixtures only. These are synthetic cards and decks, not verified Emperor tournament content.",
@@ -22,7 +23,7 @@ public sealed partial class MatchEngine
         "Not implemented: published card abilities, Border Keep filtering, Imperial Favor, cavalry, duels, dishonored cards, Rings, events, regions, spells and general nested reactions."
     ];
 
-    private MatchEngine(MatchState state, ulong seed, string scenario) { _state = state; _seed = seed; _scenario = scenario; EngineHooks.Initialize(); AssignUnitNumbers(); RecordDeckStarts(); }
+    private MatchEngine(MatchState state, ulong seed, string scenario, byte[]? matchKey = null) { _state = state; _seed = seed; _scenario = scenario; _matchKey = matchKey; EngineHooks.Initialize(); AssignUnitNumbers(); RecordDeckStarts(); }
     // Issue #1479: every setup builds the engine on its shuffled decks before filling the Provinces and drawing the opening hand, so the first engine built on a state sees the decks as the game began.
     // A copy, a test state or a continued game already carries the numbers and keeps them.
     private void RecordDeckStarts()
@@ -91,7 +92,7 @@ public sealed partial class MatchEngine
     // Replay(ExportReplay()), never crosses a trust boundary itself.
     public MatchEngine Clone()
     {
-        var clone = new MatchEngine(Copy(_state), _seed, _scenario);
+        var clone = new MatchEngine(Copy(_state), _seed, _scenario, _matchKey);
         clone._commands.AddRange(_commands);
         clone._customDecks = _customDecks?.Select(CustomPractice.CopyDeck).ToArray();
         return clone;
@@ -103,12 +104,13 @@ public sealed partial class MatchEngine
 
     /// <summary>The match a replay records, played to its end. Any failure (another content version, a command the rules refuse, a different final position, or the engine failing part-way)
     /// is an <see cref="ArgumentException"/> (issue #1394, E3: one documented failure type for every caller, the server's start-up and the practice autosave among them).</summary>
-    public static MatchEngine Replay(ReplayRecord replay)
+    /// <param name="matchKey">The key of an online match (<see cref="CreateKeyedMatch"/>), which a replay does not carry.</param>
+    public static MatchEngine Replay(ReplayRecord replay, byte[]? matchKey = null)
     {
         MatchEngine engine;
         try
         {
-            engine = Setup(replay);
+            engine = Setup(replay, matchKey);
             foreach (var command in replay.Commands)
             {
                 var result = engine.Execute(command);
@@ -122,12 +124,12 @@ public sealed partial class MatchEngine
 
     /// <summary>The match a replay records, set up and before its first command (its seed, scenario or two deck snapshots, idle battle passes); for tools that step through
     /// the commands themselves. Replay is Setup and every command.</summary>
-    public static MatchEngine Setup(ReplayRecord replay)
+    public static MatchEngine Setup(ReplayRecord replay, byte[]? matchKey = null)
     {
         if (replay.ContentVersion != ContentVersion) throw new ArgumentException("Replay content version is not supported.");
         var engine = replay.Scenario == CustomPractice.Scenario
             ? replay.CustomDecks is { Length: 2 } decks ? CreateCustomMatch(replay.Seed, decks[0], decks[1]) : throw new ArgumentException("Custom replay is missing its two deck snapshots.")
-            : Create(replay.Seed, replay.Scenario);
+            : matchKey is null ? Create(replay.Seed, replay.Scenario) : CreateKeyedMatch(replay.Scenario, matchKey);
         if (replay.IdleBattlePasses) engine.AllowIdleBattlePasses(); // match setup, before the first command (issue #894)
         if (replay.RulesRevision is < 0 or > CurrentRulesRevision) throw new ArgumentException("Replay was recorded under rules this build does not know.");
         engine._state.RulesRevision = replay.RulesRevision; // issue #1489: the automatic decisions of the build that recorded it
@@ -146,15 +148,15 @@ public sealed partial class MatchEngine
         return "d1:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString())))[..32];
     }
 
-    private static MatchEngine Create(ulong seed, string scenario)
+    private static MatchEngine Create(ulong seed, string scenario, byte[]? matchKey = null)
     {
         if (scenario.StartsWith("duel-demo/", StringComparison.Ordinal)) return CreateDuelDemoState(seed, scenario[10..]);
-        if (scenario == PublishedContent.Scenario) return CreatePublished(seed, PublishedContent.Scenario, PublishedContent.Snapshot);
+        if (scenario == PublishedContent.Scenario) return CreatePublished(seed, PublishedContent.Scenario, PublishedContent.Snapshot, matchKey);
         if (scenario == PublishedContent.TestScenario) return CreatePublished(seed, PublishedContent.TestScenario, PublishedContent.TestSnapshot);
         if (scenario is not ("starter" or "economy" or DeckSearchScenario or CopyShowcaseScenario or AbilityGrantShowcaseScenario or EitherOrShowcaseScenario or OpponentPaymentShowcaseScenario)) throw new ArgumentException("Unknown scenario.");
         var state = new MatchState { Players = [new() { Id = 0, Name = "Crane", Clan = "Crane", Honor = 8 }, new() { Id = 1, Name = "Lion", Clan = "Lion", Honor = 6 }] };
-        var random = new StableRandom(seed);
-        var nextId = 0; var ids = OpaqueCardIds(seed);
+        var random = OpenRandom(seed, matchKey);
+        var nextId = 0; var ids = OpaqueCardIds(seed, matchKey);
         CardInstance Add(int owner, string definition, Zone zone, bool faceUp = false, bool bowed = false)
         {
             _ = CardCatalog.Get(definition);
@@ -181,7 +183,7 @@ public sealed partial class MatchEngine
         }
         state.RngState = random.State; // Deck search (issue #312): later shuffles continue this exact sequence.
         OrderCardsById(state);
-        var engine = new MatchEngine(state, seed, scenario);
+        var engine = new MatchEngine(state, seed, scenario, matchKey);
         foreach (var player in state.Players)
         {
             foreach (var province in player.Provinces) engine.Refill(player, province);
@@ -3746,18 +3748,18 @@ public sealed partial class MatchEngine
     // opaque-id order so enumeration order carries no setup information (issue #611). Setup shuffles use the deck lists, not this order.
     private static void OrderCardsById(MatchState state) =>
         state.Cards = state.Cards.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value);
-    private static string[] OpaqueCardIds(ulong seed)
+    private static string[] OpaqueCardIds(ulong seed, byte[]? matchKey = null)
     {
         var ids = Enumerable.Range(1, 2000).Select(n => $"card-{n:D4}").ToArray();
-        new StableRandom(seed ^ 0xA5A5C0DE5EEDF00DUL).Shuffle(ids);
+        (matchKey is null ? new StableRandom(seed ^ 0xA5A5C0DE5EEDF00DUL) : (MatchRandom)new KeyedRandom(matchKey, "card numbers", 0)).Shuffle(ids);
         return ids;
     }
-    private sealed class StableRandom(ulong seed)
+    private sealed class StableRandom(ulong seed) : MatchRandom
     {
         private ulong _value = seed;
         // The generator's whole state is this one value (deck search, issue #312): persisted in
         // MatchState.RngState so a mid-game shuffle continues the exact sequence the setup shuffles started.
-        public ulong State => _value;
+        public override ulong State => _value;
         private ulong Next()
         {
             // SplitMix64; owned algorithm makes shuffles stable across .NET versions.
@@ -3765,9 +3767,6 @@ public sealed partial class MatchEngine
             z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
             return z ^ (z >> 31);
         }
-        public void Shuffle<T>(IList<T> cards)
-        {
-            for (var i = cards.Count - 1; i > 0; i--) { var j = (int)(Next() % (ulong)(i + 1)); (cards[i], cards[j]) = (cards[j], cards[i]); }
-        }
+        protected override int Below(int count) => (int)(Next() % (ulong)count);
     }
 }

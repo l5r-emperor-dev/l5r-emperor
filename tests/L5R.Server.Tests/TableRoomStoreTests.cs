@@ -112,7 +112,7 @@ static class TableRoomStoreTests
         result = await players.Result();
         Check(result.GetProperty("accepted").GetBoolean() && !result.GetProperty("duplicate").GetBoolean(), "A save the client library repeated by itself is confirmed at once.");
         var stored = (await new TableRoomStore(table).LoadAllAsync()).Single();
-        Check(stored.Replay.Commands.Length == 3 && MatchEngine.Replay(stored.Replay).Version == Sequence(result), "Storage holds exactly the three moves.");
+        Check(stored.Replay.Commands.Length == 3 && MatchEngine.Replay(stored.Replay, stored.MatchKey).Version == Sequence(result), "Storage holds exactly the three moves.");
     }
 
     /// <summary>Both seats of one match, each with the newest table it was sent.</summary>

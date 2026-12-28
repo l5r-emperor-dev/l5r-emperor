@@ -56,6 +56,8 @@ Today's shuffle uses a 64-bit seed and SplitMix64, a fast generator that is not 
 5. Each deck order is sealed: every position is hashed with its own salt, and the root of that Merkle tree is sent to both players. A new root is sent whenever an order changes.
 6. When a player may see a card, the referee sends the card, its salt and its path. The client checks it against the root before showing it.
 
+**Built so far:** the generator of step 4 (`MatchEngine.CreateKeyedMatch`), with a key the server picks alone. The key is kept in the server's private copy of the match, never in a replay. The players' contributions and the sealed deck orders follow.
+
 A card shuffled back into a deck gets a new copy number, so it cannot be followed.
 
 Only standard algorithms from the .NET library are used: SHA-256, HMAC, HKDF, ECDSA P-256. Truncated or unsalted hashes are not used here. The existing `MatchEngine.Digest()` does not include deck order and has no salt, so it stays a replay check and is **never sent during a match**: a player could try guesses against it.

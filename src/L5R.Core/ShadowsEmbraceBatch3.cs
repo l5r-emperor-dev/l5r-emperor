@@ -507,7 +507,7 @@ public sealed partial class MatchEngine
                 {
                     if (P2HandDiscardBlocked(decider.Id, p.ActingPlayerId, true, name)) break; // issue #503: Pillowbook, The Scorpion Wall is Finished
                     var hand = decider.Hand.ToList();
-                    var random = new StableRandom(_state.RngState);
+                    var random = ContinueRandom();
                     random.Shuffle(hand);
                     _state.RngState = random.State;
                     Emit("eitherOrChosen", $"{decider.Name} chose to discard a card at random ({name}).", decider.Id, source.Id);

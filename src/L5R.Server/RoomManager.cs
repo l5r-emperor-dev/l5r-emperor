@@ -52,7 +52,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             return;
         }
         MatchEngine engine;
-        try { engine = MatchEngine.Replay(record.Replay); }
+        try { engine = MatchEngine.Replay(record.Replay, record.MatchKey); }
         catch (Exception e) when (e is not OutOfMemoryException) // issue #1394 (V1): not only ArgumentException; any failure to replay skips this room alone
         {
             // Saved commands the rules no longer accept in the same order (a decision the engine now makes itself, issue #894, for example): leave the file on disk and keep the server starting.
@@ -101,10 +101,10 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             do { code = string.Concat(Enumerable.Range(0, 8).Select(_ => CodeAlphabet[RandomNumberGenerator.GetInt32(CodeAlphabet.Length)])); }
             while (rooms.ContainsKey(code));
             var token = NewToken();
-            var seed = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(sizeof(ulong)));
-            var engine = scenario == PublishedContent.Scenario ? MatchEngine.CreatePublishedMatch(seed) : MatchEngine.CreateStarterMatch(seed);
+            var matchKey = RandomNumberGenerator.GetBytes(MatchEngine.MatchKeyBytes); // issue #1717
+            var engine = MatchEngine.CreateKeyedMatch(scenario, matchKey);
             var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
-                [new SeatCredential(0, Hash(token), deviceId)], engine.ExportReplay(), []);
+                [new SeatCredential(0, Hash(token), deviceId)], engine.ExportReplay(), [], matchKey);
             limits.CountSave();
             try { await store.SaveAsync(record, CancellationToken.None); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RoomLostException)
@@ -353,7 +353,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         try
         {
             var saved = await store.LoadAsync(code, CancellationToken.None) ?? throw new IOException($"Room {code} is not in storage.");
-            if (saved.Replay.Commands.Length != room.Record.Replay.Commands.Length) room.Engine = MatchEngine.Replay(saved.Replay);
+            if (saved.Replay.Commands.Length != room.Record.Replay.Commands.Length) room.Engine = MatchEngine.Replay(saved.Replay, saved.MatchKey);
             room.Record = saved;
             room.Unsure = false;
         }
