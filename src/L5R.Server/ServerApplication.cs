@@ -1,6 +1,9 @@
+using System.Net;
 using System.Net.WebSockets;
+using System.Security.Authentication;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using L5R.Core;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace L5R.Server;
@@ -17,8 +20,10 @@ public static class ServerApplication
         });
         builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5210");
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
-        builder.Services.AddSingleton(new RoomStore(builder.Configuration["L5R:StoragePath"]
-            ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms")));
+        var storagePath = builder.Configuration["L5R:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms");
+        builder.Services.AddSingleton(new RoomStore(storagePath));
+        var referee = new RefereeKey(builder.Configuration["L5R:RefereeKey"], storagePath);
+        builder.Services.AddSingleton(_ => referee); // through a factory, so the container disposes it
         builder.Services.AddSingleton<RoomManager>();
         builder.Services.AddRateLimiter(options =>
         {
@@ -63,20 +68,26 @@ public static class ServerApplication
         {
             status = "ok",
             protocolVersion = Protocol.Version,
-            contentVersion = Protocol.ContentVersion
+            contentVersion = Protocol.ContentVersion,
+            refereeId = referee.Id // public: the game trusts it from here only when the server is on the same computer
         }, Protocol.Json));
-        app.MapPost("/rooms", async (RoomManager manager, string? scenario, CancellationToken cancellationToken)
-            => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter"), Protocol.Json, statusCode: 201))
+        app.MapPost("/rooms", async (HttpContext context, RoomManager manager, string? scenario, CancellationToken cancellationToken)
+            => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)), Protocol.Json, statusCode: 201))
             .RequireRateLimiting("room-writes");
-        app.MapPost("/rooms/{code}/join", async (string code, RoomManager manager, CancellationToken cancellationToken)
-            => Results.Json(await manager.JoinAsync(code, cancellationToken), Protocol.Json, statusCode: 201))
+        app.MapPost("/rooms/{code}/join", async (HttpContext context, string code, RoomManager manager, CancellationToken cancellationToken)
+            => Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201))
             .RequireRateLimiting("room-writes");
-        app.MapGet("/rooms/{code}/play", HandleWebSocketAsync);
+        app.MapGet("/rooms/{code}/play", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
+            => HandleWebSocketAsync(context, code, manager, logger, referee, isSealed: false));
+        app.MapGet("/rooms/{code}/sealed", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
+            => HandleWebSocketAsync(context, code, manager, logger, referee, isSealed: true));
         return app;
     }
 
+    private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
+
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
-        ILogger<RoomManager> logger)
+        ILogger<RoomManager> logger, RefereeKey referee, bool isSealed)
     {
         if (!context.WebSockets.IsWebSocketRequest)
             throw new RoomException("websocket_required", "This endpoint requires a WebSocket upgrade.", 400);
@@ -84,7 +95,18 @@ public static class ServerApplication
         var token = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
             ? authorization[7..].Trim() : null;
         var seat = manager.Authorize(code, token);
-        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        // Issue #1729: unsealed play stays possible only on the computer the server runs on, never on a hosted server or through a proxy (whose visitors look local), and never for a seat that belongs to a device key.
+        if (!isSealed && (referee.Configured || seat.DeviceId is not null || context.Request.Headers.ContainsKey("X-Forwarded-For") || context.Connection.RemoteIpAddress is not { } address || !IPAddress.IsLoopback(address)))
+            throw new RoomException("sealed_required", "This seat must be played over a sealed connection.", 403);
+        if (isSealed && seat.DeviceId is null) throw new RoomException("device_required", "This seat was reserved without a device key.", 403);
+        using var outer = await context.WebSockets.AcceptWebSocketAsync();
+        WebSocket socket;
+        try { socket = isSealed ? await SealedConnection.AcceptAsync(outer, referee.Identity, seat.DeviceId!, context.RequestAborted) : outer; }
+        catch (Exception exception) when (exception is AuthenticationException or IOException or WebSocketException or OperationCanceledException)
+        {
+            logger.LogInformation("Refused a sealed connection to room {RoomCode}, player {PlayerId}: {Reason}", seat.RoomCode, seat.PlayerId, exception.GetType().Name);
+            return;
+        }
         using var connection = new ClientConnection(socket, seat.PlayerId);
         var attached = false;
         try
@@ -135,7 +157,7 @@ public static class ServerApplication
         {
             await connection.SendAsync(new ErrorMessage("error", new ServerError(exception.Code, exception.Message)));
         }
-        catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception exception) when (exception is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException)
         {
             logger.LogDebug("Player {PlayerId} disconnected from room {RoomCode}", seat.PlayerId, seat.RoomCode);
         }
@@ -147,7 +169,7 @@ public static class ServerApplication
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
                 try { await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Session ended", timeout.Token); }
-                catch (Exception exception) when (exception is WebSocketException or OperationCanceledException) { }
+                catch (Exception exception) when (exception is WebSocketException or IOException or OperationCanceledException) { }
             }
         }
     }

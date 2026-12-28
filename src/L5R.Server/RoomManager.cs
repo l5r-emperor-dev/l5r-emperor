@@ -81,8 +81,9 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         return removed;
     }
 
-    public async Task<SeatReservation> CreateAsync(CancellationToken cancellationToken = default, string scenario = "starter")
+    public async Task<SeatReservation> CreateAsync(CancellationToken cancellationToken = default, string scenario = "starter", string? deviceId = null)
     {
+        CheckDevice(deviceId);
         if (scenario is not ("starter" or PublishedContent.Scenario)) throw new RoomException("unsupported_scenario", "Choose training or the published Lion/Crane profile.");
         await creationGate.WaitAsync(cancellationToken);
         try
@@ -94,7 +95,7 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
             var seed = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(sizeof(ulong)));
             var engine = scenario == PublishedContent.Scenario ? MatchEngine.CreatePublishedMatch(seed) : MatchEngine.CreateStarterMatch(seed);
             var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
-                [new SeatCredential(0, Hash(token))], engine.ExportReplay(), []);
+                [new SeatCredential(0, Hash(token), deviceId)], engine.ExportReplay(), []);
             await store.SaveAsync(record, cancellationToken);
             rooms[code] = new Room(record, engine);
             return new SeatReservation(code, 0, token);
@@ -102,15 +103,16 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         finally { creationGate.Release(); }
     }
 
-    public async Task<SeatReservation> JoinAsync(string code, CancellationToken cancellationToken = default)
+    public async Task<SeatReservation> JoinAsync(string code, CancellationToken cancellationToken = default, string? deviceId = null)
     {
+        CheckDevice(deviceId);
         var room = GetRoom(code);
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
             if (room.Record.Seats.Length == 2) throw new RoomException("room_full", "Both player seats are reserved.", 409);
             var token = NewToken();
-            var updated = room.Record with { Seats = [.. room.Record.Seats, new SeatCredential(1, Hash(token))] };
+            var updated = room.Record with { Seats = [.. room.Record.Seats, new SeatCredential(1, Hash(token), deviceId)] };
             await store.SaveAsync(updated, cancellationToken);
             room.Record = updated;
             room.LastActivity = DateTimeOffset.UtcNow;
@@ -127,7 +129,7 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
         var candidate = Convert.FromHexString(Hash(token));
         var seat = room.Record.Seats.FirstOrDefault(s => CryptographicOperations.FixedTimeEquals(candidate, Convert.FromHexString(s.TokenHash)));
         if (seat is null) throw new RoomException("unauthorized", "A valid seat token is required.", 401);
-        return new AuthorizedSeat(code, seat.PlayerId);
+        return new AuthorizedSeat(code, seat.PlayerId, seat.DeviceId);
     }
 
     public async Task AttachAsync(AuthorizedSeat seat, ClientConnection connection, CancellationToken cancellationToken = default)
@@ -293,7 +295,12 @@ public sealed class RoomManager(RoomStore store, ILogger<RoomManager> logger, IC
     private static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    public sealed record AuthorizedSeat(string RoomCode, int PlayerId);
+    public sealed record AuthorizedSeat(string RoomCode, int PlayerId, string? DeviceId = null);
+
+    private static void CheckDevice(string? deviceId)
+    {
+        if (deviceId is not null && !SealedConnection.IsKeyId(deviceId)) throw new RoomException("invalid_device", "The device key id is not valid.");
+    }
 
     private sealed class Room(PersistedRoom record, MatchEngine engine)
     {

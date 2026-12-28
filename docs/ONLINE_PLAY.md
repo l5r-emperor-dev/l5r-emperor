@@ -41,7 +41,7 @@ The referee runs on Azure App Service, which [ends TLS at its own front end](htt
 - **Inside:** TLS between the client and the referee process, using .NET's `SslStream` over `WebSocketStream`. No cryptography of our own.
 - **Both ends prove who they are.** The client accepts only the referee key it already knows; the referee accepts only the device key named in the match ticket. The public certificate system plays no part in the inner session.
 
-A trial on Windows, both ends on one computer: TLS 1.3 with AES-256-GCM, 22 bytes added to each message, a median round trip of 0.18 ms, and nothing readable outside. A false referee and an unknown device were both refused. **Not yet tried on a Mac**; if TLS 1.3 is unavailable there, TLS 1.2 with the same class of cipher is the fallback.
+A trial on Windows, both ends on one computer: TLS 1.3 with AES-256-GCM, 22 bytes added to each message, a median round trip of 0.18 ms, and nothing readable outside. A false referee and an unknown device were both refused. The code is `SealedConnection` (#1729), and its tests run on every platform check. If TLS 1.3 is unavailable there, TLS 1.2 with the same class of cipher is the fallback.
 
 Whoever administers the Azure account could still read the server's memory. No hosting choice removes that.
 

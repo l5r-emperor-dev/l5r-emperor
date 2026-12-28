@@ -41,6 +41,7 @@ try
         ("published match transmits Border Keep ability and restores it on reconnect", () => PublishedPlay(url)),
         ("client disconnect/resume and overlapping reconnects", () => Reconnect(url)),
         ("shown-card history arrives on both seats and survives live reconnect without exposing other deck cards", ShownHistoryReconnect),
+        ("a seat is refused by the game when the server is not the referee that issued it (issue #1729)", () => FalseReferee(url)),
         ("client rejects insecure remote URLs and invalid room reservations", () => InvalidConnections(url)),
         ("client command payload carries every GameCommand field the server accepts (issue #303)", () => { OutgoingPayload(); return Task.CompletedTask; }),
         ("movement destinations/movers and alternative costs survive the server envelope", () => { MovementActionProjection(); return Task.CompletedTask; }),
@@ -723,6 +724,23 @@ static void LookViewsCrossTheWire()
     var wire = System.Text.Json.JsonSerializer.Serialize(MatchSession.ToWire(command), web);
     var bound = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(wire, Protocol.Json)!.BindToSeat(1, 9);
     Check(System.Text.Json.JsonSerializer.Serialize(bound) == System.Text.Json.JsonSerializer.Serialize(command), "A look command survives the client payload, the server's strict schema and the seat binding");
+}
+
+static async Task FalseReferee(string url)
+{
+    using var session = new MatchSession();
+    await session.CreateOrJoin(url, null);
+    await WaitFor(() => session.Snapshot is not null);
+    var seat = session.Seat!;
+    Check(seat.DeviceKey is not null && seat.RefereeId is not null, "A new seat is sealed.");
+    session.Disconnect();
+    var refused = "";
+    try { await session.Resume(url, seat with { RefereeId = SealedConnection.KeyId(SealedConnection.NewKey()) }); }
+    catch (InvalidOperationException e) { refused = e.Message; }
+    Check(refused.Contains("genuine referee") && !session.Connected && !session.Busy, "A server with another key is refused, with the reason: " + refused);
+    await session.Resume(url, seat);
+    await WaitFor(() => session.Snapshot is not null);
+    Check(session.Connected, "The same seat still resumes with the genuine referee.");
 }
 
 static async Task InvalidConnections(string url)

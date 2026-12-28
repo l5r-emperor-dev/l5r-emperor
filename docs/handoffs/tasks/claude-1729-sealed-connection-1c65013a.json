@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online play: each new seat uses a TLS session inside the WebSocket that ends in the server process, with both ends proving a known key (#1729)",
+  "validation": "Windows: server checks 15/15 (including a wiretap that reads an unsealed table and nothing of a sealed one, and every refusal) and client transport checks 30/30; client compiles. macOS is covered by CI only.",
+  "remaining": "No remote server is listed in the game yet. The seat is reserved over the outer connection until accounts exist (#1720). Not tried on Azure.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1729",
+  "branch": "claude/1729-sealed-connection",
+  "updated": "2026-12-28T20:24:36.388624+00:00"
+}

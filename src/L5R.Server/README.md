@@ -20,6 +20,15 @@ All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, and 
 2. Share the returned eight-character `roomCode`. `POST /rooms/{roomCode}/join` reserves player 1; further joins receive HTTP 409.
 3. Each reservation returns `{roomCode, playerId, seatToken, protocolVersion, contentVersion}`. Keep that seat's token locally for reconnection. The server stores only its SHA-256 hash. Do not share tokens or put them in URLs.
 4. Connect a WebSocket to `/rooms/{roomCode}/play` with `Authorization: Bearer <seatToken>`.
+
+### Sealed seats (issue #1729)
+
+The game reserves its seats with an `X-L5R-Device` header: the id of a device key it has just made (`SealedConnection.KeyId`). Such a seat is played only at `/rooms/{roomCode}/sealed`. The WebSocket there carries a TLS session that ends in this process, and the messages below travel inside it unchanged. The server admits only the seat's device key; the game admits only the referee key it expects.
+
+- `/health` returns `refereeId`. The game trusts it from there only when the server is on the same computer. Other servers must be listed in the game (`MatchSession.KnownReferees`, empty until one is hosted).
+- A hosted server is given its key as the secret setting `L5R__RefereeKey`. `dotnet L5R.Server.dll --new-referee-key` prints a new key and its public id. Without the setting, the server makes its own and keeps it as `referee.key` beside the rooms.
+- `/play` is refused when a referee key is configured, when the visitor is on another computer or came through a proxy, and for any seat that names a device key.
+- **Limit:** the seat is still reserved over the outer connection. Whoever ends that connection could swap the device id at that moment. Accounts (#1720) close this.
 5. Send the hello below within ten seconds, using the versions returned by `/health` or the reservation.
 
 ```json

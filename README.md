@@ -65,7 +65,7 @@ bash tools/run.sh --profile=guest
 
 Create a private room in the first, and join its room code in the second. Player seats come from the server; Crane occupies seat 0 and Lion seat 1. Select the published profile when creating a room: Lion goes first at 7 starting Honor, while Crane starts at 6 with bowed Bamboo Harvesters. Reuse the same profile to reconnect to that instance's saved seat. On separate computers, the default profile is sufficient.
 
-The client permits plaintext HTTP only for loopback development. Internet play uses HTTPS/WSS through a TLS reverse proxy. [Deployment examples](deploy/compose.yaml) provide a non-root container, persistent room volume, and a localhost-only published port; [the Caddy example](deploy/Caddyfile.example) shows the TLS route. **No hosting, domain, or public service has been deployed.**
+The client permits plaintext HTTP only for loopback development. Internet play uses HTTPS/WSS through a TLS reverse proxy, with a second encrypted connection inside it that ends in the server itself; the game joins only a remote server whose key it already knows, and it knows none yet. [Deployment examples](deploy/compose.yaml) provide a non-root container, persistent room volume, and a localhost-only published port; [the Caddy example](deploy/Caddyfile.example) shows the TLS route. **No hosting, domain, or public service has been deployed.**
 
 The server is a single-process private-room service, without public accounts or matchmaking. Never share a seat token or expose the private journal directory. See [the server API and recovery documentation](src/L5R.Server/README.md) for the exact protocol and deployment details.
 
