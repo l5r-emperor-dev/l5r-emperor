@@ -1024,3 +1024,10 @@ A Loyal Personality will not become controlled by a player who does not share a 
 - **Cards/primitives:** `LoyaltyAllowsControl` (CardAbilities.cs), `TransferUnitControl` (EmperorMechB.cs); tutorial lessons Recruiting and Keywords 2. Test: `emperor-mech-B` (DragonEdges).
 - **Date:** 2026-12-28
 - **Source:** Mendon, in session, after reading the Comprehensive Rules' text against the tutorial's ("correct the tutorial"). Issue #1714.
+
+### R-124 — A Cavalry unit with Hunger may be assigned in the Cavalry Maneuvers Segment
+Hunger makes its Personality attack if possible. If his unit is Cavalry he may be assigned in either Maneuvers Segment, so he may stay home in the Infantry segment. He must then go in the Cavalry segment if he can.
+
+- **Cards/primitives:** Hunger (oracle-l5r-3514), `RequiredAttackers` (AssignmentRules.cs). No rules revision: every assignment legal before stays legal. Tests: `emperor-p4` (HungerObligation), the bots' `assignment-rules`.
+- **Date:** 2026-12-29
+- **Source:** Mendon, in session ("Cavalary Units with Hunger may assign during cavalry maneuvers."). Issue #1743; related readings in the [decision record](../decisions/2026-12-29-bot-assignment-rules.md).

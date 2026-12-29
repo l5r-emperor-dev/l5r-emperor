@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-124: a Cavalry unit with Hunger may wait for the Cavalry Maneuvers Segment, and must go then if he can; told to players and bots alike.",
+  "validation": "Core, bot (every level) and server suites pass; 200 saved replays legal. No visual client check.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1743",
+  "branch": "claude/1743-hunger-cavalry",
+  "updated": "2026-12-29T17:12:58.638272+00:00"
+}

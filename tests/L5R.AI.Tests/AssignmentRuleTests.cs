@@ -38,7 +38,7 @@ internal static class AssignmentRuleTests
             }
     }
 
-    // The arena's case: a strong Personality makes the attack and the plan holds Hunger's Cavalry rider back for the Cavalry segment. He goes at once, since he can.
+    // The arena's case: a strong Personality makes the attack and the plan holds Hunger's Cavalry rider back for the Cavalry segment. He may wait for it (R-124), and goes then at the latest.
     private static void HungerGoesBesideAnother()
     {
         foreach (var level in Levels)
