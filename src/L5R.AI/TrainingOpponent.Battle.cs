@@ -346,9 +346,12 @@ public static partial class TrainingOpponent
     }
 
     /// <summary>Scores the engine's own "choose the Attack's target" step by the same ranking, so the choice does not depend on the order the targets are listed.</summary>
-    private static double AttackTargetChoiceScore(Ctx x, GameCommand command)
+    private static double AttackTargetChoiceScore(Ctx x, ActionOption action, GameCommand command)
     {
         if (command.TargetId is null) return 50;
+        // hlDanger: the most dangerous card it destroys, and no target rather than one that survives; by the printed strength where the engine predicts nothing (a target chosen during the action)
+        if (Rule(x, "hlDanger") && Profile(x) is { } deck && x.Card(command.TargetId) is { } aimed && aimed.OwnerId != x.Self.Id)
+            return (Kills(x, action)?.ContainsKey(aimed.Id) ?? aimed.Force <= AttackStrengthFor(x, x.Card(command.CardId))) ? 110 + Math.Min(Danger(x, deck, aimed), 60) / 10 : 45;
         if (!(x.Memory.UseBattlePolicy || x.Memory.UseHonorAware) || x.Card(command.TargetId) is not { } target) return 100;
         var strength = AttackStrengthFor(x, x.Card(command.CardId));
         var score = BattlePolicy.AttackTargetScore(target, strength, x.Cards.Values) / 100.0;
@@ -360,6 +363,7 @@ public static partial class TrainingOpponent
     {
         var candidates = ids.Select(x.Card).OfType<CardView>().Where(c => c.OwnerId != x.Self.Id).ToArray();
         if (candidates.Length == 0) return null;
+        if (MostDangerous(x, ids) is { } worst) return worst; // hlDanger
         var mayHaveAttachments = !(abilityId is not null && AbilityCatalog.All.TryGetValue(abilityId, out var ability) && ability.RequireNoAttachments);
         return BattlePolicy.BowOrder(candidates, x.Cards.Values, mayHaveAttachments).FirstOrDefault();
     }

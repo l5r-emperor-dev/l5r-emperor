@@ -166,7 +166,7 @@ public static partial class TrainingOpponent
         if (Rule(x, "openbow") && action.Type == "useAbility" && x.View.Phase == Phase.Action && x.View.PendingChoice is null && command.AbilityId is { } bowId
             && AbilityCatalog.All.TryGetValue(bowId, out var bowAbility) && bowAbility.Timing is "Open" or "BattleOrOpen" && AbilityIntent.Of(bowAbility) is { IsReaction: false } bowIntent
             && (bowIntent.Rank == EffectRank.Bow && bowIntent.Side != TargetSide.Own || bowId == "shinden-choice") && x.Card(command.TargetId) is { Bowed: false, Definition.Type: CardType.Personality } bowed && bowed.OwnerId != x.Self.Id)
-            return x.View.ActivePlayerId == x.Self.Id ? (DeclareScore(x) > PassScore ? score : Math.Min(score, BarredScore)) : Math.Max(score, 200 + UnitForceOf(x, bowed));
+            return x.View.ActivePlayerId == x.Self.Id ? (DeclareScore(x) > PassScore ? score : Math.Min(score, BarredScore)) : Math.Max(score, 200 + (Rule(x, "hlDanger") && Profile(x) is { } minds ? Danger(x, minds, bowed) : UnitForceOf(x, bowed)));
         if (action.Type is "useAbility" or "playStrategy" or "equip" && Contender2Bar(x, action, command)) return Math.Min(score, BarredScore);
         // cutoff (Mendon, 2026-11-09): printed abilities in play go first, but when the opponent can cut off enough of the bot's removals that only one would remain for the unit that decides
         // the battle, that unit is removed now, with whatever can do it.

@@ -384,7 +384,7 @@ public static partial class TrainingOpponent
         var bots = new BotContext[2];
         // lkFight (step 4): the viewer's playout bot plays its battles by the Fight (family E's exchange policy, readE) instead of the Contender's battle rules
         for (var seat = 0; seat < 2; seat++) bots[seat] = seat != me && Rule(x, "lkOpp") ? new BotContext() : BotContext.Contender(rules: x.Memory.Rules.Where(r => r != "look").Concat(seat == me && Rule(x, "lkFight") && !x.Memory.Has("readE") ? ["readE"] : []));
-        bots[me].Archetype = x.Memory.Archetype;
+        bots[me].Archetype = x.Memory.Archetype; bots[me].Profile = x.Memory.Profile;
         bots[0].Deadline = bots[1].Deadline = deadline; // a playout bot stuck in one decision is stopped too
         var fromAction = x.View.Phase == Phase.Action; // lkAct: an Action-phase move is played out through the end of this turn's attack
         var turn = x.View.TurnNumber; var infantry = option.Infantry; var horizon = (int)Knob(x, "lkBH", 2);

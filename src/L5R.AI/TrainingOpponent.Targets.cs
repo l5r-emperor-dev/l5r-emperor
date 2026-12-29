@@ -20,11 +20,12 @@ public static partial class TrainingOpponent
         double Of(CardView card)
         {
             if (!card.FaceUp || card.Definition is not { } def) return 4;
-            if (def.Type == CardType.Holding) return BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
+            var danger = Rule(x, "hlDangerAim") && def.Type is CardType.Personality or CardType.Holding ? Profile(x) : null;
+            if (def.Type == CardType.Holding) return danger is not null ? 2 + PrizeDanger(x, danger, def) : BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
             if (def.Type != CardType.Personality) return 2;
             // every Gold source of theirs straightens before their next Dynasty phase, so bowed ones count
             var gold = (x.Opponent.Stronghold.Definition?.GoldProduction ?? 0) + x.Opponent.Home.Sum(c => c.Definition?.GoldProduction ?? 0);
-            return Worth(def) * (def.GoldCost <= gold ? 1 : .5) * (Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1);
+            return (danger is not null ? PrizeDanger(x, danger, def) : Worth(def)) * (def.GoldCost <= gold ? 1 : .5) * (Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1);
         }
         return DynastyCards(province).Sum(Of);
     }

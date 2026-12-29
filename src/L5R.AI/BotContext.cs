@@ -402,6 +402,9 @@ public sealed class BotContext
     /// <summary>The route(s) to victory the bot's own decklist supports (<see cref="DeckArchetype"/>); the caller supplies it, as with <see cref="DeckAveragePersonalHonor"/>. Null: no archetype rule applies.</summary>
     public DeckArchetype? Archetype { get; set; }
 
+    /// <summary>Issue #1740 (hlDanger, hlDangerAim): what the bot's own deck leans on, read once a match from its own cards. Null without a sampler: the danger rules do nothing.</summary>
+    public DeckProfile? Profile { get; set; }
+
     /// <summary>Issue #963 (archetype S1): a deck whose route is dishonor declares an attack only when its army beats the defenders by a clear margin; its engine, not its army, wins the game.</summary>
     public bool UseArchetypeAttack { get; init; } = false;
 

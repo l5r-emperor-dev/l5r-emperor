@@ -497,11 +497,20 @@ public static partial class TrainingOpponent
                 // Issue #902: a bow is aimed at a card that is not already bowed; when every target is, the action is kept, not spent.
                 if (x.Memory.UsePrudence) legal = legal.Where(id => !BowWasted(intent, x.Card(id))).ToArray();
                 if (legal.Length == 0) return null;
+                // hlDanger: an Attack is aimed only at a card it destroys, the most dangerous of them; with none, it is not made unless the rest of the action is worth something.
+                if (intent.IsAttack && Kills(x, action) is { } kills)
+                {
+                    if (MostDangerous(x, legal.Where(kills.ContainsKey)) is { } victim)
+                        return WithTarget(command, action, victim.Id) is { } aimed ? Complete(x, action, kills[victim.Id] is { } price ? aimed with { GoldAmount = price, SourceIds = null } : aimed) : null;
+                    if (AbilityCatalog.All.TryGetValue(command.AbilityId ?? "", out var fruitless) && !WorthWithoutKill(fruitless)) return null;
+                }
                 var known = legal.Select(id => x.Card(id)).OfType<CardView>().Select(c => (Card: c, Value: AbilityValue(command.AbilityId, c, self, opponent, view, x)))
                     .Where(p => p.Value > 0).OrderByDescending(p => p.Value).ThenBy(p => p.Card.Id, StringComparer.Ordinal).FirstOrDefault();
                 // Issue #788: an Attack takes the highest-Force target it can destroy, and a bow takes the unit with the most attachments (or the most dangerous printed ability).
                 var ruled = !(x.Memory.UseBattlePolicy || x.Memory.UseHonorAware && intent.IsAttack) ? null : intent.IsAttack ? PickAttackTarget(x, legal, x.Card(command.CardId))
                     : intent.Rank == EffectRank.Bow && intent.Side == TargetSide.Enemy ? PickBowTarget(x, legal, command.AbilityId) : null;
+                // hlDanger: a named rule's enemy target (the highest Force) gives way when the ability bows, destroys or sends home; Lobbying and the like keep theirs
+                if (known.Card is { } usual && usual.OwnerId != self.Id && (intent.Rank >= EffectRank.Bow || BattlePolicy.SendsHome(command.AbilityId))) ruled ??= MostDangerous(x, legal);
                 var target = ruled ?? known.Card ?? PickCard(x, legal, intent, action.Label);
                 if (target is not null && target.OwnerId == self.Id && BattlePolicy.SendsHome(command.AbilityId)) target = CostliestOwnUnit(x, legal, target); // Mendon 2026-10-18 (Block Supply Lines): save the unit worth the most printed Gold
                 if (target is not null) command = WithTarget(command, action, target.Id);
@@ -546,6 +555,7 @@ public static partial class TrainingOpponent
                 if (under.Length > 0 && mine.Any(c => UnitForce(x, c) > cap)) ordered = under.Concat(targetCards.Except(under)).OrderBy(c => under.Contains(c) ? 0 : 1);
             }
             var bowStrategy = x.Memory.UseBattlePolicy && action.Type == "playStrategy" && x.Card(command.CardId)?.Definition?.Effect == "bow-small" ? PickBowTarget(x, targetCards.Select(c => c.Id).ToArray(), null) : null;
+            if (action.Type == "playStrategy" && StrategyIntent(x.Card(command.CardId)) is { Rank: >= EffectRank.Bow } harm && harm.Side != TargetSide.Own) bowStrategy ??= MostDangerous(x, targetCards.Select(c => c.Id)); // hlDanger
             var withTarget = WithTarget(command, action, bowStrategy?.Id ?? ordered.ThenBy(c => c.Id, StringComparer.Ordinal).First().Id);
             return withTarget is null ? null : Complete(x, action, withTarget);
         }
@@ -714,7 +724,7 @@ public static partial class TrainingOpponent
             case "selectSearchCards": case "chooseSearchAttachTarget": return 100; // P20 (SearchExtensions.cs): the engine's default legal selection; the first Personality it can be attached to
             // "Put it into play or your hand" (issue #498): a modest bot puts the found Ring into play; the Attack target selection step: any offered target over none.
             case "chooseSearchDestination": return command.Choice == "play" ? 100 : 90;
-            case "chooseAttackTarget": return AttackTargetChoiceScore(x, command);
+            case "chooseAttackTarget": return AttackTargetChoiceScore(x, action, command);
             // Goju Asuka / Only a Shadow (issue #501): the Personality kept bowed is the engine's first listed candidate (every answer is legal and one is owed).
             case "chooseInfiltratorStraighten": return 100;
             // Look at the top N cards (issue #322): a modest bot answers a look with the first arrangement the engine offers -- the

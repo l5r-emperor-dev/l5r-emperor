@@ -370,7 +370,15 @@ internal static class BotTournament
         // One game at a time per worker (no buffered ranges): a slow game no longer holds back the games queued behind it on the same worker.
         // Issue #1394 (B2): L5R_TOURN_WORKERS=<n> sets how many games run at once (default: every core but one), so runs started side by side can share the cores.
         var workers = int.TryParse(Environment.GetEnvironmentVariable("L5R_TOURN_WORKERS"), out var w) && w > 0 ? w : Math.Max(1, Environment.ProcessorCount - 1);
-        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(Enumerable.Range(0, jobs.Count).Where(i => results[i] is null), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
+        // L5R_TOURN_SHUFFLE=1 (issue #1740): the games are played in a fixed mixed order (by a hash of the game's own key, so the same for every arm), and any first part of a run is a fair sample of
+        // the deck pairings for an interim look. The results and the report keep the usual order.
+        var order = Enumerable.Range(0, jobs.Count);
+        if (Environment.GetEnvironmentVariable("L5R_TOURN_SHUFFLE") == "1")
+        {
+            order = [.. order.OrderBy(i => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("order:" + Key(i)))), StringComparer.Ordinal)];
+            if (outPath is not null) File.WriteAllLines(outPath + ".order.txt", order.Select(Key)); // tools/bots/interim.py reads it: a look counts the first games of this order, never the quickest
+        }
+        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(order.Where(i => results[i] is null), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism = workers }, i =>
         {
             var j = jobs[i]; var p = pairs[j.Pair];
