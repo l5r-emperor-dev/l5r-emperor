@@ -817,26 +817,30 @@ public sealed partial class MatchEngine
                                                                                                                       // Hidden Falls Dojo (Stronghold pass, issue #486 batch 1): in the additional Infantry Maneuvers Segment only the acting player's Scouts, only to the provinces he targeted.
                     if (_state.ExtraInfantrySegment) (units, provinces) = HiddenFallsAssignmentChoices(playerId, attack);
                     var actionType = attack ? "attack" : "assignDefense";
+                    var assignmentRules = AssignmentRulesFor(playerId, units, provinces, attack, cavalrySegment); // issue #1739
                     // Retribution (issue #492, group C): an additional Attack Phase assigns one Personality at most, so each (unit, province) is its own option.
                     if (attack && RetributionRestricts())
                     {
                         foreach (var province in provinces)
                             foreach (var unit in units)
                                 Add(actionType, $"Attack {BattlefieldLabel(province)} with {Definition(Card(unit)).Name}", Command(actionType, assignments: new Dictionary<string, int> { [unit] = province }),
-                                    _state.RemC.RetributionAssigned >= 1 ? "You may only assign one Personality in an additional Attack Phase." : null, targets: [unit], provinces: [province]);
+                                    _state.RemC.RetributionAssigned >= 1 ? "You may only assign one Personality in an additional Attack Phase." : ForcedAssignmentRefusal(playerId, new Dictionary<string, int> { [unit] = province }, cavalrySegment), targets: [unit], provinces: [province]);
                     }
                     // Issue #627: a player with no Cavalry unit to assign is not offered the (empty) Cavalry assignment at all.
                     else if (!(cavalrySegment && units.Length == 0))
                         foreach (var province in provinces)
                         {
                             var armyUnits = ArmyAssignmentTemplate(units, playerId, province); // issue #821 (ArmyRestrictions.cs): the "assign everyone" command never names units that will not share an army
-                            Add(actionType, $"{(attack ? "Attack" : "Defend")} {BattlefieldLabel(province)} · {armyUnits.Length} {(cavalrySegment ? "Cavalry" : "Infantry")} units",
-                                Command(actionType, assignments: armyUnits.ToDictionary(id => id, _ => province)), units.Length == 0 ? $"No unbowed {(cavalrySegment ? "Cavalry" : "Infantry")} Personalities at home." : null,
+                            var everyone = WithinRules(armyUnits, province, assignmentRules); // issue #1739: nor a pair Assign would refuse
+                            Add(actionType, $"{(attack ? "Attack" : "Defend")} {BattlefieldLabel(province)} · {everyone.Count} {(cavalrySegment ? "Cavalry" : "Infantry")} units",
+                                Command(actionType, assignments: everyone), units.Length == 0 ? $"No unbowed {(cavalrySegment ? "Cavalry" : "Infantry")} Personalities at home." : null,
                                 targets: armyUnits, provinces: provinces);
                             foreach (var solo in ArmyAssignmentSoloUnits(units, armyUnits, playerId, province))
                                 Add(actionType, $"{(attack ? "Attack" : "Defend")} {BattlefieldLabel(province)} with {Definition(Card(solo)).Name} alone", Command(actionType, assignments: new Dictionary<string, int> { [solo] = province }),
                                     null, targets: [solo], provinces: [province]);
                         }
+                    if (assignmentRules is not null && !(attack && RetributionRestricts()))
+                        for (var i = 0; i < result.Count; i++) if (result[i].Type == actionType) result[i] = result[i] with { Assignment = assignmentRules };
                     // Spiritual Manipulation (issue #476 batch 4): assigning no attackers is refused while a forced target can be assigned in this segment.
                     Add("pass", attack ? (cavalrySegment ? "Assign no Cavalry attackers" : "Assign no Infantry attackers") : (cavalrySegment ? "Assign no Cavalry defenders" : "Assign no Infantry defenders"), Command("pass"),
                         attack ? ForcedAssignmentRefusal(playerId, null, cavalrySegment) : null);

@@ -1471,7 +1471,9 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     int? ProvinceOwner = null,
     // The cards whose control this option would try to change, but whose Loyal, Unique or Singular (or a like restriction) will not allow it: the reason in the player's words, by card id. The option stays legal, since the
     // rest of the action still happens; a client asks before sending it (ControlWarnings.For). Null for every other option.
-    Dictionary<string, string>? ControlRefusals = null)
+    Dictionary<string, string>? ControlRefusals = null,
+    // Issue #1739 (AssignmentRules.cs): on "attack" and "assignDefense", who must be assigned and who may not go where or together. Null when no such rule applies, and for every other option.
+    AssignmentRules? Assignment = null)
 {
     /// <summary>
     /// Issue #1028: true when this option's own fields say the player must supply more than a confirm (a target, a province choice list, a slot, a movement or attack choice, an

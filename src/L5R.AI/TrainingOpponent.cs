@@ -81,7 +81,7 @@ public static partial class TrainingOpponent
         var offered = x.Actions.Where(a => a.Enabled && a.Type is not ("concede" or "wait")).ToArray();
         if (GameDecidedBeforeNextTurn(x) && offered.Any(a => !SettledGameSkips.Contains(a.Type))) offered = offered.Where(a => !SettledGameSkips.Contains(a.Type)).ToArray();
         var candidates = Rule(x, "pxPolicy") ? RankedProxy(x) : offered
-            .Select(a => (Action: a, Command: Prepare(x, a)))
+            .Select(a => (Action: a, Command: Prepare(x, a) is { } prepared ? WithinAssignmentRules(x, a, prepared) : MustAssign(x, a)))
             .Where(p => p.Command is not null && !memory.IsRejected(view.Version, p.Command))
             .Select(p => (p.Action, Command: p.Command!, Score: Score(x, p.Action, p.Command!)))
             .OrderByDescending(p => p.Score).ThenBy(p => p.Action.Type, StringComparer.Ordinal)
@@ -91,6 +91,7 @@ public static partial class TrainingOpponent
         if (LookAhead(x, candidates) is { } looked) chosen = (looked.Action, looked.Command, chosen.Score);
         if (LoyalDiscard(x, candidates, chosen.Command) is { } loyal) chosen = loyal; // issue #1374: every level, after the look-ahead
         if (DefaultPlayer(x, chosen.Command) is { } preset) chosen = (preset, preset.Command!, chosen.Score); // issue #1388: a gain to itself, a loss to the opponent
+        chosen.Command = WithinAssignmentRules(x, chosen.Action, chosen.Command); // issue #1739: the look-ahead's shapes and the proxy's options too
         return (x, candidates, chosen);
     }
 
