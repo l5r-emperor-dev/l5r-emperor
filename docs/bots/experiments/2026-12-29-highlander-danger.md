@@ -70,7 +70,25 @@ The two differ in 62 choices. Most of the Action-phase gain is one ability that 
 
 In 28 of the 53 Cavalry steps every Province was face-down, so there only the number of Provinces can differ. In the other steps where the arm attacked, the danger rules match in 41 of 85 (random 20) and 14 of 23 (random 8.5). They are no better than cost and Force for Provinces, within chance either way. He attacked a Personality's Province in 79 of the 82 Infantry steps with a face-down one beside it; the danger rules in 64.
 
-@@D@@
+**The infantry misses.** Mendon asked for them to be read: "It could be that my behavior is actually close to random". Counted with copies of the same card alike, the danger rules first matched 43 of 96. The 53 misses had causes in the bot:
+
+- attacks valued exactly alike went to the first Province of the row. A Prize counts only when a playout razes the Province, so an attack the bot expects to fall short never saw the cards;
+- with no shape worth a search, the Contender's own assignment was sent, which ignores the cards;
+- `hlWhy` asked for more than a Province's Strength when nobody could defend. With 60% to 100% of it he attacked 12 times in 16 and razed one in 10; below that 4 in 17.
+
+Changed for that: ties go to the better card, the Contender's assignment is re-aimed at the best card among Provinces no stronger (both under `hlAim`), and `hlWhyU` = 60 (`hlWhy`). The recorder now lets the arm plan where he declared, as in play; part of the gain is that.
+
+| Infantry steps, same cards alike | Today's rules | `hlWhy,hlCav,hlAim` | with the danger rules |
+| --- | --- | --- | --- |
+| same as his, of 96 | 18 | 54 | 58 |
+| random choice of as many Provinces | 22.5 | 20 | 21 |
+| attacked a Personality's Province with a face-down one beside it (he: 81) | 39 of 91 | 82 of 84 | 80 of 84 |
+
+The Cavalry step stays at 35 of 53 (36 before). Of the 38 infantry misses left, 20 differ in how many Provinces (10 fewer, 10 more), 9 send nobody (4 of them Cavalry waiting for the defence) and 9 aim at another card.
+
+He is random where nothing shows: with four face-down Provinces and one attacked, his choices along the row were 8, 10, 5 and 8. He is not between two different Personalities: the higher cost plus Force in 22 of 31, chance 15.3.
+
+These are the games the changes were read from, so the arena, not this table, is the test.
 
 ## Arena, planned before the run
 

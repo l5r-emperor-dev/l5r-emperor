@@ -36,9 +36,16 @@ internal static class AttackTargets
                 steps[from]["mineAlive"] = Alive(me); steps[from]["theirsAlive"] = Alive(them);
             }
         }
+        var planning = new Dictionary<string, (int Turn, L5R.AI.BotContext Bot, string Said)>();
         for (var i = 0; i < replay.Commands.Length; i++)
         {
             var c = replay.Commands[i];
+            // the arm plans its attack where he declared his, as it would in play; the maneuver steps are asked of the same bot
+            if (c is { PlayerId: 0, Type: "declareAttack" }) foreach (var (label, make) in Arms)
+            {
+                var at = game; var bot = make(); bot.Sampler = s => at.Sample(0, s);
+                planning[label] = (game.TurnNumber, bot, HumanReplayCompare.Ask(game, 0, bot, roundTrip: false)?.Type ?? "none");
+            }
             if (from < steps.Count && (game.TurnNumber != turn || game.Phase >= Phase.Dynasty)) Close();
             // the defence as it stood when the fighting began, on the attack's steps
             if (from < steps.Count && game.Phase is Phase.BattleSelection or Phase.Battle && !steps[^1].ContainsKey("final"))
@@ -72,8 +79,9 @@ internal static class AttackTargets
                 var standing = them.Provinces.Where(p => !p.Destroyed).ToArray(); var shown = standing.Count(p => p.Card is { FaceUp: true, Definition.Type: CardType.Personality }); var asked = game;
                 if (c.Assignments is { Count: > 0 } && standing.Length > 1 && (shown > 0 && shown < standing.Length || v.Phase == Phase.CavalryDeclaration)) foreach (var (label, make) in Arms)
                 {
-                    var bot = make(); bot.Sampler = s => asked.Sample(0, s); var answer = HumanReplayCompare.Ask(game, 0, bot, roundTrip: false);
+                    var planned = planning.TryGetValue(label, out var plan) && plan.Turn == v.TurnNumber; var bot = planned ? plan.Bot : make(); bot.Sampler = s => asked.Sample(0, s); steps[^1]["said " + label] = planned ? plan.Said : ""; var answer = HumanReplayCompare.Ask(game, 0, bot, roundTrip: false);
                     steps[^1]["arm " + label] = answer?.Type == "attack" ? answer.Assignments ?? [] : new Dictionary<string, int>();
+                    steps[^1]["why " + label] = bot.PlanLog.Concat(bot.LookLog).ToArray(); // the search's values, for reading a miss
                 }
             }
             if (!game.Execute(c).Accepted) break;
