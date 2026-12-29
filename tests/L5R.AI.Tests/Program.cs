@@ -325,6 +325,7 @@ runner.Run("yoshitada-choice", YoshitadaChoiceTests.Tests); // issue #1386: no b
 runner.Run("route", RouteTests.Tests); // issue #1206: family G, the route gate at the attack declaration
 runner.Run("hand", HandTests.Tests); // issue #1206: family I, the Favor, the hand-replacing Event and the hand-limit discard
 runner.Run("zero-honor-recruit", ZeroHonorRecruitTests.Tests); // issue #1658: no bot pays full price for a Proclaim that gains no Honor
+runner.Run("assignment-rules", AssignmentRuleTests.Tests); // issue #1739: every bot obeys Hunger, Star-Crossed Lovers and barred pairs
 runner.Run("no-attack-unit", NoAttackUnitTests.Tests); // issue #1644: every bot leaves a unit that may not attack (Shieldman) out of its attacks
 runner.Run("descriptor-audit", DescriptorAudit.Tests); // issue #1206: opt-in coverage audit of the descriptors over the tournament and replay decks
 return runner.Finish();

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every bot obeys Hunger, Star-Crossed Lovers and Personalities who may not share a battlefield. The engine already enforced all three; it now also names them on each attack and defend option, never offers an assign-everyone command it would refuse, and no longer demands a Hunger Personality who cannot legally be assigned.",
+  "validation": "17 of 17 refused arena games replayed from their seeds now finish with no refusals. New tests: assignment-rules 3/3 (engine) and 4/4 (bots, every level); the bot tests fail 0/4 with the fix disabled. Core 4,861 cases with one classification guard updated and rerun; bots 226/226; server 22/22. Client not visually checked.",
+  "remaining": "Mendon to confirm that a Cavalry Personality with Hunger must go in the Infantry Maneuvers Segment (unchanged). Stuck games on Thick Marsh and Daigotsu Bofana are issue #1741.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1739",
+  "branch": "claude/1739-bot-assignment-rules",
+  "updated": "2026-12-29T16:30:26.524314+00:00"
+}
