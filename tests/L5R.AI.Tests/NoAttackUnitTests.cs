@@ -40,7 +40,7 @@ internal static class NoAttackUnitTests
     internal static (bool Declared, HashSet<string> Assigned, List<string> Refused) PlayAttack(BotLevel level, MatchEngine game, int seat)
     {
         var declared = false; var assigned = new HashSet<string>(StringComparer.Ordinal); var refused = new List<string>();
-        for (var guard = 0; guard < 30 && game.State.Phase is Phase.AttackDeclaration or Phase.InfantryDeclaration or Phase.CavalryDeclaration; guard++)
+        for (var guard = 0; guard < 30 && game.State.Phase is Phase.AttackDeclaration or Phase.InfantryDeclaration or Phase.DefenseAssignment or Phase.CavalryDeclaration; guard++)
         {
             var mover = game.GetView(0).PriorityPlayerId;
             var actions = game.QueryActions(mover);

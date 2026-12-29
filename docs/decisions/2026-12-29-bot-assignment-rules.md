@@ -12,4 +12,6 @@
 
 **Reading of "if possible" (mine, not a ruling).** Hunger ("assign this Personality to attack if possible") and Spiritual Manipulation ("if legal") no longer demand a Personality who may not be assigned to attack (a Shieldman in the unit, for example), or one whose every battlefield is closed to him by a card already there or by another Personality who must go. Before, a player in that position had no legal choice at all. A Personality who may go is still demanded, even when that keeps another, uncompelled one home.
 
-**Unchanged, for Mendon to confirm:** a Cavalry Personality with Hunger must be assigned in the Infantry Maneuvers Segment, the first in which he can be. He may not wait for the Cavalry Maneuvers Segment.
+**A Cavalry unit may wait (R-124, Mendon, 2026-12-29; #1743).** A Cavalry Personality with Hunger may stay home in the Infantry Maneuvers Segment and go in the Cavalry one. He is still demanded at once when nobody may be assigned in the Cavalry segment (Incredible Tragedy), and in the additional Infantry segment after it (Hidden Falls Dojo).
+
+Readings that go with it (mine, not rulings): the same holds for the target of Spiritual Manipulation, whose text also says only "assign". "If possible" is judged when the Cavalry segment comes, so a Personality held back who can no longer go by then (his Star-Crossed Lover took the only battlefield, or an additional Attack Phase already assigned its one Personality) is not demanded.

@@ -25,7 +25,9 @@ public sealed partial class MatchEngine
     /// is closed to him by a card already there or by another forced Personality this assignment already sends there.</summary>
     private CardInstance[] RequiredAttackers(int playerId, IReadOnlyDictionary<string, int>? assignments, bool cavalry)
     {
-        var forced = ForcedAssigneesNow(playerId, cavalry).Where(c => !MayNotBeAssignedToAttack(c)).ToArray();
+        // R-124 (Mendon): one who can still go in the Cavalry Maneuvers Segment may wait for it. The additional Infantry segment (Hidden Falls Dojo) comes after it, so nobody waits there.
+        var mayWait = !cavalry && !_state.ExtraInfantrySegment && !CavalryAssignmentBarredP6();
+        var forced = ForcedAssigneesNow(playerId, cavalry).Where(c => !MayNotBeAssignedToAttack(c) && !(mayWait && IsCavalryUnit(c))).ToArray();
         if (forced.Length == 0) return forced;
         var battlefields = AttackableBattlefields(playerId).ToArray();
         if (_state.ExtraInfantrySegment)
