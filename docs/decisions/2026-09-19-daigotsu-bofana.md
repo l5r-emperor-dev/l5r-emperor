@@ -239,3 +239,7 @@ listing), `Models.cs` (`ForcedDiscard`, `PendingForcedDiscards`, `ForcedDiscardC
 entry removed, two notes updated) and `docs/CARD_INVENTORY.xlsx` (regenerated, 409 wired), `tests/L5R.Core.Tests/DaigotsuBofanaTests.cs`
 (new, 19 tests), `Program.cs` (the Times of Strife test, the suite registration), `PublishedTests.cs` (pinned count 409),
 `tests/L5R.AI.Tests/Program.cs`.
+
+## 2026-12-29: an action that cannot resolve opens no discard (issue #1741)
+
+Unsettling Gathering could name an attachment Bofana already had. The pair was judged only as the transfer resolved, after his discard had opened, so every discard was refused and the game stopped. The pair is now judged as the action is announced, and the picker offers only the Personalities each attachment may go to. As a guard for every other card, an action that would open his discard is first rehearsed on a copy: if a rule refuses it there, it is refused as it is announced, as it would be with no Bofana in play. Not a rules reading, and no recorded game changes.

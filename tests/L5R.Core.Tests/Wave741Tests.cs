@@ -60,6 +60,7 @@ internal static class Wave741Tests
         ("Spiritual Coalescence: destroys a Spirit to give another a permanent Force bonus and its abilities, and grants an additional action", CoalescenceCardTest),
         ("Strength in the Earth: a Monk's Melee Attack, with strength equal to his Force, may target a card in the Defender's home", EarthCard),
         ("Unexpected Discovery: moves your opposed Personality to an adjacent unresolved battlefield", DiscoveryCardTest),
+        ("Unsettling Gathering: an attachment the Personality may not have is refused as it is announced, so Daigotsu Bofana's discard never traps the player (issue #1741)", GatheringIllegalPair),
         ("Unsettling Gathering: pays X to transfer an attachment of Gold Cost X or less to any Personality, changing its controller", GatheringCardTest),
         ("A Moving Battle: a Terrain whose controller, as the Attacker, may move one of his opposed attacking Personalities to an adjacent unresolved battlefield before the battle resolves", MovingBattleTest),
         ("The Tower of Vigilance: a Fortification whose Engage action creates a Guard at the battle it guards, removed when the battle ends", TowerCard),
@@ -657,6 +658,32 @@ internal static class Wave741Tests
         Check(IsAt(Now(e, mine), Zone.Battlefield, 1), "the Personality moves to the adjacent battlefield");
     }
     private const string DiscoveryCardTest_Card = Wave741Abilities.DiscoveryCard;
+
+    private static void GatheringIllegalPair()
+    {
+        var s = Table(Phase.Action, 0);
+        var from = P(s, "w741-from", 0, Zone.Home, 3, 2, 1, ["Samurai"]);
+        var bofana = Add(s, "oracle-l5r-1706", 1, Zone.Home);
+        var worn = Attach(s, "training-item", 1, bofana, "w741-worn", d => d with { GoldCost = 1 }); // already Bofana's: not transferred to him again
+        var gift = Attach(s, "training-item", 0, from, "w741-gift", d => d with { GoldCost = 1 });
+        var card = Add(s, GatheringCardTest_Card, 0, Zone.Hand); var spare = Add(s, "training-water-personality", 0, Zone.Hand);
+        Gold(s, 0, 9);
+        var e = MatchEngine.FromTestState(s);
+        GameCommand Use(CardInstance attachment, CardInstance to) => Batch336Support.Use(e, 0, Wave741Abilities.Gathering, card.Id, null, null, Batch336Support.Pick("attachment", attachment.Id), Batch336Support.Pick("to", to.Id)) with { GoldAmount = 9, SourceIds = e.PaymentOptions(0, 9).First().SourceIds };
+        NoChange(e, Use(worn, bofana), "an attachment Bofana already has");
+        var offer = e.QueryActions(0).First(o => o.Command?.AbilityId == Wave741Abilities.Gathering);
+        var hosts = offer.Slots!.Single(x => x.Slot == "to").NarrowedCandidates!;
+        Check(offer.Enabled && !hosts[worn.Id].Contains(bofana.Id) && hosts[worn.Id].Contains(from.Id) && hosts[gift.Id].Contains(bofana.Id), "each attachment names the Personalities who may have it");
+        Accept(e, Use(gift, bofana));
+        Eq(e.State.PendingChoice?.Type, "forcedDiscard", "a legal transfer to Bofana makes the player discard");
+        Accept(e, e.QueryActions(0).First(o => o.Type == "forcedDiscard" && o.Enabled).Command!);
+        Settle(e);
+        Eq(Now(e, spare).Zone, Zone.FateDiscard, "the card is discarded");
+        Eq(Now(e, gift).AttachedTo, bofana.Id, "and then the transfer resolves");
+
+        var bare = Table(Phase.Action, 0); P(bare, "w741-from", 0, Zone.Home, 3, 2, 1, ["Samurai"]); Add(bare, GatheringCardTest_Card, 0, Zone.Hand); Gold(bare, 0, 6);
+        Check(!MatchEngine.FromTestState(bare).QueryActions(0).Any(o => o.Enabled && o.Command?.AbilityId == Wave741Abilities.Gathering), "with no attachment in play the action is listed, but not offered");
+    }
 
     private static void GatheringCardTest()
     {

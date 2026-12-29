@@ -496,7 +496,8 @@ public static partial class TrainingOpponent
                 var refused = x.Memory.RejectedTargets(view.Version, command.AbilityId, command.CardId, "useAbility");
                 var legal = action.TargetIds.Where(id => !refused.Contains(id)).ToArray();
                 // Issue #902: a bow is aimed at a card that is not already bowed; when every target is, the action is kept, not spent.
-                if (x.Memory.UsePrudence) legal = legal.Where(id => !BowWasted(intent, x.Card(id))).ToArray();
+                // Issue #1741: unless the action is owed (Thick Marsh's entry trait may not be passed): then a bowed card is chosen rather than nothing.
+                if (x.Memory.UsePrudence && legal.Where(id => !BowWasted(intent, x.Card(id))).ToArray() is var useful && (useful.Length > 0 || !Owed(x, action))) legal = useful;
                 if (legal.Length == 0) return null;
                 var known = legal.Select(id => x.Card(id)).OfType<CardView>().Select(c => (Card: c, Value: AbilityValue(command.AbilityId, c, self, opponent, view, x)))
                     .Where(p => p.Value > 0).OrderByDescending(p => p.Value).ThenBy(p => p.Card.Id, StringComparer.Ordinal).FirstOrDefault();
