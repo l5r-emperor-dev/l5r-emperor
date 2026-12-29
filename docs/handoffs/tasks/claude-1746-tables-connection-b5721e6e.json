@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The referee can reach Table Storage with a connection string in a secret setting (L5R__TablesConnection) until the web app's identity has its role; both settings at once and a malformed string are refused, and the string is never quoted in an error.",
+  "validation": "Server suite 23/23 on Windows; the storage emulator case runs in CI. Not yet run on Azure.",
+  "remaining": "Deploy to the web app; set the two secret settings; first match between two computers.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1746",
+  "branch": "claude/1746-tables-connection",
+  "updated": "2026-12-29T17:52:13.565326+00:00"
+}

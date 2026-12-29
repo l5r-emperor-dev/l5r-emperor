@@ -17,6 +17,7 @@ var cases = new (string Name, Func<Task> Test)[]
     ("a flood of messages or connections is cut off, by the visitor's own address behind a front end (issue #1723)", ServerLimitsTests.Floods),
     ("matches kept in table storage come back exactly, belong to one copy of the server at a time, and are removed completely (issue #1731)", TableRoomStoreTests.Store),
     ("a match moves to a new copy of the server without losing a move, and a match created by another copy is found (issue #1731)", TableRoomStoreTests.TwoServers),
+    ("table storage is reached by identity or by a secret connection string, never both, and a bad one is refused without repeating it (issue #1746)", TableRoomStoreTests.Settings),
     ("a move whose save got no answer is neither lost nor played twice (issue #1731)", TableRoomStoreTests.UnansweredSaves),
     ("duplicate commands, stale versions and recovery across restart", IdempotencyAndRecovery),
     ("concurrent commands serialize into exactly one accepted change", ConcurrentCommands),
