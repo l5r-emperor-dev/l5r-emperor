@@ -88,7 +88,7 @@ The Cavalry step stays at 35 of 53 (36 before). Of the 38 infantry misses left, 
 
 He is random where nothing shows: with four face-down Provinces and one attacked, his choices along the row were 8, 10, 5 and 8. He is not between two different Personalities: the higher cost plus Force in 22 of 31, chance 15.3.
 
-These are the games the changes were read from, so the arena, not this table, is the test.
+These are the games the changes were read from, so the arena, not this table, is the test. Mendon then asked to "add this to the next set of validations for the bot": the comparison is now a standing check (`tools/bots/highlander/attack_agreement.py`, `docs/bots/README.md`), with `--since` for games the rules were not tuned on, and the fixes are in the `g-danger` arm below.
 
 ## Arena, planned before the run
 
