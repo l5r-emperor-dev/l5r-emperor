@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Every bot answers a trait it may not pass (Thick Marsh bows a bowed card when no other is there), and an action that cannot resolve is refused before Daigotsu Bofana's discard opens; Unsettling Gathering offers only legal attachment and Personality pairs.",
+  "validation": "5 stuck arena games replayed to a finish with 0 refusals; core, bot and server suites pass; 200 saved replays legal; the new tests fail with their fixes disabled. No visual client check.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1741",
+  "branch": "claude/1741-stuck-games",
+  "updated": "2026-12-29T17:06:25.019123+00:00"
+}

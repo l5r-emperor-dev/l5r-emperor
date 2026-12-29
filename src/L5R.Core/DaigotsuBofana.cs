@@ -41,6 +41,7 @@ public sealed partial class MatchEngine
                 if (PerformingCardForce(command) >= Definition(bofana).Force) continue;
             }
             if (!Player(command.PlayerId).Hand.Any(id => !CommandNamesCard(command, id))) continue;
+            if (resume is null) RequireResolvable(command);
             SuspendOpenWindow();
             _state.ForcedDiscardContinuation = command; _state.ForcedDiscardResume = resume;
             _state.PendingChoice = new("forcedDiscard", command.PlayerId, bofana.Id, $"{Definition(bofana).Name}: discard a card.");
@@ -49,6 +50,14 @@ public sealed partial class MatchEngine
             return true;
         }
         return false;
+    }
+
+    // Issue #1741: an action some rule only refuses as it resolves was refused with every answer to the discard it had opened, and the discard may not be declined, so the game could not go on. It is
+    // rehearsed on a copy first: refused there, it is refused as it is announced, exactly as it would be with no Bofana in play. A decision the action would stop for is not a refusal.
+    private void RequireResolvable(GameCommand command)
+    {
+        try { Clone().ContinueUseAbility(command); }
+        catch (Exception stopped) when (stopped is EntryCostDecisionNeeded or HonorLossDecisionNeeded or HonorChangeWindowNeeded) { }
     }
 
     // The cards an announced action targets. Targeting is command.TargetId, as for Akodo Kakihara's reaction (a group or mass

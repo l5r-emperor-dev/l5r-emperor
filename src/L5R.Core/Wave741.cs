@@ -100,7 +100,12 @@ public static class Wave741Abilities
             Performer: "own-unbowed-personality-at-battle-with-keyword", RequiredKeywords: ["Monk"], ActionKeywords: ["Earth", "Kiho"], Attack: new(TargetScope: AttackTargetScope.DefenderHome));
         all[Discovery] = new("Battle", "Battle: Move your target opposed Personality (at the current battlefield) to an adjacent battlefield", "own-opposed", Move: new(MoveSpec.Target, MoveSpec.AdjacentUnresolved));
         all[Gathering] = new("Limited", "Limited, X: Target an attachment with Gold Cost equal to or lower than the amount paid. Transfer it to any player's target Personality (this may change control of the attachment)", "slots",
-            Slots: [new("attachment", "attachment", "An attachment"), new("to", "personality", "Any player's Personality")], Cost: GoldCostRule.Variable());
+            Slots: [new("attachment", "attachment", "An attachment"), new("to", "personality", "Any player's Personality")
+            {
+                // Issue #1741: the attaching restrictions are part of what makes the pair legal, judged as the action is announced (ValidateSelfTransfer's reasoning). Checked only as it resolved, an illegal pair
+                // aimed at Daigotsu Bofana opened his forced discard first, and then every discard was refused.
+                NarrowedBy = "attachment", CrossConstraint = static (engine, cards) => engine.Wave741MayGather(cards), CrossConstraintReason = "That attachment cannot be transferred to that Personality."
+            }], Cost: GoldCostRule.Variable());
         all[MovingBattle] = new("BeforeResolution", "Before this battle resolves, you may move one of your opposed attacking Personalities at this battlefield to an adjacent, unresolved battlefield", "none",
             Trigger: "before-battle-resolves", Move: new(MoveSpec.Target, MoveSpec.AdjacentUnresolved));
         all[TowerEngage] = new("Reaction", "Engage, bow: If you have any units at this battlefield, create a 0F/2C/2PH Samurai · Guard Personality there. Remove him from the game after this battle ends", "none",
@@ -114,6 +119,8 @@ public sealed partial class MatchEngine
     // ---- helpers -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     private bool Wave741IsHuman(CardInstance card) => Definition(card).Type == CardType.Personality && !Keyword(card, "Nonhuman");
+
+    internal bool Wave741MayGather(IReadOnlyList<CardInstance> cards) => cards.Count == 2 && CanTransferTo(cards[0], cards[1], allowControlChange: true);
 
     private bool Wave741IsBattleAction(AbilityDefinition ability) => ability.Timing == "Battle" || ability.Timing == "BattleOrOpen" && _state.Phase == Phase.Battle;
 
