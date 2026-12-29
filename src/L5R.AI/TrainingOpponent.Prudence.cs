@@ -80,4 +80,7 @@ public static partial class TrainingOpponent
     /// <summary>Whether bowing this card would do nothing because it is already bowed (any kind of card).</summary>
     internal static bool BowWasted(AbilityIntent intent, CardView? target) =>
         intent.Rank == EffectRank.Bow && intent.Side != TargetSide.Own && target is { Bowed: true };
+
+    /// <summary>Issue #1741: is this the only thing the bot can do (a trait without "may" must be resolved, so its window may not be passed)? Then no judgement of its worth may leave it undone.</summary>
+    private static bool Owed(Ctx x, ActionOption action) => !x.Actions.Any(a => a.Enabled && !ReferenceEquals(a, action) && a.Type is not ("concede" or "wait"));
 }
