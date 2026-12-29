@@ -90,6 +90,8 @@ He is random where nothing shows: with four face-down Provinces and one attacked
 
 These are the games the changes were read from, so the arena, not this table, is the test. Mendon then asked to "add this to the next set of validations for the bot": the comparison is now a standing check (`tools/bots/highlander/attack_agreement.py`, `docs/bots/README.md`), with `--since` for games the rules were not tuned on, and the fixes are in the `g-danger` arm below.
 
+**Interview decisions** (`--filter highlander-decisions`, final version): 24 of 49, against 22 for `hlWhy,hlCav` and 22 for #1698's rules. Nothing that `hlWhy,hlCav` answered as he did was lost.
+
 ## Arena, planned before the run
 
 Mendon asked for the shortest reliable test. Block 12112, one seed, 684 games an arm against `hard`, Release build, two arms together with 4 workers each and a 25-minute cutoff, games in a fixed mixed order (`L5R_TOURN_SHUFFLE=1`):
