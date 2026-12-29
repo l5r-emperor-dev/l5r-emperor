@@ -465,6 +465,7 @@ public static partial class TrainingOpponent
         }
         if (action.Type == "useAbility")
         {
+            if (Fruitless(x, action, command)) return null; // hlDanger
             // Issue #788 (rule 6): with 22 or more Gold and most provinces holding holdings or unseen cards, the once-per-game refresh cycles exactly those.
             if (command.AbilityId == "border-game" && BorderRefreshWanted(x) && BorderRefreshCards(x, action.TargetIds ?? []) is { Length: > 0 } cycled)
             {
@@ -497,12 +498,11 @@ public static partial class TrainingOpponent
                 // Issue #902: a bow is aimed at a card that is not already bowed; when every target is, the action is kept, not spent.
                 if (x.Memory.UsePrudence) legal = legal.Where(id => !BowWasted(intent, x.Card(id))).ToArray();
                 if (legal.Length == 0) return null;
-                // hlDanger: an Attack is aimed only at a card it destroys, the most dangerous of them; with none, it is not made unless the rest of the action is worth something.
+                // hlDanger: an Attack is aimed only at a card it destroys, the most dangerous of them (Fruitless: with none it is not made).
                 if (intent.IsAttack && Kills(x, action) is { } kills)
                 {
                     if (MostDangerous(x, legal.Where(kills.ContainsKey)) is { } victim)
                         return WithTarget(command, action, victim.Id) is { } aimed ? Complete(x, action, kills[victim.Id] is { } price ? aimed with { GoldAmount = price, SourceIds = null } : aimed) : null;
-                    if (AbilityCatalog.All.TryGetValue(command.AbilityId ?? "", out var fruitless) && !WorthWithoutKill(fruitless)) return null;
                 }
                 var known = legal.Select(id => x.Card(id)).OfType<CardView>().Select(c => (Card: c, Value: AbilityValue(command.AbilityId, c, self, opponent, view, x)))
                     .Where(p => p.Value > 0).OrderByDescending(p => p.Value).ThenBy(p => p.Card.Id, StringComparer.Ordinal).FirstOrDefault();

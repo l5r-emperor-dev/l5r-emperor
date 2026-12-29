@@ -29,7 +29,7 @@ Before this, a Province's card was worth its cost and Force (`hlAim`), and an en
 
   > we should correct the override for most attachments and aiming attacks. Especially aiming attacks should always require that the target can be killed by the attack. If it is then modified by the most dangerous, that's a great modification to make because the most attachments doesn't always present the biggest threat. But, throwing a way an attack at a big threat is a bad idea if it doesn't destroy the threat.
 
-  Under `hlDanger` an Attack is aimed only at a card it destroys, by the engine's own prediction (`AttackCueView`: every bonus and defence that applies now; an augment not yet played does not count), and at the most dangerous of those. An Attack priced by the Gold paid pays the least that does it. When nothing would be destroyed the Attack is not made, unless the rest of the action does something (Breath of the Heavens gives a Force token).
+  Under `hlDanger` an Attack is aimed only at a card it destroys, by the engine's own prediction (`AttackCueView`: every bonus and defence that applies now; an augment not yet played does not count), and at the most dangerous of those. An Attack priced by the Gold paid pays the least that does it. When nothing would be destroyed, or there is no enemy card to aim at, the Attack is not made, whatever else the action does: he said "always", and at Q11 he passed rather than play one from hand into an undefended battle.
 
 The strengths and exposures are judgment, not fitted.
 
@@ -48,7 +48,11 @@ The strengths and exposures are judgment, not fitted.
 
 The two differ in 62 choices. Most of the Action-phase gain is one ability that bows a Holding, repeated over several turns, so it is weak evidence.
 
-`--filter danger-attacks`, every Attack offered to him in those games (710 offers; in 113 nothing would be destroyed): the bot without the rule would aim 93 at a card that survives, with it 8, all Breath of the Heavens for its token. Nearly all of the 93 are a flaw in the older check, which read an Attack's own cost ("Destroy a Fire token", "Bow this card") as a useful effect; it is left alone outside `hlDanger`, so that `g-base` is today's Highlander.
+`--filter danger-attacks`, every Attack offered to him in those games (710 offers; in 113 nothing would be destroyed): the bot without the rule would aim 93 at a card that survives, with it none. Nearly all of the 93 are a flaw in the older check, which read an Attack's own cost ("Destroy a Fire token", "Bow this card") as a useful effect; it is left alone outside `hlDanger`, so that `g-base` is today's Highlander.
+
+Provinces (as in #1698, his own steps): exactly his at the Infantry step 38 of 96 with `hlWhy,hlCav,hlAim` and 39 with the danger rules added; at the Cavalry step 24 and 21 of 53. No better than cost and Force there.
+
+@@D@@
 
 ## Arena, planned before the run
 

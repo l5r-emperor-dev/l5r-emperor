@@ -135,17 +135,14 @@ public static partial class TrainingOpponent
         return cue.DestroysTargets?.Where(Enemy).Distinct().ToDictionary(id => id, _ => (int?)null);
     }
 
-    /// <summary>Whether an Attack ability still does something when its Attack destroys nothing (a Force token, a card drawn). Its costs are never a reason: what stands before the last colon, or before a
-    /// "·" ahead of the Attack ("Destroy a Fire token · Ranged 3 Attack").</summary>
-    private static bool WorthWithoutKill(AbilityDefinition ability)
+    /// <summary>hlDanger: an Attack that would destroy nothing, whatever else the action does (Mendon's "always", and his pass at Q11, an Attack card from hand into an undefended battle). An Attack on
+    /// the Province, one whose targets are named in slots, and one the engine predicts nothing for are not judged here.</summary>
+    private static bool Fruitless(Ctx x, ActionOption action, GameCommand command)
     {
-        if (ability.AttackTargetsProvince) return true;
-        var label = ability.Label ?? ""; var effect = label[(label.LastIndexOf(':') + 1)..];
-        if (AttackClause.Match(effect) is { Success: true } attack && effect.LastIndexOf('·', attack.Index) is >= 0 and var dot) effect = effect[(dot + 1)..];
-        effect = WithoutAttack(effect);
-        return effect.Any(char.IsLetter) && AbilityIntent.Of(new AbilityDefinition(ability.Timing, effect, "none")) is var rest && (rest.Rank != EffectRank.Neutral || rest.HonorGain || rest.Draws);
+        if (!Rule(x, "hlDanger") || Profile(x) is null || action.Attack is null || action.Slots is { Length: > 0 } || !AbilityIntent.Of(command.AbilityId).IsAttack
+            || AbilityCatalog.All.GetValueOrDefault(command.AbilityId ?? "")?.AttackTargetsProvince != false) return false;
+        return action.TargetIds?.Any(id => x.Card(id) is { } c && c.OwnerId != x.Self.Id) != true || Kills(x, action) is { Count: 0 };
     }
-    public static bool WorthWithoutKillForTest(string abilityId) => WorthWithoutKill(AbilityCatalog.All[abilityId]);
 
     /// <summary>hlDanger: the enemy card to take among those offered, unbowed first; null when the rule is off or no enemy card is offered.</summary>
     private static CardView? MostDangerous(Ctx x, IEnumerable<string> ids, Func<CardView, bool>? among = null)

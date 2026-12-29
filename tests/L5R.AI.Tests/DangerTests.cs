@@ -43,8 +43,10 @@ internal static class DangerTests
             Check(Aimed("big", "bower") == "bower", "of the two it destroys, the one that bows, not the bigger body or the threat that survives: " + Aimed("big", "bower"));
             Check(Aimed("threat", "big", "bower") == "threat", "the threat, once the Attack destroys it: " + Aimed("threat", "big", "bower"));
             Check(Aimed() == "pass", "nothing would be destroyed: " + Aimed());
-            foreach (var bare in new[] { "torazu-fire-attack", "murderous-thieves-attack", "blades-of-black-dragon-attack" }) Check(!TrainingOpponent.WorthWithoutKillForTest(bare), bare + ": its cost is not a reason to make it");
-            Check(TrainingOpponent.WorthWithoutKillForTest("breath-heavens-attack"), "the Fire token it gives is worth something by itself");
+            var empty = v with { Players = [v.Players[0], v.Players[1] with { Army = [] }] };
+            string Undefended(params string[] rules) => TrainingOpponent.Choose(empty, [BattlePolicyTests.Pass(empty), BattlePolicyTests.Use(empty, "breath-heavens-attack", "own-main", null, []) with { Attack = new("Ranged", "own-main") }],
+                new BotContext { Rules = new HashSet<string>(rules), Profile = Pooled("Phoenix Talons") }).Command?.Type ?? "none";
+            Check(Undefended("hlDanger") == "pass", "Mendon's Q11: no Attack into an undefended battle, whatever else the card does: " + Undefended("hlDanger"));
         }),
         ("Danger (issue #1740): the deck's profile is read from a redealt copy of the match and is the decklist's own", () =>
         {
@@ -99,7 +101,7 @@ internal static class DangerTests
                             if (!(offer.Attack.DestroysByGold?.Values.SelectMany(t => t) ?? offer.Attack.DestroysTargets!).Any(ids.Contains)) Interlocked.Increment(ref noKill);
                             if (Pick() is { } old && !Dies(old)) Interlocked.Increment(ref wastedBefore);
                             if (Pick("hlDanger") is not { } now) continue;
-                            Interlocked.Increment(ref made); if (!Dies(now)) wasted.Add($"{(TrainingOpponent.WorthWithoutKillForTest(now.AbilityId!) ? "(for the rest of the action) " : "")}{name}@{i} {now.AbilityId}");
+                            Interlocked.Increment(ref made); if (!Dies(now)) wasted.Add($"{name}@{i} {now.AbilityId}");
                             if (game.Clone().Execute(now) is { Accepted: false } no) wasted.Add($"REFUSED ({no.Error}; {now.GoldAmount} Gold from {now.SourceIds?.Length}; offered {offer.Command?.GoldAmount}, min {offer.Gold?.MinAmount}) {name}@{i} {now.AbilityId}");
                         }
                     }
@@ -107,7 +109,7 @@ internal static class DangerTests
                 }
             });
             Console.WriteLine($"  {offers} offers ({unknown} without a prediction), {noKill} where nothing dies; made {made}; aimed at a survivor: without the rule {wastedBefore}, with it {wasted.Count}");
-            Check(wasted.All(w => w.StartsWith("(for the rest", StringComparison.Ordinal)), "an Attack at a survivor, or a refused one: " + wasted.FirstOrDefault(w => !w.StartsWith("(for the rest", StringComparison.Ordinal)));
+            Check(wasted.IsEmpty, "an Attack at a survivor, or a refused one: " + wasted.FirstOrDefault());
             foreach (var g in wasted.GroupBy(w => w.Split(' ')[^1]).OrderByDescending(g => g.Count()).Take(12)) Console.WriteLine($"    {g.Count()} {g.Key} e.g. {g.First()}");
         }),
         ("danger-picks (opt-in, set L5R_DANGER_PICKS=<file>): the enemy card Mendon aimed a bow, a destroy or a send-home at in the diagnosis games, beside the pick with and without hlDanger; no search", () =>
