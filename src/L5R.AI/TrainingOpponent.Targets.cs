@@ -17,15 +17,16 @@ public static partial class TrainingOpponent
     /// have fewer Personalities than the bot), a face-down card 4 (it may be one), a Holding 2, or 5 when it draws or gains Honor.</summary>
     private static double Prize(Ctx x, ProvinceView province)
     {
+        // every Gold source of theirs straightens before their next Dynasty phase, so bowed ones count
+        var gold = (x.Opponent.Stronghold.Definition?.GoldProduction ?? 0) + x.Opponent.Home.Sum(c => c.Definition?.GoldProduction ?? 0);
+        var bodies = Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1;
+        var danger = Rule(x, "hlDangerAim") ? Profile(x) : null;
+        double Person(CardDefinition def) => (danger is not null ? PrizeDanger(x, danger, def) : Worth(def)) * (def.GoldCost <= gold ? 1 : danger is not null ? .7 : .5) * bodies;
         double Of(CardView card)
         {
-            if (!card.FaceUp || card.Definition is not { } def) return 4;
-            var danger = Rule(x, "hlDangerAim") && def.Type is CardType.Personality or CardType.Holding ? Profile(x) : null;
-            if (def.Type == CardType.Holding) return danger is not null ? 2 + PrizeDanger(x, danger, def) : BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
-            if (def.Type != CardType.Personality) return 2;
-            // every Gold source of theirs straightens before their next Dynasty phase, so bowed ones count
-            var gold = (x.Opponent.Stronghold.Definition?.GoldProduction ?? 0) + x.Opponent.Home.Sum(c => c.Definition?.GoldProduction ?? 0);
-            return (danger is not null ? PrizeDanger(x, danger, def) : Worth(def)) * (def.GoldCost <= gold ? 1 : .5) * (Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1);
+            if (!card.FaceUp || card.Definition is not { } def) return Rule(x, "hlUnseen") ? UnseenPrize(x, Person, bodies) : 4;
+            if (def.Type == CardType.Holding) return danger is not null ? HoldingDanger(danger, x.Self, def) : BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
+            return def.Type == CardType.Personality ? Person(def) : 2;
         }
         return DynastyCards(province).Sum(Of);
     }

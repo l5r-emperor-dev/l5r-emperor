@@ -23,7 +23,12 @@ Before this, a Province's card was worth its cost and Force (`hlAim`), and an en
 | takes Honor or dishonors | an Honor route, or 5 Honor or less | neither |
 | removes a unit | one unit that is most of its army | an even army |
 
-- `hlDangerAim` (with `hlAim`): a face-up card in a Province is worth its danger, scaled so that the average Personality keeps its earlier worth.
+- `hlDangerAim` (with `hlAim`): a face-up Personality in a Province is worth 4 for the defender it is, plus its Force and danger; the catalogue's average stays 10. A Holding is worth 2 plus its danger, 8 at most; what only helps its owner's units or Gold counts a quarter.
+- `hlUnseen` (with `hlAim`): a face-down card is worth the chance that it is a Personality times what this opponent's Personalities are worth, about 6. Mendon, the same day:
+
+  > Personalities are almost always better. In rare circumstances, a holding that is very useful is worth hitting (Slanderer, Oracle of the Void) but, usually, denying the opponent more defenders is much more valuable. So much more valuable that attacking a face down province instead of a face up holding is preferable if incremental personalities would benefit the opponent. I wouldn't be upset if the bot used a probability rating based on dynasty cards seen and inferred to choose face down province cards based on the likelihood of them containing a personality.
+
+  The chance uses public facts only: the deck's size at the start and now, the cards seen, and that the 17 different decks of the pool hold 42% to 70% Personalities (mean 51%).
 - `hlDanger`: an action that bows, destroys or sends home takes the most dangerous enemy card on offer, in the Action phase and in battle. A bow no longer goes to the unit with the most attachments as such: what is attached counts by its own danger. A Force penalty keeps its order, because it stops no ability.
 - **Attacks**, corrected by Mendon the same day:
 
@@ -50,7 +55,20 @@ The two differ in 62 choices. Most of the Action-phase gain is one ability that 
 
 `--filter danger-attacks`, every Attack offered to him in those games (710 offers; in 113 nothing would be destroyed): the bot without the rule would aim 93 at a card that survives, with it none. Nearly all of the 93 are a flaw in the older check, which read an Attack's own cost ("Destroy a Fire token", "Bow this card") as a useful effect; it is left alone outside `hlDanger`, so that `g-base` is today's Highlander.
 
-Provinces (as in #1698, his own steps): exactly his at the Infantry step 38 of 96 with `hlWhy,hlCav,hlAim` and 39 with the danger rules added; at the Cavalry step 24 and 21 of 53. No better than cost and Force there.
+**Face-down cards** (`--filter danger-unseen`, 838 of his turns, 2,243 face-down cards): 51% were Personalities, and the estimate says 50% to 52% nearly always. Its Brier score is 0.250, the same as saying 51% every time; knowing the opponent's whole decklist would give 0.247. So the cards seen tell almost nothing here, and the rule amounts to "about half a Personality".
+
+**Holdings against face-down cards:** with no Personality showing he attacked only face-down Provinces in 8 of 11 attacks, a random choice 7.1: too few to show a preference. With a Personality and a face-down card standing (102 attacks) he went only to face-down Provinces in 11, a random choice 55.
+
+**Provinces.** Mendon asked that face-down Provinces count as identical: the same face-up cards and as many face-down ones is a match.
+
+| His own steps | Asked | Today's rules | `hlWhy,hlCav,hlAim` | with the danger rules |
+| --- | --- | --- | --- | --- |
+| Infantry step, by Province number | 96 | 13 | 38 | 40 |
+| Infantry step, face-down alike | 96 | 15 | 39 | 41 |
+| Cavalry step, by Province number | 53 | 12 | 24 | 22 |
+| Cavalry step, face-down alike | 53 | 26 | 39 | 37 |
+
+In 28 of the 53 Cavalry steps every Province was face-down, so there only the number of Provinces can differ. In the other steps where the arm attacked, the danger rules match in 41 of 85 (random 20) and 14 of 23 (random 8.5). They are no better than cost and Force for Provinces, within chance either way. He attacked a Personality's Province in 79 of the 82 Infantry steps with a face-down one beside it; the danger rules in 64.
 
 @@D@@
 
@@ -61,11 +79,11 @@ Mendon asked for the shortest reliable test. Block 12112, one seed, 684 games an
 | Arm | Rules added to Highlander |
 | --- | --- |
 | `g-base` | none |
-| `g-danger` | `hlWhy,hlCav,hlAim,hlDangerAim,hlDanger` |
+| `g-danger` | `hlWhy,hlCav,hlAim,hlDangerAim,hlUnseen,hlDanger` |
 
 Looks after one third, two thirds and all of the games (`tools/bots/interim.py`), each on the first games of the order once both arms have finished them:
 
 - **clear result** at any look: p below 0.0221 two-sided on the games whose winner changed (Pocock, three looks, 5% overall);
 - **no difference to be shown**, from the second look: the chance of a clear result at the end, if the trend continued, is below 10%.
 
-Simulated with 115 changed games in 684: with no true difference it wrongly names one in 3% of runs and plays 2.2 thirds on average; a true net of 46 games (about 7 points) is found in 98% of runs, 35 games in 82%, 23 games (about 3 points) in 44%. The run cannot say which of the five rules did it; the parts are run apart only if the whole is worth explaining. Adoption is Mendon's decision.
+Simulated with 115 changed games in 684: with no true difference it wrongly names one in 3% of runs and plays 2.2 thirds on average; a true net of 46 games (about 7 points) is found in 98% of runs, 35 games in 82%, 23 games (about 3 points) in 44%. The run cannot say which of the six rules did it; the parts are run apart only if the whole is worth explaining. Adoption is Mendon's decision.

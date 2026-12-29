@@ -208,6 +208,7 @@ public static class RuleRegistry
         R("hlAim", "search", "Highlander: a destroyed Province also counts for the card it held, ties on Strength go to the better card, and attacks on the Province with the best card are searched"),
         K("hlAimW", "search", "hlAim's percentage of the card's worth (50)"),
         R("hlDangerAim", "search", "Highlander: with hlAim, a face-up card in a Province is worth its danger to the bot's own deck (its Force, and each ability by what it does and how much this deck minds it), not its cost and Force"),
+        R("hlUnseen", "search", "Highlander: with hlAim, a face-down card in a Province is worth the chance that it is a Personality, from the Dynasty cards of theirs seen so far, times what their Personalities are worth"),
         R("hlDanger", "policy", "Highlander: an action that bows, destroys or sends home an enemy card takes the one most dangerous to the bot's own deck, in the Action phase and in battle"),
         R("hlRow", "search", "Highlander: its own Personalities lost in its attack count for less when face-up ones it can pay for replace them"),
         K("hlRowN", "search", "hlRow's percentage of the replaced worth (50)"),

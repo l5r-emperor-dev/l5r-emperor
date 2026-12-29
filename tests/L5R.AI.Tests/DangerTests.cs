@@ -48,6 +48,12 @@ internal static class DangerTests
                 new BotContext { Rules = new HashSet<string>(rules), Profile = Pooled("Phoenix Talons") }).Command?.Type ?? "none";
             Check(Undefended("hlDanger") == "pass", "Mendon's Q11: no Attack into an undefended battle, whatever else the card does: " + Undefended("hlDanger"));
         }),
+        ("Danger (issue #1740): an unseen Dynasty card is a Personality about half the time before anything is seen, a little less often after a run of Personalities", () =>
+        {
+            var fresh = TrainingOpponent.UnseenPersonality(40, 0, 0); var many = TrainingOpponent.UnseenPersonality(40, 20, 16); var few = TrainingOpponent.UnseenPersonality(40, 20, 5);
+            Check(Math.Abs(fresh - .51) < .01, $"fresh {fresh:0.00}"); Check(many < fresh - .02 && few > fresh + .02, $"after 16 of 20: {many:0.00}; after 5 of 20: {few:0.00}");
+            Check(TrainingOpponent.UnseenPersonality(0, 3, 1) is > .4 and < .6, "an older view without the counts falls back to the ordinary share");
+        }),
         ("Danger (issue #1740): the deck's profile is read from a redealt copy of the match and is the decklist's own", () =>
         {
             var decks = DeckArchetypeTests.PoolDecks(Pool).ToArray(); var game = MatchEngine.CreateCustomMatch(7, decks.First(d => d.Name == "Phoenix Talons").Deck, decks.First(d => d.Name == "Spider Conquer").Deck);
@@ -66,10 +72,16 @@ internal static class DangerTests
             if (Environment.GetEnvironmentVariable("L5R_DANGER_REPORT") is not { Length: > 0 } output) { Console.WriteLine("  SKIP: set L5R_DANGER_REPORT"); return; }
             var lines = new List<string>(); var decks = DeckArchetypeTests.PoolDecks(Pool).Select(p => (p.Name, Deck: Of(p.Deck))).ToArray();
             foreach (var (name, d) in decks) lines.Add($"deck\t{name}\t{d.Attachments:0.0}\t{d.Followers:0.0}\t{d.Straighteners:0.0}\t{d.People.Length}\t{d.People.Average(p => p.Force):0.0}\t{d.Archetype.Primary}/{d.Archetype.Secondary}");
+            foreach (var (name, list) in DeckArchetypeTests.PoolDecks(Pool))
+            {
+                var g = MatchEngine.CreateCustomMatch(1, list, list); var start = g.GetView(0).Players[0]; var dyn = g.State.Cards.Values.Where(c => c.OwnerId == 0 && c.Zone is Zone.DynastyDeck or Zone.Province).Where(c => c.OwnerId == 0).Select(c => CardCatalog.Cards[c.DefinitionId]).ToArray();
+                lines.Add($"dynasty\t{name}\t{start.DynastyDeckStart}\t{dyn.Length}\t{dyn.Count(d => d.Type == CardType.Personality)}\t{dyn.Count(d => d.Type == CardType.Holding)}\t{dyn.Where(d => d.Type == CardType.Personality).Average(d => d.GoldCost + Math.Max(0, d.Force)):0.0}");
+            }
             var self = MatchEngine.CreateCustomMatch(1, DeckArchetypeTests.PoolDecks(Pool).First().Deck, DeckArchetypeTests.PoolDecks(Pool).Last().Deck).GetView(0).Players[0];
             foreach (var c in CardCatalog.Cards.Values.Where(c => !c.ScenarioOnly && c.Type is CardType.Personality or CardType.Holding).DistinctBy(c => c.Id).OrderBy(c => c.Name, StringComparer.Ordinal))
             {
                 var danger = decks.Select(d => (c.Type == CardType.Personality ? Math.Max(0, c.Force) : 0) + TrainingOpponent.AbilityDanger(d.Deck, self, c, c.Abilities ?? [])).ToArray();
+                if (c.Type == CardType.Holding) lines.Add($"holding\t{c.Name}\t{decks.Average(d => TrainingOpponent.HoldingDanger(d.Deck, self, c)):0.0}\t{string.Join(" // ", (c.Abilities ?? []).Select(id => AbilityCatalog.All.GetValueOrDefault(id)?.Label))}");
                 var unread = (c.Abilities ?? []).Where(id => AbilityCatalog.All.TryGetValue(id, out var a) && a.Timing is "Battle" or "BattleOrOpen" or "Open" or "Limited" or "Reaction" && EffectDescriptors.Of(id).Class == EffectClass.Unknown).ToArray();
                 lines.Add($"card\t{c.Type}\t{c.Name}\t{c.GoldCost + Math.Max(0, c.Force)}\t{danger.Average():0.0}\t{danger.Min():0.0}\t{danger.Max():0.0}\t{string.Join(",", unread)}");
             }
@@ -111,6 +123,27 @@ internal static class DangerTests
             Console.WriteLine($"  {offers} offers ({unknown} without a prediction), {noKill} where nothing dies; made {made}; aimed at a survivor: without the rule {wastedBefore}, with it {wasted.Count}");
             Check(wasted.IsEmpty, "an Attack at a survivor, or a refused one: " + wasted.FirstOrDefault());
             foreach (var g in wasted.GroupBy(w => w.Split(' ')[^1]).OrderByDescending(g => g.Count()).Take(12)) Console.WriteLine($"    {g.Count()} {g.Key} e.g. {g.First()}");
+        }),
+        ("danger-unseen (opt-in, set L5R_DANGER_UNSEEN=<file>): at each of Mendon's turns in the diagnosis games, the chance given to the opponent's face-down Province cards beside what they were", () =>
+        {
+            if (Environment.GetEnvironmentVariable("L5R_DANGER_UNSEEN") is not { Length: > 0 } output) { Console.WriteLine("  SKIP: set L5R_DANGER_UNSEEN"); return; }
+            var lines = new System.Collections.Concurrent.ConcurrentBag<string>();
+            Parallel.ForEach(HighlanderDecisions.GamesFrom(), new ParallelOptions { MaxDegreeOfParallelism = 6 }, name =>
+            {
+                var game = HighlanderDecisions.Load(name, out var replay); var turn = -1;
+                foreach (var c in replay.Commands)
+                {
+                    if (game.TurnNumber != turn && game.Phase == Phase.AttackDeclaration && game.GetView(0) is { ActivePlayerId: 0 } v)
+                    {
+                        turn = game.TurnNumber; var them = v.Players.Single(p => p.Id == 1); var (start, seen, people) = TrainingOpponent.SeenDynasty(them); var state = game.State;
+                        var down = state.Cards.Values.Where(k => k.OwnerId == 1 && k.Zone == Zone.Province && !k.FaceUp).Select(k => CardCatalog.Cards[k.DefinitionId].Type == CardType.Personality).ToArray();
+                        var left = down.Count(p => p) + state.Players[1].DynastyDeck.Count(id => CardCatalog.Cards[state.Cards[id].DefinitionId].Type == CardType.Personality);
+                        lines.Add(string.Join("\t", name, turn, start, seen, people.Length, TrainingOpponent.UnseenPersonality(start, seen, people.Length).ToString("0.000"), down.Length, down.Count(p => p), left, start - seen));
+                    }
+                    if (!game.Execute(c).Accepted) break;
+                }
+            });
+            File.WriteAllLines(output, lines.Order(StringComparer.Ordinal)); Console.WriteLine($"  {lines.Count} turns");
         }),
         ("danger-picks (opt-in, set L5R_DANGER_PICKS=<file>): the enemy card Mendon aimed a bow, a destroy or a send-home at in the diagnosis games, beside the pick with and without hlDanger; no search", () =>
         {

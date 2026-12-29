@@ -6,6 +6,7 @@ namespace L5R.AI;
 // Issue #1740 (Mendon, 2026-12-29): how dangerous an opposing card is to this deck (docs/bots/experiments/2026-12-29-highlander-danger.md). An ability counts for what it does (EffectDescriptors, read
 // from its printed text, never a card's name) times how much the bot's deck and its cards in play mind it. Each rule is off unless named.
 //   hlDangerAim  hlAim's Prize of a face-up Personality or Holding is its danger, not its cost and Force.
+//   hlUnseen     a face-down card in a Province is worth the chance that it is a Personality, from the Dynasty cards seen, times what theirs are worth; without it 4.
 //   hlDanger     among enemy cards an action may take, the most dangerous is chosen, in the Action phase and in battle.
 public static partial class TrainingOpponent
 {
@@ -15,7 +16,10 @@ public static partial class TrainingOpponent
     /// <summary>The carried cards an ability hits: Follower, or Item for attachments of any kind; null when it hits the Personality or nothing.</summary>
     private static CardType? Carried(string id) => CarriedCache.GetOrAdd(id, k =>
         HitsCarried.Match(AbilityIntent.EffectText(AbilityCatalog.All.GetValueOrDefault(k)?.Label ?? "")) is { Success: true } m ? m.Groups["what"].Value.StartsWith("follower", StringComparison.OrdinalIgnoreCase) ? CardType.Follower : CardType.Item : null);
-    private const double DangerScale = 1.6; // over the 851 Personalities of the catalogue and the 22 pool decks, danger averages 6.4 and cost and Force 10.1: hlAimW keeps its meaning
+    private const double HoldingScale = 1.6; // a Holding's one ability against a Personality's Force and several
+
+    // an effect on a Terrain, a token or a Holding leaves the bot's units alone
+    private static readonly Regex HitsOther = new(@"\btarget (?:a |an |another player's |non-Unique )*(?:Terrain|Holding)\b|\bA target Holding\b|\bdestroy an? [A-Z][a-z]+ token\b", RegexOptions.None);
 
     private static DeckProfile? Profile(Ctx x)
     {
@@ -65,7 +69,7 @@ public static partial class TrainingOpponent
             }
         }
         if (e.Class is EffectClass.HonorTax or EffectClass.Dishonor)
-            factor *= self.Honor <= 5 ? 2 : deck.Archetype.Primary == WinRoute.Honor ? 1.75 : deck.Archetype.Secondary == WinRoute.Honor ? 1.25 : .6;
+            factor *= self.Honor <= 5 ? 2 : deck.Archetype.Primary == WinRoute.Honor ? 1.75 : deck.Archetype.Secondary == WinRoute.Honor ? 1.25 : e.Class == EffectClass.Dishonor ? 1 : .6;
         return Math.Clamp(factor, .1, 2.5);
     }
 
@@ -79,7 +83,8 @@ public static partial class TrainingOpponent
         EffectClass.ForceCut or EffectClass.ForceAdd => Math.Clamp(magnitude ?? 2, 1, 5),
         EffectClass.Create => Math.Clamp(magnitude ?? 2, 1, 4),
         EffectClass.HonorTax or EffectClass.HonorGain => Math.Clamp(magnitude ?? 2, 1, 4),
-        EffectClass.Straighten or EffectClass.MoveIn or EffectClass.ProvinceStrength or EffectClass.Dishonor or EffectClass.Draw or EffectClass.GoldTax or EffectClass.Attach or EffectClass.Unknown => 2,
+        EffectClass.Dishonor => 4, // Mendon names Slanderer among the few Holdings worth a Province
+        EffectClass.Straighten or EffectClass.MoveIn or EffectClass.ProvinceStrength or EffectClass.Draw or EffectClass.GoldTax or EffectClass.Attach or EffectClass.Unknown => 2,
         _ => 1
     };
 
@@ -92,14 +97,67 @@ public static partial class TrainingOpponent
             if (!AbilityCatalog.All.TryGetValue(id, out var ability) || !TimedAbilities.Contains(ability.Timing ?? "")) continue;
             var e = EffectDescriptors.Of(id);
             var power = Strength(e.Class, e.Magnitude) + .3 * e.Secondary.Sum(c => Strength(c, null));
-            total += power * Exposure(deck, self, card, e) * (e.Conditional ? .75 : 1) * (e.Targets > 1 ? 1.3 : 1) * (spent?.Invoke(id) == true ? SpentDiscount : 1);
+            total += power * Exposure(deck, self, card, e) * (e.Conditional ? .75 : 1) * (e.DestroysSource ? .6 : 1) * (HitsOther.IsMatch(ability.Label ?? "") ? .3 : 1) * (e.Targets > 1 ? 1.3 : 1) * (spent?.Invoke(id) == true ? SpentDiscount : 1);
         }
         return total;
     }
 
-    /// <summary>A card in a Province: its Force and its abilities, all of them still to come.</summary>
-    private static double PrizeDanger(Ctx x, DeckProfile deck, CardDefinition def) =>
-        DangerScale * ((def.Type == CardType.Personality ? Math.Max(0, def.Force) : 0) + AbilityDanger(deck, x.Self, def, def.Abilities ?? []));
+    /// <summary>A Personality in a Province: 4 for the defender it is whatever it does (Mendon: "denying the opponent more defenders is much more valuable"), its Force and its abilities. The catalogue's
+    /// average is 10.4, against 10.1 by cost and Force, so hlAimW keeps its meaning.</summary>
+    private static double PrizeDanger(Ctx x, DeckProfile deck, CardDefinition def) => 4 + Math.Max(0, def.Force) + AbilityDanger(deck, x.Self, def, def.Abilities ?? []);
+
+    /// <summary>A Holding in a Province (Mendon, 2026-12-29: "Personalities are almost always better. In rare circumstances, a holding that is very useful is worth hitting (Slanderer, Oracle of the Void)"):
+    /// 2, and what it does to the bot turn after turn or the cards it brings its owner; what only helps its owner's units or Gold counts a quarter. At most 8, below an ordinary Personality.</summary>
+    public static double HoldingDanger(DeckProfile deck, PlayerView self, CardDefinition def)
+    {
+        static bool Matters(string id)
+        {
+            var e = EffectDescriptors.Of(id);
+            return e.Neutralises || e.Side != TargetSide.Own && e.Class is EffectClass.Dishonor or EffectClass.HonorTax or EffectClass.GoldTax or EffectClass.Negate || e.Has(EffectClass.Draw) || Refills.IsMatch(AbilityCatalog.All.GetValueOrDefault(id)?.Label ?? "");
+        }
+        return 2 + Math.Min(6, HoldingScale * (def.Abilities ?? []).Distinct().Sum(id => AbilityDanger(deck, self, def, [id]) * (Matters(id) ? 1 : .25)));
+    }
+    private static readonly Regex Refills = new(@"\brefill\b|\bsearch\b[^.;]*\bdeck\b", RegexOptions.IgnoreCase);
+
+    // hlUnseen (Mendon, 2026-12-29: "a probability rating based on dynasty cards seen and inferred to choose face down province cards based on the likelihood of them containing a personality").
+    // The 17 different decks of the preloaded pool hold 42% to 70% Personalities, 51% on average with a spread of 7 points.
+    private const double PeopleShare = .51, PeopleSpread = .07;
+
+    /// <summary>The chance that a card not yet seen from a Dynasty deck of <paramref name="start"/> cards is a Personality, after <paramref name="people"/> Personalities among <paramref name="seen"/> of its
+    /// cards: every make-up of the deck is weighed by how common it is and by how well it explains the cards seen. It stays near one half: a run of Personalities leaves fewer, but also says the deck
+    /// holds more of them.</summary>
+    public static double UnseenPersonality(int start, int seen, int people)
+    {
+        if (start <= 0) return PeopleShare;
+        seen = Math.Clamp(seen, 0, start - 1); people = Math.Clamp(people, 0, seen);
+        double LogChoose(int n, int k) { double s = 0; for (var i = 1; i <= k; i++) s += Math.Log((double)(n - k + i) / i); return s; }
+        double weight = 0, sum = 0;
+        for (var total = people; total <= start - (seen - people); total++)
+        {
+            var z = ((double)total / start - PeopleShare) / PeopleSpread;
+            var w = Math.Exp(-z * z / 2 + LogChoose(total, people) + LogChoose(start - total, seen - people) - LogChoose(start, seen));
+            weight += w; sum += w * (total - people) / (start - seen);
+        }
+        return weight > 0 ? sum / weight : PeopleShare;
+    }
+
+    /// <summary>Their Dynasty cards a player at the table has seen: how many have left the hidden cards (deck and face-down Provinces), and the Personalities among them. Public counts and faces only.</summary>
+    public static (int Start, int Seen, CardDefinition[] People) SeenDynasty(PlayerView them)
+    {
+        var down = them.Provinces.SelectMany(DynastyCards).Count(c => !c.FaceUp);
+        var start = them.DynastyDeckStart ?? 0; var hidden = (them.DynastyDeckCount ?? 0) + down;
+        var people = them.Home.Concat(them.Army).Concat(them.Discard).Concat(them.RemovedFromGame).Concat(them.Provinces.SelectMany(DynastyCards).Where(c => c.FaceUp))
+            .Where(c => c.OwnerId == them.Id && c.Definition is { Type: CardType.Personality }).DistinctBy(c => c.Id).Select(c => c.Definition!).ToArray();
+        // the engine counts the cards dealt to the Provinces as part of the deck's start; were it not so, hidden could exceed start and nothing would count as seen
+        return (start, Math.Max(0, start - hidden), people);
+    }
+
+    /// <summary>A face-down card's worth: the chance it is a Personality times what this opponent's Personalities are worth (those seen, with two ordinary ones of 9.5), and otherwise a plain Holding.</summary>
+    private static double UnseenPrize(Ctx x, Func<CardDefinition, double> worth, double bodies)
+    {
+        var (start, seen, people) = SeenDynasty(x.Opponent); var chance = UnseenPersonality(start, seen, people.Length);
+        return chance * (2 * 9.5 * bodies + people.Sum(worth)) / (2 + people.Length) + (1 - chance) * 2;
+    }
 
     /// <summary>A card in play, with what is attached to it when it is a Personality: what bowing, destroying or sending it home takes away this turn.</summary>
     private static double Danger(Ctx x, DeckProfile deck, CardView card)
