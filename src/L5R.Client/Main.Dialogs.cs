@@ -57,9 +57,17 @@ public partial class Main
         body.AddChild(Palette.Text("Meet across the table", 28, title: true));
         body.AddChild(Palette.Wrapped("Create a room, then give its code to your opponent.", 16, Palette.PaperDim));
         body.AddChild(Palette.Text("Server address", 13, Palette.Gold));
-        var address = new LineEdit { Text = _savedServer, PlaceholderText = MatchSession.HostedServer }; body.AddChild(address);
+        var address = new LineEdit { Text = _newMatchServer, PlaceholderText = MatchSession.HostedServer }; body.AddChild(address);
         body.AddChild(Palette.Text("Room code · leave empty to create", 13, Palette.Gold));
-        var room = new LineEdit { PlaceholderText = "Room code", MaxLength = 12 }; body.AddChild(room);
+        var room = new LineEdit { PlaceholderText = "Room code", MaxLength = 12, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var codeRow = new HBoxContainer(); codeRow.AddChild(room); body.AddChild(codeRow);
+        string Code() => MatchSession.CleanRoomCode(room.Text) is { Length: > 0 } typed ? typed : _session.Online ? _session.Seat?.RoomCode ?? "" : "";
+        Button copy = null!;
+        copy = SidebarSkin.Button("Copy code", () => { DisplayServer.ClipboardSet(Code()); copy.Text = "Copied"; });
+        copy.CustomMinimumSize = new Vector2(150, 0); codeRow.AddChild(copy);
+        void ShowCopy() { copy.Text = "Copy code"; copy.Disabled = Code().Length == 0; }
+        ShowCopy();
+        room.TextChanged += text => { var caret = room.CaretColumn; room.Text = text.ToUpperInvariant(); room.CaretColumn = caret; ShowCopy(); };
         var published = new CheckBox { Text = "Create with published Lion / Crane decks", ButtonPressed = true }; body.AddChild(published);
         var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and the same version of the game.", 14, Palette.Muted); body.AddChild(status);
         Button connect = null!;
@@ -68,9 +76,9 @@ public partial class Main
             connect.Disabled = true; status.Text = "Connecting…";
             try
             {
-                var creating = room.Text.Trim().Length == 0;
+                var creating = MatchSession.CleanRoomCode(room.Text).Length == 0;
                 await _session.CreateOrJoin(address.Text, room.Text, published.ButtonPressed);
-                var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false;
+                var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false; _newMatchServer = address.Text; ShowCopy();
                 SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
                 if (!await WaitForTable(dialog, status)) { room.Editable = true; connect.Disabled = false; return; }
                 if (IsInstanceValid(dialog)) dialog.QueueFree();
@@ -80,7 +88,7 @@ public partial class Main
             catch (Exception e) when (!IsInstanceValid(dialog)) { if (e is OperationCanceledException) SetNotice(e.Message); }
             catch (Exception e) { status.Text = e.Message; connect.Disabled = false; }
         }, true); body.AddChild(connect);
-        if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (await Reconnect() && await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
+        if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (!await Reconnect() || !IsInstanceValid(dialog)) return; ShowCopy(); if (await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
         body.AddChild(Palette.Wrapped("Your seat is saved on this computer, so you can reconnect. To test on one computer, run tools/run-server.sh and enter http://localhost:5210.", 13, Palette.Muted));
     }
 

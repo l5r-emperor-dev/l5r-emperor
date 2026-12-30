@@ -26,10 +26,23 @@ public partial class Main
             if (_captureMode == "menu-library") LibraryDialog.Show(this);
             if (_captureMode == "menu-private")
             {
+                _savedServer = "http://localhost:5210"; // a seat saved on another server
                 _enteringPrivate = true; ShowOnline();
                 var dialog = GetChildren().OfType<AcceptDialog>().Last();
                 var body = dialog.GetChildren().OfType<VBoxContainer>().Single();
-                body.GetChildren().OfType<LineEdit>().First().Text = "invalid-server";
+                var address = body.GetChildren().OfType<LineEdit>().First();
+                MenuAssert(address.Text == MatchSession.HostedServer, "a seat saved on another server does not replace the hosted address");
+                var codeRow = body.GetChildren().OfType<HBoxContainer>().Single();
+                var room = codeRow.GetChildren().OfType<LineEdit>().Single(); var copy = codeRow.GetChildren().OfType<Button>().Single();
+                MenuAssert(copy.Disabled, "there is no code to copy yet");
+                room.Text = "abcd2345"; room.EmitSignal(LineEdit.SignalName.TextChanged, room.Text);
+                MenuAssert(room.Text == "ABCD2345" && !copy.Disabled, "a typed code is shown in capitals and can be copied");
+                if (!DisplayServer.ClipboardHasImage())
+                {
+                    var before = DisplayServer.ClipboardGet(); Click(copy); var copied = DisplayServer.ClipboardGet(); DisplayServer.ClipboardSet(before);
+                    MenuAssert(copied == "ABCD2345" && copy.Text == "Copied", "Copy code puts the room code on the clipboard");
+                }
+                address.Text = "invalid-server";
                 Click(body.GetChildren().OfType<Button>().First(b => b.Text == "Enter private match"));
                 MenuAssert(MenuVisible && _session.Snapshot is null, "invalid private server keeps the player in the menu without starting practice");
             }

@@ -136,7 +136,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             await SaveLockedAsync(room, updated);
             room.Record = updated;
             room.LastActivity = DateTimeOffset.UtcNow;
-            return new SeatReservation(code, 1, token);
+            return new SeatReservation(room.Record.RoomCode, 1, token);
         }
         finally { room.Gate.Release(); }
     }
@@ -149,7 +149,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         var candidate = Convert.FromHexString(Hash(token));
         var seat = room.Record.Seats.FirstOrDefault(s => CryptographicOperations.FixedTimeEquals(candidate, Convert.FromHexString(s.TokenHash)));
         if (seat is null) throw new RoomException("unauthorized", "A valid seat token is required.", 401);
-        return new AuthorizedSeat(code, seat.PlayerId, seat.DeviceId);
+        return new AuthorizedSeat(room.Record.RoomCode, seat.PlayerId, seat.DeviceId);
     }
 
     public async Task AttachAsync(AuthorizedSeat seat, ClientConnection connection, CancellationToken cancellationToken = default)

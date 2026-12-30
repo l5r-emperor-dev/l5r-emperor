@@ -421,7 +421,8 @@ static async Task LivePlay(string url)
     await host.CreateOrJoin(url, null);
     await WaitFor(() => !host.Busy);
     Check(savedHost is not null && savedHost == host.Seat && host.Connected && host.Snapshot is null, "Creating a room delivers a resumable seat, and no cards until the opponent is there.");
-    await guest.CreateOrJoin(url, host.Seat!.RoomCode);
+    var typed = host.Seat!.RoomCode.ToLowerInvariant(); // issue #1757: any case, and as pasted
+    await guest.CreateOrJoin(url, $" {typed[..4]}-{typed[4..]} ");
     await WaitFor(() => guest.Snapshot is not null && !guest.Busy);
     await WaitFor(() => host.Snapshot?.PlayersConnected?.All(value => value) == true
         && guest.Snapshot?.PlayersConnected?.All(value => value) == true);
@@ -770,7 +771,7 @@ static async Task InvalidConnections(string url)
     Check(insecureRejected && !session.Busy && !session.Connected, "Plaintext remote servers are rejected before sending a request.");
     var missingRejected = false;
     try { await session.CreateOrJoin(url, "NOTAROOM"); }
-    catch (InvalidOperationException) { missingRejected = true; }
+    catch (InvalidOperationException e) { missingRejected = e.Message.Contains("no room with this code", StringComparison.Ordinal); }
     Check(missingRejected && !session.Busy && !session.Connected, "An invalid room leaves the client usable.");
 }
 

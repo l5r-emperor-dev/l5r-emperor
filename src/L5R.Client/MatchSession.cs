@@ -447,12 +447,15 @@ public sealed partial class MatchSession : IDisposable
         }
     }
 
+    /// <summary>A room code as the server writes it, from however it was typed or pasted: any case, with spaces or dashes.</summary>
+    public static string CleanRoomCode(string? typed) => string.Concat((typed ?? "").Where(char.IsAsciiLetterOrDigit)).ToUpperInvariant();
+
     public async Task CreateOrJoin(string baseUrl, string? roomCode, bool published = false)
     {
         var uri = ValidateServer(baseUrl);
         var generation = Generation;
         using var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(12) };
-        var path = string.IsNullOrWhiteSpace(roomCode) ? (published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{Uri.EscapeDataString(roomCode.Trim().ToUpperInvariant())}/join";
+        var path = CleanRoomCode(roomCode) is not { Length: > 0 } code ? (published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{code}/join";
         var refereeId = await RefereeFor(uri, client);
         var deviceKey = SealedConnection.NewKey();
         client.DefaultRequestHeaders.Add(SealedConnection.DeviceHeader, SealedConnection.KeyId(deviceKey));
@@ -476,6 +479,8 @@ public sealed partial class MatchSession : IDisposable
             if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && body.GetProperty("error").GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return reason;
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or NotSupportedException) { }
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return "There is no room with this code on that server. Check the code.";
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return "This room already has two players.";
         return "Could not enter the room. Check the server address and room code.";
     }
 
