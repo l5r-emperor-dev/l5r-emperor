@@ -51,7 +51,7 @@ public partial class MatchDuelHost : Control
         _overlay.Visible = !Covered && !Screen.HasPrivateInspection;
         if (Session.Online)
         {
-            _connection.Text = !Session.Connected ? "Connection lost · Menu → Reconnect" : Session.Snapshot?.PlayersConnected?.Any(c => !c) == true ? "Waiting for your opponent to reconnect" : "";
+            _connection.Text = !Session.Connected && Session.VersionProblem is { } problem ? OnlineVersion.Message(problem) : !Session.Connected ? "Connection lost · Menu → Reconnect" : Session.Snapshot?.PlayersConnected?.Any(c => !c) == true ? "Waiting for your opponent to reconnect" : "";
             _connection.Visible = _connection.Text.Length > 0;
         }
     }
@@ -100,7 +100,7 @@ public partial class MatchDuelHost : Control
                 var seat = DuelUi.Button("Switch seat", () => { _menuOpen = false; _handoff = true; Screen.ClearReading(); Screen.Hide(); SwitchSeat?.Invoke(); BuildOverlay(); });
                 seat.Disabled = Screen.PresentationBusy; box.AddChild(seat);
             }
-            if (Session.Online) Button("Reconnect", () => { SetMenu(false); Reconnect?.Invoke(); });
+            if (Session.Online && Session.VersionProblem != VersionFit.GameTooOld) Button("Reconnect", () => { SetMenu(false); Reconnect?.Invoke(); });
             if (ConcedeOption is not null) Button("Concede match…", OpenConcede);
             // Leaving uses the main application's confirmation and retains its usual room flow.
             Button("Return to menu…", () => Leave?.Invoke());

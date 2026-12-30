@@ -584,7 +584,7 @@ public partial class Main
         {
             _phaseActions.AddChild(Palette.Wrapped(order.PlayerId == View.ViewerId ? "Choose an order in the tray." : "Waiting for the province's controller to choose an order.", 18, Palette.Gold));
             if (_session.Online && !_session.Connected)
-                _phaseActions.AddChild(SidebarSkin.Button("Reconnect", () => _ = Reconnect(), true));
+                AddReconnect(_phaseActions);
             else if (!_session.Online && !_autoOpponent && _provinceReviewView is null && order.PlayerId != View.ViewerId)
                 _phaseActions.AddChild(SidebarSkin.Button("Pass device to deciding player", PassProvinceDecision));
             return;
@@ -598,8 +598,8 @@ public partial class Main
         if (View.WinnerId is not null) return;
         if (_session.Online && !_session.Connected)
         {
-            _phaseActions.AddChild(Palette.Wrapped("Disconnected. Reconnect to continue.", 14, Palette.Error));
-            _phaseActions.AddChild(SidebarSkin.Button("Reconnect", () => _ = Reconnect(), true)); return;
+            if (_session.VersionProblem is null) _phaseActions.AddChild(Palette.Wrapped("Disconnected. Reconnect to continue.", 14, Palette.Error));
+            AddReconnect(_phaseActions); return;
         }
         if (ReactionFlowOwnsControls) return;
         if (_chosen is not null || _playPrompt is not null || EventDecisionActive || GenericDecisionActive || EitherOrActive || OpponentPaymentActive || CopyDecisionActive || LookDecisionActive) return;

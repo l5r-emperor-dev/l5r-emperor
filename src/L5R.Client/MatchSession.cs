@@ -4,6 +4,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using L5R.Core;
 
 namespace L5R.Client;
@@ -19,12 +20,36 @@ public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, i
 /// <summary>Issue #1759: who is in the online room and what they offer after a game. Offers are "same", "newDeck" or null.</summary>
 public sealed record RoomStatus(int Game, string?[] Names, bool[] Connected, bool[] Left, string?[] Offers, int? DeclinedBy = null);
 
+/// <summary>Issue #1764: everything the game sends in a room, except the inside of a command (<see cref="MatchSession.ToWire"/>). The online contract test reads the shapes from here.</summary>
+internal static class Outgoing
+{
+    internal sealed record Hello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas, string PlayerName);
+    internal sealed record Commit(string Type, int Game, string Commitment);
+    internal sealed record DeckChoice(string Type, int Game, Deck? Deck);
+    internal sealed record Reveal(string Type, int Game, byte[] Value);
+    internal sealed record RematchChoice(string Type, int Game, string Choice, string? Declines = null);
+    internal sealed record Leave(string Type);
+    internal sealed record Command(string Type, string CommandId, long ExpectedVersion, [property: JsonPropertyName("command")] object Payload);
+}
+
+/// <summary>Issue #1764: the game and the server cannot play together. Its message is the one the player sees.</summary>
+public sealed class VersionException(VersionFit fit) : InvalidOperationException(OnlineVersion.Message(fit)) { public VersionFit Fit { get; } = fit; }
+
 /// <summary>The presentation submits intentions here. It never changes engine state.</summary>
 public sealed partial class MatchSession : IDisposable
 {
     public event Action? Changed;
     public event Action<string>? Notice;
     public event Action<RoomSeat, string>? SeatCreated;
+    /// <summary>Issue #1764: the server refused this version of the game, or this game refused the server's. It stays set until another attempt, so a closing connection cannot replace it.</summary>
+    public VersionFit? VersionProblem { get; private set; }
+    public event Action? VersionRefused;
+    /// <summary>There is a newer version, and this one can still play.</summary>
+    public event Action? UpdateAvailable;
+    /// <summary>The versions this game says it has; only the checks change them.</summary>
+    internal (int Protocol, string Content) Version { get; set; } = (MatchEngine.ProtocolVersion, MatchEngine.ContentVersion);
+    internal static Func<string, string>? HealthForTests { get; set; }
+    internal void DropForTests() => _socket?.Abort();
     /// <summary>Issue #1394: something failed that the player should not have met (a bot or engine exception). The host writes a crash report with it at once; the session has already told the player
     /// through <see cref="Notice"/> and kept the match going.</summary>
     public event Action<string, Exception>? Failure;
@@ -71,8 +96,8 @@ public sealed partial class MatchSession : IDisposable
     }
 
     /// <summary>Offers a rematch, or accepts the opponent's by making the same offer. The server starts the next game when both offers match, whichever came first.</summary>
-    public Task OfferRematch(bool newDeck) => Seat is { } seat ? Send(new { type = "rematch", game = seat.Game, choice = newDeck ? "newDeck" : "same" }) : Task.CompletedTask;
-    public Task DeclineRematch(string offer) => Seat is { } seat ? Send(new { type = "rematch", game = seat.Game, choice = "decline", declines = offer }) : Task.CompletedTask;
+    public Task OfferRematch(bool newDeck) => Seat is { } seat ? Send(new Outgoing.RematchChoice("rematch", seat.Game, newDeck ? "newDeck" : "same")) : Task.CompletedTask;
+    public Task DeclineRematch(string offer) => Seat is { } seat ? Send(new Outgoing.RematchChoice("rematch", seat.Game, "decline", offer)) : Task.CompletedTask;
 
     /// <summary>Leaves the room for good and tells the opponent, as far as the connection still allows.</summary>
     public async Task LeaveRoom()
@@ -479,7 +504,7 @@ public sealed partial class MatchSession : IDisposable
         var commandSocket = _socket;
         try
         {
-            await Send(new { type = "command", commandId = Guid.NewGuid().ToString(), expectedVersion = command.ExpectedVersion, command = ToWire(command) });
+            await Send(new Outgoing.Command("command", Guid.NewGuid().ToString(), command.ExpectedVersion, ToWire(command)));
             _ = ReleaseIfUnanswered(commandSocket, ++_submissions);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or InvalidOperationException)
@@ -500,15 +525,21 @@ public sealed partial class MatchSession : IDisposable
     public async Task CreateOrJoin(string baseUrl, string? roomCode, bool published = false, Deck? deck = null)
     {
         var uri = ValidateServer(baseUrl);
-        var generation = Generation;
+        var generation = Generation; _attempts++;
         using var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(12) };
         var path = CleanRoomCode(roomCode) is not { Length: > 0 } code ? (deck is not null ? "rooms?scenario=" + CustomPractice.Scenario : published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{code}/join";
-        var refereeId = await RefereeFor(uri, client);
+        // Before anything is asked for, so that a game that cannot play here takes no seat and opens no room (issue #1764).
+        VersionProblem = null;
+        var health = await Health(client);
+        CheckVersion(health);
+        var refereeId = RefereeFor(uri, health);
+        client.DefaultRequestHeaders.Add(OnlineVersion.ProtocolHeader, Version.Protocol.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        client.DefaultRequestHeaders.Add(OnlineVersion.ContentHeader, Version.Content);
         var deviceKey = SealedConnection.NewKey();
         client.DefaultRequestHeaders.Add(SealedConnection.DeviceHeader, SealedConnection.KeyId(deviceKey));
         using var response = await client.PostAsync(path, null);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(await Refusal(response));
+            throw await Refusal(response);
         var seat = await response.Content.ReadFromJsonAsync<RoomSeat>(Json) ?? throw new InvalidOperationException("The server sent an invalid room response.");
         seat = seat with { DeviceKey = deviceKey, RefereeId = refereeId };
         SeatCreated?.Invoke(seat, uri.ToString());
@@ -519,23 +550,63 @@ public sealed partial class MatchSession : IDisposable
     }
 
     /// <summary>The server's own reason, when it gave one (it is full, or at its limit for the day).</summary>
-    private static async Task<string> Refusal(HttpResponseMessage response)
+    private async Task<Exception> Refusal(HttpResponseMessage response)
     {
         try
         {
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>(Json);
-            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && body.GetProperty("error").GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return reason;
+            var error = (await response.Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("error");
+            if (OnlineVersion.FromCode(error.GetProperty("code").GetString()) is { } fit) return Refused(fit);
+            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && error.GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return new InvalidOperationException(reason);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or NotSupportedException) { }
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return "There is no room with this code on that server. Check the code.";
-        if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return "This room already has two players.";
-        return "Could not enter the room. Check the server address and room code.";
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return new InvalidOperationException("There is no room with this code on that server. Check the code.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return new InvalidOperationException("This room already has two players.");
+        return new InvalidOperationException("Could not enter the room. Check the server address and room code.");
     }
 
-    public Task Resume(string baseUrl, RoomSeat seat)
+    private long _attempts; // connections asked for or given up; one that is no longer the latest when its server answers stands down
+    public async Task Resume(string baseUrl, RoomSeat seat)
     {
+        var uri = ValidateServer(baseUrl);
+        var (generation, attempt) = (Generation, ++_attempts);
+        VersionProblem = null;
+        // The server may have changed since the seat was taken. One that does not answer here is left to the connection itself, which says what is wrong.
+        using (var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(6) })
+        {
+            JsonElement? health = null;
+            try { health = await Health(client); }
+            catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException) { }
+            if (Generation != generation) throw new OperationCanceledException("A new match started while connecting. Your seat is saved; use Reconnect to join it.");
+            if (_attempts != attempt) throw new OperationCanceledException("This attempt to reconnect was replaced by a newer one.");
+            if (health is { } known) CheckVersion(known);
+        }
         if (Seat?.RoomCode != seat.RoomCode) _deck = null;
-        return Connect(ValidateServer(baseUrl), seat);
+        await Connect(uri, seat);
+    }
+
+    private static async Task<JsonElement> Health(HttpClient client)
+    {
+        var said = await client.GetStringAsync("health");
+        return JsonSerializer.Deserialize<JsonElement>(HealthForTests?.Invoke(said) ?? said);
+    }
+
+    /// <summary>Issue #1764: compares this game with what the server says of itself. That is a claim and no proof, so it can only keep this game from playing.</summary>
+    private void CheckVersion(JsonElement health)
+    {
+        int? Number(string name) => health.ValueKind == JsonValueKind.Object && health.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
+        if (Number("protocolVersion") is not { } server) return;
+        var content = health.TryGetProperty("contentVersion", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
+        var fit = OnlineVersion.Judge(Version.Protocol, Version.Content, server, content, Number("oldestProtocolVersion"));
+        if (!fit.CanPlay()) throw Refused(fit);
+        if (fit == VersionFit.OlderButAccepted) UpdateAvailable?.Invoke();
+    }
+
+    private VersionException Refused(VersionFit fit)
+    {
+        VersionProblem = fit;
+        VersionRefused?.Invoke();
+        Changed?.Invoke();
+        return new VersionException(fit);
     }
 
     private static Uri ValidateServer(string value)
@@ -557,11 +628,8 @@ public sealed partial class MatchSession : IDisposable
     internal static bool Trusts(Uri server, string? refereeId) => refereeId is not null && (server.IsLoopback || KnownReferees.Contains(refereeId));
 
     /// <summary>The referee key to expect at a server. What the server says here is only a claim: <see cref="Connect"/> has it proved.</summary>
-    private static async Task<string> RefereeFor(Uri server, HttpClient client)
+    private static string RefereeFor(Uri server, JsonElement health)
     {
-        var health = await client.GetFromJsonAsync<JsonElement>("health");
-        if (health.TryGetProperty("protocolVersion", out var version) && version.TryGetInt32(out var spoken) && spoken != MatchEngine.ProtocolVersion)
-            throw new InvalidOperationException(spoken < MatchEngine.ProtocolVersion ? "That server still runs an older version of the game. It has to be updated before you can play here." : "That server runs a newer version of the game. Update your game to play here.");
         if (!health.TryGetProperty("refereeId", out var id) || !SealedConnection.IsKeyId(id.GetString())) throw new InvalidOperationException("That server is from another version of the game.");
         return Trusts(server, id.GetString()) ? id.GetString()!
             : throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
@@ -605,7 +673,7 @@ public sealed partial class MatchSession : IDisposable
                 _socket = inner;
             }
             _onlineEvents = [];
-            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests, playerName = LocalDisplayName }, socket, token);
+            await Send(new Outgoing.Hello("hello", Version.Protocol, Version.Content, !FullEventsForTests, LocalDisplayName), socket, token);
             _ = Receive(socket, token);
         }
         catch (Exception e)
@@ -615,6 +683,17 @@ public sealed partial class MatchSession : IDisposable
             if (e is AuthenticationException) throw new InvalidOperationException("The server could not prove that it is the genuine referee, so the game did not join. No move was sent.", e);
             throw;
         }
+    }
+
+    /// <summary>Network action templates deliberately omit actor/version. Bind from our authenticated view.</summary>
+    internal static ActionOption[] Bind(ActionOption[] actions, MatchView view)
+    {
+        GameCommand Own(GameCommand command) => command with { PlayerId = view.ViewerId, ExpectedVersion = view.Version };
+        return [.. actions.Select(a => a with
+        {
+            Command = a.Command is null ? null : Own(a.Command),
+            Focus = a.Focus is null ? null : a.Focus with { Choices = [.. a.Focus.Choices.Select(c => c with { Command = Own(c.Command) })] }
+        })];
     }
 
     private Task Send(object message)
@@ -678,8 +757,7 @@ public sealed partial class MatchSession : IDisposable
                         // A rematch: another match at the same table, so whatever was remembered about the last one ends here.
                         if (Seat is { } playing && playing.Game != _shownGame) { _shownGame = playing.Game; Generation++; MatchKey = _seatServer + FairDeal.MatchName(playing.RoomCode, playing.Game); }
                         var actions = body.GetProperty("actions").Deserialize<ActionOption[]>(Json)!;
-                        // Network action templates deliberately omit actor/version. Bind from our authenticated view.
-                        actions = actions.Select(a => a with { Command = a.Command is null ? null : a.Command with { PlayerId = view.ViewerId, ExpectedVersion = view.Version } }).ToArray();
+                        actions = Bind(actions, view);
                         var playersConnected = body.TryGetProperty("playersConnected", out var presence)
                             ? presence.Deserialize<bool[]>(Json) : null;
                         Snapshot = new(NamedView(view), actions, "Private room", body.GetProperty("roomCode").GetString(), playersConnected);
@@ -703,6 +781,12 @@ public sealed partial class MatchSession : IDisposable
                         break;
                     case "error":
                         Busy = false;
+                        if (OnlineVersion.FromCode(body.GetProperty("error").GetProperty("code").GetString()) is { } fit)
+                        {
+                            Disconnect(); // first: the server closes the connection next, and that must not read as an interruption
+                            Notice?.Invoke(Refused(fit).Message);
+                            return;
+                        }
                         if (body.GetProperty("error").GetProperty("code").GetString() == "deck_not_ready") { _deck = null; DeckNeeded = true; }
                         Notice?.Invoke(body.GetProperty("error").GetProperty("message").GetString() ?? "The server rejected the request.");
                         Changed?.Invoke();
@@ -747,7 +831,7 @@ public sealed partial class MatchSession : IDisposable
         return _sealedTable.Problem(seals.Deserialize<DeckSeal[]>(Json), state.TryGetProperty("openings", out var openings) ? openings.Deserialize<CardOpening[]>(Json) : null, state.GetProperty("view"));
     }
 
-    private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values, int Game = 1, string?[]? DeckCommitments = null, byte[]? DeckSalt = null);
+    internal sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values, int Game = 1, string?[]? DeckCommitments = null, byte[]? DeckSalt = null);
 
     /// <summary>Issue #1717: this player's part of the shared deal. The game reveals its value only when it has all three commitments, and stops if one of them ever changes: a changed
     /// commitment would let somebody pick their value after seeing ours. The two decks are fixed the same way before any value is revealed (issue #1759).</summary>
@@ -763,8 +847,8 @@ public sealed partial class MatchSession : IDisposable
         DeckNeeded = follows && deal.DeckCommitments is not null && ownDeck is null && !(_deck is not null && _deckGame == deal.Game);
         if (follows && (deal.Commitments is not [{ } _, { } _] || deal.DeckCommitments?.Any(d => d is null) == true))
         {
-            if (deal.Commitments[seat.PlayerId] is null) await Send(new { type = "commit", game = seat.Game, commitment = FairDeal.Commitment(match, seat.PlayerId, value) }, socket, token);
-            if (deal.DeckCommitments is not null && ownDeck is null && !DeckNeeded) await Send(new { type = "deck", game = seat.Game, deck = _deck }, socket, token);
+            if (deal.Commitments[seat.PlayerId] is null) await Send(new Outgoing.Commit("commit", seat.Game, FairDeal.Commitment(match, seat.PlayerId, value)), socket, token);
+            if (deal.DeckCommitments is not null && ownDeck is null && !DeckNeeded) await Send(new Outgoing.DeckChoice("deck", seat.Game, _deck), socket, token);
             Busy = false; // waiting for the other player to join or to choose a deck
             Changed?.Invoke();
             return;
@@ -781,12 +865,12 @@ public sealed partial class MatchSession : IDisposable
             return;
         }
         if (seat.Commitments is null) { Seat = seat with { Commitments = commitments }; SeatCreated?.Invoke(Seat, _seatServer); } // saved before our value leaves
-        if (deal.Values is null) await Send(new { type = "reveal", game = seat.Game, value }, socket, token);
+        if (deal.Values is null) await Send(new Outgoing.Reveal("reveal", seat.Game, value), socket, token);
     }
 
     public void Disconnect()
     {
-        BattleValuesReview = false; _tutorial = null;
+        BattleValuesReview = false; _tutorial = null; _attempts++;
         _connection?.Cancel();
         _socket?.Dispose();
         _connection?.Dispose();

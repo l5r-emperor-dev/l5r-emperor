@@ -1,0 +1,1663 @@
+# The shape of every online message (OnlineContract.cs, issue #1764). Written by --record-online-contract; do not edit it to make the check pass.
+online version: 6
+oldest accepted: 6
+content version: emperor-lion-crane-0.5.0
+
+game reads AbilityUseView: object
+game reads AbilityUseView.abilityIds: list of String
+game reads AbilityUseView.key: String
+game reads AbilityUseView.max: Int32
+game reads AbilityUseView.permanent: Boolean
+game reads AbilityUseView.spent: Boolean
+game reads AbilityUseView.used: Int32
+game reads ActionOption: object
+game reads ActionOption.alternativeCost: AlternativeCostView or null
+game reads ActionOption.assignment: AssignmentRules or null
+game reads ActionOption.attack: AttackCueView or null
+game reads ActionOption.cardId: String or null
+game reads ActionOption.choiceLabel: String or null
+game reads ActionOption.command: GameCommand or null
+game reads ActionOption.controlRefusals: map from String to String or null
+game reads ActionOption.decisionCandidateIds: list of String or null
+game reads ActionOption.decisionLabel: String or null
+game reads ActionOption.default: Boolean
+game reads ActionOption.enabled: Boolean
+game reads ActionOption.focus: ReactionFocusView or null
+game reads ActionOption.gold: GoldQuote or null
+game reads ActionOption.label: String
+game reads ActionOption.moveTo: String or null
+game reads ActionOption.movement: MoveDestinationView or null
+game reads ActionOption.newTarget: Boolean
+game reads ActionOption.noTarget: Boolean
+game reads ActionOption.provinceOwner: Int32 or null
+game reads ActionOption.provinces: list of Int32 or null
+game reads ActionOption.quote: PurchaseQuote or null
+game reads ActionOption.reason: String or null
+game reads ActionOption.slots: list of TargetSlotOption or null
+game reads ActionOption.targetGold: map from String to GoldQuote or null
+game reads ActionOption.targetIds: list of String or null
+game reads ActionOption.type: String
+game reads AlternativeCostView: object
+game reads AlternativeCostView.abilityId: String
+game reads AlternativeCostView.actionLabel: String
+game reads AlternativeCostView.id: String
+game reads AlternativeCostView.label: String
+game reads AlternativeCostView.performerId: String or null
+game reads AppliedModifier: object
+game reads AppliedModifier.amount: Int32
+game reads AppliedModifier.effect: String
+game reads AppliedModifier.permanent: Boolean
+game reads AppliedModifier.source: String
+game reads AppliedModifier.stat: String
+game reads AppliedModifier.suppressedTurn: Int32 or null
+game reads AssignmentBar: object
+game reads AssignmentBar.battlefields: list of Int32
+game reads AssignmentBar.cardId: String
+game reads AssignmentBar.notWith: list of String
+game reads AssignmentRules: object
+game reads AssignmentRules.bars: list of AssignmentBar
+game reads AssignmentRules.required: list of String
+game reads AttackCueView: object
+game reads AttackCueView.destroysByGold: map from Int32 to list of String or null
+game reads AttackCueView.destroysTargets: list of String or null
+game reads AttackCueView.kind: String
+game reads AttackCueView.sourceId: String
+game reads AttackCueView.targetId: String or null
+game reads BattleActionView: object
+game reads BattleActionView.abilityId: String
+game reads BattleActionView.abilityLabel: String
+game reads BattleActionView.brief: String
+game reads BattleActionView.chosen: list of String
+game reads BattleActionView.kind: String
+game reads BattleActionView.performer: String or null
+game reads BattleActionView.playerId: Int32
+game reads BattleActionView.playerName: String
+game reads BattleActionView.sequence: Int32
+game reads BattleActionView.source: CardView or null
+game reads BattleActionView.targets: list of String
+game reads BattleStepView: object
+game reads BattleStepView.activeBeforeResolutionSourceId: String or null
+game reads BattleStepView.attackerPlayerId: Int32 or null
+game reads BattleStepView.battlefieldProvince: Int32 or null
+game reads BattleStepView.beforeResolutionEffects: list of BeforeResolutionEffectView or null
+game reads BattleStepView.beforeResolutionSourceIds: list of String
+game reads BattleStepView.consecutivePasses: Int32
+game reads BattleStepView.decisionPlayerId: Int32 or null
+game reads BattleStepView.engageClaims: list of FirstOpportunityClaim
+game reads BattleStepView.firstActionLimit: String or null
+game reads BattleStepView.firstActionPerformerId: String or null
+game reads BattleStepView.firstActionPlayerId: Int32 or null
+game reads BattleStepView.firstActionReason: String or null
+game reads BattleStepView.firstActionResolved: Boolean
+game reads BattleStepView.segment: String
+game reads BattleStepView.step: String
+game reads BattleStepView.window: String or null
+game reads BattleValuesView: object
+game reads BattleValuesView.attackerForce: Int32
+game reads BattleValuesView.attackerId: Int32
+game reads BattleValuesView.attackerUnits: Int32
+game reads BattleValuesView.defenderForce: Int32
+game reads BattleValuesView.defenderId: Int32
+game reads BattleValuesView.defenderUnits: Int32
+game reads BattleValuesView.destructionBarred: Boolean
+game reads BattleValuesView.provinceFalls: Boolean
+game reads BattleValuesView.provinceStrength: Int32 or null
+game reads BattlefieldView: object
+game reads BattlefieldView.index: Int32
+game reads BattlefieldView.maneuver: BattleValuesView or null
+game reads BattlefieldView.province: Int32 or null
+game reads BattlefieldView.values: BattleValuesView or null
+game reads BeforeResolutionEffectView: object
+game reads BeforeResolutionEffectView.cardId: String or null
+game reads BeforeResolutionEffectView.id: String
+game reads BeforeResolutionEffectView.kind: String
+game reads BeforeResolutionEffectView.label: String
+game reads BeforeResolutionEffectView.playerId: Int32
+game reads CardDefinition: object
+game reads CardDefinition.abilities: list of String or null
+game reads CardDefinition.artworkKey: String or null
+game reads CardDefinition.attachExcludesKeyword: String or null
+game reads CardDefinition.attachGrantsEliteEffect: Boolean
+game reads CardDefinition.attachGrantsEliteEffectWhileWielderHas: String or null
+game reads CardDefinition.attachGrantsKeyword: String or null
+game reads CardDefinition.attachRequiresKeyword: String or null
+game reads CardDefinition.attachRequiresName: String or null
+game reads CardDefinition.attackDefenseAmount: Int32
+game reads CardDefinition.attackDefenseKind: String or null
+game reads CardDefinition.attackDefenseScope: String
+game reads CardDefinition.chi: Int32
+game reads CardDefinition.clan: String
+game reads CardDefinition.clans: list of String or null
+game reads CardDefinition.createdOnly: Boolean
+game reads CardDefinition.deckCopyLimit: Int32 or null
+game reads CardDefinition.effect: String
+game reads CardDefinition.entryHonorLoss: Int32 or null
+game reads CardDefinition.focus: Int32
+game reads CardDefinition.force: Int32
+game reads CardDefinition.goldCost: Int32
+game reads CardDefinition.goldProduction: Int32
+game reads CardDefinition.grantsDiscardPileFocus: Boolean
+game reads CardDefinition.grantsIaijutsuBonus: Boolean
+game reads CardDefinition.honorRequirement: Int32 or null
+game reads CardDefinition.honorRequirementWaiverClan: String or null
+game reads CardDefinition.id: String
+game reads CardDefinition.keywords: list of String or null
+game reads CardDefinition.name: String
+game reads CardDefinition.personalHonor: Int32
+game reads CardDefinition.provinceStrength: Int32
+game reads CardDefinition.scenarioOnly: Boolean
+game reads CardDefinition.startingHonor: Int32
+game reads CardDefinition.text: String
+game reads CardDefinition.type: CardType
+game reads CardRestrictionView: object
+game reads CardRestrictionView.byPlayer: Int32 or null
+game reads CardRestrictionView.duration: String
+game reads CardRestrictionView.kind: String
+game reads CardRestrictionView.label: String
+game reads CardRestrictionView.protective: Boolean
+game reads CardRestrictionView.sourceCardId: String or null
+game reads CardRestrictionView.sourceName: String or null
+game reads CardToken: object
+game reads CardToken.amount: Int32
+game reads CardToken.amount2: Int32
+game reads CardToken.amount3: Int32
+game reads CardToken.id: String
+game reads CardToken.source: String
+game reads CardToken.stat: String or null
+game reads CardToken.stat2: String or null
+game reads CardToken.stat3: String or null
+game reads CardToken.type: String
+game reads CardType: words Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
+game reads CardView: object
+game reads CardView.abilityUses: list of AbilityUseView or null
+game reads CardView.actionLocked: Boolean
+game reads CardView.attachedTo: String or null
+game reads CardView.bowed: Boolean
+game reads CardView.chi: Int32
+game reads CardView.copyConditions: String or null
+game reads CardView.copyOfCardId: String or null
+game reads CardView.copyOfDefinitionId: String or null
+game reads CardView.createdCopy: Boolean
+game reads CardView.currentValues: list of CurrentValueView or null
+game reads CardView.definition: CardDefinition or null
+game reads CardView.dishonorable: Boolean
+game reads CardView.faceUp: Boolean
+game reads CardView.force: Int32
+game reads CardView.goldProduced: Int32 or null
+game reads CardView.grantedAbilities: list of GrantedAbilityView or null
+game reads CardView.grantedEffects: list of GrantedEffectView or null
+game reads CardView.grantedKeywords: list of GrantedKeyword or null
+game reads CardView.id: String
+game reads CardView.isCopy: Boolean
+game reads CardView.liveKeywords: list of String or null
+game reads CardView.mayNotAttack: Boolean
+game reads CardView.modifiers: list of AppliedModifier or null
+game reads CardView.ownerId: Int32
+game reads CardView.provinceIndex: Int32 or null
+game reads CardView.realOwnerId: Int32 or null
+game reads CardView.removedPrintedKeywords: list of String or null
+game reads CardView.restrictions: list of CardRestrictionView or null
+game reads CardView.ringByOwnText: Boolean or null
+game reads CardView.spentAbilityIds: list of String or null
+game reads CardView.straightenBlocked: Boolean
+game reads CardView.tacticalUses: TacticalUseView or null
+game reads CardView.tokens: list of CardToken or null
+game reads CardView.underHostId: String or null
+game reads CardView.unitForce: Int32 or null
+game reads CardView.unitNumber: Int32
+game reads CardView.zone: Zone
+game reads CopyChoiceView: object
+game reads CopyChoiceView.detail: String or null
+game reads CopyChoiceView.label: String
+game reads CopyChoiceView.value: String
+game reads CopyView: object
+game reads CopyView.choices: list of CopyChoiceView
+game reads CopyView.duration: String
+game reads CopyView.label: String
+game reads CopyView.prompt: String
+game reads CopyView.receiverId: String
+game reads CopyView.receiverName: String
+game reads CopyView.remainingSteps: list of String
+game reads CopyView.sourceDefinitionId: String
+game reads CopyView.sourceName: String
+game reads CopyView.step: String
+game reads CurrentValueView: object
+game reads CurrentValueView.amount: Int32
+game reads CurrentValueView.label: String
+game reads CurrentValueView.stat: String
+game reads CurrentValueView.total: Int32
+game reads DealProgress: object
+game reads DealProgress.commitments: list of String
+game reads DealProgress.deckCommitments: list of String or null
+game reads DealProgress.deckSalt: Byte[] or null
+game reads DealProgress.game: Int32
+game reads DealProgress.refereeCommitment: String
+game reads DealProgress.values: list of Byte[] or null
+game reads DuelBeat: object
+game reads DuelBeat.affectedCardIds: list of String
+game reads DuelBeat.index: Int32
+game reads DuelBeat.kind: String
+game reads DuelBeat.lines: list of String
+game reads DuelBeat.source: CardView or null
+game reads DuelBeat.sourceLabel: String or null
+game reads DuelChallenge: object
+game reads DuelChallenge.abilityId: String
+game reads DuelChallenge.abilityLabel: String
+game reads DuelChallenge.lossTerms: String
+game reads DuelChallenge.refusable: Boolean
+game reads DuelChallenge.refusalTerms: String
+game reads DuelChallenge.source: CardView or null
+game reads DuelProvince: object
+game reads DuelProvince.after: Int32
+game reads DuelProvince.before: Int32
+game reads DuelProvince.index: Int32
+game reads DuelProvince.playerId: Int32
+game reads DuelRecord: object
+game reads DuelRecord.attachments: list of CardView
+game reads DuelRecord.beats: list of DuelBeat or null
+game reads DuelRecord.challenge: DuelChallenge or null
+game reads DuelRecord.challenged: CardView
+game reads DuelRecord.challenger: CardView
+game reads DuelRecord.complete: Boolean
+game reads DuelRecord.id: String
+game reads DuelRecord.result: DuelResult or null
+game reads DuelRecord.reveals: list of DuelReveal
+game reads DuelRecord.stat: String
+game reads DuelResult: object
+game reads DuelResult.challengedStat: Int32
+game reads DuelResult.challengedTotal: Int32
+game reads DuelResult.challengerStat: Int32
+game reads DuelResult.challengerTotal: Int32
+game reads DuelResult.consequences: list of GameEvent
+game reads DuelResult.effectOrder: list of String
+game reads DuelResult.kind: String
+game reads DuelResult.loserIds: list of String
+game reads DuelResult.provinces: list of DuelProvince
+game reads DuelResult.resolutionReason: String or null
+game reads DuelResult.resolutionVersion: Int64
+game reads DuelResult.returnPhase: Phase
+game reads DuelResult.returnPriority: Int32
+game reads DuelResult.winnerId: String or null
+game reads DuelReveal: object
+game reads DuelReveal.cards: list of CardView
+game reads DuelReveal.focusedBy: list of Int32 or null
+game reads DuelReveal.kind: String
+game reads DuelReveal.sequence: Int64
+game reads DuelReveal.sources: list of String or null
+game reads DuelView: object
+game reads DuelView.challengedId: String
+game reads DuelView.challengedPlayerId: Int32
+game reads DuelView.challengerId: String
+game reads DuelView.challengerPlayerId: Int32
+game reads DuelView.duelId: String
+game reads DuelView.stage: String
+game reads DuelView.stat: String
+game reads DuelView.struck: Boolean
+game reads DuelView.turnPlayerId: Int32
+game reads EitherOrOptionView: object
+game reads EitherOrOptionView.detail: String
+game reads EitherOrOptionView.gold: GoldQuote or null
+game reads EitherOrOptionView.key: String
+game reads EitherOrOptionView.kind: String
+game reads EitherOrOptionView.label: String
+game reads EitherOrOptionView.legal: Boolean
+game reads EitherOrOptionView.reason: String or null
+game reads EitherOrView: object
+game reads EitherOrView.actingPlayerId: Int32
+game reads EitherOrView.affectedCardId: String or null
+game reads EitherOrView.affectedName: String or null
+game reads EitherOrView.choiceId: String
+game reads EitherOrView.deciderPlayerId: Int32
+game reads EitherOrView.options: list of EitherOrOptionView
+game reads EitherOrView.prompt: String
+game reads EitherOrView.sourceCardId: String
+game reads EitherOrView.sourceDefinitionId: String
+game reads EitherOrView.sourceName: String
+game reads EitherOrView.viewerDecides: Boolean
+game reads FirstOpportunityClaim: object
+game reads FirstOpportunityClaim.kind: String
+game reads FirstOpportunityClaim.playerId: Int32
+game reads FirstOpportunityClaim.sourceId: String or null
+game reads FocusSlot: object
+game reads FocusSlot.cardId: String or null
+game reads FocusSlot.source: String or null
+game reads GameCommand: object
+game reads GameCommand.abilityId: String or null
+game reads GameCommand.assignments: map from String to Int32 or null
+game reads GameCommand.cardId: String or null
+game reads GameCommand.cardIds: list of String or null
+game reads GameCommand.choice: String or null
+game reads GameCommand.clanAllegiance: Boolean
+game reads GameCommand.clanDiscount: Boolean
+game reads GameCommand.costOption: String or null
+game reads GameCommand.createdCard: String or null
+game reads GameCommand.deckPosition: String or null
+game reads GameCommand.expectedVersion: Int64
+game reads GameCommand.goldAmount: Int32 or null
+game reads GameCommand.paymentDiscards: map from String to String or null
+game reads GameCommand.performerId: String or null
+game reads GameCommand.playerId: Int32
+game reads GameCommand.province: Int32 or null
+game reads GameCommand.provinces: list of Int32 or null
+game reads GameCommand.selections: list of SlotSelection or null
+game reads GameCommand.sourceIds: list of String or null
+game reads GameCommand.targetId: String or null
+game reads GameCommand.targetPlayerId: Int32 or null
+game reads GameCommand.type: String
+game reads GameEvent: object
+game reads GameEvent.amount: Int32 or null
+game reads GameEvent.cardId: String or null
+game reads GameEvent.message: String
+game reads GameEvent.playerId: Int32 or null
+game reads GameEvent.sequence: Int64
+game reads GameEvent.type: String
+game reads GoldQuote: object
+game reads GoldQuote.basis: String
+game reads GoldQuote.cost: Int32
+game reads GoldQuote.error: String or null
+game reads GoldQuote.kind: String
+game reads GoldQuote.maxAmount: Int32 or null
+game reads GoldQuote.minAmount: Int32 or null
+game reads GoldQuote.payments: list of PaymentOption
+game reads GoldQuote.paymentsByAmount: map from Int32 to list of PaymentOption or null
+game reads GoldQuote.sources: list of PaymentSource or null
+game reads GrantedAbilityView: object
+game reads GrantedAbilityView.abilityId: String
+game reads GrantedAbilityView.copiedFrom: String or null
+game reads GrantedAbilityView.copiedFromName: String or null
+game reads GrantedAbilityView.duration: String
+game reads GrantedAbilityView.label: String
+game reads GrantedAbilityView.source: String
+game reads GrantedAbilityView.sourceName: String or null
+game reads GrantedAbilityView.timing: String
+game reads GrantedAbilityView.usesPerTurn: Int32 or null
+game reads GrantedAbilityView.usesRemaining: Int32 or null
+game reads GrantedEffectView: object
+game reads GrantedEffectView.duration: String
+game reads GrantedEffectView.kind: String
+game reads GrantedEffectView.name: String
+game reads GrantedEffectView.source: String
+game reads GrantedEffectView.text: String
+game reads GrantedKeyword: object
+game reads GrantedKeyword.copiedFrom: String or null
+game reads GrantedKeyword.copiedFromName: String or null
+game reads GrantedKeyword.duration: String
+game reads GrantedKeyword.keyword: String
+game reads GrantedKeyword.source: String
+game reads HandLimitModifier: object
+game reads HandLimitModifier.amount: Int32
+game reads HandLimitModifier.cardId: String
+game reads HandLimitModifier.cardName: String
+game reads HandLimitView: object
+game reads HandLimitView.base: Int32
+game reads HandLimitView.maximum: Int32
+game reads HandLimitView.modifiers: list of HandLimitModifier
+game reads HandSightView: object
+game reads HandSightView.definition: CardDefinition
+game reads HandSightView.definitionId: String
+game reads HandSightView.ownerId: Int32
+game reads HarshChoicesView: object
+game reads HarshChoicesView.cardsDrawn: Int32
+game reads HarshChoicesView.endsMatch: Boolean
+game reads HarshChoicesView.provincesAfter: Int32
+game reads HarshChoicesView.provincesBefore: Int32
+game reads HeldActionView: object
+game reads HeldActionView.actionKeyword: String or null
+game reads HeldActionView.baseAbilityOnly: Boolean
+game reads HeldActionView.count: Int32
+game reads HeldActionView.fromDiscard: Boolean
+game reads HeldActionView.hisStrategies: Boolean
+game reads HeldActionView.kind: String
+game reads HeldActionView.mayDecline: Boolean
+game reads HeldActionView.mustPass: Boolean
+game reads HeldActionView.performerId: String or null
+game reads HeldActionView.playerId: Int32
+game reads HeldActionView.scopeAbilityIds: list of String or null
+game reads HeldActionView.scopeCardIds: list of String or null
+game reads HeldActionView.sourceCardId: String or null
+game reads HeldActionView.sourceName: String or null
+game reads LookCardView: object
+game reads LookCardView.definition: CardDefinition
+game reads LookCardView.definitionId: String
+game reads LookCardView.dispositions: list of LookDispositionView
+game reads LookCardView.position: Int32
+game reads LookDeckChoiceView: object
+game reads LookDeckChoiceView.deck: String
+game reads LookDeckChoiceView.label: String
+game reads LookDeckChoiceView.ownDeck: Boolean
+game reads LookDeckChoiceView.ownerId: Int32
+game reads LookDispositionView: object
+game reads LookDispositionView.disposition: String
+game reads LookDispositionView.label: String
+game reads LookDispositionView.legal: Boolean
+game reads LookDispositionView.reason: String or null
+game reads LookRuleView: object
+game reads LookRuleView.disposition: String
+game reads LookRuleView.label: String
+game reads LookRuleView.max: Int32
+game reads LookRuleView.min: Int32
+game reads LookView: object
+game reads LookView.canReorder: Boolean
+game reads LookView.cards: list of LookCardView or null
+game reads LookView.deck: String or null
+game reads LookView.deckChoices: list of LookDeckChoiceView or null
+game reads LookView.deckOwnerId: Int32 or null
+game reads LookView.label: String
+game reads LookView.ownDeck: Boolean
+game reads LookView.prompt: String
+game reads LookView.remainder: String
+game reads LookView.requested: Int32
+game reads LookView.rules: list of LookRuleView or null
+game reads LookView.sourceCardId: String
+game reads LookView.sourceName: String
+game reads LookView.stage: String
+game reads MatchView: object
+game reads MatchView.actionPhaseTurnPlayerId: Int32 or null
+game reads MatchView.activePlayerId: Int32
+game reads MatchView.battleActions: list of BattleActionView or null
+game reads MatchView.battleStep: BattleStepView or null
+game reads MatchView.battlefields: list of BattlefieldView or null
+game reads MatchView.contentVersion: String
+game reads MatchView.currentBattleProvince: Int32 or null
+game reads MatchView.events: list of GameEvent
+game reads MatchView.favorPlayerId: Int32 or null
+game reads MatchView.handSights: list of HandSightView or null
+game reads MatchView.heldActions: list of HeldActionView or null
+game reads MatchView.lastDuel: DuelRecord or null
+game reads MatchView.limitations: list of String
+game reads MatchView.pendingAttack: AttackCueView or null
+game reads MatchView.pendingChoice: PendingChoice or null
+game reads MatchView.pendingCopy: CopyView or null
+game reads MatchView.pendingDuel: DuelView or null
+game reads MatchView.pendingEitherOr: EitherOrView or null
+game reads MatchView.pendingHarshChoices: HarshChoicesView or null
+game reads MatchView.pendingLook: LookView or null
+game reads MatchView.pendingOpponentPayment: OpponentPaymentView or null
+game reads MatchView.pendingProvinceOrder: ProvinceOrderView or null
+game reads MatchView.pendingSearch: SearchView or null
+game reads MatchView.phase: Phase
+game reads MatchView.phaseOrder: list of String or null
+game reads MatchView.players: list of PlayerView
+game reads MatchView.priorityPlayerId: Int32
+game reads MatchView.provinceSights: list of ProvinceSightView or null
+game reads MatchView.reactionOrder: ReactionOrderView or null
+game reads MatchView.reactionPresentation: ReactionPresentationView or null
+game reads MatchView.resolutionArea: list of ResolutionEntryView or null
+game reads MatchView.scenario: String
+game reads MatchView.shownCards: list of ShownCardView or null
+game reads MatchView.turnNumber: Int32
+game reads MatchView.unresolvedBattlefields: list of Int32
+game reads MatchView.version: Int64
+game reads MatchView.victoryReason: String or null
+game reads MatchView.viewerId: Int32
+game reads MatchView.winnerId: Int32 or null
+game reads MoveDestinationView: object
+game reads MoveDestinationView.defenderId: Int32
+game reads MoveDestinationView.fixedMoverIds: list of String
+game reads MoveDestinationView.targetMoves: Boolean
+game reads OpponentPaymentView: object
+game reads OpponentPaymentView.actingPlayerId: Int32
+game reads OpponentPaymentView.choiceId: String
+game reads OpponentPaymentView.deciderPlayerId: Int32
+game reads OpponentPaymentView.detail: String
+game reads OpponentPaymentView.firstAmount: Int32
+game reads OpponentPaymentView.gold: GoldQuote or null
+game reads OpponentPaymentView.outcomes: map from Int32 to String or null
+game reads OpponentPaymentView.prompt: String
+game reads OpponentPaymentView.sourceCardId: String
+game reads OpponentPaymentView.sourceDefinitionId: String
+game reads OpponentPaymentView.sourceName: String
+game reads OpponentPaymentView.viewerDecides: Boolean
+game reads PaymentDiscardOption: object
+game reads PaymentDiscardOption.cardId: String
+game reads PaymentDiscardOption.produced: Int32
+game reads PaymentOption: object
+game reads PaymentOption.cost: Int32
+game reads PaymentOption.excess: Int32
+game reads PaymentOption.produced: Int32
+game reads PaymentOption.sourceIds: list of String
+game reads PaymentSource: object
+game reads PaymentSource.cardId: String
+game reads PaymentSource.conflictingSourceIds: list of String or null
+game reads PaymentSource.discards: list of PaymentDiscardOption or null
+game reads PaymentSource.id: String
+game reads PaymentSource.kind: String
+game reads PaymentSource.label: String
+game reads PaymentSource.produced: Int32
+game reads PaymentSource.subjectId: String or null
+game reads PendingChoice: object
+game reads PendingChoice.actingPlayerId: Int32 or null
+game reads PendingChoice.cardId: String or null
+game reads PendingChoice.playerId: Int32
+game reads PendingChoice.prompt: String
+game reads PendingChoice.type: String
+game reads Phase: words Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
+game reads PlayerView: object
+game reads PlayerView.army: list of CardView
+game reads PlayerView.celestials: list of CardView or null
+game reads PlayerView.clan: String
+game reads PlayerView.deadCount: Int32
+game reads PlayerView.discard: list of CardView
+game reads PlayerView.dishonorLossPending: Boolean
+game reads PlayerView.dynastyActionTaken: Boolean
+game reads PlayerView.dynastyDeckCount: Int32 or null
+game reads PlayerView.dynastyDeckStart: Int32 or null
+game reads PlayerView.eventsInPlay: list of CardView or null
+game reads PlayerView.fateDeckCount: Int32 or null
+game reads PlayerView.fateDeckStart: Int32 or null
+game reads PlayerView.focusCount: Int32
+game reads PlayerView.focusSlots: list of FocusSlot or null
+game reads PlayerView.focused: list of CardView or null
+game reads PlayerView.hand: list of CardView
+game reads PlayerView.handCount: Int32
+game reads PlayerView.handLimit: HandLimitView or null
+game reads PlayerView.home: list of CardView
+game reads PlayerView.honor: Int32
+game reads PlayerView.id: Int32
+game reads PlayerView.name: String
+game reads PlayerView.plansWithinPlansArmed: Boolean
+game reads PlayerView.proclaimUsedThisTurn: Boolean
+game reads PlayerView.provinces: list of ProvinceView
+game reads PlayerView.removedFromGame: list of CardView
+game reads PlayerView.stronghold: CardView
+game reads PlayerView.turnsTaken: Int32
+game reads PlayerView.underneath: list of CardView or null
+game reads PlayerView.winsWhenTurnBegins: Boolean
+game reads ProvinceCardSlotView: object
+game reads ProvinceCardSlotView.card: CardView or null
+game reads ProvinceCardSlotView.index: Int32
+game reads ProvinceOrderOption: object
+game reads ProvinceOrderOption.command: GameCommand or null
+game reads ProvinceOrderOption.enabled: Boolean
+game reads ProvinceOrderOption.id: String
+game reads ProvinceOrderOption.label: String
+game reads ProvinceOrderOption.reason: String or null
+game reads ProvinceOrderOption.slots: list of Int32
+game reads ProvinceOrderView: object
+game reads ProvinceOrderView.id: String
+game reads ProvinceOrderView.options: list of ProvinceOrderOption
+game reads ProvinceOrderView.ownerId: Int32
+game reads ProvinceOrderView.playerId: Int32
+game reads ProvinceOrderView.prompt: String
+game reads ProvinceOrderView.province: Int32
+game reads ProvinceSightView: object
+game reads ProvinceSightView.definition: CardDefinition
+game reads ProvinceSightView.definitionId: String
+game reads ProvinceSightView.ownerId: Int32
+game reads ProvinceSightView.province: Int32
+game reads ProvinceSlotChoice: object
+game reads ProvinceSlotChoice.index: Int32
+game reads ProvinceSlotChoice.owner: Int32
+game reads ProvinceView: object
+game reads ProvinceView.card: CardView or null
+game reads ProvinceView.darkExperimentsMarked: Boolean
+game reads ProvinceView.destroyed: Boolean
+game reads ProvinceView.dynastySlots: list of ProvinceCardSlotView or null
+game reads ProvinceView.fortificationIds: list of String or null
+game reads ProvinceView.holdsNoDynastyCards: Boolean
+game reads ProvinceView.index: Int32
+game reads ProvinceView.maxStrength: Int32 or null
+game reads ProvinceView.region: CardView or null
+game reads ProvinceView.strength: Int32
+game reads ProvinceView.strengthModifier: Int32
+game reads ProvinceView.strengthNotes: list of String or null
+game reads PurchaseQuote: object
+game reads PurchaseQuote.basis: String or null
+game reads PurchaseQuote.cardId: String
+game reads PurchaseQuote.clanAllegiance: Boolean
+game reads PurchaseQuote.clanDiscount: Boolean
+game reads PurchaseQuote.cost: Int32
+game reads PurchaseQuote.error: String or null
+game reads PurchaseQuote.payments: list of PaymentOption
+game reads PurchaseQuote.proclaimEligible: Boolean
+game reads PurchaseQuote.proclaimGainsNothing: Boolean
+game reads PurchaseQuote.sources: list of PaymentSource or null
+game reads ReactionFocusChoice: object
+game reads ReactionFocusChoice.affected: Boolean
+game reads ReactionFocusChoice.cardId: String
+game reads ReactionFocusChoice.command: GameCommand
+game reads ReactionFocusView: object
+game reads ReactionFocusView.cardType: String
+game reads ReactionFocusView.choices: list of ReactionFocusChoice
+game reads ReactionFocusView.prompt: String
+game reads ReactionFocusView.role: String
+game reads ReactionOrderItemView: object
+game reads ReactionOrderItemView.cardId: String or null
+game reads ReactionOrderItemView.cardName: String
+game reads ReactionOrderItemView.id: String
+game reads ReactionOrderItemView.label: String
+game reads ReactionOrderItemView.playerId: Int32
+game reads ReactionOrderView: object
+game reads ReactionOrderView.announced: list of ReactionOrderItemView
+game reads ReactionOrderView.done: list of Boolean
+game reads ReactionOrderView.ordered: list of ReactionOrderItemView
+game reads ReactionOrderView.stage: String
+game reads ReactionOrderView.turnPlayerId: Int32
+game reads ReactionPresentationView: object
+game reads ReactionPresentationView.context: String
+game reads ReactionPresentationView.declineConsequence: String
+game reads ReactionPresentationView.declineLabel: String
+game reads ReactionPresentationView.isNested: Boolean
+game reads ReactionPresentationView.parentContext: String or null
+game reads ReactionPresentationView.status: String
+game reads ReactionPresentationView.title: String
+game reads ResolutionEntryView: object
+game reads ResolutionEntryView.abilityId: String
+game reads ResolutionEntryView.abilityLabel: String
+game reads ResolutionEntryView.card: CardView
+game reads ResolutionEntryView.depth: Int32
+game reads ResolutionEntryView.ownerId: Int32
+game reads RoomSeat: object
+game reads RoomSeat.commitments: String or null
+game reads RoomSeat.contentVersion: String
+game reads RoomSeat.deviceKey: String or null
+game reads RoomSeat.game: Int32
+game reads RoomSeat.playerId: Int32
+game reads RoomSeat.protocolVersion: Int32
+game reads RoomSeat.refereeId: String or null
+game reads RoomSeat.roomCode: String
+game reads RoomSeat.seatToken: String
+game reads RoomStatus: object
+game reads RoomStatus.connected: list of Boolean
+game reads RoomStatus.declinedBy: Int32 or null
+game reads RoomStatus.game: Int32
+game reads RoomStatus.left: list of Boolean
+game reads RoomStatus.names: list of String
+game reads RoomStatus.offers: list of String
+game reads SearchDeckChoiceView: object
+game reads SearchDeckChoiceView.criteria: String
+game reads SearchDeckChoiceView.deck: String
+game reads SearchDeckChoiceView.label: String
+game reads SearchEntryView: object
+game reads SearchEntryView.count: Int32
+game reads SearchEntryView.definition: CardDefinition
+game reads SearchEntryView.definitionId: String
+game reads SearchEntryView.eligible: Boolean
+game reads SearchEntryView.reason: String or null
+game reads SearchView: object
+game reads SearchView.canPass: Boolean
+game reads SearchView.criteria: String or null
+game reads SearchView.deck: String or null
+game reads SearchView.deckChoices: list of SearchDeckChoiceView or null
+game reads SearchView.differentTitles: Boolean or null
+game reads SearchView.entries: list of SearchEntryView or null
+game reads SearchView.label: String
+game reads SearchView.maxSelect: Int32 or null
+game reads SearchView.minSelect: Int32 or null
+game reads SearchView.optional: Boolean
+game reads SearchView.place: String or null
+game reads SearchView.prompt: String
+game reads SearchView.selected: CardDefinition or null
+game reads SearchView.sourceCardId: String
+game reads SearchView.sourceName: String
+game reads SearchView.stage: String
+game reads ShownCardView: object
+game reads ShownCardView.context: String
+game reads ShownCardView.deck: String
+game reads ShownCardView.definition: CardDefinition
+game reads ShownCardView.eventSequence: Int64
+game reads ShownCardView.sequence: Int32
+game reads ShownCardView.shownByPlayerId: Int32
+game reads ShownCardView.sourceCardId: String or null
+game reads ShownCardView.sourceName: String
+game reads ShownCardView.turnNumber: Int32
+game reads SlotSelection: object
+game reads SlotSelection.cardIds: list of String or null
+game reads SlotSelection.playerId: Int32 or null
+game reads SlotSelection.province: Int32 or null
+game reads SlotSelection.provinceOwner: Int32 or null
+game reads SlotSelection.slot: String
+game reads TacticalUseView: object
+game reads TacticalUseView.cap: Int32
+game reads TacticalUseView.used: Int32
+game reads TargetSlotOption: object
+game reads TargetSlotOption.cardIds: list of String
+game reads TargetSlotOption.condition: String or null
+game reads TargetSlotOption.kind: String
+game reads TargetSlotOption.label: String
+game reads TargetSlotOption.max: Int32
+game reads TargetSlotOption.maxTotal: Int32 or null
+game reads TargetSlotOption.min: Int32
+game reads TargetSlotOption.narrowedBy: String or null
+game reads TargetSlotOption.narrowedCandidates: map from String to list of String or null
+game reads TargetSlotOption.notPrimary: Boolean
+game reads TargetSlotOption.optionLabels: list of String or null
+game reads TargetSlotOption.placeKeys: map from String to String or null
+game reads TargetSlotOption.playerIds: list of Int32
+game reads TargetSlotOption.provinceChoices: list of ProvinceSlotChoice or null
+game reads TargetSlotOption.slot: String
+game reads TargetSlotOption.timing: String
+game reads TargetSlotOption.weights: map from String to Int32 or null
+game reads Zone: words Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17
+game sends Command: object
+game sends Command.command: Object
+game sends Command.commandId: String
+game sends Command.expectedVersion: Int64
+game sends Command.type: String
+game sends Commit: object
+game sends Commit.commitment: String
+game sends Commit.game: Int32
+game sends Commit.type: String
+game sends Deck: object
+game sends Deck.entries: list of DeckEntry
+game sends Deck.legality: String
+game sends DeckChoice: object
+game sends DeckChoice.deck: Deck or null
+game sends DeckChoice.game: Int32
+game sends DeckChoice.type: String
+game sends DeckEntry: object
+game sends DeckEntry.count: Int32
+game sends DeckEntry.name: String
+game sends GameCommand: object
+game sends GameCommand.abilityId: String or null
+game sends GameCommand.assignments: map from String to Int32 or null
+game sends GameCommand.cardId: String or null
+game sends GameCommand.cardIds: list of String or null
+game sends GameCommand.choice: String or null
+game sends GameCommand.clanAllegiance: Boolean
+game sends GameCommand.clanDiscount: Boolean
+game sends GameCommand.costOption: String or null
+game sends GameCommand.createdCard: String or null
+game sends GameCommand.deckPosition: String or null
+game sends GameCommand.goldAmount: Int32 or null
+game sends GameCommand.paymentDiscards: map from String to String or null
+game sends GameCommand.performerId: String or null
+game sends GameCommand.province: Int32 or null
+game sends GameCommand.provinces: list of Int32 or null
+game sends GameCommand.selections: list of SlotSelection or null
+game sends GameCommand.sourceIds: list of String or null
+game sends GameCommand.targetId: String or null
+game sends GameCommand.targetPlayerId: Int32 or null
+game sends GameCommand.type: String or null
+game sends Hello: object
+game sends Hello.contentVersion: String
+game sends Hello.eventDeltas: Boolean
+game sends Hello.playerName: String
+game sends Hello.protocolVersion: Int32
+game sends Hello.type: String
+game sends Leave: object
+game sends Leave.type: String
+game sends RematchChoice: object
+game sends RematchChoice.choice: String
+game sends RematchChoice.declines: String or null
+game sends RematchChoice.game: Int32
+game sends RematchChoice.type: String
+game sends Reveal: object
+game sends Reveal.game: Int32
+game sends Reveal.type: String
+game sends Reveal.value: Byte[]
+game sends SlotSelection: object
+game sends SlotSelection.cardIds: list of String or null
+game sends SlotSelection.playerId: Int32 or null
+game sends SlotSelection.province: Int32 or null
+game sends SlotSelection.provinceOwner: Int32 or null
+game sends SlotSelection.slot: String
+game sends header X-L5R-Content: text
+game sends header X-L5R-Device: text
+game sends header X-L5R-Protocol: text
+server accepts ClientCommit: object
+server accepts ClientCommit.commitment: String, required
+server accepts ClientCommit.game: Int32, required
+server accepts ClientCommit.type: String, required
+server accepts ClientDeck: object
+server accepts ClientDeck.deck: Deck, required
+server accepts ClientDeck.game: Int32, required
+server accepts ClientDeck.type: String, required
+server accepts ClientHello: object
+server accepts ClientHello.contentVersion: String, required
+server accepts ClientHello.eventDeltas: Boolean, optional
+server accepts ClientHello.playerName: String or null, optional
+server accepts ClientHello.protocolVersion: Int32, required
+server accepts ClientHello.type: String, required
+server accepts ClientLeave: object
+server accepts ClientLeave.type: String, required
+server accepts ClientRematch: object
+server accepts ClientRematch.choice: String, required
+server accepts ClientRematch.declines: String or null, optional
+server accepts ClientRematch.game: Int32, required
+server accepts ClientRematch.type: String, required
+server accepts ClientReveal: object
+server accepts ClientReveal.game: Int32, required
+server accepts ClientReveal.type: String, required
+server accepts ClientReveal.value: Byte[], required
+server accepts CommandEnvelope: object
+server accepts CommandEnvelope.command: WireGameCommand, required
+server accepts CommandEnvelope.commandId: String, required
+server accepts CommandEnvelope.expectedVersion: Int64, required
+server accepts CommandEnvelope.type: String, required
+server accepts Deck: object
+server accepts Deck.entries: list of DeckEntry, required
+server accepts Deck.legality: String, required
+server accepts DeckEntry: object
+server accepts DeckEntry.count: Int32, required
+server accepts DeckEntry.name: String, required
+server accepts SlotSelection: object
+server accepts SlotSelection.cardIds: list of String or null, optional
+server accepts SlotSelection.playerId: Int32 or null, optional
+server accepts SlotSelection.province: Int32 or null, optional
+server accepts SlotSelection.provinceOwner: Int32 or null, optional
+server accepts SlotSelection.slot: String, required
+server accepts WireGameCommand: object
+server accepts WireGameCommand.abilityId: String or null, optional
+server accepts WireGameCommand.assignments: map from String to Int32 or null, optional
+server accepts WireGameCommand.cardId: String or null, optional
+server accepts WireGameCommand.cardIds: list of String or null, optional
+server accepts WireGameCommand.choice: String or null, optional
+server accepts WireGameCommand.clanAllegiance: Boolean, optional
+server accepts WireGameCommand.clanDiscount: Boolean, optional
+server accepts WireGameCommand.costOption: String or null, optional
+server accepts WireGameCommand.createdCard: String or null, optional
+server accepts WireGameCommand.deckPosition: String or null, optional
+server accepts WireGameCommand.goldAmount: Int32 or null, optional
+server accepts WireGameCommand.paymentDiscards: map from String to String or null, optional
+server accepts WireGameCommand.performerId: String or null, optional
+server accepts WireGameCommand.province: Int32 or null, optional
+server accepts WireGameCommand.provinces: list of Int32 or null, optional
+server accepts WireGameCommand.selections: list of SlotSelection or null, optional
+server accepts WireGameCommand.sourceIds: list of String or null, optional
+server accepts WireGameCommand.targetId: String or null, optional
+server accepts WireGameCommand.targetPlayerId: Int32 or null, optional
+server accepts WireGameCommand.type: String, required
+server sends AbilityUseView: object
+server sends AbilityUseView.abilityIds: list of String
+server sends AbilityUseView.key: String
+server sends AbilityUseView.max: Int32
+server sends AbilityUseView.permanent: Boolean
+server sends AbilityUseView.spent: Boolean
+server sends AbilityUseView.used: Int32
+server sends AlternativeCostView: object
+server sends AlternativeCostView.abilityId: String
+server sends AlternativeCostView.actionLabel: String
+server sends AlternativeCostView.id: String
+server sends AlternativeCostView.label: String
+server sends AlternativeCostView.performerId: String or null
+server sends AppliedModifier: object
+server sends AppliedModifier.amount: Int32
+server sends AppliedModifier.effect: String
+server sends AppliedModifier.permanent: Boolean
+server sends AppliedModifier.source: String
+server sends AppliedModifier.stat: String
+server sends AppliedModifier.suppressedTurn: Int32 or null
+server sends AssignmentBar: object
+server sends AssignmentBar.battlefields: list of Int32
+server sends AssignmentBar.cardId: String
+server sends AssignmentBar.notWith: list of String
+server sends AssignmentRules: object
+server sends AssignmentRules.bars: list of AssignmentBar
+server sends AssignmentRules.required: list of String
+server sends AttackCueView: object
+server sends AttackCueView.destroysByGold: map from Int32 to list of String or null
+server sends AttackCueView.destroysTargets: list of String or null
+server sends AttackCueView.kind: String
+server sends AttackCueView.sourceId: String
+server sends AttackCueView.targetId: String or null
+server sends AvailableAction: object
+server sends AvailableAction.alternativeCost: AlternativeCostView or null
+server sends AvailableAction.assignment: AssignmentRules or null
+server sends AvailableAction.attack: AttackCueView or null
+server sends AvailableAction.cardId: String or null
+server sends AvailableAction.choiceLabel: String or null
+server sends AvailableAction.command: WireGameCommand or null
+server sends AvailableAction.controlRefusals: map from String to String or null
+server sends AvailableAction.decisionCandidateIds: list of String or null
+server sends AvailableAction.decisionLabel: String or null
+server sends AvailableAction.default: Boolean
+server sends AvailableAction.enabled: Boolean
+server sends AvailableAction.focus: WireReactionFocus or null
+server sends AvailableAction.gold: GoldQuote or null
+server sends AvailableAction.label: String
+server sends AvailableAction.moveTo: String or null
+server sends AvailableAction.movement: MoveDestinationView or null
+server sends AvailableAction.newTarget: Boolean
+server sends AvailableAction.noTarget: Boolean
+server sends AvailableAction.provinceOwner: Int32 or null
+server sends AvailableAction.provinces: list of Int32 or null
+server sends AvailableAction.quote: PurchaseQuote or null
+server sends AvailableAction.reason: String or null
+server sends AvailableAction.slots: list of TargetSlotOption or null
+server sends AvailableAction.targetGold: map from String to GoldQuote or null
+server sends AvailableAction.targetIds: list of String or null
+server sends AvailableAction.type: String
+server sends BattleActionView: object
+server sends BattleActionView.abilityId: String
+server sends BattleActionView.abilityLabel: String
+server sends BattleActionView.brief: String
+server sends BattleActionView.chosen: list of String
+server sends BattleActionView.kind: String
+server sends BattleActionView.performer: String or null
+server sends BattleActionView.playerId: Int32
+server sends BattleActionView.playerName: String
+server sends BattleActionView.sequence: Int32
+server sends BattleActionView.source: CardView or null
+server sends BattleActionView.targets: list of String
+server sends BattleStepView: object
+server sends BattleStepView.activeBeforeResolutionSourceId: String or null
+server sends BattleStepView.attackerPlayerId: Int32 or null
+server sends BattleStepView.battlefieldProvince: Int32 or null
+server sends BattleStepView.beforeResolutionEffects: list of BeforeResolutionEffectView or null
+server sends BattleStepView.beforeResolutionSourceIds: list of String
+server sends BattleStepView.consecutivePasses: Int32
+server sends BattleStepView.decisionPlayerId: Int32 or null
+server sends BattleStepView.engageClaims: list of FirstOpportunityClaim
+server sends BattleStepView.firstActionLimit: String or null
+server sends BattleStepView.firstActionPerformerId: String or null
+server sends BattleStepView.firstActionPlayerId: Int32 or null
+server sends BattleStepView.firstActionReason: String or null
+server sends BattleStepView.firstActionResolved: Boolean
+server sends BattleStepView.segment: String
+server sends BattleStepView.step: String
+server sends BattleStepView.window: String or null
+server sends BattleValuesView: object
+server sends BattleValuesView.attackerForce: Int32
+server sends BattleValuesView.attackerId: Int32
+server sends BattleValuesView.attackerUnits: Int32
+server sends BattleValuesView.defenderForce: Int32
+server sends BattleValuesView.defenderId: Int32
+server sends BattleValuesView.defenderUnits: Int32
+server sends BattleValuesView.destructionBarred: Boolean
+server sends BattleValuesView.provinceFalls: Boolean
+server sends BattleValuesView.provinceStrength: Int32 or null
+server sends BattlefieldView: object
+server sends BattlefieldView.index: Int32
+server sends BattlefieldView.maneuver: BattleValuesView or null
+server sends BattlefieldView.province: Int32 or null
+server sends BattlefieldView.values: BattleValuesView or null
+server sends BeforeResolutionEffectView: object
+server sends BeforeResolutionEffectView.cardId: String or null
+server sends BeforeResolutionEffectView.id: String
+server sends BeforeResolutionEffectView.kind: String
+server sends BeforeResolutionEffectView.label: String
+server sends BeforeResolutionEffectView.playerId: Int32
+server sends CardDefinition: object
+server sends CardDefinition.abilities: list of String or null
+server sends CardDefinition.artworkKey: String or null
+server sends CardDefinition.attachExcludesKeyword: String or null
+server sends CardDefinition.attachGrantsEliteEffect: Boolean
+server sends CardDefinition.attachGrantsEliteEffectWhileWielderHas: String or null
+server sends CardDefinition.attachGrantsKeyword: String or null
+server sends CardDefinition.attachRequiresKeyword: String or null
+server sends CardDefinition.attachRequiresName: String or null
+server sends CardDefinition.attackDefenseAmount: Int32
+server sends CardDefinition.attackDefenseKind: String or null
+server sends CardDefinition.attackDefenseScope: String
+server sends CardDefinition.chi: Int32
+server sends CardDefinition.clan: String
+server sends CardDefinition.clans: list of String or null
+server sends CardDefinition.createdOnly: Boolean
+server sends CardDefinition.deckCopyLimit: Int32 or null
+server sends CardDefinition.effect: String
+server sends CardDefinition.entryHonorLoss: Int32 or null
+server sends CardDefinition.focus: Int32
+server sends CardDefinition.force: Int32
+server sends CardDefinition.goldCost: Int32
+server sends CardDefinition.goldProduction: Int32
+server sends CardDefinition.grantsDiscardPileFocus: Boolean
+server sends CardDefinition.grantsIaijutsuBonus: Boolean
+server sends CardDefinition.honorRequirement: Int32 or null
+server sends CardDefinition.honorRequirementWaiverClan: String or null
+server sends CardDefinition.id: String
+server sends CardDefinition.keywords: list of String or null
+server sends CardDefinition.name: String
+server sends CardDefinition.personalHonor: Int32
+server sends CardDefinition.provinceStrength: Int32
+server sends CardDefinition.scenarioOnly: Boolean
+server sends CardDefinition.startingHonor: Int32
+server sends CardDefinition.text: String
+server sends CardDefinition.type: CardType
+server sends CardOpening: object
+server sends CardOpening.card: String
+server sends CardOpening.definition: String
+server sends CardOpening.index: Int32
+server sends CardOpening.path: list of Byte[]
+server sends CardOpening.position: Int32 or null
+server sends CardOpening.positionPath: list of Byte[] or null
+server sends CardOpening.positionSalt: Byte[] or null
+server sends CardOpening.salt: Byte[]
+server sends CardOpening.seal: Int32
+server sends CardRestrictionView: object
+server sends CardRestrictionView.byPlayer: Int32 or null
+server sends CardRestrictionView.duration: String
+server sends CardRestrictionView.kind: String
+server sends CardRestrictionView.label: String
+server sends CardRestrictionView.protective: Boolean
+server sends CardRestrictionView.sourceCardId: String or null
+server sends CardRestrictionView.sourceName: String or null
+server sends CardToken: object
+server sends CardToken.amount: Int32
+server sends CardToken.amount2: Int32
+server sends CardToken.amount3: Int32
+server sends CardToken.id: String
+server sends CardToken.source: String
+server sends CardToken.stat: String or null
+server sends CardToken.stat2: String or null
+server sends CardToken.stat3: String or null
+server sends CardToken.type: String
+server sends CardType: words Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
+server sends CardView: object
+server sends CardView.abilityUses: list of AbilityUseView or null
+server sends CardView.actionLocked: Boolean
+server sends CardView.attachedTo: String or null
+server sends CardView.bowed: Boolean
+server sends CardView.chi: Int32
+server sends CardView.copyConditions: String or null
+server sends CardView.copyOfCardId: String or null
+server sends CardView.copyOfDefinitionId: String or null
+server sends CardView.createdCopy: Boolean
+server sends CardView.currentValues: list of CurrentValueView or null
+server sends CardView.definition: CardDefinition or null
+server sends CardView.dishonorable: Boolean
+server sends CardView.faceUp: Boolean
+server sends CardView.force: Int32
+server sends CardView.goldProduced: Int32 or null
+server sends CardView.grantedAbilities: list of GrantedAbilityView or null
+server sends CardView.grantedEffects: list of GrantedEffectView or null
+server sends CardView.grantedKeywords: list of GrantedKeyword or null
+server sends CardView.id: String
+server sends CardView.isCopy: Boolean
+server sends CardView.liveKeywords: list of String or null
+server sends CardView.mayNotAttack: Boolean
+server sends CardView.modifiers: list of AppliedModifier or null
+server sends CardView.ownerId: Int32
+server sends CardView.provinceIndex: Int32 or null
+server sends CardView.realOwnerId: Int32 or null
+server sends CardView.removedPrintedKeywords: list of String or null
+server sends CardView.restrictions: list of CardRestrictionView or null
+server sends CardView.ringByOwnText: Boolean or null
+server sends CardView.spentAbilityIds: list of String or null
+server sends CardView.straightenBlocked: Boolean
+server sends CardView.tacticalUses: TacticalUseView or null
+server sends CardView.tokens: list of CardToken or null
+server sends CardView.underHostId: String or null
+server sends CardView.unitForce: Int32 or null
+server sends CardView.unitNumber: Int32
+server sends CardView.zone: Zone
+server sends CommandReply: object
+server sends CommandReply.accepted: Boolean
+server sends CommandReply.commandId: String
+server sends CommandReply.duplicate: Boolean
+server sends CommandReply.error: ServerError or null
+server sends CommandReply.sequence: Int64
+server sends CommandReply.type: String
+server sends CopyChoiceView: object
+server sends CopyChoiceView.detail: String or null
+server sends CopyChoiceView.label: String
+server sends CopyChoiceView.value: String
+server sends CopyView: object
+server sends CopyView.choices: list of CopyChoiceView
+server sends CopyView.duration: String
+server sends CopyView.label: String
+server sends CopyView.prompt: String
+server sends CopyView.receiverId: String
+server sends CopyView.receiverName: String
+server sends CopyView.remainingSteps: list of String
+server sends CopyView.sourceDefinitionId: String
+server sends CopyView.sourceName: String
+server sends CopyView.step: String
+server sends CurrentValueView: object
+server sends CurrentValueView.amount: Int32
+server sends CurrentValueView.label: String
+server sends CurrentValueView.stat: String
+server sends CurrentValueView.total: Int32
+server sends DealMessage: object
+server sends DealMessage.commitments: list of String
+server sends DealMessage.deckCommitments: list of String or null
+server sends DealMessage.deckSalt: Byte[] or null
+server sends DealMessage.game: Int32
+server sends DealMessage.refereeCommitment: String
+server sends DealMessage.roomCode: String
+server sends DealMessage.scenario: String
+server sends DealMessage.type: String
+server sends DealMessage.values: list of Byte[] or null
+server sends DeckSeal: object
+server sends DeckSeal.cards: String
+server sends DeckSeal.count: Int32
+server sends DeckSeal.deck: String
+server sends DeckSeal.number: Int32
+server sends DeckSeal.order: String
+server sends DeckSeal.player: Int32
+server sends DuelBeat: object
+server sends DuelBeat.affectedCardIds: list of String
+server sends DuelBeat.index: Int32
+server sends DuelBeat.kind: String
+server sends DuelBeat.lines: list of String
+server sends DuelBeat.source: CardView or null
+server sends DuelBeat.sourceLabel: String or null
+server sends DuelChallenge: object
+server sends DuelChallenge.abilityId: String
+server sends DuelChallenge.abilityLabel: String
+server sends DuelChallenge.lossTerms: String
+server sends DuelChallenge.refusable: Boolean
+server sends DuelChallenge.refusalTerms: String
+server sends DuelChallenge.source: CardView or null
+server sends DuelProvince: object
+server sends DuelProvince.after: Int32
+server sends DuelProvince.before: Int32
+server sends DuelProvince.index: Int32
+server sends DuelProvince.playerId: Int32
+server sends DuelRecord: object
+server sends DuelRecord.attachments: list of CardView
+server sends DuelRecord.beats: list of DuelBeat or null
+server sends DuelRecord.challenge: DuelChallenge or null
+server sends DuelRecord.challenged: CardView
+server sends DuelRecord.challenger: CardView
+server sends DuelRecord.complete: Boolean
+server sends DuelRecord.id: String
+server sends DuelRecord.result: DuelResult or null
+server sends DuelRecord.reveals: list of DuelReveal
+server sends DuelRecord.stat: String
+server sends DuelResult: object
+server sends DuelResult.challengedStat: Int32
+server sends DuelResult.challengedTotal: Int32
+server sends DuelResult.challengerStat: Int32
+server sends DuelResult.challengerTotal: Int32
+server sends DuelResult.consequences: list of GameEvent
+server sends DuelResult.effectOrder: list of String
+server sends DuelResult.kind: String
+server sends DuelResult.loserIds: list of String
+server sends DuelResult.provinces: list of DuelProvince
+server sends DuelResult.resolutionReason: String or null
+server sends DuelResult.resolutionVersion: Int64
+server sends DuelResult.returnPhase: Phase
+server sends DuelResult.returnPriority: Int32
+server sends DuelResult.winnerId: String or null
+server sends DuelReveal: object
+server sends DuelReveal.cards: list of CardView
+server sends DuelReveal.focusedBy: list of Int32 or null
+server sends DuelReveal.kind: String
+server sends DuelReveal.sequence: Int64
+server sends DuelReveal.sources: list of String or null
+server sends DuelView: object
+server sends DuelView.challengedId: String
+server sends DuelView.challengedPlayerId: Int32
+server sends DuelView.challengerId: String
+server sends DuelView.challengerPlayerId: Int32
+server sends DuelView.duelId: String
+server sends DuelView.stage: String
+server sends DuelView.stat: String
+server sends DuelView.struck: Boolean
+server sends DuelView.turnPlayerId: Int32
+server sends EitherOrOptionView: object
+server sends EitherOrOptionView.detail: String
+server sends EitherOrOptionView.gold: GoldQuote or null
+server sends EitherOrOptionView.key: String
+server sends EitherOrOptionView.kind: String
+server sends EitherOrOptionView.label: String
+server sends EitherOrOptionView.legal: Boolean
+server sends EitherOrOptionView.reason: String or null
+server sends EitherOrView: object
+server sends EitherOrView.actingPlayerId: Int32
+server sends EitherOrView.affectedCardId: String or null
+server sends EitherOrView.affectedName: String or null
+server sends EitherOrView.choiceId: String
+server sends EitherOrView.deciderPlayerId: Int32
+server sends EitherOrView.options: list of EitherOrOptionView
+server sends EitherOrView.prompt: String
+server sends EitherOrView.sourceCardId: String
+server sends EitherOrView.sourceDefinitionId: String
+server sends EitherOrView.sourceName: String
+server sends EitherOrView.viewerDecides: Boolean
+server sends ErrorMessage: object
+server sends ErrorMessage.contentVersion: String
+server sends ErrorMessage.error: ServerError
+server sends ErrorMessage.protocolVersion: Int32
+server sends ErrorMessage.type: String
+server sends FirstOpportunityClaim: object
+server sends FirstOpportunityClaim.kind: String
+server sends FirstOpportunityClaim.playerId: Int32
+server sends FirstOpportunityClaim.sourceId: String or null
+server sends FocusSlot: object
+server sends FocusSlot.cardId: String or null
+server sends FocusSlot.source: String or null
+server sends GameCommand: object
+server sends GameCommand.abilityId: String or null
+server sends GameCommand.assignments: map from String to Int32 or null
+server sends GameCommand.cardId: String or null
+server sends GameCommand.cardIds: list of String or null
+server sends GameCommand.choice: String or null
+server sends GameCommand.clanAllegiance: Boolean
+server sends GameCommand.clanDiscount: Boolean
+server sends GameCommand.costOption: String or null
+server sends GameCommand.createdCard: String or null
+server sends GameCommand.deckPosition: String or null
+server sends GameCommand.expectedVersion: Int64
+server sends GameCommand.goldAmount: Int32 or null
+server sends GameCommand.paymentDiscards: map from String to String or null
+server sends GameCommand.performerId: String or null
+server sends GameCommand.playerId: Int32
+server sends GameCommand.province: Int32 or null
+server sends GameCommand.provinces: list of Int32 or null
+server sends GameCommand.selections: list of SlotSelection or null
+server sends GameCommand.sourceIds: list of String or null
+server sends GameCommand.targetId: String or null
+server sends GameCommand.targetPlayerId: Int32 or null
+server sends GameCommand.type: String
+server sends GameEvent: object
+server sends GameEvent.amount: Int32 or null
+server sends GameEvent.cardId: String or null
+server sends GameEvent.message: String
+server sends GameEvent.playerId: Int32 or null
+server sends GameEvent.sequence: Int64
+server sends GameEvent.type: String
+server sends GoldQuote: object
+server sends GoldQuote.basis: String
+server sends GoldQuote.cost: Int32
+server sends GoldQuote.error: String or null
+server sends GoldQuote.kind: String
+server sends GoldQuote.maxAmount: Int32 or null
+server sends GoldQuote.minAmount: Int32 or null
+server sends GoldQuote.payments: list of PaymentOption
+server sends GoldQuote.paymentsByAmount: map from Int32 to list of PaymentOption or null
+server sends GoldQuote.sources: list of PaymentSource or null
+server sends GrantedAbilityView: object
+server sends GrantedAbilityView.abilityId: String
+server sends GrantedAbilityView.copiedFrom: String or null
+server sends GrantedAbilityView.copiedFromName: String or null
+server sends GrantedAbilityView.duration: String
+server sends GrantedAbilityView.label: String
+server sends GrantedAbilityView.source: String
+server sends GrantedAbilityView.sourceName: String or null
+server sends GrantedAbilityView.timing: String
+server sends GrantedAbilityView.usesPerTurn: Int32 or null
+server sends GrantedAbilityView.usesRemaining: Int32 or null
+server sends GrantedEffectView: object
+server sends GrantedEffectView.duration: String
+server sends GrantedEffectView.kind: String
+server sends GrantedEffectView.name: String
+server sends GrantedEffectView.source: String
+server sends GrantedEffectView.text: String
+server sends GrantedKeyword: object
+server sends GrantedKeyword.copiedFrom: String or null
+server sends GrantedKeyword.copiedFromName: String or null
+server sends GrantedKeyword.duration: String
+server sends GrantedKeyword.keyword: String
+server sends GrantedKeyword.source: String
+server sends HandLimitModifier: object
+server sends HandLimitModifier.amount: Int32
+server sends HandLimitModifier.cardId: String
+server sends HandLimitModifier.cardName: String
+server sends HandLimitView: object
+server sends HandLimitView.base: Int32
+server sends HandLimitView.maximum: Int32
+server sends HandLimitView.modifiers: list of HandLimitModifier
+server sends HandSightView: object
+server sends HandSightView.definition: CardDefinition
+server sends HandSightView.definitionId: String
+server sends HandSightView.ownerId: Int32
+server sends HarshChoicesView: object
+server sends HarshChoicesView.cardsDrawn: Int32
+server sends HarshChoicesView.endsMatch: Boolean
+server sends HarshChoicesView.provincesAfter: Int32
+server sends HarshChoicesView.provincesBefore: Int32
+server sends HealthReport: object
+server sends HealthReport.buildDate: DateOnly or null
+server sends HealthReport.commit: String or null
+server sends HealthReport.contentVersion: String
+server sends HealthReport.localChanges: Boolean or null
+server sends HealthReport.oldestProtocolVersion: Int32
+server sends HealthReport.protocolVersion: Int32
+server sends HealthReport.refereeId: String
+server sends HealthReport.status: String
+server sends HeldActionView: object
+server sends HeldActionView.actionKeyword: String or null
+server sends HeldActionView.baseAbilityOnly: Boolean
+server sends HeldActionView.count: Int32
+server sends HeldActionView.fromDiscard: Boolean
+server sends HeldActionView.hisStrategies: Boolean
+server sends HeldActionView.kind: String
+server sends HeldActionView.mayDecline: Boolean
+server sends HeldActionView.mustPass: Boolean
+server sends HeldActionView.performerId: String or null
+server sends HeldActionView.playerId: Int32
+server sends HeldActionView.scopeAbilityIds: list of String or null
+server sends HeldActionView.scopeCardIds: list of String or null
+server sends HeldActionView.sourceCardId: String or null
+server sends HeldActionView.sourceName: String or null
+server sends LookCardView: object
+server sends LookCardView.definition: CardDefinition
+server sends LookCardView.definitionId: String
+server sends LookCardView.dispositions: list of LookDispositionView
+server sends LookCardView.position: Int32
+server sends LookDeckChoiceView: object
+server sends LookDeckChoiceView.deck: String
+server sends LookDeckChoiceView.label: String
+server sends LookDeckChoiceView.ownDeck: Boolean
+server sends LookDeckChoiceView.ownerId: Int32
+server sends LookDispositionView: object
+server sends LookDispositionView.disposition: String
+server sends LookDispositionView.label: String
+server sends LookDispositionView.legal: Boolean
+server sends LookDispositionView.reason: String or null
+server sends LookRuleView: object
+server sends LookRuleView.disposition: String
+server sends LookRuleView.label: String
+server sends LookRuleView.max: Int32
+server sends LookRuleView.min: Int32
+server sends LookView: object
+server sends LookView.canReorder: Boolean
+server sends LookView.cards: list of LookCardView or null
+server sends LookView.deck: String or null
+server sends LookView.deckChoices: list of LookDeckChoiceView or null
+server sends LookView.deckOwnerId: Int32 or null
+server sends LookView.label: String
+server sends LookView.ownDeck: Boolean
+server sends LookView.prompt: String
+server sends LookView.remainder: String
+server sends LookView.requested: Int32
+server sends LookView.rules: list of LookRuleView or null
+server sends LookView.sourceCardId: String
+server sends LookView.sourceName: String
+server sends LookView.stage: String
+server sends MatchView: object
+server sends MatchView.actionPhaseTurnPlayerId: Int32 or null
+server sends MatchView.activePlayerId: Int32
+server sends MatchView.battleActions: list of BattleActionView or null
+server sends MatchView.battleStep: BattleStepView or null
+server sends MatchView.battlefields: list of BattlefieldView or null
+server sends MatchView.contentVersion: String
+server sends MatchView.currentBattleProvince: Int32 or null
+server sends MatchView.events: list of GameEvent
+server sends MatchView.favorPlayerId: Int32 or null
+server sends MatchView.handSights: list of HandSightView or null
+server sends MatchView.heldActions: list of HeldActionView or null
+server sends MatchView.lastDuel: DuelRecord or null
+server sends MatchView.limitations: list of String
+server sends MatchView.pendingAttack: AttackCueView or null
+server sends MatchView.pendingChoice: PendingChoice or null
+server sends MatchView.pendingCopy: CopyView or null
+server sends MatchView.pendingDuel: DuelView or null
+server sends MatchView.pendingEitherOr: EitherOrView or null
+server sends MatchView.pendingHarshChoices: HarshChoicesView or null
+server sends MatchView.pendingLook: LookView or null
+server sends MatchView.pendingOpponentPayment: OpponentPaymentView or null
+server sends MatchView.pendingProvinceOrder: ProvinceOrderView or null
+server sends MatchView.pendingSearch: SearchView or null
+server sends MatchView.phase: Phase
+server sends MatchView.phaseOrder: list of String or null
+server sends MatchView.players: list of PlayerView
+server sends MatchView.priorityPlayerId: Int32
+server sends MatchView.provinceSights: list of ProvinceSightView or null
+server sends MatchView.reactionOrder: ReactionOrderView or null
+server sends MatchView.reactionPresentation: ReactionPresentationView or null
+server sends MatchView.resolutionArea: list of ResolutionEntryView or null
+server sends MatchView.scenario: String
+server sends MatchView.shownCards: list of ShownCardView or null
+server sends MatchView.turnNumber: Int32
+server sends MatchView.unresolvedBattlefields: list of Int32
+server sends MatchView.version: Int64
+server sends MatchView.victoryReason: String or null
+server sends MatchView.viewerId: Int32
+server sends MatchView.winnerId: Int32 or null
+server sends MoveDestinationView: object
+server sends MoveDestinationView.defenderId: Int32
+server sends MoveDestinationView.fixedMoverIds: list of String
+server sends MoveDestinationView.targetMoves: Boolean
+server sends OpponentPaymentView: object
+server sends OpponentPaymentView.actingPlayerId: Int32
+server sends OpponentPaymentView.choiceId: String
+server sends OpponentPaymentView.deciderPlayerId: Int32
+server sends OpponentPaymentView.detail: String
+server sends OpponentPaymentView.firstAmount: Int32
+server sends OpponentPaymentView.gold: GoldQuote or null
+server sends OpponentPaymentView.outcomes: map from Int32 to String or null
+server sends OpponentPaymentView.prompt: String
+server sends OpponentPaymentView.sourceCardId: String
+server sends OpponentPaymentView.sourceDefinitionId: String
+server sends OpponentPaymentView.sourceName: String
+server sends OpponentPaymentView.viewerDecides: Boolean
+server sends PaymentDiscardOption: object
+server sends PaymentDiscardOption.cardId: String
+server sends PaymentDiscardOption.produced: Int32
+server sends PaymentOption: object
+server sends PaymentOption.cost: Int32
+server sends PaymentOption.excess: Int32
+server sends PaymentOption.produced: Int32
+server sends PaymentOption.sourceIds: list of String
+server sends PaymentSource: object
+server sends PaymentSource.cardId: String
+server sends PaymentSource.conflictingSourceIds: list of String or null
+server sends PaymentSource.discards: list of PaymentDiscardOption or null
+server sends PaymentSource.id: String
+server sends PaymentSource.kind: String
+server sends PaymentSource.label: String
+server sends PaymentSource.produced: Int32
+server sends PaymentSource.subjectId: String or null
+server sends PendingChoice: object
+server sends PendingChoice.actingPlayerId: Int32 or null
+server sends PendingChoice.cardId: String or null
+server sends PendingChoice.playerId: Int32
+server sends PendingChoice.prompt: String
+server sends PendingChoice.type: String
+server sends Phase: words Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
+server sends PlayerView: object
+server sends PlayerView.army: list of CardView
+server sends PlayerView.celestials: list of CardView or null
+server sends PlayerView.clan: String
+server sends PlayerView.deadCount: Int32
+server sends PlayerView.discard: list of CardView
+server sends PlayerView.dishonorLossPending: Boolean
+server sends PlayerView.dynastyActionTaken: Boolean
+server sends PlayerView.dynastyDeckCount: Int32 or null
+server sends PlayerView.dynastyDeckStart: Int32 or null
+server sends PlayerView.eventsInPlay: list of CardView or null
+server sends PlayerView.fateDeckCount: Int32 or null
+server sends PlayerView.fateDeckStart: Int32 or null
+server sends PlayerView.focusCount: Int32
+server sends PlayerView.focusSlots: list of FocusSlot or null
+server sends PlayerView.focused: list of CardView or null
+server sends PlayerView.hand: list of CardView
+server sends PlayerView.handCount: Int32
+server sends PlayerView.handLimit: HandLimitView or null
+server sends PlayerView.home: list of CardView
+server sends PlayerView.honor: Int32
+server sends PlayerView.id: Int32
+server sends PlayerView.name: String
+server sends PlayerView.plansWithinPlansArmed: Boolean
+server sends PlayerView.proclaimUsedThisTurn: Boolean
+server sends PlayerView.provinces: list of ProvinceView
+server sends PlayerView.removedFromGame: list of CardView
+server sends PlayerView.stronghold: CardView
+server sends PlayerView.turnsTaken: Int32
+server sends PlayerView.underneath: list of CardView or null
+server sends PlayerView.winsWhenTurnBegins: Boolean
+server sends ProvinceCardSlotView: object
+server sends ProvinceCardSlotView.card: CardView or null
+server sends ProvinceCardSlotView.index: Int32
+server sends ProvinceOrderOption: object
+server sends ProvinceOrderOption.command: GameCommand or null
+server sends ProvinceOrderOption.enabled: Boolean
+server sends ProvinceOrderOption.id: String
+server sends ProvinceOrderOption.label: String
+server sends ProvinceOrderOption.reason: String or null
+server sends ProvinceOrderOption.slots: list of Int32
+server sends ProvinceOrderView: object
+server sends ProvinceOrderView.id: String
+server sends ProvinceOrderView.options: list of ProvinceOrderOption
+server sends ProvinceOrderView.ownerId: Int32
+server sends ProvinceOrderView.playerId: Int32
+server sends ProvinceOrderView.prompt: String
+server sends ProvinceOrderView.province: Int32
+server sends ProvinceSightView: object
+server sends ProvinceSightView.definition: CardDefinition
+server sends ProvinceSightView.definitionId: String
+server sends ProvinceSightView.ownerId: Int32
+server sends ProvinceSightView.province: Int32
+server sends ProvinceSlotChoice: object
+server sends ProvinceSlotChoice.index: Int32
+server sends ProvinceSlotChoice.owner: Int32
+server sends ProvinceView: object
+server sends ProvinceView.card: CardView or null
+server sends ProvinceView.darkExperimentsMarked: Boolean
+server sends ProvinceView.destroyed: Boolean
+server sends ProvinceView.dynastySlots: list of ProvinceCardSlotView or null
+server sends ProvinceView.fortificationIds: list of String or null
+server sends ProvinceView.holdsNoDynastyCards: Boolean
+server sends ProvinceView.index: Int32
+server sends ProvinceView.maxStrength: Int32 or null
+server sends ProvinceView.region: CardView or null
+server sends ProvinceView.strength: Int32
+server sends ProvinceView.strengthModifier: Int32
+server sends ProvinceView.strengthNotes: list of String or null
+server sends PurchaseQuote: object
+server sends PurchaseQuote.basis: String or null
+server sends PurchaseQuote.cardId: String
+server sends PurchaseQuote.clanAllegiance: Boolean
+server sends PurchaseQuote.clanDiscount: Boolean
+server sends PurchaseQuote.cost: Int32
+server sends PurchaseQuote.error: String or null
+server sends PurchaseQuote.payments: list of PaymentOption
+server sends PurchaseQuote.proclaimEligible: Boolean
+server sends PurchaseQuote.proclaimGainsNothing: Boolean
+server sends PurchaseQuote.sources: list of PaymentSource or null
+server sends ReactionOrderItemView: object
+server sends ReactionOrderItemView.cardId: String or null
+server sends ReactionOrderItemView.cardName: String
+server sends ReactionOrderItemView.id: String
+server sends ReactionOrderItemView.label: String
+server sends ReactionOrderItemView.playerId: Int32
+server sends ReactionOrderView: object
+server sends ReactionOrderView.announced: list of ReactionOrderItemView
+server sends ReactionOrderView.done: list of Boolean
+server sends ReactionOrderView.ordered: list of ReactionOrderItemView
+server sends ReactionOrderView.stage: String
+server sends ReactionOrderView.turnPlayerId: Int32
+server sends ReactionPresentationView: object
+server sends ReactionPresentationView.context: String
+server sends ReactionPresentationView.declineConsequence: String
+server sends ReactionPresentationView.declineLabel: String
+server sends ReactionPresentationView.isNested: Boolean
+server sends ReactionPresentationView.parentContext: String or null
+server sends ReactionPresentationView.status: String
+server sends ReactionPresentationView.title: String
+server sends ResolutionEntryView: object
+server sends ResolutionEntryView.abilityId: String
+server sends ResolutionEntryView.abilityLabel: String
+server sends ResolutionEntryView.card: CardView
+server sends ResolutionEntryView.depth: Int32
+server sends ResolutionEntryView.ownerId: Int32
+server sends RoomMessage: object
+server sends RoomMessage.connected: list of Boolean
+server sends RoomMessage.declinedBy: Int32 or null
+server sends RoomMessage.game: Int32
+server sends RoomMessage.left: list of Boolean
+server sends RoomMessage.names: list of String
+server sends RoomMessage.offers: list of String
+server sends RoomMessage.roomCode: String
+server sends RoomMessage.type: String
+server sends SearchDeckChoiceView: object
+server sends SearchDeckChoiceView.criteria: String
+server sends SearchDeckChoiceView.deck: String
+server sends SearchDeckChoiceView.label: String
+server sends SearchEntryView: object
+server sends SearchEntryView.count: Int32
+server sends SearchEntryView.definition: CardDefinition
+server sends SearchEntryView.definitionId: String
+server sends SearchEntryView.eligible: Boolean
+server sends SearchEntryView.reason: String or null
+server sends SearchView: object
+server sends SearchView.canPass: Boolean
+server sends SearchView.criteria: String or null
+server sends SearchView.deck: String or null
+server sends SearchView.deckChoices: list of SearchDeckChoiceView or null
+server sends SearchView.differentTitles: Boolean or null
+server sends SearchView.entries: list of SearchEntryView or null
+server sends SearchView.label: String
+server sends SearchView.maxSelect: Int32 or null
+server sends SearchView.minSelect: Int32 or null
+server sends SearchView.optional: Boolean
+server sends SearchView.place: String or null
+server sends SearchView.prompt: String
+server sends SearchView.selected: CardDefinition or null
+server sends SearchView.sourceCardId: String
+server sends SearchView.sourceName: String
+server sends SearchView.stage: String
+server sends SeatReservation: object
+server sends SeatReservation.contentVersion: String
+server sends SeatReservation.playerId: Int32
+server sends SeatReservation.protocolVersion: Int32
+server sends SeatReservation.roomCode: String
+server sends SeatReservation.seatToken: String
+server sends ServerError: object
+server sends ServerError.code: String
+server sends ServerError.message: String
+server sends ShownCardView: object
+server sends ShownCardView.context: String
+server sends ShownCardView.deck: String
+server sends ShownCardView.definition: CardDefinition
+server sends ShownCardView.eventSequence: Int64
+server sends ShownCardView.sequence: Int32
+server sends ShownCardView.shownByPlayerId: Int32
+server sends ShownCardView.sourceCardId: String or null
+server sends ShownCardView.sourceName: String
+server sends ShownCardView.turnNumber: Int32
+server sends SlotSelection: object
+server sends SlotSelection.cardIds: list of String or null
+server sends SlotSelection.playerId: Int32 or null
+server sends SlotSelection.province: Int32 or null
+server sends SlotSelection.provinceOwner: Int32 or null
+server sends SlotSelection.slot: String
+server sends StateMessage: object
+server sends StateMessage.actions: list of AvailableAction
+server sends StateMessage.contentVersion: String
+server sends StateMessage.eventsFrom: Int32
+server sends StateMessage.game: Int32
+server sends StateMessage.openings: list of CardOpening or null
+server sends StateMessage.playerId: Int32
+server sends StateMessage.playersConnected: list of Boolean
+server sends StateMessage.protocolVersion: Int32
+server sends StateMessage.roomCode: String
+server sends StateMessage.seals: list of DeckSeal or null
+server sends StateMessage.sequence: Int64
+server sends StateMessage.type: String
+server sends StateMessage.view: MatchView
+server sends TacticalUseView: object
+server sends TacticalUseView.cap: Int32
+server sends TacticalUseView.used: Int32
+server sends TargetSlotOption: object
+server sends TargetSlotOption.cardIds: list of String
+server sends TargetSlotOption.condition: String or null
+server sends TargetSlotOption.kind: String
+server sends TargetSlotOption.label: String
+server sends TargetSlotOption.max: Int32
+server sends TargetSlotOption.maxTotal: Int32 or null
+server sends TargetSlotOption.min: Int32
+server sends TargetSlotOption.narrowedBy: String or null
+server sends TargetSlotOption.narrowedCandidates: map from String to list of String or null
+server sends TargetSlotOption.notPrimary: Boolean
+server sends TargetSlotOption.optionLabels: list of String or null
+server sends TargetSlotOption.placeKeys: map from String to String or null
+server sends TargetSlotOption.playerIds: list of Int32
+server sends TargetSlotOption.provinceChoices: list of ProvinceSlotChoice or null
+server sends TargetSlotOption.slot: String
+server sends TargetSlotOption.timing: String
+server sends TargetSlotOption.weights: map from String to Int32 or null
+server sends WireGameCommand: object
+server sends WireGameCommand.abilityId: String or null
+server sends WireGameCommand.assignments: map from String to Int32 or null
+server sends WireGameCommand.cardId: String or null
+server sends WireGameCommand.cardIds: list of String or null
+server sends WireGameCommand.choice: String or null
+server sends WireGameCommand.clanAllegiance: Boolean
+server sends WireGameCommand.clanDiscount: Boolean
+server sends WireGameCommand.costOption: String or null
+server sends WireGameCommand.createdCard: String or null
+server sends WireGameCommand.deckPosition: String or null
+server sends WireGameCommand.goldAmount: Int32 or null
+server sends WireGameCommand.paymentDiscards: map from String to String or null
+server sends WireGameCommand.performerId: String or null
+server sends WireGameCommand.province: Int32 or null
+server sends WireGameCommand.provinces: list of Int32 or null
+server sends WireGameCommand.selections: list of SlotSelection or null
+server sends WireGameCommand.sourceIds: list of String or null
+server sends WireGameCommand.targetId: String or null
+server sends WireGameCommand.targetPlayerId: Int32 or null
+server sends WireGameCommand.type: String
+server sends WireReactionFocus: object
+server sends WireReactionFocus.cardType: String
+server sends WireReactionFocus.choices: list of WireReactionFocusChoice
+server sends WireReactionFocus.prompt: String
+server sends WireReactionFocus.role: String
+server sends WireReactionFocusChoice: object
+server sends WireReactionFocusChoice.affected: Boolean
+server sends WireReactionFocusChoice.cardId: String
+server sends WireReactionFocusChoice.command: WireGameCommand
+server sends Zone: words Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17

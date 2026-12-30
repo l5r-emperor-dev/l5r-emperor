@@ -15,8 +15,9 @@ public static class ServerApplication
 {
     public static async Task<WebApplication> BuildAsync(string[] args) => await BuildAsync(args, null);
 
-    internal static async Task<WebApplication> BuildAsync(string[] args, IRoomStore? storeForTests)
+    internal static async Task<WebApplication> BuildAsync(string[] args, IRoomStore? storeForTests, ServerVersions? versionsForTests = null)
     {
+        var versions = versionsForTests ?? ServerVersions.Current;
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             // Startup configuration is immutable; avoid recursive file watchers over asset/tool folders.
@@ -95,23 +96,24 @@ public static class ServerApplication
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20), KeepAliveTimeout = TimeSpan.FromSeconds(30) }); // issue #1394 (V5): a peer that vanishes without closing is dropped after 30 s of silence, not when TCP gives up
         app.UseRateLimiter();
 
-        app.MapGet("/health", () => Results.Json(new
+        app.MapGet("/health", () => Results.Json(new HealthReport("ok", versions.Protocol, versions.Content, versions.OldestProtocol, referee.Id,
+            BuildInfo.Current.Commit, BuildInfo.Current.LocalChanges, BuildInfo.Current.Date), Protocol.Json));
+        app.MapPost("/rooms", async (HttpContext context, RoomManager manager, string? scenario, CancellationToken cancellationToken) =>
         {
-            status = "ok",
-            protocolVersion = Protocol.Version,
-            contentVersion = Protocol.ContentVersion,
-            refereeId = referee.Id // public: the game trusts it from here only when the server is on the same computer
-        }, Protocol.Json));
-        app.MapPost("/rooms", async (HttpContext context, RoomManager manager, string? scenario, CancellationToken cancellationToken)
-            => Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)), Protocol.Json, statusCode: 201))
+            RequireVersion(context, versions);
+            return Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)), Protocol.Json, statusCode: 201);
+        })
             .RequireRateLimiting("room-writes");
-        app.MapPost("/rooms/{code}/join", async (HttpContext context, string code, RoomManager manager, CancellationToken cancellationToken)
-            => Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201))
+        app.MapPost("/rooms/{code}/join", async (HttpContext context, string code, RoomManager manager, CancellationToken cancellationToken) =>
+        {
+            RequireVersion(context, versions);
+            return Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201);
+        })
             .RequireRateLimiting("room-writes");
         app.MapGet("/rooms/{code}/play", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
-            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: false)).RequireRateLimiting("connections");
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, versions, isSealed: false)).RequireRateLimiting("connections");
         app.MapGet("/rooms/{code}/sealed", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
-            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, isSealed: true)).RequireRateLimiting("connections");
+            => HandleWebSocketAsync(context, code, manager, logger, limits, referee, versions, isSealed: true)).RequireRateLimiting("connections");
         return app;
     }
 
@@ -121,10 +123,19 @@ public static class ServerApplication
         return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
     }
 
+    /// <summary>Issue #1764: refuses a game that cannot play here before it takes a seat. A game that does not say its version is older than the oldest accepted. Those games show the server's own
+    /// words only for a 503, so they are answered with one.</summary>
+    private static void RequireVersion(HttpContext context, ServerVersions versions)
+    {
+        var said = int.TryParse(context.Request.Headers[OnlineVersion.ProtocolHeader].FirstOrDefault(), out var game);
+        var fit = said ? versions.Judge(game, context.Request.Headers[OnlineVersion.ContentHeader].FirstOrDefault()) : VersionFit.GameTooOld;
+        if (!fit.CanPlay()) throw new RoomException(OnlineVersion.Code(fit), OnlineVersion.Message(fit), said ? 426 : 503);
+    }
+
     private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
 
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
-        ILogger<RoomManager> logger, ServerLimits limits, RefereeKey referee, bool isSealed)
+        ILogger<RoomManager> logger, ServerLimits limits, RefereeKey referee, ServerVersions versions, bool isSealed)
     {
         if (!context.WebSockets.IsWebSocketRequest)
             throw new RoomException("websocket_required", "This endpoint requires a WebSocket upgrade.", 400);
@@ -155,11 +166,15 @@ public static class ServerApplication
                 var bytes = await ClientConnection.ReceiveAsync(socket, helloTimeout.Token);
                 if (bytes is null) return;
                 var hello = JsonSerializer.Deserialize<ClientHello>(bytes, Protocol.Json);
-                if (hello is null || hello.Type != "hello" || hello.ProtocolVersion != Protocol.Version
-                    || hello.ContentVersion != Protocol.ContentVersion)
+                if (hello is null || hello.Type != "hello")
                 {
-                    await connection.SendAsync(new ErrorMessage("error", new ServerError("version_mismatch",
-                        "Send a hello with the server protocolVersion and contentVersion before playing.")));
+                    await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_hello", "A valid hello message is required.")));
+                    return;
+                }
+                // The seat was asked for with these versions already; this catches a game or a server that changed since (issue #1764).
+                if (versions.Judge(hello.ProtocolVersion, hello.ContentVersion) is var fit && !fit.CanPlay())
+                {
+                    await connection.SendAsync(new ErrorMessage("error", new ServerError(OnlineVersion.Code(fit), OnlineVersion.Message(fit))));
                     return;
                 }
                 connection.EventDeltas = hello.EventDeltas;

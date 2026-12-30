@@ -20,6 +20,19 @@ public static class Protocol
     };
 }
 
+/// <summary>Issue #1764: the versions a server speaks. Only the tests run one with other numbers than this build's.</summary>
+public sealed record ServerVersions(int Protocol, int OldestProtocol, string Content)
+{
+    public static ServerVersions Current { get; } = new(L5R.Server.Protocol.Version, OnlineVersion.OldestAccepted, L5R.Server.Protocol.ContentVersion);
+    public VersionFit Judge(int game, string? content) => OnlineVersion.Judge(game, content, Protocol, Content, OldestProtocol);
+}
+
+/// <summary>What /health answers. A game from before a field was added ignores it, and a game must do without any but the first three.</summary>
+/// <param name="OldestProtocolVersion">The oldest game that may play here (issue #1764).</param>
+/// <param name="RefereeId">Public. The game trusts it from here only when the server is on the same computer.</param>
+/// <param name="Commit">Which build runs here; null when the build could not tell.</param>
+public sealed record HealthReport(string Status, int ProtocolVersion, string ContentVersion, int OldestProtocolVersion, string RefereeId, string? Commit, bool? LocalChanges, DateOnly? BuildDate);
+
 public sealed record SeatReservation(string RoomCode, int PlayerId, string SeatToken,
     int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion);
 
@@ -76,12 +89,21 @@ public sealed record AvailableAction(string Type, string Label, bool Enabled, st
     WireGameCommand? Command, string? CardId, string[]? TargetIds, int[]? Provinces, PurchaseQuote? Quote,
     GoldQuote? Gold = null, Dictionary<string, GoldQuote>? TargetGold = null, TargetSlotOption[]? Slots = null, bool NoTarget = false,
     AlternativeCostView? AlternativeCost = null, MoveDestinationView? Movement = null, AttackCueView? Attack = null, string[]? DecisionCandidateIds = null, string? DecisionLabel = null,
-    int? ProvinceOwner = null) // issue #1672: whose province a pending answer names, for a click on the table
+    int? ProvinceOwner = null, // issue #1672: whose province a pending answer names, for a click on the table
+                               // Issue #1764: what an option says beyond its command. Online tables did without these until the contract test (OnlineContract.cs) found that the game reads them.
+    string? MoveTo = null, string? ChoiceLabel = null, WireReactionFocus? Focus = null, bool Default = false, bool NewTarget = false,
+    Dictionary<string, string>? ControlRefusals = null, AssignmentRules? Assignment = null)
 {
     public static AvailableAction FromCore(ActionOption action) => new(action.Type, action.Label,
         action.Enabled, action.Reason, action.Command is null ? null : WireGameCommand.FromCore(action.Command),
-        action.CardId, action.TargetIds, action.Provinces, action.Quote, action.Gold, action.TargetGold, action.Slots, action.NoTarget, action.AlternativeCost, action.Movement, action.Attack, action.DecisionCandidateIds, action.DecisionLabel, action.ProvinceOwner);
+        action.CardId, action.TargetIds, action.Provinces, action.Quote, action.Gold, action.TargetGold, action.Slots, action.NoTarget, action.AlternativeCost, action.Movement, action.Attack, action.DecisionCandidateIds, action.DecisionLabel, action.ProvinceOwner,
+        action.MoveTo, action.ChoiceLabel, action.Focus is { } focus ? new(focus.Prompt, focus.Role, focus.CardType, [.. focus.Choices.Select(c => new WireReactionFocusChoice(c.CardId, c.Affected, WireGameCommand.FromCore(c.Command)))]) : null,
+        action.Default, action.NewTarget, action.ControlRefusals, action.Assignment);
 }
+
+/// <summary><see cref="ReactionFocusView"/>, with its commands as they cross the wire.</summary>
+public sealed record WireReactionFocus(string Prompt, string Role, string CardType, WireReactionFocusChoice[] Choices);
+public sealed record WireReactionFocusChoice(string CardId, bool Affected, WireGameCommand Command);
 
 public sealed record ServerError(string Code, string Message);
 

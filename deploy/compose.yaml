@@ -3,6 +3,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      args:
+        L5R_BUILD_COMMIT: ${L5R_BUILD_COMMIT:-}
     restart: unless-stopped
     environment:
       # Secret (issue #1729). Make one with `dotnet L5R.Server.dll --new-referee-key` and set it outside this file.

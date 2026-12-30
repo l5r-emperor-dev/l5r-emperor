@@ -1,5 +1,6 @@
 using Godot;
 using System.Text.Json;
+using L5R.Core;
 
 namespace L5R.Client;
 
@@ -51,9 +52,10 @@ public partial class Main
 
     private void ShowSettings() => ShowFrontendOptions();
 
+    private const int OnlineHeight = 900; // with every row shown: a two-line message, Download and Reconnect
     private void ShowOnline()
     {
-        var (dialog, body) = Dialog("Private match", 650, 740);
+        var (dialog, body) = Dialog("Private match", 650, OnlineHeight);
         body.AddChild(Palette.Text("Meet across the table", 28, title: true));
         body.AddChild(Palette.Wrapped("Create a room, then give its code to your opponent.", 16, Palette.PaperDim));
         body.AddChild(Palette.Text("Server address", 13, Palette.Gold));
@@ -75,16 +77,26 @@ public partial class Main
         var choose = SidebarSkin.Button("Choose deck", () =>
         {
             dialog.Hide(); // the deck screen is behind every window
-            void Return() { if (!IsInstanceValid(dialog)) return; PresentDialog(dialog, 650, 740); ShowDeck(); }
+            void Return() { if (!IsInstanceValid(dialog)) return; PresentDialog(dialog, 650, OnlineHeight); ShowDeck(); }
             PickOnlineDeck(choice => { deck = choice; Return(); }, () => { deck = OnlineDeck(); Return(); });
         });
         choose.CustomMinimumSize = new Vector2(190, 0); deckRow.AddChild(choose);
-        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and the same version of the game.", 14, Palette.Muted); body.AddChild(status);
+        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and an up-to-date game.", 14, Palette.Muted); body.AddChild(status);
         void ShowDeck()
         {
             var ready = deck is { Deck: not null, Review.Ready: true };
             deckName.Text = deck is null ? "No deck chosen" : ready ? deck.Name : deck.Name + " · needs attention"; deckName.TooltipText = deck is null ? "" : string.Join("\n", deck.Review.Issues);
             connect.Disabled = !ready;
+        }
+        // Issue #1764: beside a message that the versions do not fit.
+        var download = DownloadButton(); download.Hide(); body.AddChild(download);
+        Button? resume = null;
+        void ShowVersionHelp()
+        {
+            var problem = _session.VersionProblem;
+            status.AddThemeFontSizeOverride("font_size", problem is null ? 14 : 20); status.AddThemeColorOverride("font_color", problem is null ? Palette.Muted : Palette.Gold);
+            download.Visible = problem is VersionFit.GameTooOld or VersionFit.Different;
+            if (resume is not null) resume.Disabled = problem == VersionFit.GameTooOld;
         }
         connect = SidebarSkin.Button("Enter private match", async () =>
         {
@@ -95,15 +107,25 @@ public partial class Main
                 await _session.CreateOrJoin(address.Text, room.Text, deck: deck!.Deck);
                 var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false; _newMatchServer = address.Text; ShowCopy();
                 SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
-                if (!await WaitForTable(dialog, status)) { room.Editable = true; connect.Disabled = false; return; }
+                if (!await WaitForTable(dialog, status)) { if (IsInstanceValid(dialog)) { room.Editable = true; connect.Disabled = false; ShowVersionHelp(); } return; }
                 if (IsInstanceValid(dialog)) dialog.QueueFree();
                 _selected = null; _chosen = null;
             }
             // Closed while connecting (issue #1103): the player has moved on, so there is nothing left to tell.
             catch (Exception e) when (!IsInstanceValid(dialog)) { if (e is OperationCanceledException) SetNotice(e.Message); }
-            catch (Exception e) { status.Text = e.Message; connect.Disabled = false; }
-        }, true); body.AddChild(connect); ShowDeck();
-        if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (!await Reconnect() || !IsInstanceValid(dialog)) return; ShowCopy(); if (await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
+            catch (Exception e) { status.Text = e.Message; connect.Disabled = false; ShowVersionHelp(); }
+        }, true); body.AddChild(connect);
+        _onlineDialog = dialog; ShowDeck();
+        if (_savedSeat is not null) body.AddChild(resume = SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () =>
+        {
+            var joined = await Reconnect();
+            if (!IsInstanceValid(dialog)) return;
+            if (!joined) { status.Text = _notice.Text; ShowVersionHelp(); return; }
+            ShowCopy();
+            var dealt = await WaitForTable(dialog, status);
+            if (!IsInstanceValid(dialog)) return;
+            if (dealt) dialog.QueueFree(); else ShowVersionHelp();
+        }));
         body.AddChild(Palette.Wrapped("Your seat is saved on this computer, so you can reconnect. To test on one computer, run tools/run-server.sh and enter http://localhost:5210.", 13, Palette.Muted));
     }
 
@@ -115,12 +137,12 @@ public partial class Main
         while (_session.Snapshot is null)
         {
             if (!IsInstanceValid(dialog)) return false;
-            if (!_session.Connected) { status.Text = "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
+            if (!_session.Connected) { status.Text = _session.VersionProblem is { } problem ? OnlineVersion.Message(problem) : "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
             // Issue #1759: a deck is asked for here when the server refused the one sent, or when this player comes back to a room that is between games.
             if (_session.DeckNeeded && !DeckPickVisible)
             {
                 dialog.Hide();
-                PickOnlineDeck(choice => { _ = Online(() => _session.ChooseDeck(choice.Deck!)); if (IsInstanceValid(dialog)) PresentDialog(dialog, 650, 740); },
+                PickOnlineDeck(choice => { _ = Online(() => _session.ChooseDeck(choice.Deck!)); if (IsInstanceValid(dialog)) PresentDialog(dialog, 650, OnlineHeight); },
                     () => { if (IsInstanceValid(dialog)) dialog.QueueFree(); });
             }
             var here = _session is { Room: { } known, Seat: { } mine } && known.Connected[1 - mine.PlayerId];
@@ -172,8 +194,8 @@ public partial class Main
             if (!File.Exists(path)) return;
             var saved = JsonSerializer.Deserialize<SavedConnection>(File.ReadAllText(path), Json);
             _savedSeat = saved?.Seat; _savedServer = saved?.Server ?? _savedServer;
-            // Issue #1394 (D8): a seat saved by another version of the game cannot rejoin its room (the server refuses other content); it is removed rather than offered.
-            if (_savedSeat is not null && (_savedSeat.ContentVersion != L5R.Core.MatchEngine.ContentVersion || _savedSeat.ProtocolVersion != L5R.Core.MatchEngine.ProtocolVersion)) ForgetSeat();
+            // Issue #1764: a seat taken with another version of the game is kept, because an update need not end its match. Reconnect finds out: it says when the versions do not fit, and
+            // forgets the seat when its room is gone.
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { GD.PushWarning("The previous room seat could not be loaded."); }
     }

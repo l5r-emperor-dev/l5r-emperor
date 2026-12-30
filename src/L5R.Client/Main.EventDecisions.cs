@@ -40,7 +40,7 @@ public partial class Main
                 ?? new CardView("event-reference", CardCatalog.Get("oracle-l5r-8494"), 1 - pending.PlayerId, Zone.EventInPlay, true, false, null, null, 0);
         _eventSidebar.Present(View, Actions, source, CanCommitEvent, CommitEvent);
         if (_session.Online && !_session.Connected)
-            _eventSidebar.PauseForConnection(true, () => _ = Reconnect());
+            _eventSidebar.PauseForConnection(true, _session.VersionProblem == VersionFit.GameTooOld ? OpenDownloads : () => _ = Reconnect(), _session.VersionProblem);
         else if (_session.Online && (_session.Snapshot!.PlayersConnected?.Any(p => !p) ?? false))
             _eventSidebar.PauseForConnection(false, () => { });
         else if (!_session.Online && !_autoOpponent && !OwnEventDecision)
