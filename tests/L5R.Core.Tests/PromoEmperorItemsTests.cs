@@ -40,7 +40,7 @@ internal static class PromoEmperorItemsTests
 
     public static void Run(TestRunner runner) => runner.Run("promo-emperor-items", [
         ("Published shape: the twenty-three Items carry the printed stats, keywords, text, attach restrictions and abilities of their scans, ship art, name the Promotional-Emperor printing and are in the wave's manifest", PublishedShape),
-        ("Attach restrictions: 'Crab Clan or Naga', 'Lion Clan or Naga' ... accept either alternative and nothing else; 'Attaches to a Champion ignoring costs' costs nothing, only for that Champion", AttachRestrictions),
+        ("Attach restrictions: 'Crab Clan or Naga', 'Lion Clan or Naga' ... accept either alternative and nothing else; 'Attaches to a Champion ignoring costs' costs that Champion nothing and anyone else the printed cost", AttachRestrictions),
         ("Ancient Armor of the Qamar: its own destruction is negated (not its Personality's), and a Reaction negates the Personality's destruction from another player's action that targeted him", QamarScenario),
         ("Battle Standard of the Naga: +1F to the controller's other Personalities and to Followers at its battlefield, not the wielder, not elsewhere, not the opponent's", StandardScenario),
         ("Bokken of the Ruby Champion: a Battle action bowing one or two enemy Personalities or Followers with 6 or lower Force each", BokkenScenario),
@@ -94,14 +94,14 @@ internal static class PromoEmperorItemsTests
         }
         Shape(Qamar, "Ancient Armor of the Qamar", 6, 4, 0, 4, ["Armor", "Unique", "Experienced"], [PromoEmperorItemsAbilities.QamarNegate], PromoEmperorItemsAbilities.QamarEffect, "Crab Clan|Naga");
         Shape(Standard, "Battle Standard of the Naga", 2, 2, 0, 4, ["Unique", "Experienced", "Standard"], [], PromoEmperorItemsAbilities.StandardEffect, "Lion Clan|Naga");
-        Shape(Bokken, "Bokken of the Ruby Champion", 4, 2, 1, 4, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.BokkenBow], "none", "Ruby Champion");
+        Shape(Bokken, "Bokken of the Ruby Champion", 4, 2, 1, 4, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.BokkenBow], "none");
         Shape(Pendant, "Enigmatic Pendant", 2, 0, 0, 3, ["Nemuranai"], [PromoEmperorItemsAbilities.PendantDraw], "none");
         Shape(Exquisite, "Exquisite Blade", 8, 5, 1, 3, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.ExquisiteMelee], "blade-perfection-rebound");
         Shape(Fudo, "Heart of Fudo", 2, 1, 0, 4, ["Unique", "Experienced", "Fudo"], [PromoEmperorItemsAbilities.FudoCharge], "none");
         Shape(ImperialSword, "Imperial Sword", 2, 2, 1, 3, ["Weapon", "Imperial"], [], PromoEmperorItemsAbilities.ImperialSwordEffect);
         Shape(Kimono, "Kimono of the Turquoise Champion", 0, 0, 0, 4, ["Unique"], [PromoEmperorItemsAbilities.KimonoNegate], PromoEmperorItemsAbilities.KimonoEffect);
         Shape(Lantern, "Lantern of Revelation", 0, 0, 0, 2, ["Nemuranai"], [PromoEmperorItemsAbilities.LanternLook], "none");
-        Shape(Onyx, "Mantle of the Onyx Champion", 6, 0, 1, 4, ["Unique"], [PromoEmperorItemsAbilities.OnyxRanged], PromoEmperorItemsAbilities.OnyxEffect, "Onyx Champion");
+        Shape(Onyx, "Mantle of the Onyx Champion", 6, 0, 1, 4, ["Unique"], [PromoEmperorItemsAbilities.OnyxRanged], PromoEmperorItemsAbilities.OnyxEffect);
         Eq(CardCatalog.Get(Onyx).AttachGrantsKeyword, "Shadowlands");
         Shape(Patchwork, "Patchwork Armor", 4, 4, 0, 2, ["Armor"], ["simple-yari-focus"], "none");
         Shape(Dagger, "Ritual Dagger", 0, 1, 0, 0, ["Weapon", "Gaijin"], [PromoEmperorItemsAbilities.DaggerMelee], "none");
@@ -109,16 +109,16 @@ internal static class PromoEmperorItemsTests
         Shape(Spears, "Simple Spears", 2, 2, 0, 2, ["Expendable", "Weapon"], [], "none");
         Shape(SixRing, "Six-Ring Sword", 6, 4, 1, 3, ["Weapon"], [], PromoEmperorItemsAbilities.SixRingEffect);
         Shape(Cloak, "The Arcane Cloak of the Chameleons", 3, 2, 0, 4, ["Unique"], [PromoEmperorItemsAbilities.CloakHome], PromoEmperorItemsAbilities.CloakEffect, "Scorpion Clan|Naga");
-        Shape(Emerald, "The Emerald Armor", 6, 3, 1, 4, ["Armor", "Experienced 2", "Unique"], [], PromoEmperorItemsAbilities.EmeraldEffect, "Emerald Champion");
-        Shape(Obsidian, "The Obsidian Armor", 6, 3, 0, 4, ["Armor", "Unique"], [PromoEmperorItemsAbilities.ObsidianBow], "none", "Obsidian Champion");
+        Shape(Emerald, "The Emerald Armor", 6, 3, 1, 4, ["Armor", "Experienced 2", "Unique"], [], PromoEmperorItemsAbilities.EmeraldEffect);
+        Shape(Obsidian, "The Obsidian Armor", 6, 3, 0, 4, ["Armor", "Unique"], [PromoEmperorItemsAbilities.ObsidianBow], "none");
         Eq(CardCatalog.Get(Obsidian).AttachGrantsKeyword, "Shadowlands");
         Shape(Pearl, "The Pearl-Encrusted Staff of the Cobras", 2, 1, 1, 4, ["Experienced Pearl-Encrusted Staff", "Unique", "Pearl"], [PromoEmperorItemsAbilities.PearlNegate], "none", "Spider Clan|Naga");
         // The printed text of the scan, never the catalogue's other printing.
         Shape(Yari, "The Yari of the Shabura", 3, 2, 0, 4, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.YariBar, PromoEmperorItemsAbilities.YariRanged, PromoEmperorItemsAbilities.YariReturn], "none", "Crane Clan|Naga");
         Shape(FamilySword, "Family Sword", 4, 3, 1, 4, ["Weapon"], [PromoEmperorItemsAbilities.FamilyTransfer], "none");
         Shape(Greensnakes, "The Blessed Mantle of the Greensnakes", 0, 1, 0, 4, ["Unique"], [PromoEmperorItemsAbilities.BlessedMantleDraw], PromoEmperorItemsAbilities.BlessedMantleEffect, "Unicorn Clan|Naga");
-        Shape(Jade, "Mantle of the Jade Champion", 6, 0, 1, 4, ["Experienced 2", "Unique"], [PromoEmperorItemsAbilities.JadeGold], PromoEmperorItemsAbilities.JadeEffect, "Jade Champion");
-        Shape(Ivory, "The Ivory Sword", 6, 4, 1, 4, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.IvoryDiscard], "none", "Ivory Champion");
+        Shape(Jade, "Mantle of the Jade Champion", 6, 0, 1, 4, ["Experienced 2", "Unique"], [PromoEmperorItemsAbilities.JadeGold], PromoEmperorItemsAbilities.JadeEffect);
+        Shape(Ivory, "The Ivory Sword", 6, 4, 1, 4, ["Unique", "Weapon"], [PromoEmperorItemsAbilities.IvoryDiscard], "none");
         Eq(CardCatalog.Get(Ivory).AttachGrantsKeyword, "Magistrate");
         Check(TraitReactions.Is(PromoEmperorItemsAbilities.IvoryDiscard), "the Ivory Sword's discard is a trait (no Reaction designator), not a Reaction");
         Check(CardCatalog.Get(Pendant).Text == "Limited: Destroy this card and discard your hand: Draw a number of cards equal to the number you discarded.", "Enigmatic Pendant's printed text (destroy this card and discard your hand)");
@@ -150,7 +150,7 @@ internal static class PromoEmperorItemsTests
             var (e3, c3, h3) = HandRigOn(clan == "Crane Clan" ? Lion : Crane, def, "Dragon Clan"); Reject(e3, Equip(e3, 0, c3, h3, gold)); // issue #1434: the Crane host's own alignment is Crane Clan, so the Crane Item is refused on the Lion host
             Check(!e3.QueryActions(0).Any(a => a.Type == "equip" && a.Enabled && a.CardId == c3.Id && (a.TargetIds?.Contains(h3.Id) ?? false)), def + ": a Personality of another Clan is not offered");
         }
-        // "Attaches to a Ruby Champion ignoring costs": no Gold is paid, no source is bowed, and only that Champion qualifies.
+        // "Attaches to a Ruby Champion ignoring costs": no Gold is paid and no source is bowed for that Champion; anyone else pays the printed cost (issue #1765, attach-text).
         foreach (var (def, champion) in new[] { (Bokken, "Ruby Champion"), (Onyx, "Onyx Champion"), (Emerald, "Emerald Champion"), (Obsidian, "Obsidian Champion"), (Ivory, "Ivory Champion"), (Jade, "Jade Champion") })
         {
             var (e, card, host) = HandRig(def, champion);
@@ -159,7 +159,7 @@ internal static class PromoEmperorItemsTests
             Eq(e.State.Cards[card.Id].Zone, Zone.Attached, def + " attached free");
             Eq(e.State.Cards.Values.Count(c => c.Bowed), bowedBefore, "nothing was bowed to pay for it");
             var (e2, c2, h2) = HandRig(def, champion == "Ruby Champion" ? "Onyx Champion" : "Ruby Champion");
-            Reject(e2, Equip(e2, 0, c2, h2, 0)); Reject(e2, Equip(e2, 0, c2, h2, CardCatalog.Get(def).GoldCost));
+            Reject(e2, Equip(e2, 0, c2, h2, 0)); Accept(e2, Equip(e2, 0, c2, h2, CardCatalog.Get(def).GoldCost));
             var (e3, c3, h3) = HandRig(def);
             Reject(e3, Equip(e3, 0, c3, h3, 0));
         }

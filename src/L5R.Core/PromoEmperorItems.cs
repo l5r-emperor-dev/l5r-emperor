@@ -8,7 +8,7 @@ namespace L5R.Core;
 //
 //   ATTACH RESTRICTIONS   "Will only attach to a Crab Clan or Naga Personality" (Ancient Armor, Battle Standard, Pearl-Encrusted Staff, Arcane Cloak, Yari of the Shabura, Blessed Mantle of the Greensnakes) is
 //                         AttachRequiresKeyword "Crab Clan|Naga": a '|' lists alternatives (KeywordOrHuman). "Attaches to a [X] Champion ignoring costs" (Bokken, Mantles of the Onyx and Jade Champions, Emerald
-//                         Armor, Obsidian Armor, Ivory Sword) is that Champion keyword as the restriction and a zero Gold price (EquipGoldCost: PromoItemsAttachesFree).
+//                         Armor, Obsidian Armor, Ivory Sword) is a zero Gold price on that Champion (EquipGoldCost: AttachesFreeToChampion), not a restriction: any other Personality pays the printed cost (issue #1765).
 //   STATIC TRAITS         Imperial Sword (+1F while he is Imperial), Battle Standard (+1F to the controller's other Personalities and to Followers at its battlefield), Mantles of the Onyx and Jade Champions (a Force
 //                         bonus equal to the highest Focus Value among Spells in the unit; Maho on the Onyx's Spells), Kimono (+1PH while Turquoise Champion), Emerald Armor (+1PH, Imperial and Magistrate),
 //                         Blessed Mantle of the Greensnakes (Lobby treats your Honor as 20 higher; its Personality lobbies without bowing, a pseudo-keyword the Lobby action's bow cost reads).
@@ -75,7 +75,17 @@ public static class PromoEmperorItemsAbilities
     public const string EnemyForceLte6 = "pe-enemy-personality-or-follower-force-lte-6", EnemyOpposingSource = "pe-enemy-personality-opposing-source";
 
     /// <summary>The Items that attach to a Champion "ignoring costs": their Gold price is nothing.</summary>
-    public static readonly string[] FreeAttachIds = [Bokken, OnyxMantle, EmeraldArmor, ObsidianArmor, IvorySword, JadeMantle];
+    public static readonly IReadOnlyDictionary<string, string> FreeAttachKeyword = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Bokken] = "Ruby Champion",
+        [OnyxMantle] = "Onyx Champion",
+        [EmeraldArmor] = "Emerald Champion",
+        [ObsidianArmor] = "Obsidian Champion",
+        [IvorySword] = "Ivory Champion",
+        [JadeMantle] = "Jade Champion",
+        [FavorMempoAbilities.Mempo] = "Amethyst Champion",
+        [SearchPlayAbilities.TopazArmor] = "Topaz Champion"
+    };
 
     /// <summary>The abilities that are traits (no printed Reaction designator) modelled as Reaction-timed abilities (TraitReactions, EmperorRulingR4.cs).</summary>
     public static bool IsTrait(string abilityId) => abilityId == IvoryDiscard;
@@ -157,9 +167,9 @@ public sealed partial class MatchEngine
 {
     // ---- attach ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    // EquipGoldCost: "Attaches to a [X] Champion ignoring costs" -- nothing is paid to attach it to a Champion it may attach to.
-    private bool PromoItemsAttachesFree(CardInstance card, CardInstance wielder) =>
-        (PromoEmperorItemsAbilities.FreeAttachIds.Contains(Definition(card).Id, StringComparer.Ordinal) || FavorMempoAttachesFree(card)) && Definition(card).AttachRequiresKeyword is { } required && KeywordOrHuman(wielder, required);
+    // EquipGoldCost: "Attaches to a [X] Champion ignoring costs" (Mendon, issue #1765): any Personality may have it for its printed cost, and that Champion for nothing.
+    private bool AttachesFreeToChampion(CardInstance card, CardInstance wielder) =>
+        PromoEmperorItemsAbilities.FreeAttachKeyword.TryGetValue(Definition(card).Id, out var champion) && Keyword(wielder, champion);
 
     // ---- statics -----------------------------------------------------------------------------------------------------------------------------------------------------------
 

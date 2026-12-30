@@ -20,8 +20,8 @@ internal static class FavorMempoTests
     private static MatchState Published(MatchState s) { foreach (var player in s.Players) s.Cards[player.StrongholdId].DefinitionId = "oracle-l5r-1218"; return s; }
 
     public static void Run(TestRunner runner) => runner.Run("favor-mempo", [
-        ("Published shape: Mempo of the Amethyst Champion carries the printed stats, keywords, text, attach restriction and Reaction of its scan, ships art, names the Promotional-Emperor printing and is in the wave's manifest", PublishedShape),
-        ("Attaches to an Amethyst Champion ignoring costs: free for that Champion only", AttachesFree),
+        ("Published shape: Mempo of the Amethyst Champion carries the printed stats, keywords, text and Reaction of its scan, ships art, names the Promotional-Emperor printing and is in the wave's manifest", PublishedShape),
+        ("Attaches to an Amethyst Champion ignoring costs: free for that Champion, the printed cost for anyone else", AttachesFree),
         ("Any unit: the controller's rulebook Favor Political Battle action may target any player's Personality, attacking or not; nobody else's action is widened", AnyUnitTarget),
         ("One additional Favor use per turn: the controller's rulebook Favor action may be used twice, never three times; another player, a player without Mempo and a non-Favor ability are not widened", ExtraUse),
         ("After you discard the Imperial Favor: the Reaction takes it back, may be declined, and is offered only to the player who discarded it, while Mempo is attached", TakeBackReaction),
@@ -44,7 +44,7 @@ internal static class FavorMempoTests
         var d = CardCatalog.Get(Mempo);
         Check(d.Name == "Mempo of the Amethyst Champion" && d.Type == CardType.Item && d.Clan == "Unaligned" && d.GoldCost == 3 && d.Force == 0 && d.Chi == 0 && d.Focus == 4, "printed stats");
         Check(d.Keywords!.SequenceEqual(["Unique"]), "printed keywords");
-        Check(d.Abilities!.SequenceEqual([Take]) && d.Effect == FavorMempoAbilities.MempoEffect && d.AttachRequiresKeyword == "Amethyst Champion", "abilities, effect and attach restriction");
+        Check(d.Abilities!.SequenceEqual([Take]) && d.Effect == FavorMempoAbilities.MempoEffect && d.AttachRequiresKeyword is null, "abilities, effect and no attach restriction");
         Check(d.Text.StartsWith("Attaches to an Amethyst Champion ignoring costs.") && d.Text.EndsWith("Reaction: After you discard the Imperial Favor: Take the Imperial Favor."), "printed text");
         var reaction = AbilityCatalog.All[Take];
         Check(reaction.Timing == "Reaction" && reaction.Trigger == AfterActionReactionTriggers.AfterActionResolved, "a Reaction in the after-action window");
@@ -70,10 +70,10 @@ internal static class FavorMempoTests
         Eq(e.State.Cards[card.Id].Zone, Zone.Attached, "Mempo attached for nothing");
         Eq(e.State.Cards.Values.Count(c => c.Bowed), bowedBefore, "nothing was bowed to pay for it");
         var (e2, c2, h2) = HandRig("Ruby Champion");
-        Reject(e2, Equip(e2, c2, h2, 0)); Reject(e2, Equip(e2, c2, h2, 3));
+        Reject(e2, Equip(e2, c2, h2, 0)); Accept(e2, Equip(e2, c2, h2, 3));
         var (e3, c3, h3) = HandRig();
         Reject(e3, Equip(e3, c3, h3, 0));
-        Check(!e3.QueryActions(0).Any(a => a.Type == "equip" && a.Enabled && a.CardId == c3.Id && (a.TargetIds?.Contains(h3.Id) ?? false)), "a Personality who is no Amethyst Champion is not offered");
+        Check(e3.QueryActions(0).Any(a => a.Type == "equip" && a.Enabled && a.CardId == c3.Id && a.Gold?.Cost == 3 && (a.TargetIds?.Contains(h3.Id) ?? false)), "a Personality who is no Amethyst Champion is offered at the printed cost");
     }
 
     // ---- any unit ------------------------------------------------------------------------------------------------------------------------------------------------------------------

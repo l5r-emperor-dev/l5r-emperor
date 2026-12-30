@@ -26,7 +26,7 @@ CARDS: dict[int, tuple[list[str], str, dict, str]] = {
            + "Reaction: After another player's action targets this Personality: Negate his destruction from the action's effects."),
     9973: ([], "pe-battle-standard", {"AttachRequiresKeyword": "Lion Clan|Naga"},
            "Will only attach to a Lion Clan or Naga Personality." + NL + "Your other Personalities and Followers at this card's battlefield have +1F."),
-    9963: (["pe-bokken-bow"], "none", {"AttachRequiresKeyword": "Ruby Champion"},
+    9963: (["pe-bokken-bow"], "none", {},
            "Attaches to a Ruby Champion ignoring costs." + NL + "Battle: Target one or two enemy Personalities or Followers with 6 or lower Force each: Bow them."),
     10411: (["pe-pendant-draw-hand"], "none", {},
             "Limited: Destroy this card and discard your hand: Draw a number of cards equal to the number you discarded."),
@@ -39,7 +39,7 @@ CARDS: dict[int, tuple[list[str], str, dict, str]] = {
            "This Personality has +1PH while he is a Turquoise Champion." + NL
            + "Reaction: Before an action resolves, bow this card: You silence your enemies with your creative genius. Negate any Honor losses until the action ends."),
     10413: (["pe-lantern-look"], "none", {}, "Limited: Look at the top card of one of your decks. You may put it at the bottom."),
-    9969: (["pe-onyx-ranged"], "pe-onyx-mantle", {"AttachRequiresKeyword": "Onyx Champion", "AttachGrantsKeyword": "Shadowlands"},
+    9969: (["pe-onyx-ranged"], "pe-onyx-mantle", {"AttachGrantsKeyword": "Shadowlands"},
            "Attaches to an Onyx Champion ignoring costs." + NL
            + "This Personality has Shadowlands. This card has a Force bonus equal to the highest Focus Value among Spells in its unit. Spells in this unit have Maho." + NL
            + "Maho Battle: Ranged 5 Attack."),
@@ -53,16 +53,16 @@ CARDS: dict[int, tuple[list[str], str, dict, str]] = {
     9972: (["pe-cloak-move-home"], "pe-arcane-cloak", {"AttachRequiresKeyword": "Scorpion Clan|Naga"},
            "Will only attach to a Scorpion Clan or Naga Personality." + NL
            + "Other players may not target cards in this unit with actions if there are any other legal targets in this army." + NL + "Battle: Move this Personality home."),
-    9974: ([], "pe-emerald-armor", {"AttachRequiresKeyword": "Emerald Champion"},
+    9974: ([], "pe-emerald-armor", {},
            "Attaches to an Emerald Champion ignoring costs." + NL + "This Personality has +1PH and Imperial • Magistrate." + NL
            + "Other players may not target this Personality with actions while there is another Personality at his location who is a legal target for the action."),
-    9978: (["pe-obsidian-fear-bow"], "none", {"AttachRequiresKeyword": "Obsidian Champion", "AttachGrantsKeyword": "Shadowlands"},
+    9978: (["pe-obsidian-fear-bow"], "none", {"AttachGrantsKeyword": "Shadowlands"},
            "Attaches to an Obsidian Champion ignoring costs." + NL + "This Personality has Shadowlands." + NL
            + "Fear Battle: Target an enemy unit: Bow each Personality and Follower in it with 5 Force or lower."),
     9981: (["pe-pearl-negate-movement"], "none", {"AttachRequiresKeyword": "Spider Clan|Naga"},
            "Will only attach to a Spider Clan or Naga Personality." + NL
            + "Reaction: Before a Battle action resolves, target a Personality: Negate his movement from the action's effects."),
-    9967: (["pe-jade-gold-for-spell"], "pe-jade-mantle", {"AttachRequiresKeyword": "Jade Champion"},
+    9967: (["pe-jade-gold-for-spell"], "pe-jade-mantle", {},
            "Attaches to a Jade Champion ignoring costs." + NL + "This card has a Force bonus equal to the highest Focus Value among Spells in its unit." + NL
            + "Reaction: Even if this card is bowed, when paying for a Spell: Produce 4 Gold."),
     10412: (["pe-family-sword-transfer"], "none", {},
@@ -75,7 +75,7 @@ CARDS: dict[int, tuple[list[str], str, dict, str]] = {
            "Will only attach to a Crane Clan or Naga Personality." + NL
            + "Reaction: After engaging, target a Personality opposing this card: While this card remains in play, actions he performs this battle may not target cards in its unit (when the action is performed)."
            + NL + "Battle: Destroy this card: Ranged 4 Attack. You may put this card into your hand after this battle ends."),
-    9976: (["pe-ivory-discard"], "none", {"AttachRequiresKeyword": "Ivory Champion", "AttachGrantsKeyword": "Magistrate"},
+    9976: (["pe-ivory-discard"], "none", {"AttachGrantsKeyword": "Magistrate"},
            "Attaches to an Ivory Champion ignoring costs." + NL + "This Personality has Magistrate." + NL
            + "After an action resolves that was performed by a dishonorable Personality while he opposed this card: His controller chooses and discards a card."),
 }

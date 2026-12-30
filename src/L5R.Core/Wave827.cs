@@ -14,7 +14,7 @@ namespace L5R.Core;
 //                            and NoSeppuku (the controller cannot order Seppuku for the taken Personality).
 //   Zansho - exp             "Zansho will not join a Spider Clan player. / Battle: Bow Zansho's target unbowed Follower. Ranged Attack with strength equal to its Force, plus 2 if the Ranged Attack targets
 //                            Daigotsu Arakan."   the Follower is one attached to Zansho himself (Mendon's ruling); the bow is the cost (CostSubject.Chosen).
-//   Chiyurei's Axe          "Attaches to Hida Chiyurei paying 2 less Gold. / Melee Attacks this Personality performs may be compared against the target's base Force."   AttachRequiresName, an Equip
+//   Chiyurei's Axe          "Attaches to Hida Chiyurei paying 2 less Gold. / Melee Attacks this Personality performs may be compared against the target's base Force."   an Equip
 //                            cost term; the comparison is automatic: a Melee Attack Chiyurei performs compares the lower of the target's current and printed Force (AttackComparedValue).
 //   Koan's Jingasa          "This Personality has Shugenja, may not have more Spells than Koan cards attached, and he need not bow for his Spells with an odd Focus Value (0 is even)."
 //   Koan's Robes            "This Personality has a Force bonus equal to the number of other Koan cards in this unit. ... need not bow for his Spells with an even Focus Value. Negate the first destruction

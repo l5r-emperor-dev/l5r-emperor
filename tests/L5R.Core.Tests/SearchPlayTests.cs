@@ -68,7 +68,7 @@ internal static class SearchPlayTests
         Check(CardCatalog.Get(FudoExp2).Focus == 4 && CardCatalog.Get(FudoExp2).Force == 0 && CardCatalog.Get(FudoExp2).Chi == 0, "Heart of Fudo - exp2: +0F +0C, Focus 4");
         Shape(Rosary, "The Sacred Rosary of the Constrictors", CardType.Item, 0, ["Unique"], [SearchPlayAbilities.RosaryCelestial], "none", "Will only attach to a Phoenix Clan or Naga Personality.", "Phoenix Clan|Naga");
         Check(CardCatalog.Get(Rosary).Chi == 1 && CardCatalog.Get(Rosary).Force == 0 && CardCatalog.Get(Rosary).Focus == 4, "The Sacred Rosary: +0F +1C, Focus 4");
-        Shape(TopazArmor, "The Topaz Armor", CardType.Item, 4, ["Armor", "Unique", "Experienced"], [], SearchPlayAbilities.TopazEffect, "Attaches to a Topaz Champion ignoring costs.", "Topaz Champion");
+        Shape(TopazArmor, "The Topaz Armor", CardType.Item, 4, ["Armor", "Unique", "Experienced"], [], SearchPlayAbilities.TopazEffect, "Attaches to a Topaz Champion ignoring costs.");
         Check(CardCatalog.Get(TopazArmor).Force == 2 && CardCatalog.Get(TopazArmor).Chi == 0 && CardCatalog.Get(TopazArmor).Focus == 4, "The Topaz Armor: +2F +0C, Focus 4");
         foreach (var id in new[] { SearchPlayAbilities.GozuDestroy, SearchPlayAbilities.GozuDestroyDiscard, SearchPlayAbilities.HyobukoSearch, SearchPlayAbilities.MasayaRecruit, SearchPlayAbilities.FudoFetch, SearchPlayAbilities.RosaryCelestial })
             Check(AbilityCatalog.All.ContainsKey(id), id + " is catalogued");

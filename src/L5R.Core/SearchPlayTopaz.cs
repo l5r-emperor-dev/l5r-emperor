@@ -11,7 +11,7 @@ namespace L5R.Core;
 //   * The two keywords are granted to the wielder as the Spirit cards grant theirs (GrantKeyword) with the duration "Attachment": they end when the Armor leaves play for any reason (discarded,
 //     destroyed, returned to the hand or a deck, removed from the game, its wielder gone) and follow it when it is transferred (AttachmentTransfers). A keyword the wielder already has is not
 //     granted twice, so what he printed is never lost with the Armor. The pair last chosen is remembered (MatchState.SearchPlayTopazKeywords); entering play again chooses a fresh pair.
-//   * "Attaches to a Topaz Champion ignoring costs" is AttachRequiresKeyword "Topaz Champion" and a zero Gold price (SearchPlayAttachesFree, EquipGoldCost's term).
+//   * "Attaches to a Topaz Champion ignoring costs" is a zero Gold price on a Topaz Champion (AttachesFreeToChampion, EquipGoldCost's term); anyone else pays its cost (issue #1765).
 // ======================================================================================================================================================================================
 
 public sealed partial class MatchEngine

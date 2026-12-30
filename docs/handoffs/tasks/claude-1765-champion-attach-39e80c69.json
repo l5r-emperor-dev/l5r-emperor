@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "R-126: 'Attaches to a [X] Champion ignoring costs' is a price for that Champion, not a restriction. The eight Champion Items and Chiyurei's Axe may go on any Personality for the printed cost; the named one gets the discount. A new suite, attach-text, holds every Item, Follower and Spell to its printed restriction. Weapon and Armor limits unchanged.",
+  "validation": "check.sh --skip-client passed in full. attach-text covers each card on a plain Personality, another Champion and the named one, with and without Gold, and the Weapon/Armor/Kensai limits. No Follower or Spell carried an unprinted restriction.",
+  "remaining": "Conditional attachment prices follow in #1766. Not checked on screen in the game window.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1765",
+  "branch": "claude/1765-champion-attach",
+  "updated": "2026-12-30T15:23:24.409962+00:00"
+}

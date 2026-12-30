@@ -25,7 +25,7 @@ CARDS: dict[int, tuple[str, list[str], str, dict, str]] = {
     9982: ("promotional-emperor", ["sp-rosary-celestial"], "none", {"AttachRequiresKeyword": "Phoenix Clan|Naga"},
            "Will only attach to a Phoenix Clan or Naga Personality." + NL
            + "Limited: Discard all your Celestials in play. Search your Dynasty deck or discard pile for a Celestial. Put it into play. If you searched your discard pile for it, remove this card from the game."),
-    9980: ("promotional-emperor", [], "sp-topaz-armor", {"AttachRequiresKeyword": "Topaz Champion"},
+    9980: ("promotional-emperor", [], "sp-topaz-armor", {},
            "Attaches to a Topaz Champion ignoring costs." + NL
            + "After this card enters play: Choose two keywords; Courtier, Samurai, Archer, Artisan, Cavalry, Duelist, Elite, Historian, Kensai, Magistrate, Stalwart." + NL
            + "This Personality has the two keywords last chosen from the previous trait."),

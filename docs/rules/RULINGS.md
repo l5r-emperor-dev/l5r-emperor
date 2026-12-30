@@ -1038,3 +1038,10 @@ The controller of a card plays and uses it as though he were its owner, except w
 - **Cards/primitives:** `TakeControl`, `ReturnCardsOutOfPlayToTheirOwners`, `StillItsPlayers`, `DeckOwnerFromHand` (AttachAction.cs); rules revision 24. Tests: `control-ownership`. What was checked and changed: [decision record](../decisions/2026-12-30-changed-control.md).
 - **Date:** 2026-12-30
 - **Source:** Mendon, in session. Issue #1761.
+
+### R-126 — "Attaches to a [X] Champion ignoring costs" is free for him, not only for him
+Any of your Personalities may have the attachment for its printed cost. Only a Personality with the named keyword has it for nothing. "Attaches to ... paying N less Gold" is read the same way (R-108). Only "Will only attach to" and "Will not attach to" restrict who may have an attachment. Weapon and Armor limits are unchanged.
+
+- **Cards/primitives:** Bokken of the Ruby Champion (oracle-l5r-9963), Mantle of the Jade Champion (9967), Mantle of the Onyx Champion (9969), Mempo of the Amethyst Champion (9971), The Emerald Armor (9974), The Ivory Sword (9976), The Obsidian Armor (9978), The Topaz Armor (9980); by the same reading Chiyurei's Axe (10340). `PromoEmperorItemsAbilities.FreeAttachKeyword`, `AttachesFreeToChampion`. No rules revision: every attachment legal before stays legal at the same price. Tests: `attach-text`, which also holds every Item, Follower and Spell to its printed restriction.
+- **Date:** 2026-12-30
+- **Source:** Mendon, in session ("it attaches for free to a ruby champion. Enable it for all personalities and only reduce the card's cost if the personality has the keyword: Ruby Champion. Do this for the other cards as well"). Issue #1765.

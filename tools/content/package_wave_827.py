@@ -21,7 +21,7 @@ CARDS: dict[int, tuple[str, str, list[str], str, dict]] = {
     10486: ("personality", "coils-of-madness", ["w827-kokujin-duel"], "w827-kokujin", {}),  # Kokujin - inexperienced
     10497: ("personality", "coils-of-madness", ["w827-panku-madness", "w827-panku-take"], "none", {}),  # P'an Ku - exp
     10505: ("personality", "coils-of-madness", ["w827-zansho-ranged"], "will-not-join-spider-player", {}),  # Zansho - exp
-    10340: ("item", "torn-asunder", [], "w827-chiyurei-axe", {"AttachRequiresName": "Hida Chiyurei"}),  # Chiyurei's Axe
+    10340: ("item", "torn-asunder", [], "w827-chiyurei-axe", {}),  # Chiyurei's Axe
     10524: ("item", "coils-of-madness", [], "w827-koan-jingasa", {"AttachGrantsKeyword": "Shugenja"}),  # Koan's Jingasa
     10525: ("item", "coils-of-madness", [], "w827-koan-robes", {}),  # Koan's Robes
 }
