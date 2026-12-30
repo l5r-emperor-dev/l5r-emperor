@@ -16,6 +16,9 @@ internal static class AttachTextTests
         ("The eight Champion Items: any Personality may have one for its printed cost, and the named Champion alone has it free", ChampionItems),
         ("The Weapon and Armor limits still apply to them: one each, and two Weapons for a Kensai, Champion or not", WeaponAndArmorLimits),
         ("Every Item, Follower and Spell restricts its wielder exactly when its text says 'Will only attach' or 'Will not attach'", EveryRestrictionIsPrinted),
+        ("A discount printed on an attachment is given by every way of attaching it: Equip, Equip (Battle), Low Market, On the Hunt and Soshi Neiru; a revision 24 game keeps its prices", DiscountsEverywhere),
+        ("Extend the Soul's Boundaries: 1 less Gold for each Ring its player controls, never below 0, by either Equip", RingDiscount),
+        ("Cultist Infiltrator is offered on an opponent's Personality too, at home or at the battle, and no other attachment is", InfiltratorOffer),
     ]);
 
     private static ActionOption? EquipOption(MatchEngine e, CardInstance card) => e.QueryActions(0).SingleOrDefault(a => a.Type == "equip" && a.CardId == card.Id);
@@ -96,5 +99,85 @@ internal static class AttachTextTests
             Eq(EquipOption(e, card)?.TargetIds?.Contains(host.Id) == true, expected, $"{def.Name}: offered on a plain Personality");
         }
         Check(seen[CardType.Item] > 100 && seen[CardType.Follower] > 100 && seen[CardType.Spell] > 100, "the whole catalogue was read: " + string.Join(", ", seen));
+    }
+
+    private const string Tempest = "oracle-l5r-7866", Storms = "oracle-l5r-10541", Boundaries = "oracle-l5r-10126", Infiltrator = "oracle-l5r-1595", Neiru = "oracle-l5r-7360", Purify = "oracle-l5r-9887", Bokken = PromoEmperorItemsAbilities.Bokken;
+
+    private static int Quote(MatchEngine e, string ability, CardInstance source, CardInstance performer, CardInstance attachment) =>
+        e.QuoteAbilityGold(new("useAbility", 0, e.Version, CardId: source.Id, TargetId: attachment.Id, AbilityId: ability, PerformerId: ability == "neiru-equip" ? null : performer.Id))!.Cost;
+
+    private static int EquipCost(MatchEngine e, CardInstance card, CardInstance host) => EquipOption(e, card)!.TargetGold is { } by && by.TryGetValue(host.Id, out var quote) ? quote.Cost : EquipOption(e, card)!.Gold!.Cost;
+
+    private static void DiscountsEverywhere()
+    {
+        // The attachment, what earns its discount, and the Gold it saves.
+        foreach (var (id, keyword, less) in new[] { (Tempest, "Fire", 1), (Tempest, "Void", 1), (Storms, "Thunder", 1), (Purify, "Air", 2), (Bokken, "Ruby Champion", 4) })
+            foreach (var earned in new[] { true, false })
+                foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 24 })
+                {
+                    var printed = CardCatalog.Get(id).GoldCost; var price = earned ? printed - less : printed; var label = $"{CardCatalog.Get(id).Name}, {keyword} {earned}, revision {revision}";
+                    var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+                    var host = Kw(Add(s, Crane, 0, Zone.Home), earned ? ["Shugenja", "Samurai", keyword] : ["Shugenja", "Samurai"]);
+                    var card = Add(s, id, 0, Zone.Hand); var market = Add(s, CardCatalog.Cards.Values.First(c => c.Abilities?.Contains("low-market-equip") == true).Id, 0, Zone.Home);
+                    var hunt = Add(s, CardCatalog.Cards.Values.First(c => c.Abilities?.Contains("on-the-hunt-equip") == true).Id, 0, Zone.Hand);
+                    var e = MatchEngine.FromTestState(s);
+                    Eq(EquipCost(e, card, host), price, label + ": Equip");
+                    if (revision == 24) { if (id != Purify) Eq(Quote(e, "equip-battle", host, host, card), printed, label + ": Equip (Battle) as recorded"); continue; }
+                    Eq(Quote(e, "equip-battle", host, host, card), price, label + ": Equip (Battle)");
+                    Eq(Quote(e, "low-market-equip", market, host, card), price == 0 ? 0 : Math.Max(1, price - 2), label + ": Low Market, 2 less to a minimum of 1");
+                    Eq(Quote(e, "on-the-hunt-equip", hunt, host, card), Math.Max(0, price - 4), label + ": On the Hunt, 4 less");
+                }
+        // Soshi Neiru is the wielder herself: Purify the Soul is an Air Spell, and costs 2 less if she is Air.
+        foreach (var air in new[] { true, false })
+        {
+            var s = Table(Phase.Action, 0); var neiru = Add(s, Neiru, 0, Zone.Home); var card = Add(s, Purify, 0, Zone.Hand);
+            if (air) Kw(neiru, "Air");
+            var e = MatchEngine.FromTestState(s);
+            Eq(Quote(e, "neiru-equip", neiru, neiru, card), e.HasKeyword(neiru.Id, "Air") ? 0 : 2, "Soshi Neiru, Air " + air);
+        }
+    }
+
+    private static void RingDiscount()
+    {
+        var rings = CardCatalog.Cards.Values.Where(c => c.Type == CardType.Ring && !c.ScenarioOnly).Select(c => c.Id).Take(3).ToArray();
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 24 })
+            for (var mine = 0; mine <= 3; mine++)
+            {
+                var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+                var host = Kw(Add(s, Crane, 0, Zone.Home), "Shugenja"); var card = Add(s, Boundaries, 0, Zone.Hand);
+                for (var i = 0; i < mine; i++) Add(s, rings[i], 0, Zone.Home);
+                Add(s, rings[0], 1, Zone.Home); Add(s, rings[2], 0, Zone.Hand); // an opponent's Ring and one in hand do not count
+                var e = MatchEngine.FromTestState(s); var price = Math.Max(0, 2 - mine);
+                Eq(EquipCost(e, card, host), revision == 24 ? 2 : price, $"{mine} Rings, revision {revision}: Equip");
+                Eq(Quote(e, "equip-battle", host, host, card), price, $"{mine} Rings, revision {revision}: Equip (Battle)");
+                if (revision == 24) continue;
+                Check(e.Execute(Equip(e, card, host, price)).Accepted, $"{mine} Rings: paid {price}");
+                Eq(e.State.Cards[card.Id].AttachedTo, host.Id, "attached");
+            }
+    }
+
+    private static void InfiltratorOffer()
+    {
+        foreach (var revision in new[] { MatchEngine.CurrentRulesRevision, 24 })
+        {
+            var s = Table(Phase.Action, 0); s.RulesRevision = revision;
+            var own = Add(s, Crane, 0, Zone.Home); var enemy = Add(s, "training-lion-samurai", 1, Zone.Home); var away = Add(s, "training-lion-samurai", 1, Zone.Dead);
+            var card = Add(s, Infiltrator, 0, Zone.Hand); var other = Add(s, CardCatalog.Cards.Values.First(c => c.Name == "Legion of the Bat").Id, 0, Zone.Hand);
+            var e = MatchEngine.FromTestState(s); var offer = EquipOption(e, card)!;
+            Check(offer.Enabled && offer.TargetIds!.Contains(own.Id) && !offer.TargetIds.Contains(away.Id), "offered on his own Personality, not on a dead one");
+            Eq(offer.TargetIds!.Contains(enemy.Id), revision != 24, $"revision {revision}: offered on the opponent's");
+            Check(offer.Command!.TargetId is { } first && e.State.Cards[first].OwnerId == 0, "his own is still the first choice");
+            Check(EquipOption(e, other)!.TargetIds!.All(id => e.State.Cards[id].OwnerId == 0), "no other attachment is offered on an opponent's Personality");
+            if (revision == 24) continue;
+            Check(e.Execute(offer.Command with { TargetId = enemy.Id }).Accepted, "the offer is accepted for the opponent's Personality");
+            Check(e.State.Cards[card.Id].AttachedTo == enemy.Id && e.State.Cards[card.Id].OwnerId == 0, "attached to him, and still its player's card");
+        }
+        // At a battle (a grant to Equip there): an opponent's Personality at the current battlefield, not one at home.
+        var b = Table(Phase.Battle, 1); b.PriorityPlayerId = 0;
+        var mine = Add(b, Crane, 0, Zone.Battlefield); mine.ProvinceIndex = 0; var foe = Add(b, "training-lion-samurai", 1, Zone.Battlefield); foe.ProvinceIndex = 0; var home = Add(b, "training-lion-samurai", 1, Zone.Home);
+        var spy = Add(b, Infiltrator, 0, Zone.Hand); var battle = MatchEngine.FromTestState(b); battle.GrantPlayerTiming(0, ActionClass.EquipAny, "BattleOrOpen", oncePerTurn: true);
+        var there = EquipOption(battle, spy)!;
+        Check(there.TargetIds!.ToHashSet().SetEquals([mine.Id, foe.Id]), "at the battle: both Personalities there, none at home");
+        Check(battle.Execute(there.Command! with { TargetId = foe.Id }).Accepted && battle.State.Cards[spy.Id].AttachedTo == foe.Id, "attached to the enemy at the battle");
     }
 }

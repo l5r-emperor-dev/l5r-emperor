@@ -523,7 +523,8 @@ public static partial class TrainingOpponent
         if (action.Type is "equip" or "playStrategy" && action.TargetIds is { Length: > 0 } targets)
         {
             var refusedTargets = x.Memory.RejectedTargets(view.Version, command.AbilityId, command.CardId, action.Type);
-            var targetCards = self.Home.Concat(self.Army).Concat(opponent.Army).Where(c => targets.Contains(c.Id) && !refusedTargets.Contains(c.Id)).ToArray();
+            var targetCards = self.Home.Concat(self.Army).Concat(opponent.Army).Where(c => targets.Contains(c.Id) && !refusedTargets.Contains(c.Id)
+                && (action.Type != "equip" || c.OwnerId == self.Id)).ToArray(); // Cultist Infiltrator may go on an enemy (issue #1766): the bot keeps its Force for its own army
             if (targetCards.Length == 0) return refusedTargets.Count > 0 ? null : Complete(x, action, command);
             // Issue #902: a Strategy that bows takes an unbowed target; with none, it is not played.
             if (x.Memory.UsePrudence && action.Type == "playStrategy" && StrategyIntent(x.Card(command.CardId)) is { Rank: EffectRank.Bow } bowing && bowing.Side != TargetSide.Own && targetCards.All(c => c.Bowed)) return null;

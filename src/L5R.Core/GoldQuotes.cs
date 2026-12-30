@@ -324,6 +324,14 @@ public sealed partial class MatchEngine
             case GoldCostBasis.TargetPrinted:
                 {
                     var printed = Definition(target).GoldCost;
+                    // Issue #1766: an ability that attaches the card pays what an Equip onto that wielder would, with every discount, and then its own. Its "minimum of 1" does not charge for a card
+                    // that attaches for nothing. The short list below prices a game recorded before, and an attach whose wielder is not chosen yet.
+                    if (_state.RulesRevision >= 25 && AttachAbilityWielder(command, source) is { } attachedTo)
+                    {
+                        var (attachCost, attachBasis, _) = EquipGoldCost(command.PlayerId, target, attachedTo, fromHand: target.Zone == Zone.Hand);
+                        var free = attachCost == 0 && printed > 0;
+                        return new(rule, free ? 0 : Clamp(attachCost + rule.Modifier, rule.Floor), attachBasis + (free ? "" : Modified(rule.Modifier, rule.Floor)), null, false, target);
+                    }
                     // Extend the Soul's Boundaries (issue #453 batch 5): "This card enters play paying 1 less Gold for each Ring you control" -- a Spell enters play through Equip (Battle)'s
                     // target-printed price, so the count-scaled discount is read here (never below zero).
                     var ringDiscount = RingEntryDiscount(Definition(target), command.PlayerId);
@@ -546,6 +554,8 @@ public sealed partial class MatchEngine
         if (ClanEntryDiscount(def, player) is { } clanEntry) { raw -= clanEntry.Amount; basis += $" − {clanEntry.Amount} ({clanEntry.Clan} Clan)"; }
         // Mukudori (Seeds of Decay, issue #453): "Your other Fudo cards enter play for 1 less Gold" -- the same term QuotePurchase applies (StaticKeywordRules.cs).
         if (KeywordEntryDiscount(card, playerId) is > 0 and var fudoDiscount) { raw -= fudoDiscount; basis += $" − {fudoDiscount} (Fudo, Mukudori)"; }
+        // Extend the Soul's Boundaries: "This card enters play paying 1 less Gold for each Ring you control" (issue #1766: on every Equip, not only Equip (Battle)).
+        if (_state.RulesRevision >= 25 && RingEntryDiscount(def, playerId) is > 0 and var ringDiscount) { raw -= ringDiscount; basis += $" − {ringDiscount} (Rings you control)"; }
         // Purify the Soul (The Shadow's Embrace pass, issue #476 batch 5): "Attaches to an Air Shugenja paying 2 less Gold" -- a wielder-dependent term, like Katagi's.
         if (PurifyTheSoulDiscount(card, target) is > 0 and var purifyDiscount) { raw -= purifyDiscount; kind = GoldCostKind.Derived; basis += $" − {purifyDiscount} (Air Shugenja)"; }
         // Maga-yari (Emperor Edition remaining-cards pass, issue #492 group G): "Attaches to a Paragon or Kensai paying 3 less Gold."
@@ -574,6 +584,14 @@ public sealed partial class MatchEngine
         if (raw < 0) basis += " (min 0)";
         return (Math.Max(0, raw), basis, kind);
     }
+
+    // The Personality an ability priced by the attachment's printed cost attaches it to: Soshi Neiru herself, else the performer; null for every other ability, or while none is chosen.
+    private CardInstance? AttachAbilityWielder(GameCommand command, CardInstance? source) => command.AbilityId switch
+    {
+        "neiru-equip" => source,
+        "equip-battle" or "low-market-equip" or "on-the-hunt-equip" => command.PerformerId is { } id && _state.Cards.TryGetValue(id, out var performer) ? performer : null,
+        _ => null
+    };
 
     private GoldQuote QuoteEquipGold(int playerId, CardInstance card, CardInstance target)
     {

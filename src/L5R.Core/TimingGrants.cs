@@ -101,7 +101,11 @@ public sealed partial class MatchEngine
         {
             if (EquipTimingError(playerId, card) is not null) continue;
             var def = Definition(card);
-            var legalTargets = wielders.Where(t => AttachmentAllowed(card, t) && AttachmentLegalTarget(def, t) && (def.Type != CardType.Spell || Keyword(t, "Shugenja"))).Select(t => t.Id).ToArray();
+            // Cultist Infiltrator: "You may attach this card to a Personality you do not control" (issue #1766): the opponent's Personalities Equip accepts, after the player's own.
+            var hosts = _state.RulesRevision >= 25 && def.Effect == "cultist-infiltrator"
+                ? wielders.Concat(_state.Cards.Values.Where(c => c.OwnerId != playerId && Definition(c).Type == CardType.Personality && (battle ? AtBattle(c) : c.Zone == Zone.Home)))
+                : wielders;
+            var legalTargets = hosts.Where(t => AttachmentAllowed(card, t) && AttachmentLegalTarget(def, t) && (def.Type != CardType.Spell || Keyword(t, "Shugenja"))).Select(t => t.Id).ToArray();
             // One Gold quote per candidate wielder (issue #303): Katagi's discount depends on the wielder, so the price can differ per target.
             var quotes = legalTargets.ToDictionary(id => id, id => QuoteEquipGold(playerId, card, Card(id)));
             var affordable = legalTargets.Where(id => quotes[id].Payments.Length > 0).ToArray();
