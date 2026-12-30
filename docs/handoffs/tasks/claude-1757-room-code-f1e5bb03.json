@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Private match window always opens with the hosted server address, takes a room code in any case, and has a Copy code button; a refused join says why.",
+  "validation": "Server suite 23/23 and client transport suite 30/30 on Windows, with a room joined by a lower-case code and by a pasted code with a dash and spaces. Native Windows capture menu-private at 1672x941: hosted address shown despite a seat saved elsewhere, typed code in capitals, Copy code fills the clipboard.",
+  "remaining": "Not run on a Mac. The hosted server still runs an older build.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1757",
+  "branch": "claude/1757-room-code",
+  "updated": "2026-12-30T12:37:39.277034+00:00"
+}

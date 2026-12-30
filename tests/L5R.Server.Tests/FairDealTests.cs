@@ -20,7 +20,8 @@ static class FairDealTests
                 seats = [await SealedConnectionTests.Reserve(server, SealedConnection.KeyId(devices[0])), null!];
                 using var first = await Enter(server, seats[0], devices[0]);
                 Check((await first.Read("deal")).GetProperty("commitments")[1].ValueKind == JsonValueKind.Null, "The first player waits for the second.");
-                seats[1] = await SealedConnectionTests.Reserve(server, SealedConnection.KeyId(devices[1]), seats[0].RoomCode);
+                seats[1] = await SealedConnectionTests.Reserve(server, SealedConnection.KeyId(devices[1]), seats[0].RoomCode.ToLowerInvariant());
+                Check(seats[1].RoomCode == seats[0].RoomCode, "A room code typed in lower case joins the room under its own code.");
                 using var second = await Enter(server, seats[1], devices[1]);
                 var deal = await second.Read("deal");
                 commitments = deal.GetProperty("refereeCommitment").GetString() + deal.GetProperty("commitments").GetRawText();
