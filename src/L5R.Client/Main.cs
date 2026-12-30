@@ -73,7 +73,7 @@ public partial class Main : Node
     private GameCommand? _hoverProbeCommand;
     private Button? _paymentConfirm;
     private RoomSeat? _savedSeat;
-    private string _savedServer = "http://localhost:5210";
+    private string _savedServer = MatchSession.HostedServer; // issue #1752: nobody has to type an address; the saved seat's own server replaces it
     private string _profile = "default";
     // Issue #1409: a check run (PreloadedDecks.CheckRoot set) keeps its online seat with its decks and settings, never in the player's saved seat.
     private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.json") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.json");

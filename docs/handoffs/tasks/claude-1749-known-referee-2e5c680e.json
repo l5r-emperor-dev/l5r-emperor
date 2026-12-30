@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The game trusts a hosted referee by the public id of its key (MatchSession.KnownReferees) instead of by web address, and knows the first hosted referee. An unlisted server is refused before a seat is asked for.",
+  "validation": "Client transport suite 30/30 on Windows with new checks for listed, unlisted and local referees. Two clients on one computer also played 60 moves, a reconnect and a concession through the hosted server: median 0.3 s from sending a move to seeing it. No visual client checks.",
+  "remaining": "A test match between two computers (#1723).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1749",
+  "branch": "claude/1749-known-referee",
+  "updated": "2026-12-30T10:36:05.938295+00:00"
+}

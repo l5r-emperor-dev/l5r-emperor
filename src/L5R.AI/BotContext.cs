@@ -107,7 +107,9 @@ public sealed class BotContext
     // 12106, p = 0.82). Mendon's adoption was on condition the numbers held ("Yes and continue with the next step"); this check is where they did not.
     // Issue #1677: hlFinal, the all-in final turn, by Mendon's ruling (2026-12-24, "final-turn: yes"), not by strength: +3 games on block 12108 against Hard, p = 0.51.
     // Issue #1687: the discard and card rules (hlKeep, hlRedraw, hlLoad), by Mendon's ruling (2026-12-25, "yes"), not by strength: 0 games on block 12109 against Hard (28 to 28).
-    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal", "hlKeep", "hlRedraw", "hlLoad"];
+    // Issue #1740: the attack, targeting and danger rules (hlWhy, hlCav, hlAim, hlDangerAim, hlUnseen, hlDanger), by Mendon's ruling (2026-12-30, "turn the new rules on"): +21 games in 665 on
+    // block 12112 against Hard (72 to 51, p = 0.071), ahead but not a clear result by the rule fixed beforehand; they match his infantry attacks in 58 of 96 against 18.
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal", "hlKeep", "hlRedraw", "hlLoad", "hlWhy", "hlCav", "hlAim", "hlDangerAim", "hlUnseen", "hlDanger"];
     // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
     public static BotContext Highlander(IEnumerable<string>? extra = null)
     {

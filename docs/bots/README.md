@@ -34,7 +34,7 @@ More rules were not clearly better, so measurement comes before ideas.
       L5R_ATTACK_TARGETS=<file> L5R_ATTACK_ARMS='before:+<rules>;after:+<rules>' dotnet run --no-build -c Release --project tests/L5R.AI.Tests -- --filter attack-targets
       python3 tools/bots/highlander/attack_agreement.py <file> [--since YYYYMMDD]
 
-  The reference on 2026-12-29 (106 games): 58 of 96 infantry steps and 35 of 53 Cavalry steps with the danger rules, 18 and 26 with none. Those rules were tuned on these games, so also report `--since 20261230` once newer games are in the diagnosis set. A fall is a reason to read the misses, not a verdict: strength is the arena's to judge. It is run by hand (about 2 minutes an arm), not in CI.
+  The reference on 2026-12-29 (106 games): 58 of 96 infantry steps and 35 of 53 Cavalry steps with the danger rules, 18 and 26 with none. Those rules are Highlander's own since 2026-12-30, so `+` alone is the bot as shipped and `+-hlWhy,-hlCav,-hlAim,-hlDangerAim,-hlUnseen,-hlDanger` the one before. Those rules were tuned on these games, so also report `--since 20261230` once newer games are in the diagnosis set. A fall is a reason to read the misses, not a verdict: strength is the arena's to judge. It is run by hand (about 2 minutes an arm), not in CI.
 
 ## What "good" means
 

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Hard practice bot (Highlander) plays the attack, targeting and danger rules hlWhy, hlCav, hlAim, hlDangerAim, hlUnseen and hlDanger, by Mendon's decision of 2026-12-30; hlRow stays off.",
+  "validation": "check.sh --skip-client passes before merging main's client and server connection changes. The shipped bot matches Mendon's infantry Provinces in 58 of 96 and Cavalry in 35 of 53, the same as the arena version. 38 whole games: no stalls, illegal commands or exceptions; one reached the 25-minute cutoff. No visual client check.",
+  "remaining": "None; ready to play. The arena gain (+21 of 665, p = 0.071) is not a clear result; games exported from now on are the first untuned test of attack agreement.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1740",
+  "branch": "claude/1740-danger-on",
+  "updated": "2026-12-30T11:19:42.987679+00:00"
+}
