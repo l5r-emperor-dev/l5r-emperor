@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using L5R.Core;
 using L5R.Server;
@@ -41,7 +40,7 @@ static class RematchTests
                 var room = (await new RoomStore(storage).LoadAllAsync()).Single();
                 var expected = MatchEngine.CreateKeyedMatch(room.MatchKey!, Crane, Lion);
                 Check(Hand(state, 0).SequenceEqual(expected.State.Players[0].Hand.Select(id => expected.State.Cards[id].DefinitionId)), "The cards are dealt from the two decks that were chosen, with the shared key.");
-                var problem = new SealedTable(host.RoomCode, 0).Problem(state.GetProperty("seals").Deserialize<DeckSeal[]>(Protocol.Json), state.GetProperty("openings").Deserialize<CardOpening[]>(Protocol.Json), state.GetProperty("view"));
+                var problem = new SealedTable(host.RoomCode, 0).Problem(state.GetProperty("seals").Deserialize<DeckSeal[]>(Wire.Json), state.GetProperty("openings").Deserialize<CardOpening[]>(Wire.Json), Wire.Node<MatchView>(state.GetProperty("view")));
                 Check(problem is null, "Every card shown is proved: " + problem);
                 string[] commitments = [.. deal.GetProperty("deckCommitments").EnumerateArray().Select(c => c.GetString()!)];
                 Check(room.MatchKey!.SequenceEqual(FairDeal.MatchKey(host.RoomCode, CustomPractice.Scenario, room.Deal!.Secret, [one.Value, two.Value], commitments)), "Both deck commitments are part of the key.");
@@ -125,7 +124,7 @@ static class RematchTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/rooms?scenario=" + CustomPractice.Scenario) { Headers = { { SealedConnection.DeviceHeader, SealedConnection.KeyId(device) } } };
         using var response = await server.Http.SendAsync(request);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<SeatReservation>(Protocol.Json))!;
+        return await Wire.Body<SeatReservation>(response);
     }
 
     private static async Task<SealedPlayer> Enter(TestServer server, SeatReservation seat, string device, string? name = null, int game = 1)

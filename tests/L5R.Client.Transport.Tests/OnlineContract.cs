@@ -15,10 +15,10 @@ internal static class OnlineContract
     internal static Contract Current()
     {
         var shapes = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        var server = new JsonSerializerOptions(Protocol.Json) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+        var server = new JsonSerializerOptions(Wire.Json) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
         var game = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
         foreach (var type in new[] { typeof(ClientHello), typeof(ClientCommit), typeof(ClientDeck), typeof(ClientReveal), typeof(ClientRematch), typeof(ClientLeave), typeof(CommandEnvelope) }) Describe(shapes, Accepts, type, server);
-        foreach (var type in new[] { typeof(HealthReport), typeof(SeatReservation), typeof(DealMessage), typeof(RoomMessage), typeof(StateMessage), typeof(CommandReply), typeof(ErrorMessage) }) Describe(shapes, Sends, type, server);
+        foreach (var type in new[] { typeof(SeatReservation), typeof(DealMessage), typeof(RoomMessage), typeof(StateMessage), typeof(CommandReply), typeof(ErrorMessage) }) Describe(shapes, Sends, type, server);
         foreach (var type in new[] { typeof(Outgoing.Hello), typeof(Outgoing.Commit), typeof(Outgoing.DeckChoice), typeof(Outgoing.Reveal), typeof(Outgoing.RematchChoice), typeof(Outgoing.Leave), typeof(Outgoing.Command) }) Describe(shapes, GameSends, type, game);
         Describe(shapes, GameSends, MatchSession.ToWire(new GameCommand("pass", 0, 0)).GetType(), game, "GameCommand");
         foreach (var type in new[] { typeof(RoomSeat), typeof(MatchSession.DealProgress), typeof(RoomStatus), typeof(MatchView), typeof(ActionOption) }) Describe(shapes, GameReads, type, game);
@@ -32,8 +32,7 @@ internal static class OnlineContract
         if (type.IsEnum)
         {
             // Enums cross as numbers, so their order is part of the message.
-            var written = JsonSerializer.Serialize(Enum.GetValues(type).GetValue(0), type, options).StartsWith('"') ? "words" : "numbers";
-            shapes[$"{way} {type.Name}"] = written + " " + string.Join(' ', Enum.GetValues(type).Cast<object>().Select(v => $"{v}={Convert.ToInt64(v)}"));
+            shapes[$"{way} {type.Name}"] = "numbers " + string.Join(' ', Enum.GetValues(type).Cast<object>().Select(v => $"{v}={Convert.ToInt64(v)}"));
             return type.Name;
         }
         var info = options.GetTypeInfo(type);
@@ -82,7 +81,7 @@ internal static class OnlineContract
             + (breaks ? $"  2. Lines with ! stop older games from playing. Set OnlineVersion.OldestAccepted to {next}, or change the messages so that older games still work.\n"
                 : $"  2. Older games can ignore this, so OnlineVersion.OldestAccepted may stay {old.Oldest}. Raise it only if they would misunderstand the change.\n")
             + "  3. Record it: dotnet run --project tests/L5R.Client.Transport.Tests -- --record-online-contract\n"
-            + "The server and the games must then be updated together. See docs/decisions/2026-12-30-online-versions.md.";
+            + "The server and the games must then be updated together. See docs/decisions/2026-12-30-online-versions.md, and .claude/skills/online-message-review/SKILL.md for keeping the change small and safe.";
     }
 
     private static string File

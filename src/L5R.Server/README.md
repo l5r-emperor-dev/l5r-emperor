@@ -14,9 +14,11 @@ The default URL is `http://127.0.0.1:5210`. Set `ASPNETCORE_URLS` to change bind
 
 ## Client protocol
 
-All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, `oldestProtocolVersion`, `contentVersion`, `refereeId`, and the build: `commit`, `localChanges` and `buildDate`, each null when the build could not tell.
+**Form** (issue #1718). Everything is sent as binary messages in the compact form of `OnlineCodec` ([decision record](../../docs/decisions/2026-12-30-compact-online-format.md)). The messages below are written out like JSON only so that people can read them. Each message may point at earlier ones on the same connection, so a client must read all of them, in order. To add or change one, follow the skill `online-message-review`.
 
-**Versions** (issue #1764). A client may play when its online version is between `oldestProtocolVersion` and `protocolVersion` and its content version is the same. It says both in the headers `X-L5R-Protocol` and `X-L5R-Content` with each `POST`; a request that does not fit is refused before anything is reserved, with HTTP 426 and the code `game_too_old`, `server_too_old` or `version_mismatch`. A request without the header comes from an older game and gets `game_too_old` with HTTP 503. When to raise which number: [decision record](../../docs/decisions/2026-12-30-online-versions.md).
+`GET /health` returns a few bytes in a layout that never changes (`ServerReport`): the online version, the oldest accepted, the content version, the referee's id, and the build's commit, local changes and day where known. `python tools/server-health.py http://127.0.0.1:5210` shows them.
+
+**Versions** (issue #1764). A client may play when its online version is between the oldest accepted and the server's own and its content version is the same. It says both in the headers `X-L5R-Protocol` and `X-L5R-Content` with each `POST`; a request that does not fit is refused before anything is reserved, with HTTP 426 and the code `game_too_old`, `server_too_old` or `version_mismatch`. A request without the header comes from an older game and gets `game_too_old` with HTTP 503. When to raise which number: [decision record](../../docs/decisions/2026-12-30-online-versions.md).
 
 1. `POST /rooms` creates a room and reserves player 0. No request body is required.
 2. Share the returned eight-character `roomCode`. `POST /rooms/{roomCode}/join` reserves player 1; further joins receive HTTP 409.
@@ -25,7 +27,7 @@ All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, `old
 5. Send the hello below within ten seconds, with the versions the client itself speaks.
 
 ```json
-{"type":"hello","protocolVersion":6,"contentVersion":"emperor-lion-crane-0.5.0"}
+{"type":"hello","protocolVersion":7,"contentVersion":"emperor-lion-crane-0.5.0","catalogue":"<OnlineWords.CatalogueId>"}
 ```
 
 The server then sends an independent state to each connected player:
@@ -40,7 +42,7 @@ The server then sends an independent state to each connected player:
 ```json
 {
   "type":"command",
-  "commandId":"0b4c3d57-0b3c-4f8d-ad99-9f0de165ea71",
+  "commandId":"0b4c3d570b3c4f8dad999f0de165ea71",
   "expectedVersion":0,
   "command":{"type":"pass"}
 }
@@ -59,7 +61,7 @@ An accepted command is persisted before acknowledgment and followed by updated s
 
 If a connection drops before its acknowledgment, resend exactly the same envelope and command UUID after reconnecting. A recognized accepted retry returns `accepted:true, duplicate:true`; its reply sequence is the version at which that command was originally accepted, followed by a current state message. Reusing that UUID with another payload returns `command_id_reused`. The latest 1,024 accepted receipts are retained per room; older retries still cannot replay a change because their expected version is stale.
 
-Malformed JSON and handshake errors use `{type:"error", error:{code,message}, protocolVersion, contentVersion}`. Messages are limited to 32 KiB. A new connection with the same seat token replaces the previous socket. Connection/presence changes do not increment the game version. Room creation and joining are limited to 20 requests per minute per direct client IP.
+Malformed messages and handshake errors use `{type:"error", error:{code,message}, protocolVersion, contentVersion}`. Messages are limited to 32 KiB, and to 256 KiB unfolded. A message that is not in the compact form ends the connection. A new connection with the same seat token replaces the previous socket. Connection/presence changes do not increment the game version. Room creation and joining are limited to 20 requests per minute per direct client IP.
 
 ### Sealed seats (issue #1729)
 
@@ -76,7 +78,7 @@ A room created with a device key has no cards until both players have contribute
 
 1. The server sends `{type:"deal", game, refereeCommitment, commitments:[a,b], deckCommitments:[a,b], deckSalt, values:null}` on connecting and whenever it changes. `deckCommitments` is null in a room with fixed decks; `deckSalt` opens the receiver's own.
 2. Each player answers with `{type:"commit", game, commitment}` (`FairDeal.Commitment`), which cannot be changed, and in a room created with `?scenario=custom-practice-v1` with `{type:"deck", game, deck}`. A deck that is refused is answered with the error `deck_not_ready`, and the connection stays.
-3. With both commitments and both decks present, each player sends `{type:"reveal", game, value}` (base64).
+3. With both commitments and both decks present, each player sends `{type:"reveal", game, value}`.
 4. The server deals, sends `deal` once more with both values, and then the first `state`.
 
 After a game (issue #1759) a player may send `{type:"rematch", game, choice}`: `same`, `newDeck`, or `decline` with `declines` naming the offer meant. When both offers match, the next game's `deal` follows at once. `{type:"leave"}` leaves the room for good. A `{type:"room", game, names, connected, left, offers, declinedBy}` message tells both players of every change. A message that names another game than the current one is ignored.
@@ -87,7 +89,7 @@ Every `state` of such a match carries `seals` (deck orders sealed since the last
 
 ## Persistence and deployment
 
-Each private `*.room.json` contains an atomic recovery snapshot with the full accepted-command replay journal, token hashes, and recent command receipts. It is never available through an HTTP route. Secret seeds, deck order, private cards, and replay records never appear in public state envelopes. Unix-created directories and room files are restricted to the server user.
+Each private `*.room` file, in the same compact form, contains an atomic recovery snapshot with the full accepted-command replay journal, token hashes, and recent command receipts. It is never available through an HTTP route. Secret seeds, deck order, private cards, and replay records never appear in public state envelopes. Unix-created directories and room files are restricted to the server user.
 
 **Limits** (`ServerLimits`). An Azure budget only warns, so the server limits itself: `L5R__MaxMatchesInPlay` (40), `L5R__MaxMatchesKept` (2,000), `L5R__MaxSavesPerDay` (200,000), `L5R__MaxBytesPerDay` (3 GB), `L5R__MaxMessagesPerTenSeconds` (100 a connection) and `L5R__MaxConnectionsPerMinute` (60 an address). At a match or daily limit, new matches are refused and matches in progress go on. The day is UTC, the counts restart with the server, and each day's totals are logged. Set `L5R__BehindProxy=true` on App Service, so that limits use the visitor's address and not the front end's; never set it on a server that visitors reach directly.
 
@@ -95,7 +97,7 @@ Each private `*.room.json` contains an atomic recovery snapshot with the full ac
 
 Writes use a temporary file, disk flush, and atomic replacement. The engine commits in memory only after persistence succeeds. Startup replays every room and fails explicitly on incompatible or malformed storage. This prototype reconstructs a trial engine from its journal before every command to preserve transactional behavior; add engine snapshots when match length and profiling justify the optimization. Run one server process per storage directory; multi-process clustering is not implemented.
 
-Give the image its commit, which it cannot find out by itself: `docker build -f deploy/Dockerfile --build-arg L5R_BUILD_COMMIT="$(git rev-parse HEAD)" .` Without it, `/health` says null.
+Give the image its commit, which it cannot find out by itself: `docker build -f deploy/Dockerfile --build-arg L5R_BUILD_COMMIT="$(git rev-parse HEAD)" .` Without it, `/health` says it is unknown.
 
 The deployment examples provide a non-root container, persistent Docker volume, and a localhost-only published port:
 

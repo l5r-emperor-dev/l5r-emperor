@@ -1,11 +1,14 @@
 using System.Net.WebSockets;
-using System.Text.Json;
+using L5R.Core;
 
 namespace L5R.Server;
 
 public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimits? limits = null) : IDisposable
 {
     private readonly SemaphoreSlim sendGate = new(1, 1);
+    private readonly OnlineDecoder decoder = new(Protocol.MaximumMessageSize);
+    // Until the hello says more, only what every game that speaks the compact form knows.
+    private OnlineEncoder encoder = new(OnlineWords.CountFor(OnlineVersion.FirstCompact));
     public int PlayerId { get; } = playerId;
     public WebSocket Socket { get; } = socket;
     /// <summary>Issue #1394 (E1): this client asked for event deltas in its hello.</summary>
@@ -22,8 +25,13 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
     /// <summary>A new game in the room: nothing of it has been sent yet.</summary>
     public void StartGame() { EventsSent = SealsSent = 0; CardsProved.Clear(); }
 
+    /// <summary>What this game knows, from its hello. Called before anything is sent.</summary>
+    public void Speaks(int protocol, string? catalogue) => encoder = new(OnlineWords.CountFor(protocol)) { SameCatalogue = catalogue == OnlineWords.CatalogueId };
+
+    /// <summary>Issue #1718: every message goes out through here, in the compact form. A message is written only when it is its turn to be sent, because each may point at the ones before it.</summary>
     public async Task SendAsync<T>(T message)
     {
+        var written = OnlineMapper.Write(message);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try
         {
@@ -31,8 +39,8 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
             try
             {
                 if (Socket.State != WebSocketState.Open) return;
-                var bytes = message is WrittenMessage written ? written.Json : JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json);
-                await Socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, timeout.Token);
+                var bytes = encoder.Encode(written);
+                await Socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Binary, true, timeout.Token);
                 limits?.CountSent(bytes.Length);
             }
             finally { sendGate.Release(); }
@@ -46,7 +54,10 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
     public void Abort() => Socket.Abort();
     public void Dispose() => Socket.Dispose();
 
-    public static async Task<byte[]?> ReceiveAsync(WebSocket socket, CancellationToken cancellationToken)
+    /// <summary>The next message; null when the player has gone. After one that cannot be read the connection must end: the two ends no longer remember the same.</summary>
+    public async Task<WireNode?> ReceiveAsync(CancellationToken cancellationToken) => await ReceiveAsync(Socket, cancellationToken) is { } bytes ? decoder.Decode(bytes) : null;
+
+    private static async Task<byte[]?> ReceiveAsync(WebSocket socket, CancellationToken cancellationToken)
     {
         using var stream = new MemoryStream();
         var buffer = new byte[4096];
@@ -54,8 +65,8 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
         {
             var result = await socket.ReceiveAsync(buffer.AsMemory(), cancellationToken);
             if (result.MessageType == WebSocketMessageType.Close) return null;
-            if (result.MessageType != WebSocketMessageType.Text)
-                throw new RoomException("text_required", "Only text JSON messages are supported.");
+            if (result.MessageType != WebSocketMessageType.Binary)
+                throw new RoomException("invalid_message", "Only binary messages are supported.");
             if (stream.Length + result.Count > Protocol.MaximumMessageBytes)
                 throw new RoomException("message_too_large", "The maximum message size is 32 KiB.");
             stream.Write(buffer, 0, result.Count);

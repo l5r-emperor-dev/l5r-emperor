@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online version 7: every message between game and server, the seat answers and the server's saved matches use one compact binary form (OnlineCodec); no JSON, nothing older accepted. A check holds every kind of message to its recorded size, and the skill online-message-review covers new ones.",
+  "validation": "Full tools/check.sh: python, server, transport, collection, core and AI parts pass (Windows); client import and smoke pass; check-rematch.sh version and rematch pass in the native window. Four deliberate breaks each failed the traffic check. 16 recorded games round-trip exactly.",
+  "remaining": "Deploy the server after the merge (approved by Mendon); online matches in progress end. Every installed game must be rebuilt. Two real computers over the internet: not tested yet.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1718",
+  "branch": "claude/1718-compact-wire",
+  "updated": "2026-12-30T20:29:42.266391+00:00"
+}

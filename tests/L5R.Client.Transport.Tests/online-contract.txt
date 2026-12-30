@@ -1,6 +1,6 @@
 # The shape of every online message (OnlineContract.cs, issue #1764). Written by --record-online-contract; do not edit it to make the check pass.
-online version: 6
-oldest accepted: 6
+online version: 7
+oldest accepted: 7
 content version: emperor-lion-crane-0.5.0
 
 game reads AbilityUseView: object
@@ -167,7 +167,7 @@ game reads CardToken.stat: String or null
 game reads CardToken.stat2: String or null
 game reads CardToken.stat3: String or null
 game reads CardToken.type: String
-game reads CardType: words Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
+game reads CardType: numbers Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
 game reads CardView: object
 game reads CardView.abilityUses: list of AbilityUseView or null
 game reads CardView.actionLocked: Boolean
@@ -531,7 +531,7 @@ game reads PendingChoice.cardId: String or null
 game reads PendingChoice.playerId: Int32
 game reads PendingChoice.prompt: String
 game reads PendingChoice.type: String
-game reads Phase: words Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
+game reads Phase: numbers Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
 game reads PlayerView: object
 game reads PlayerView.army: list of CardView
 game reads PlayerView.celestials: list of CardView or null
@@ -728,7 +728,7 @@ game reads TargetSlotOption.provinceChoices: list of ProvinceSlotChoice or null
 game reads TargetSlotOption.slot: String
 game reads TargetSlotOption.timing: String
 game reads TargetSlotOption.weights: map from String to Int32 or null
-game reads Zone: words Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17
+game reads Zone: numbers Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17
 game sends Command: object
 game sends Command.command: Object
 game sends Command.commandId: String
@@ -770,6 +770,7 @@ game sends GameCommand.targetId: String or null
 game sends GameCommand.targetPlayerId: Int32 or null
 game sends GameCommand.type: String or null
 game sends Hello: object
+game sends Hello.catalogue: String
 game sends Hello.contentVersion: String
 game sends Hello.eventDeltas: Boolean
 game sends Hello.playerName: String
@@ -804,6 +805,7 @@ server accepts ClientDeck.deck: Deck, required
 server accepts ClientDeck.game: Int32, required
 server accepts ClientDeck.type: String, required
 server accepts ClientHello: object
+server accepts ClientHello.catalogue: String or null, optional
 server accepts ClientHello.contentVersion: String, required
 server accepts ClientHello.eventDeltas: Boolean, optional
 server accepts ClientHello.playerName: String or null, optional
@@ -1032,7 +1034,7 @@ server sends CardToken.stat: String or null
 server sends CardToken.stat2: String or null
 server sends CardToken.stat3: String or null
 server sends CardToken.type: String
-server sends CardType: words Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
+server sends CardType: numbers Stronghold=0 Holding=1 Personality=2 Strategy=3 Follower=4 Item=5 Spell=6 Event=7 Celestial=8 Region=9 Ring=10
 server sends CardView: object
 server sends CardView.abilityUses: list of AbilityUseView or null
 server sends CardView.actionLocked: Boolean
@@ -1288,15 +1290,6 @@ server sends HarshChoicesView.cardsDrawn: Int32
 server sends HarshChoicesView.endsMatch: Boolean
 server sends HarshChoicesView.provincesAfter: Int32
 server sends HarshChoicesView.provincesBefore: Int32
-server sends HealthReport: object
-server sends HealthReport.buildDate: DateOnly or null
-server sends HealthReport.commit: String or null
-server sends HealthReport.contentVersion: String
-server sends HealthReport.localChanges: Boolean or null
-server sends HealthReport.oldestProtocolVersion: Int32
-server sends HealthReport.protocolVersion: Int32
-server sends HealthReport.refereeId: String
-server sends HealthReport.status: String
 server sends HeldActionView: object
 server sends HeldActionView.actionKeyword: String or null
 server sends HeldActionView.baseAbilityOnly: Boolean
@@ -1427,7 +1420,7 @@ server sends PendingChoice.cardId: String or null
 server sends PendingChoice.playerId: Int32
 server sends PendingChoice.prompt: String
 server sends PendingChoice.type: String
-server sends Phase: words Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
+server sends Phase: numbers Straighten=0 Events=1 Action=2 AttackDeclaration=3 InfantryDeclaration=4 DefenseAssignment=5 CavalryDeclaration=6 CavalryDefense=7 BattleSelection=8 Battle=9 Dynasty=10 DynastyDiscard=11 End=12 Finished=13
 server sends PlayerView: object
 server sends PlayerView.army: list of CardView
 server sends PlayerView.celestials: list of CardView or null
@@ -1660,4 +1653,4 @@ server sends WireReactionFocusChoice: object
 server sends WireReactionFocusChoice.affected: Boolean
 server sends WireReactionFocusChoice.cardId: String
 server sends WireReactionFocusChoice.command: WireGameCommand
-server sends Zone: words Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17
+server sends Zone: numbers Stronghold=0 Home=1 Province=2 DynastyDeck=3 FateDeck=4 Hand=5 DynastyDiscard=6 FateDiscard=7 Dead=8 Battlefield=9 Attached=10 RemovedFromGame=11 Focused=12 EventInPlay=13 Region=14 Celestial=15 Underneath=16 Resolving=17

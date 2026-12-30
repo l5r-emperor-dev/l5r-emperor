@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -23,7 +22,7 @@ public sealed record RoomStatus(int Game, string?[] Names, bool[] Connected, boo
 /// <summary>Issue #1764: everything the game sends in a room, except the inside of a command (<see cref="MatchSession.ToWire"/>). The online contract test reads the shapes from here.</summary>
 internal static class Outgoing
 {
-    internal sealed record Hello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas, string PlayerName);
+    internal sealed record Hello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas, string PlayerName, string Catalogue);
     internal sealed record Commit(string Type, int Game, string Commitment);
     internal sealed record DeckChoice(string Type, int Game, Deck? Deck);
     internal sealed record Reveal(string Type, int Game, byte[] Value);
@@ -48,7 +47,7 @@ public sealed partial class MatchSession : IDisposable
     public event Action? UpdateAvailable;
     /// <summary>The versions this game says it has; only the checks change them.</summary>
     internal (int Protocol, string Content) Version { get; set; } = (MatchEngine.ProtocolVersion, MatchEngine.ContentVersion);
-    internal static Func<string, string>? HealthForTests { get; set; }
+    internal static Func<ServerReport, ServerReport>? HealthForTests { get; set; }
     internal void DropForTests() => _socket?.Abort();
     /// <summary>Issue #1394: something failed that the player should not have met (a bot or engine exception). The host writes a crash report with it at once; the session has already told the player
     /// through <see cref="Notice"/> and kept the match going.</summary>
@@ -288,7 +287,7 @@ public sealed partial class MatchSession : IDisposable
 
     public bool CanExportPracticeReplay => _engine is not null && !Online && !_preparedReview && !BattleValuesReview;
     // issue #1266: the export names the decks and the bot level (custom practice only) and carries the final state's digest, which Replay checks.
-    public string? ExportPracticeReplay() => !CanExportPracticeReplay ? null : JsonSerializer.Serialize(_engine!.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() }, new JsonSerializerOptions(Json) { WriteIndented = true });
+    public string? ExportPracticeReplay() => !CanExportPracticeReplay ? null : JsonSerializer.Serialize(_engine!.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() }, new JsonSerializerOptions(Json) { WriteIndented = true }); // not sent
 
     /// <summary>One move of the practice opponent. Issue #642: like a player whose action is refused, it chooses again: each refusal is reported to <paramref name="refused"/> (the
     /// bot remembers it) and the opponent is asked once more at the same position, up to a dozen tries. Without a callback a refusal is shown as a notice, as before.</summary>
@@ -504,7 +503,7 @@ public sealed partial class MatchSession : IDisposable
         var commandSocket = _socket;
         try
         {
-            await Send(new Outgoing.Command("command", Guid.NewGuid().ToString(), command.ExpectedVersion, ToWire(command)));
+            await Send(new Outgoing.Command("command", Guid.NewGuid().ToString("N"), command.ExpectedVersion, ToWire(command)));
             _ = ReleaseIfUnanswered(commandSocket, ++_submissions);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or InvalidOperationException)
@@ -540,7 +539,9 @@ public sealed partial class MatchSession : IDisposable
         using var response = await client.PostAsync(path, null);
         if (!response.IsSuccessStatusCode)
             throw await Refusal(response);
-        var seat = await response.Content.ReadFromJsonAsync<RoomSeat>(Json) ?? throw new InvalidOperationException("The server sent an invalid room response.");
+        RoomSeat seat;
+        try { seat = OnlineCodec.Unpack<RoomSeat>(await response.Content.ReadAsByteArrayAsync(), strict: false, MaximumAnswer); }
+        catch (InvalidDataException e) { throw new InvalidOperationException("The server sent an invalid room response.", e); }
         seat = seat with { DeviceKey = deviceKey, RefereeId = refereeId };
         SeatCreated?.Invoke(seat, uri.ToString());
         // The seat is saved for Reconnect, but a match started while the server answered keeps the table (issue #1103).
@@ -554,11 +555,11 @@ public sealed partial class MatchSession : IDisposable
     {
         try
         {
-            var error = (await response.Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("error");
-            if (OnlineVersion.FromCode(error.GetProperty("code").GetString()) is { } fit) return Refused(fit);
-            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && error.GetProperty("message").GetString() is { Length: > 0 and < 300 } reason) return new InvalidOperationException(reason);
+            var error = OnlineCodec.Unpack(await response.Content.ReadAsByteArrayAsync(), MaximumAnswer)["error"];
+            if (OnlineVersion.FromCode((error?["code"] as WireText)?.Text) is { } fit) return Refused(fit);
+            if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && error?["message"] is WireText { Text: { Length: > 0 and < 300 } reason }) return new InvalidOperationException(reason);
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or NotSupportedException) { }
+        catch (InvalidDataException) { }
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return new InvalidOperationException("There is no room with this code on that server. Check the code.");
         if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return new InvalidOperationException("This room already has two players.");
         return new InvalidOperationException("Could not enter the room. Check the server address and room code.");
@@ -573,9 +574,9 @@ public sealed partial class MatchSession : IDisposable
         // The server may have changed since the seat was taken. One that does not answer here is left to the connection itself, which says what is wrong.
         using (var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(6) })
         {
-            JsonElement? health = null;
+            ServerReport? health = null;
             try { health = await Health(client); }
-            catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException) { }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or InvalidOperationException) { }
             if (Generation != generation) throw new OperationCanceledException("A new match started while connecting. Your seat is saved; use Reconnect to join it.");
             if (_attempts != attempt) throw new OperationCanceledException("This attempt to reconnect was replaced by a newer one.");
             if (health is { } known) CheckVersion(known);
@@ -584,19 +585,17 @@ public sealed partial class MatchSession : IDisposable
         await Connect(uri, seat);
     }
 
-    private static async Task<JsonElement> Health(HttpClient client)
+    private const int MaximumAnswer = 64 * 1024, MaximumTable = 16 * 1024 * 1024;
+    private static async Task<ServerReport> Health(HttpClient client)
     {
-        var said = await client.GetStringAsync("health");
-        return JsonSerializer.Deserialize<JsonElement>(HealthForTests?.Invoke(said) ?? said);
+        var said = ServerReport.From(await client.GetByteArrayAsync("health")) ?? throw new InvalidOperationException("That server is from another version of the game.");
+        return HealthForTests?.Invoke(said) ?? said;
     }
 
     /// <summary>Issue #1764: compares this game with what the server says of itself. That is a claim and no proof, so it can only keep this game from playing.</summary>
-    private void CheckVersion(JsonElement health)
+    private void CheckVersion(ServerReport health)
     {
-        int? Number(string name) => health.ValueKind == JsonValueKind.Object && health.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
-        if (Number("protocolVersion") is not { } server) return;
-        var content = health.TryGetProperty("contentVersion", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
-        var fit = OnlineVersion.Judge(Version.Protocol, Version.Content, server, content, Number("oldestProtocolVersion"));
+        var fit = OnlineVersion.Judge(Version.Protocol, Version.Content, health.Protocol, health.Content, health.OldestProtocol);
         if (!fit.CanPlay()) throw Refused(fit);
         if (fit == VersionFit.OlderButAccepted) UpdateAvailable?.Invoke();
     }
@@ -628,10 +627,9 @@ public sealed partial class MatchSession : IDisposable
     internal static bool Trusts(Uri server, string? refereeId) => refereeId is not null && (server.IsLoopback || KnownReferees.Contains(refereeId));
 
     /// <summary>The referee key to expect at a server. What the server says here is only a claim: <see cref="Connect"/> has it proved.</summary>
-    private static string RefereeFor(Uri server, JsonElement health)
+    private static string RefereeFor(Uri server, ServerReport health)
     {
-        if (!health.TryGetProperty("refereeId", out var id) || !SealedConnection.IsKeyId(id.GetString())) throw new InvalidOperationException("That server is from another version of the game.");
-        return Trusts(server, id.GetString()) ? id.GetString()!
+        return Trusts(server, health.RefereeId) ? health.RefereeId
             : throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
     }
 
@@ -672,8 +670,8 @@ public sealed partial class MatchSession : IDisposable
                 token.ThrowIfCancellationRequested();
                 _socket = inner;
             }
-            _onlineEvents = [];
-            await Send(new Outgoing.Hello("hello", Version.Protocol, Version.Content, !FullEventsForTests, LocalDisplayName), socket, token);
+            _onlineEvents = []; _encoder = new(OnlineWords.CountFor(OnlineVersion.FirstCompact)); (_answered, _sameCatalogue) = (false, false);
+            await Send(new Outgoing.Hello("hello", Version.Protocol, Version.Content, !FullEventsForTests, LocalDisplayName, OnlineWords.CatalogueId), socket, token);
             _ = Receive(socket, token);
         }
         catch (Exception e)
@@ -706,14 +704,24 @@ public sealed partial class MatchSession : IDisposable
 
     private async Task Send(object message, WebSocket socket, CancellationToken token)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Json);
         await _sendLock.WaitAsync(token);
-        try { await socket.SendAsync(bytes, WebSocketMessageType.Text, true, token); }
+        // Written only when it is its turn, because each message may point at the ones before it.
+        try
+        {
+            if (!ReferenceEquals(socket, _socket)) return;
+            if (_answered) (_encoder.Words, _encoder.SameCatalogue) = (OnlineWords.Count, _sameCatalogue);
+            await socket.SendAsync(_encoder.Encode(OnlineMapper.Write(message)), WebSocketMessageType.Binary, true, token);
+        }
         finally { _sendLock.Release(); }
     }
 
+    /// <summary>Issue #1718: writes what this connection sends. A new connection starts a new one, because the server remembers nothing of the last.</summary>
+    private OnlineEncoder _encoder = new(0);
+    private volatile bool _answered, _sameCatalogue; // a server that answers a hello knows every word this game does; whether it has the same cards, it says
+
     private async Task Receive(WebSocket socket, CancellationToken token)
     {
+        var decoder = new OnlineDecoder(MaximumTable);
         var buffer = new byte[16384];
         try
         {
@@ -726,15 +734,16 @@ public sealed partial class MatchSession : IDisposable
                     part = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
                     if (part.MessageType == WebSocketMessageType.Close) throw new WebSocketException("Closed by server.");
                     message.Write(buffer, 0, part.Count); BytesReceived += part.Count;
-                    if (message.Length > 4 * 1024 * 1024) throw new InvalidOperationException("Server snapshot exceeds the supported size.");
+                    if (message.Length > MaximumTable) throw new InvalidOperationException("Server snapshot exceeds the supported size.");
                 } while (!part.EndOfMessage);
                 if (token.IsCancellationRequested || !ReferenceEquals(_socket, socket)) return;
-                using var doc = JsonDocument.Parse(message.ToArray());
-                var body = doc.RootElement;
-                switch (body.GetProperty("type").GetString())
+                var body = decoder.Decode(message.ToArray());
+                (_answered, _sameCatalogue) = (true, decoder.SameCatalogue);
+                T Read<T>(string name) => OnlineMapper.Read<T>(body[name] ?? throw new InvalidDataException($"The server left out {name}."), strict: false);
+                switch ((body["type"] as WireText)?.Text)
                 {
                     case "deal":
-                        await FollowDeal(body.Deserialize<DealProgress>(Json)!, socket, token);
+                        await FollowDeal(OnlineMapper.Read<DealProgress>(body, strict: false), socket, token);
                         break;
                     case "state":
                         if (CardsNotAsSealed(body) is { } wrong)
@@ -744,10 +753,10 @@ public sealed partial class MatchSession : IDisposable
                             Changed?.Invoke();
                             return;
                         }
-                        var view = body.GetProperty("view").Deserialize<MatchView>(Json)!;
+                        var view = Read<MatchView>("view");
                         // Issue #1394 (E1): after the first state, the server sends only the events after those this connection already holds; a gap means something was lost,
                         // so the connection is treated as interrupted and a reconnect brings the whole log again.
-                        var eventsFrom = body.TryGetProperty("eventsFrom", out var from) && from.ValueKind == JsonValueKind.Number ? from.GetInt32() : 0;
+                        var eventsFrom = Read<int>("eventsFrom");
                         if (eventsFrom > 0)
                         {
                             if (eventsFrom != _onlineEvents.Length) throw new InvalidOperationException($"The server sent events from {eventsFrom}, but this table holds {_onlineEvents.Length}.");
@@ -756,39 +765,35 @@ public sealed partial class MatchSession : IDisposable
                         _onlineEvents = view.Events;
                         // A rematch: another match at the same table, so whatever was remembered about the last one ends here.
                         if (Seat is { } playing && playing.Game != _shownGame) { _shownGame = playing.Game; Generation++; MatchKey = _seatServer + FairDeal.MatchName(playing.RoomCode, playing.Game); }
-                        var actions = body.GetProperty("actions").Deserialize<ActionOption[]>(Json)!;
+                        var actions = Read<ActionOption[]>("actions");
                         actions = Bind(actions, view);
-                        var playersConnected = body.TryGetProperty("playersConnected", out var presence)
-                            ? presence.Deserialize<bool[]>(Json) : null;
-                        Snapshot = new(NamedView(view), actions, "Private room", body.GetProperty("roomCode").GetString(), playersConnected);
+                        Snapshot = new(NamedView(view), actions, "Private room", Read<string>("roomCode"), Read<bool[]>("playersConnected"));
                         Busy = false;
                         Changed?.Invoke();
                         break;
                     case "room":
-                        Room = body.Deserialize<RoomStatus>(Json)!;
+                        Room = OnlineMapper.Read<RoomStatus>(body, strict: false);
                         if (Snapshot is { } shown) Snapshot = shown with { View = NamedView(shown.View) };
                         RoomChanged?.Invoke(Room);
                         Changed?.Invoke();
                         break;
-                    case "result":
                     case "commandResult":
-                    case "ack":
                         // An accepted acknowledgment precedes its state; keep controls locked until that state arrives.
-                        Busy = body.TryGetProperty("accepted", out var accepted) && accepted.ValueKind == JsonValueKind.True;
-                        if (body.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
-                            Notice?.Invoke(error.GetProperty("message").GetString() ?? "Action rejected.");
+                        Busy = Read<bool>("accepted");
+                        if (body["error"] is WireObject refusal) Notice?.Invoke((refusal["message"] as WireText)?.Text ?? "Action rejected.");
                         Changed?.Invoke();
                         break;
                     case "error":
                         Busy = false;
-                        if (OnlineVersion.FromCode(body.GetProperty("error").GetProperty("code").GetString()) is { } fit)
+                        var (code, words) = ((body["error"]?["code"] as WireText)?.Text, (body["error"]?["message"] as WireText)?.Text);
+                        if (OnlineVersion.FromCode(code) is { } fit)
                         {
                             Disconnect(); // first: the server closes the connection next, and that must not read as an interruption
                             Notice?.Invoke(Refused(fit).Message);
                             return;
                         }
-                        if (body.GetProperty("error").GetProperty("code").GetString() == "deck_not_ready") { _deck = null; DeckNeeded = true; }
-                        Notice?.Invoke(body.GetProperty("error").GetProperty("message").GetString() ?? "The server rejected the request.");
+                        if (code == "deck_not_ready") { _deck = null; DeckNeeded = true; }
+                        Notice?.Invoke(words ?? "The server rejected the request.");
                         Changed?.Invoke();
                         break;
                 }
@@ -803,7 +808,7 @@ public sealed partial class MatchSession : IDisposable
             {
                 // An unexpected kind is reported for the crash report, and the socket is aborted so the session no longer claims a connection nothing can arrive on; it stays a
                 // private table (Online), exactly as after a dropped connection, with Reconnect offered.
-                if (e is not (WebSocketException or IOException or JsonException or InvalidOperationException)) { Failure?.Invoke("online message", e); socket.Abort(); }
+                if (e is not (WebSocketException or IOException or InvalidDataException or InvalidOperationException)) { Failure?.Invoke("online message", e); socket.Abort(); }
                 Notice?.Invoke("Connection interrupted. Your seat is saved; use Reconnect to resume.");
             }
         }
@@ -820,15 +825,14 @@ public sealed partial class MatchSession : IDisposable
     private SealedTable? _sealedTable; private string? _sealedSeat;
 
     /// <summary>Issue #1717: checks every card the server shows against the decks it sealed. What it sealed is remembered over a reconnect, so it cannot start over with other decks.</summary>
-    private string? CardsNotAsSealed(JsonElement state)
+    private string? CardsNotAsSealed(WireNode state)
     {
         if (Seat is not { } seat) return null;
-        var sealedDecks = state.TryGetProperty("seals", out var seals) && seals.ValueKind == JsonValueKind.Array;
-        if (!sealedDecks) return seat.DeviceKey is null ? null : "no seals"; // only a seat on this computer may play a match without them
-        if (state.TryGetProperty("game", out var game) && game.GetInt32() != seat.Game) return "another game";
+        if (state["seals"] is not WireList seals) return seat.DeviceKey is null ? null : "no seals"; // only a seat on this computer may play a match without them
+        if ((state["game"] as WireNumber)?.Value != seat.Game) return "another game";
         var match = FairDeal.MatchName(seat.RoomCode, seat.Game);
         if (_sealedTable is null || _sealedSeat != match + "/" + seat.PlayerId) { _sealedTable = new(match, seat.PlayerId); _sealedSeat = match + "/" + seat.PlayerId; }
-        return _sealedTable.Problem(seals.Deserialize<DeckSeal[]>(Json), state.TryGetProperty("openings", out var openings) ? openings.Deserialize<CardOpening[]>(Json) : null, state.GetProperty("view"));
+        return _sealedTable.Problem(OnlineMapper.Read<DeckSeal[]>(seals, strict: false), state["openings"] is { } openings ? OnlineMapper.Read<CardOpening[]>(openings, strict: false) : null, state["view"] ?? WireObject.Empty);
     }
 
     internal sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values, int Game = 1, string?[]? DeckCommitments = null, byte[]? DeckSalt = null);

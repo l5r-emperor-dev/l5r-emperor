@@ -73,40 +73,12 @@ Only standard algorithms from the .NET library are used: SHA-256, HMAC, HKDF, EC
 
 ## Orders and updates (#1718)
 
-### Identifiers
+Built. Every message between the game and the server has one compact binary form, `OnlineCodec`: names and common texts are numbers, a card is its place in the catalogue, and what the other end already holds is pointed at instead of sent again. How it works, its sizes and how it keeps hidden information hidden: [decision record](decisions/2026-12-30-compact-online-format.md).
 
-| | Form | Size |
-|---|---|---|
-| Card | Catalogue number (`oracle-l5r-6653`); 2,151 cards, highest number 10,965 | 2 bytes |
-| Copy in this match | Scrambled copy number; says nothing about which card it is | 2 bytes |
-| Ability, choice, log line | Entry in a generated code table | 1 to 2 bytes |
-
-### Format
-
-A small binary language of defined orders, sent as binary WebSocket messages. **Orders are data. The server never executes anything a client sends; the rules engine decides what each order may do.**
-
-```text
-order   = code (1) · sequence (1-2) · prompt (1-2) · fields · signature (64)
-update  = sequence · changed fields · changed offers · log codes · view hash (32) · chain value and signature
-```
-
-- The code tables are generated from the engine. Both ends compare a hash of the tables, the rules revision and the content version when connecting, and refuse to start if any differs.
-- An update holds only what changed. Hidden information is removed for that player first and the comparison is made second, so a change they may not see cannot leave a trace.
-- Every order names the prompt it answers, so a late click cannot answer the next question. Resending an order is harmless.
-- Card text, images and other large content are never sent; both players already have them.
-
-### Sizes
-
-Measured on recorded games, contents only. The compact figures are an estimate from a sizing script, not a working format.
-
-| | Today (JSON) | Compact (estimate) | Budget |
-|---|---|---|---|
-| Move, median | 58 bytes | 3 bytes | |
-| Table update, median | 95 KB | 1.7 KB | 2 KB |
-| Table update, 95th percentile | 161 KB | 8.3 KB | 8 KB |
-| First table | | 11.5 KB | 16 KB |
-
-Today's update sizes come from 12 games, the rest from 9 games (1,818 moves). Signatures, hashes and network headers add roughly 100 bytes or more to each message, so making moves smaller still gains nothing; updates are where the saving is.
+- **Orders are data.** The server never executes anything a client sends; the rules engine decides what each order may do. An order carries the number of the table it answers, so a late click cannot answer the next question, and resending an order is harmless.
+- Hidden information is removed for each player first and the message is written second, so a change they may not see cannot leave a trace.
+- Card images are never sent; both players already have them.
+- The server tests hold every kind of message to its recorded size (`tests/L5R.Server.Tests/online-traffic.txt`), and the skill `online-message-review` covers new ones.
 
 The engine took a median of 1.6 ms to carry out a command and 5 ms to prepare a player's view on the development machine. Rare commands took far longer (the slowest 442 ms) and need a look before release. Otherwise distance to the server dominates.
 

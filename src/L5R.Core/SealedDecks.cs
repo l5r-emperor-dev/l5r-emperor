@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace L5R.Core;
@@ -58,18 +57,14 @@ public static class DeckSealing
     public static string WholeEvent(string name) => name.IndexOf(MatchEngine.DiscardedHalf, StringComparison.Ordinal) is > 0 and var end ? name[..end] : name;
 
     /// <summary>Every card a view shows the face of, other than those still in a deck (a search shows them, and says nothing of where they lie).</summary>
-    public static IEnumerable<(string Id, string Definition, Zone Zone, int Owner)> ShownCards(JsonElement element)
+    public static IEnumerable<(string Id, string Definition, Zone Zone, int Owner)> ShownCards(WireNode node)
     {
-        if (element.ValueKind == JsonValueKind.Array) { foreach (var item in element.EnumerateArray()) foreach (var card in ShownCards(item)) yield return card; yield break; }
-        if (element.ValueKind != JsonValueKind.Object) yield break;
-        if (element.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && element.TryGetProperty("zone", out var zone) && element.TryGetProperty("ownerId", out var owner)
-            && element.TryGetProperty("definition", out var definition) && definition.ValueKind == JsonValueKind.Object)
-        {
-            var place = zone.ValueKind == JsonValueKind.String ? Enum.Parse<Zone>(zone.GetString()!, ignoreCase: true) : (Zone)zone.GetInt32();
-            if (place is not (Zone.DynastyDeck or Zone.FateDeck)) yield return (id.GetString()!, definition.GetProperty("id").GetString()!, place, owner.GetInt32());
-        }
-        foreach (var property in element.EnumerateObject())
-            if (property.Name != "definition") foreach (var card in ShownCards(property.Value)) yield return card;
+        if (node is WireList list) { foreach (var item in list.Items) foreach (var card in ShownCards(item)) yield return card; yield break; }
+        if (node is not WireObject shown) yield break;
+        if (shown["id"] is WireText id && shown["zone"] is WireNumber zone && shown["ownerId"] is WireNumber owner && shown["definition"] is WireObject definition && (Zone)zone.Value is not (Zone.DynastyDeck or Zone.FateDeck))
+            yield return (id.Text, (definition["id"] as WireText)?.Text ?? "", (Zone)zone.Value, (int)owner.Value);
+        for (var i = 0; i < shown.Names.Length; i++)
+            if (shown.Names[i] != "definition") foreach (var card in ShownCards(shown.Values[i])) yield return card;
     }
 }
 
@@ -81,8 +76,8 @@ public sealed class SealedTable(string room, int player)
     public int SealCount => seals.Count;
     public int OpenedCount => opened.Count;
 
-    /// <summary>Null when everything agrees. The view is the state's own JSON, so no card in it can be missed.</summary>
-    public string? Problem(DeckSeal[]? newSeals, CardOpening[]? openings, JsonElement view)
+    /// <summary>Null when everything agrees. The view is the message itself, so no card in it can be missed.</summary>
+    public string? Problem(DeckSeal[]? newSeals, CardOpening[]? openings, WireNode view)
     {
         foreach (var seal in newSeals ?? [])
         {
@@ -108,10 +103,9 @@ public sealed class SealedTable(string room, int player)
         }
         // While an order is the latest of its deck, only its top cards have left it.
         var latest = seals.Values.Where(s => s.Number > 0).GroupBy(s => (s.Player, s.Deck)).ToDictionary(g => g.Max(s => s.Number), g => g.MaxBy(s => s.Number)!);
-        var players = view.GetProperty("players");
         foreach (var opening in opened.Values)
             if (opening.Position is int position && latest.TryGetValue(opening.Seal, out var seal)
-                && position >= seal.Count - players[seal.Player].GetProperty(seal.Deck == SearchDeck.Fate ? "fateDeckCount" : "dynastyDeckCount").GetInt32())
+                && position >= seal.Count - ((view["players"] as WireList)?.Items.ElementAtOrDefault(seal.Player)?[seal.Deck == SearchDeck.Fate ? "fateDeckCount" : "dynastyDeckCount"] as WireNumber)?.Value)
                 return $"{opening.Card} did not come from the top of the deck";
         return null;
     }
@@ -124,7 +118,7 @@ public sealed partial class MatchEngine
     /// itself, its moves and its replays keep one number for a card ("card-0001") for the whole match.</summary>
     public const string DealtName = "deal-";
     private const string UnknownCard = "deal-0000";
-    // No word boundary before it: in JSON an escaped quote ends in a digit.
+    // No word boundary before it, so a name that follows a letter or digit is changed too.
     [GeneratedRegex(@"(?:card|created)-\d{4,}(?:-discarded\d*)?\b")] private static partial Regex EngineNames();
     [GeneratedRegex(@"\b(?:card|deal|created)-\d+(?:-discarded\d*)?\b")] private static partial Regex OutsideNames();
 
@@ -176,6 +170,9 @@ public sealed partial class MatchEngine
     /// <summary>The outside name of a card made during the match, until it is shuffled into a deck.</summary>
     private string UnsealedName(string id) => id.StartsWith("created-", StringComparison.Ordinal) ? id
         : DeckSealing.WholeEvent(id) is var whole && whole != id && _sealed!.Names.TryGetValue(whole, out var names) ? names[^1].Name + id[whole.Length..] : UnknownCard;
+
+    public WireNode NamesOutside(WireNode message) => _sealed is null ? message : message.WithNames(text => NamesOutside(text));
+    public WireNode NamesInside(WireNode message) => _sealed is null ? message : message.WithNames(NamesInside);
 
     /// <summary>A player's text with the engine's own names. A name that is no longer in use, or was never given out, names no card.</summary>
     public string NamesInside(string text) => _sealed is null ? text : OutsideNames().Replace(text, m =>

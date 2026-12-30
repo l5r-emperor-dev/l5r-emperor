@@ -6,8 +6,8 @@ Mendon asked that a player whose game cannot play on the server is told so befor
 
 | Number | Where | Meaning | Raise it when |
 |---|---|---|---|
-| Online version | `MatchEngine.ProtocolVersion` (6) | what crosses the wire | any message changes, however small |
-| Oldest accepted | `OnlineVersion.OldestAccepted` (6) | the oldest game this server lets play | an older game can no longer play, or would misunderstand a message |
+| Online version | `MatchEngine.ProtocolVersion` (7) | what crosses the wire | any message changes, however small |
+| Oldest accepted | `OnlineVersion.OldestAccepted` (7) | the oldest game this server lets play | an older game can no longer play, or would misunderstand a message |
 | Content version | `MatchEngine.ContentVersion` | the cards and rules that replays, saves and rooms depend on; must be equal online | saved games can no longer be read. Raise the online version with it |
 | Rules revision | `MatchEngine.CurrentRulesRevision` | how an old replay is replayed | a rule changes. No part in online play |
 | Build | `BuildInfo` | the commit and day, for people | never by hand; it decides nothing |
@@ -37,7 +37,7 @@ A game that sends no version header is refused as out of date. Only versions 5 a
 
 `tests/L5R.Client.Transport.Tests/online-contract.txt` holds every field of every message in both directions, with nested types and the numbers of enums. The check fails when they change without a new online version, lists what changed, marks what shuts older games out, and says what to do. It cannot see a new meaning for an old field, or a new word in a text field: those still need judgement. Renaming a type that keeps its fields also shows up as a change.
 
-Version 6 is the first one recorded. It had not been deployed yet, so this change is part of it.
+Version 6 is the first one recorded. Version 7 is the [compact format](2026-12-30-compact-online-format.md): it accepts nothing older, and `/health` is no longer JSON.
 
 ## Found by it
 

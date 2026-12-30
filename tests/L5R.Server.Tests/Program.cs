@@ -1,13 +1,15 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text.Json;
 using L5R.Core;
 using L5R.Server;
 using Microsoft.AspNetCore.Builder;
 
+if (args.Contains("--record-online-traffic")) return OnlineTraffic.Record();
+
 var cases = new (string Name, Func<Task> Test)[]
 {
+    ("every kind of online message is measured, none has grown past its recorded size, and all of them use the compact form (issue #1718)", () => { OnlineTraffic.Check(); return Task.CompletedTask; }),
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
     ("a game too old, too new, of other content or without a version is refused before it takes a seat or opens a room, and an older one that is accepted plays (issue #1764)", VersionTests.Seats),
     ("/health names the versions and the build, and what a build could not find out reads as unknown (issue #1764)", VersionTests.Health),
@@ -85,12 +87,12 @@ static async Task AuthorizationAndPrivacy()
     await SendAsync(first, new
     {
         type = "command",
-        commandId = Guid.NewGuid().ToString(),
+        commandId = Guid.NewGuid().ToString("N"),
         expectedVersion = 0,
         command = new { type = "concede", playerId = 1 }
     });
     var spoof = await ReadTypeAsync(first, "error");
-    Check(spoof.GetProperty("error").GetProperty("code").GetString() == "invalid_json", "Command actors cannot be spoofed.");
+    Check(spoof.GetProperty("error").GetProperty("code").GetString() == "invalid_message", "Command actors cannot be spoofed.");
     await SendAsync(first, Envelope("concede", 0));
     Check((await ReadTypeAsync(first, "commandResult")).GetProperty("accepted").GetBoolean(), "Authorized player may concede.");
     var final = await ReadTypeAsync(first, "state");
@@ -106,18 +108,18 @@ static async Task IncompatibleRoomSkipped()
         var seats = new[] { new SeatCredential(0, Hash("old-host")) };
         var store = new RoomStore(storage);
         var old = MatchEngine.CreateStarterMatch(5).ExportReplay() with { ContentVersion = "emperor-lion-crane-0.2.0" };
-        await store.SaveAsync(new PersistedRoom(1, "ABCDEFGH", DateTimeOffset.UtcNow, seats, old, []));
-        await store.SaveAsync(new PersistedRoom(1, "JKLMNPQR", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(6).ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "ABCDEFGH", DateTimeOffset.UtcNow, seats, old, []));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "JKLMNPQR", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(6).ExportReplay(), []));
         // Current content, but commands the engine refuses (a pass nobody could make): skipped like the other, not a failed start.
-        await store.SaveAsync(new PersistedRoom(1, "STUVWXYZ", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(7).ExportReplay() with { Commands = [new GameCommand("pass", 0, 999)] }, []));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "STUVWXYZ", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(7).ExportReplay() with { Commands = [new GameCommand("pass", 0, 999)] }, []));
         await using (var server = await TestServer.StartAsync(storage))
         {
             Check((await server.Http.PostAsync("/rooms/JKLMNPQR/join", null)).IsSuccessStatusCode, "The current-content room is recovered.");
             Check(!(await server.Http.PostAsync("/rooms/ABCDEFGH/join", null)).IsSuccessStatusCode, "The incompatible room is not loaded.");
             Check(!(await server.Http.PostAsync("/rooms/STUVWXYZ/join", null)).IsSuccessStatusCode, "A room whose commands no longer replay is not loaded either.");
         }
-        Check(File.Exists(Path.Combine(storage, "ABCDEFGH.room.json")), "The incompatible room file stays on disk.");
-        Check(File.Exists(Path.Combine(storage, "STUVWXYZ.room.json")), "So does the one that no longer replays.");
+        Check(File.Exists(Path.Combine(storage, "ABCDEFGH.room")), "The incompatible room file stays on disk.");
+        Check(File.Exists(Path.Combine(storage, "STUVWXYZ.room")), "So does the one that no longer replays.");
     }
     finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
 }
@@ -129,11 +131,14 @@ static async Task UnreadableRoomSetAside()
     {
         static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
         var store = new RoomStore(storage);
-        await store.SaveAsync(new PersistedRoom(1, "GDDDRMMM", DateTimeOffset.UtcNow, [new SeatCredential(0, Hash("host"))], MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
-        await store.SaveAsync(new PersistedRoom(1, "BADSEATS", DateTimeOffset.UtcNow, [new SeatCredential(0, "not-a-hash")], MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
-        File.WriteAllText(Path.Combine(storage, "TRUNCATE.room.json"), "{\"storageVersion\":1,\"roomCode\":\"TRUNC");
-        File.WriteAllText(Path.Combine(storage, "NEWFHELD.room.json"), File.ReadAllText(Path.Combine(storage, "GDDDRMMM.room.json")).Replace("GDDDRMMM", "NEWFHELD").Replace("{\"storageVersion\"", "{\"fieldFromANewerBuild\":1,\"storageVersion\""));
-        var stale = Path.Combine(storage, "GDDDRMMM.room.json." + Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(stale, "half"); File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "GDDDRMMM", DateTimeOffset.UtcNow, [new SeatCredential(0, Hash("host"))], MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "BADSEATS", DateTimeOffset.UtcNow, [new SeatCredential(0, "not-a-hash")], MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
+        var good = await File.ReadAllBytesAsync(Path.Combine(storage, "GDDDRMMM.room"));
+        await File.WriteAllBytesAsync(Path.Combine(storage, "TRUNCATE.room"), good[..(good.Length / 2)]);
+        var newer = (WireObject)OnlineCodec.Unpack(good).WithNames(n => n);
+        await File.WriteAllBytesAsync(Path.Combine(storage, "NEWFHELD.room"), OnlineCodec.Pack(new WireObject([.. newer.Names, "fieldFromANewerBuild"], [.. newer.Values.Select(v => v is WireText { Text: "GDDDRMMM" } ? new WireText("NEWFHELD") : v), WireNumber.Of(1)])));
+        await File.WriteAllTextAsync(Path.Combine(storage, "WASJSQNA.room"), "{\"storageVersion\":1,\"roomCode\":\"WASJSQNA\"}"); // the form of a match before issue #1718
+        var stale = Path.Combine(storage, "GDDDRMMM.room." + Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(stale, "half"); File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
         TestServer server;
         try { server = await TestServer.StartAsync(storage); }
         catch (Exception e) { throw new Exception("V1: one unreadable room file stopped the server from starting: " + e.GetType().Name + ": " + e.Message); }
@@ -142,8 +147,8 @@ static async Task UnreadableRoomSetAside()
             Check((await server.Http.PostAsync("/rooms/GDDDRMMM/join", null)).IsSuccessStatusCode, "The readable room is recovered.");
             Check(!(await server.Http.PostAsync("/rooms/BADSEATS/join", null)).IsSuccessStatusCode, "A room with invalid seats is not loaded.");
         }
-        foreach (var code in new[] { "BADSEATS", "TRUNCATE", "NEWFHELD" })
-            Check(!File.Exists(Path.Combine(storage, code + ".room.json")) && File.Exists(Path.Combine(storage, code + ".room.json.bad")), $"{code} is set aside as .bad, kept for inspection and not read again.");
+        foreach (var code in new[] { "BADSEATS", "TRUNCATE", "NEWFHELD", "WASJSQNA" })
+            Check(!File.Exists(Path.Combine(storage, code + ".room")) && File.Exists(Path.Combine(storage, code + ".room.bad")), $"{code} is set aside as .bad, kept for inspection and not read again.");
         Check(!File.Exists(stale), "A stale temporary file from a cut-short write is swept (V7).");
     }
     finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
@@ -179,14 +184,14 @@ static async Task OldRoomsRemoved()
         static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
         SeatCredential[] seats = [new(0, Hash("host")), new(1, Hash("guest"))];
         var store = new RoomStore(storage);
-        await store.SaveAsync(new PersistedRoom(1, "ACTVEAAA", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
-        await store.SaveAsync(new PersistedRoom(1, "HDLEBBBB", DateTimeOffset.UtcNow.AddDays(-60), seats, MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
-        File.SetLastWriteTimeUtc(Path.Combine(storage, "HDLEBBBB.room.json"), DateTime.UtcNow.AddDays(-45));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "ACTVEAAA", DateTimeOffset.UtcNow, seats, MatchEngine.CreateStarterMatch(3).ExportReplay(), []));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "HDLEBBBB", DateTimeOffset.UtcNow.AddDays(-60), seats, MatchEngine.CreateStarterMatch(4).ExportReplay(), []));
+        File.SetLastWriteTimeUtc(Path.Combine(storage, "HDLEBBBB.room"), DateTime.UtcNow.AddDays(-45));
         var finished = MatchEngine.CreateStarterMatch(5);
         var concede = finished.QueryActions(finished.PriorityPlayerId).First(a => a.Type == "concede").Command!;
         Check(finished.Execute(concede).Accepted && finished.WinnerId is not null, "The finished room's match has a winner.");
-        await store.SaveAsync(new PersistedRoom(1, "DXNECCCC", DateTimeOffset.UtcNow.AddDays(-3), seats, finished.ExportReplay(), []));
-        File.SetLastWriteTimeUtc(Path.Combine(storage, "DXNECCCC.room.json"), DateTime.UtcNow.AddDays(-2));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, "DXNECCCC", DateTimeOffset.UtcNow.AddDays(-3), seats, finished.ExportReplay(), []));
+        File.SetLastWriteTimeUtc(Path.Combine(storage, "DXNECCCC.room"), DateTime.UtcNow.AddDays(-2));
         await using (var server = await TestServer.StartAsync(storage))
         {
             Check((await server.Http.PostAsync("/rooms/ACTVEAAA/join", null)).StatusCode == HttpStatusCode.Conflict, "An active room stays (its seats are full, not missing).");
@@ -194,8 +199,8 @@ static async Task OldRoomsRemoved()
             var done = (await server.Http.PostAsync("/rooms/DXNECCCC/join", null)).StatusCode;
             if (idle != HttpStatusCode.NotFound || done != HttpStatusCode.NotFound) throw new Exception($"V2: a room idle for 45 days answered {(int)idle} and a room finished two days ago answered {(int)done}; both should be gone (404)");
         }
-        Check(File.Exists(Path.Combine(storage, "ACTVEAAA.room.json")), "The active room's file stays.");
-        Check(!File.Exists(Path.Combine(storage, "HDLEBBBB.room.json")) && !File.Exists(Path.Combine(storage, "DXNECCCC.room.json")), "The idle and finished rooms' files are removed.");
+        Check(File.Exists(Path.Combine(storage, "ACTVEAAA.room")), "The active room's file stays.");
+        Check(!File.Exists(Path.Combine(storage, "HDLEBBBB.room")) && !File.Exists(Path.Combine(storage, "DXNECCCC.room")), "The idle and finished rooms' files are removed.");
     }
     finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
 }
@@ -235,7 +240,7 @@ static async Task IdempotencyAndRecovery()
             Check(ErrorCode(await ReadTypeAsync(socket, "commandResult")) == "stale_version", "A new command with an old version is rejected.");
         }
 
-        var journal = await File.ReadAllTextAsync(Path.Combine(storage, host.RoomCode + ".room.json"));
+        var journal = JsonSerializer.Serialize(OnlineCodec.Unpack<PersistedRoom>(await File.ReadAllBytesAsync(Path.Combine(storage, host.RoomCode + ".room"))));
         Check(!journal.Contains(host.SeatToken, StringComparison.Ordinal) && !journal.Contains(guest.SeatToken, StringComparison.Ordinal),
             "Recovery stores token hashes, never plaintext tokens.");
         await using (var recovered = await TestServer.StartAsync(storage))
@@ -311,11 +316,11 @@ static async Task ReconnectAndMalformedInput()
     using var second = await server.ConnectAsync(host);
     Check((await ReadTypeAsync(second, "state")).GetProperty("playerId").GetInt32() == 0, "A token resumes its existing seat.");
     await SendAsync(second, new { type = "command", command = new { type = "concede" } });
-    Check((await ReadTypeAsync(second, "error")).GetProperty("error").GetProperty("code").GetString() == "invalid_json",
+    Check((await ReadTypeAsync(second, "error")).GetProperty("error").GetProperty("code").GetString() == "invalid_message",
         "Missing command IDs and versions are rejected.");
     var oversized = new byte[Protocol.MaximumMessageBytes + 1];
     Array.Fill(oversized, (byte)' ');
-    await second.SendAsync(oversized.AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None);
+    await second.SendAsync(oversized.AsMemory(), WebSocketMessageType.Binary, true, CancellationToken.None);
     Check((await ReadTypeAsync(second, "error")).GetProperty("error").GetProperty("code").GetString() == "message_too_large",
         "Oversized messages are rejected without changing state.");
 }
@@ -346,26 +351,26 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             foreach (var command in new[] { new GameCommand("useAbility", 0, 0, shizuka, AbilityId: "shizuka-search"), new GameCommand("chooseSearchDeck", 0, 1, Choice: "Fate"), new GameCommand("selectSearchCard", 0, 2, Choice: "training-terrain") })
                 if (!engine.Execute(command).Accepted) throw new InvalidOperationException("Setup command rejected: " + command.Type);
         var store = new RoomStore(storage);
-        await store.SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), [], key));
+        await store.SaveAsync(new PersistedRoom(PersistedRoom.Format, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), [], key));
 
         JsonElement[] latest = new JsonElement[2];
         async Task Connect(TestServer server, ClientWebSocket[] sockets)
         {
             sockets[0] = await server.ConnectAsync(new SeatReservation(room, 0, hostToken));
-            latest[0] = await ReadLargeTypeAsync(sockets[0], "state");
+            latest[0] = await ReadTypeAsync(sockets[0], "state");
             sockets[1] = await server.ConnectAsync(new SeatReservation(room, 1, guestToken));
-            latest[1] = await ReadLargeTypeAsync(sockets[1], "state");
-            latest[0] = await ReadLargeTypeAsync(sockets[0], "state", s => s.GetProperty("playersConnected").EnumerateArray().All(v => v.GetBoolean()));
+            latest[1] = await ReadTypeAsync(sockets[1], "state");
+            latest[0] = await ReadTypeAsync(sockets[0], "state", s => s.GetProperty("playersConnected").EnumerateArray().All(v => v.GetBoolean()));
         }
         async Task Act(ClientWebSocket[] sockets, int seat, WireGameCommand command)
         {
             var version = latest[seat].GetProperty("sequence").GetInt64();
-            await SendAsync(sockets[seat], new CommandEnvelope("command", Guid.NewGuid().ToString(), version, command));
-            var reply = await ReadLargeTypeAsync(sockets[seat], "commandResult");
+            await SendAsync(sockets[seat], new CommandEnvelope("command", Guid.NewGuid().ToString("N"), version, command));
+            var reply = await ReadTypeAsync(sockets[seat], "commandResult");
             Check(reply.GetProperty("accepted").GetBoolean(), $"The server rejected {command.Type}: {reply.GetRawText()}");
             var sequence = reply.GetProperty("sequence").GetInt64();
-            for (var s = 0; s < 2; s++) latest[s] = await ReadLargeTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == sequence);
-            var mirrored = reference.Execute(JsonSerializer.Deserialize<GameCommand>(reference.NamesInside(JsonSerializer.Serialize(command.BindToSeat(seat, reference.Version))))!); // issue #1717: players use other card numbers
+            for (var s = 0; s < 2; s++) latest[s] = await ReadTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == sequence);
+            var mirrored = reference.Execute(OnlineMapper.Read<GameCommand>(reference.NamesInside(OnlineMapper.Write(command.BindToSeat(seat, reference.Version))), strict: true)); // issue #1717: players use other card numbers
             Check(mirrored.Accepted && mirrored.Version == sequence, "The reference match rejected what the server accepted: " + mirrored.Error);
         }
         static string? Pick(IEnumerable<(string Type, bool Enabled)> actions) => actions.Where(a => a.Enabled).Select(a => a.Type).FirstOrDefault(t => t == "endDynasty") ?? actions.Where(a => a.Enabled).Select(a => a.Type).FirstOrDefault(t => t is "pass" or "discardHand");
@@ -388,8 +393,8 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             var actionTypes = latest[0].GetProperty("actions").EnumerateArray().Where(a => a.GetProperty("enabled").GetBoolean()).Select(a => a.GetProperty("type").GetString()).ToArray();
             Check(actionTypes.Contains("chooseSearchDiscard") && actionTypes.All(t => t is "chooseSearchDiscard" or "concede"), "The recovered searcher is offered exactly the discard choice");
             // A stray command mid-search is rejected by the server-side engine, atomically.
-            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString(), 3, new WireGameCommand("passSearch")));
-            Check(ErrorCode(await ReadLargeTypeAsync(sockets[0], "commandResult")) == "illegal_action", "The wrong search command is refused");
+            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString("N"), 3, new WireGameCommand("passSearch")));
+            Check(ErrorCode(await ReadTypeAsync(sockets[0], "commandResult")) == "illegal_action", "The wrong search command is refused");
             var discard = host.GetProperty("players")[0].GetProperty("hand")[0].GetProperty("id").GetString()!;
             await Act(sockets, 0, new WireGameCommand("chooseSearchDiscard", TargetId: discard));
             Check(latest[0].GetProperty("view").GetProperty("pendingSearch").ValueKind == JsonValueKind.Null && latest[0].GetProperty("view").GetProperty("events").EnumerateArray().Any(e => e.GetProperty("type").GetString() == "deckShuffled"), "The search finished and the deck was shuffled");
@@ -413,7 +418,7 @@ static async Task SearchAndShuffleSurviveRestartFor(ulong seed)
             var serverHand = latest[0].GetProperty("view").GetProperty("players")[0].GetProperty("hand").EnumerateArray().Select(c => c.GetProperty("id").GetString()).ToArray();
             var referenceHand = reference.GetView(0).Players[0].Hand.Select(c => reference.NamesOutside(c.Id)).ToArray();
             Check(serverHand.SequenceEqual(referenceHand), $"Seed {seed}: the cards drawn from the shuffled Fate deck differ after a restart");
-            Check(latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(EventsOutside(reference, reference.GetView(0)).Events, Protocol.Json), "The public event log survives the restart unchanged");
+            Check(latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(EventsOutside(reference, reference.GetView(0)).Events, Wire.Json), "The public event log survives the restart unchanged");
             foreach (var socket in sockets) socket.Dispose();
         }
     }
@@ -437,15 +442,15 @@ static async Task LookSurvivesRestart()
             foreach (var command in new[] { new GameCommand("useAbility", 0, 0, source, AbilityId: "training-look-any"), new GameCommand("chooseLookDeck", 0, 1, Choice: "Fate", TargetPlayerId: 1) })
                 if (!engine.Execute(command).Accepted) throw new InvalidOperationException("Setup command rejected: " + command.Type);
         var opponentTop = reference.State.Players[1].FateDeck.Take(3).Select(id => reference.State.Cards[id].DefinitionId).ToArray();
-        await new RoomStore(storage).SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), []));
+        await new RoomStore(storage).SaveAsync(new PersistedRoom(PersistedRoom.Format, room, DateTimeOffset.UtcNow, [new SeatCredential(0, HashToken(hostToken)), new SeatCredential(1, HashToken(guestToken))], journal.ExportReplay(), []));
 
         var latest = new JsonElement[2];
         async Task<ClientWebSocket[]> Connect(TestServer server)
         {
             var sockets = new ClientWebSocket[2];
-            sockets[0] = await server.ConnectAsync(new SeatReservation(room, 0, hostToken)); latest[0] = await ReadLargeTypeAsync(sockets[0], "state");
-            sockets[1] = await server.ConnectAsync(new SeatReservation(room, 1, guestToken)); latest[1] = await ReadLargeTypeAsync(sockets[1], "state");
-            latest[0] = await ReadLargeTypeAsync(sockets[0], "state", s => s.GetProperty("playersConnected").EnumerateArray().All(v => v.GetBoolean()));
+            sockets[0] = await server.ConnectAsync(new SeatReservation(room, 0, hostToken)); latest[0] = await ReadTypeAsync(sockets[0], "state");
+            sockets[1] = await server.ConnectAsync(new SeatReservation(room, 1, guestToken)); latest[1] = await ReadTypeAsync(sockets[1], "state");
+            latest[0] = await ReadTypeAsync(sockets[0], "state", s => s.GetProperty("playersConnected").EnumerateArray().All(v => v.GetBoolean()));
             return sockets;
         }
         // ---- first server: the recovered mid-look room ----
@@ -464,12 +469,12 @@ static async Task LookSurvivesRestart()
             foreach (var id in reference.State.Players[1].FateDeck.Take(3)) Check(!ownerText.Contains('"' + id + '"', StringComparison.Ordinal), $"The deck owner's recovered envelope carries the id of {id}, a card being looked at");
             Check(!ownerText.Contains("rngState", StringComparison.OrdinalIgnoreCase), "No generator state on the wire");
             // A wrong arrangement is refused by the engine behind the server; the right one is accepted.
-            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString(), 2, new WireGameCommand("arrangeTopCards", CardIds: ["0:hand", "1:top", "2:top"])));
-            Check(ErrorCode(await ReadLargeTypeAsync(sockets[0], "commandResult")) == "illegal_action", "Taking a card from the opponent's deck into the hand is refused");
+            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString("N"), 2, new WireGameCommand("arrangeTopCards", CardIds: ["0:hand", "1:top", "2:top"])));
+            Check(ErrorCode(await ReadTypeAsync(sockets[0], "commandResult")) == "illegal_action", "Taking a card from the opponent's deck into the hand is refused");
             // Discard the first card, send the second to the bottom, keep the third: the owner's top card becomes the third.
-            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString(), 2, new WireGameCommand("arrangeTopCards", CardIds: ["2:top", "0:discard", "1:bottom"])));
-            var reply = await ReadLargeTypeAsync(sockets[0], "commandResult"); Check(reply.GetProperty("accepted").GetBoolean(), reply.GetRawText());
-            for (var s = 0; s < 2; s++) latest[s] = await ReadLargeTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == 3);
+            await SendAsync(sockets[0], new CommandEnvelope("command", Guid.NewGuid().ToString("N"), 2, new WireGameCommand("arrangeTopCards", CardIds: ["2:top", "0:discard", "1:bottom"])));
+            var reply = await ReadTypeAsync(sockets[0], "commandResult"); Check(reply.GetProperty("accepted").GetBoolean(), reply.GetRawText());
+            for (var s = 0; s < 2; s++) latest[s] = await ReadTypeAsync(sockets[s], "state", state => state.GetProperty("sequence").GetInt64() == 3);
             Check(reference.Execute(new GameCommand("arrangeTopCards", 0, 2, CardIds: ["2:top", "0:discard", "1:bottom"])).Accepted, "The reference match accepts the same arrangement");
             Check(latest[0].GetProperty("view").GetProperty("pendingLook").ValueKind == JsonValueKind.Null, "The look is over");
             foreach (var seat in latest) Check(!seat.GetRawText().Contains("cardsremaining", StringComparison.OrdinalIgnoreCase), "No seat's look carries a stand-alone deck count");
@@ -482,7 +487,7 @@ static async Task LookSurvivesRestart()
         await using (var second = await TestServer.StartAsync(storage))
         {
             sockets = await Connect(second);
-            Check(latest[0].GetProperty("sequence").GetInt64() == 3 && latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(reference.GetView(0).Events, Protocol.Json), "The arrangement and its public events survive the restart");
+            Check(latest[0].GetProperty("sequence").GetInt64() == 3 && latest[0].GetProperty("view").GetProperty("events").GetRawText() == JsonSerializer.Serialize(reference.GetView(0).Events, Wire.Json), "The arrangement and its public events survive the restart");
             var ownerView = latest[1].GetProperty("view");
             Check(ownerView.GetProperty("events").EnumerateArray().Any(e => e.GetProperty("type").GetString() == "topCardsLooked" && e.GetProperty("message").GetString()!.Contains("Lion's Fate deck")), "The deck owner was told a look happened");
             foreach (var socket in sockets) socket.Dispose();
@@ -505,8 +510,7 @@ static Task GoldWire()
         Check(value is not null && !(property.PropertyType.IsValueType && Equals(value, Activator.CreateInstance(property.PropertyType))),
             $"The sample command leaves {property.Name} at its default, so this test would not notice it being dropped.");
     }
-    var json = JsonSerializer.Serialize(WireGameCommand.FromCore(command), Protocol.Json);
-    var bound = JsonSerializer.Deserialize<WireGameCommand>(json, Protocol.Json)!.BindToSeat(1, 9);
+    var bound = Wire.Cross(WireGameCommand.FromCore(command)).BindToSeat(1, 9);
     Check(JsonSerializer.Serialize(bound) == JsonSerializer.Serialize(command), "Every GameCommand field survives the wire and the seat binding.");
 
     var quote = new GoldQuote(3, GoldCostKind.Variable, "You choose", null, [new PaymentOption(["a"], 4, 3, 1)], 0, 6,
@@ -517,8 +521,7 @@ static Task GoldWire()
             new TargetSlotOption("honor", "If he is dishonorable: a player gains or loses 2 Honor", TargetSlotKinds.FollowUp, 0, 0, [], [], TargetSlotTimings.AtResolution, BranchCondition.TargetDishonorable, ["You gain 2 Honor", "Your opponent loses 2 Honor"])],
         NoTarget: true);
     var action = AvailableAction.FromCore(option);
-    var wire = JsonSerializer.Serialize(action, Protocol.Json);
-    var back = JsonSerializer.Deserialize<AvailableAction>(wire, Protocol.Json)!;
+    var back = Wire.Cross(action);
     Check(back.Gold is { Cost: 3, Kind: GoldCostKind.Variable, MinAmount: 0, MaxAmount: 6 } && back.Gold.PaymentsByAmount![3][0].SourceIds[0] == "a", "The Gold quote and its per-amount payments cross the wire.");
     Check(back.TargetGold!["t2"].Cost == 5 && back.TargetGold["t2"].Kind == GoldCostKind.Derived, "Per-target quotes cross the wire.");
     Check(back.Command!.GoldAmount == 4, "The chosen amount is part of the wire command.");
@@ -546,8 +549,8 @@ static async Task DesyncSoak()
             for (var seat = 0; seat < 2; seat++)
             {
                 var element = await ReadTypeAsync(sockets[seat], "state", state => state.GetProperty("sequence").GetInt64() >= sequence);
-                latest[seat] = element.Deserialize<StateMessage>(Protocol.Json) ?? throw new InvalidOperationException("Empty state message.");
-                var problem = tables[seat].Problem(latest[seat]!.Seals, latest[seat]!.Openings, element.GetProperty("view")); // issue #1717: every card shown in the whole match is proved
+                latest[seat] = element.Deserialize<StateMessage>(Wire.Json) ?? throw new InvalidOperationException("Empty state message.");
+                var problem = tables[seat].Problem(latest[seat]!.Seals, latest[seat]!.Openings, Wire.Node<MatchView>(element.GetProperty("view"))); // issue #1717: every card shown in the whole match is proved
                 Check(problem is null, $"Seat {seat} cannot accept the cards at {sequence}: {problem}");
             }
         }
@@ -560,9 +563,9 @@ static async Task DesyncSoak()
             for (var seat = 0; seat < 2; seat++)
             {
                 var wire = latest[seat]!;
-                Check(JsonSerializer.Serialize(wire.View, Protocol.Json) == engine.NamesOutside(JsonSerializer.Serialize(EventsOutside(engine, engine.GetView(seat)), Protocol.Json)), $"After {accepted} commands the view seat {seat} received differs from the authoritative engine's.");
+                Check(JsonSerializer.Serialize(wire.View, Wire.Json) == engine.NamesOutside(JsonSerializer.Serialize(EventsOutside(engine, engine.GetView(seat)), Wire.Json)), $"After {accepted} commands the view seat {seat} received differs from the authoritative engine's.");
                 var expectedActions = engine.QueryActions(seat).Select(AvailableAction.FromCore).ToArray();
-                Check(JsonSerializer.Serialize(wire.Actions, Protocol.Json) == engine.NamesOutside(JsonSerializer.Serialize(expectedActions, Protocol.Json)), $"After {accepted} commands the action list seat {seat} received differs from the authoritative engine's.");
+                Check(JsonSerializer.Serialize(wire.Actions, Wire.Json) == engine.NamesOutside(JsonSerializer.Serialize(expectedActions, Wire.Json)), $"After {accepted} commands the action list seat {seat} received differs from the authoritative engine's.");
             }
             checkpoints++;
         }
@@ -575,7 +578,7 @@ static async Task DesyncSoak()
             if (options.Length == 0) { seat = 1 - seat; options = latest[seat]!.Actions.Where(a => a.Enabled && a.Command is not null && a.Type != "concede").ToArray(); }
             Check(options.Length > 0, $"Neither seat had a legal action after {accepted} commands.");
             var choice = options[random.Next(options.Length)];
-            await SendAsync(sockets[seat], new CommandEnvelope("command", Guid.NewGuid().ToString(), latest[seat]!.View.Version, choice.Command!));
+            await SendAsync(sockets[seat], new CommandEnvelope("command", Guid.NewGuid().ToString("N"), latest[seat]!.View.Version, choice.Command!));
             var reply = await ReadTypeAsync(sockets[seat], "commandResult");
             if (!reply.GetProperty("accepted").GetBoolean()) { Check(++rejected <= 12, "The server refused too many actions it had listed as enabled."); continue; }
             accepted++;
@@ -603,41 +606,12 @@ static void VerifyPrivacy(JsonElement state, int playerId)
         "A player receives their own hand.");
 }
 
-static CommandEnvelope Envelope(string type, long version) => new("command", Guid.NewGuid().ToString(), version, new WireGameCommand(type));
+static CommandEnvelope Envelope(string type, long version) => new("command", Guid.NewGuid().ToString("N"), version, new WireGameCommand(type));
 static string? ErrorCode(JsonElement reply) => reply.GetProperty("error").GetProperty("code").GetString();
 static string NewStorage() => Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
 static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
-static Task SendAsync<T>(ClientWebSocket socket, T message) => socket.SendAsync(
-    JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json).AsMemory(), WebSocketMessageType.Text, true,
-    CancellationToken.None).AsTask();
-
-// ClientConnection.ReceiveAsync enforces the 32 KiB limit on what a CLIENT may send the server; server-to-client state messages
-// have no such cap (MatchSession accepts up to 4 MiB). A state that carries a whole deck viewer (issue #312) exceeds 32 KiB, so the
-// search test reads with the client's own limit instead.
-static async Task<JsonElement> ReadLargeTypeAsync(ClientWebSocket socket, string type, Func<JsonElement, bool>? predicate = null)
-{
-    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-    var buffer = new byte[16384];
-    while (true)
-    {
-        using var message = new MemoryStream();
-        WebSocketReceiveResult part;
-        do
-        {
-            part = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), timeout.Token);
-            if (part.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException("The socket closed before the expected message.");
-            message.Write(buffer, 0, part.Count);
-            if (message.Length > 4 * 1024 * 1024) throw new InvalidOperationException("Server snapshot exceeds the client's supported size.");
-        } while (!part.EndOfMessage);
-        using var document = JsonDocument.Parse(message.ToArray());
-        var value = document.RootElement;
-        if (value.GetProperty("type").GetString() == type && (predicate is null || predicate(value))) return value.Clone();
-    }
-}
-
-// Server-to-client snapshots routinely sit within a few hundred bytes of 32 KiB, so reading them with ClientConnection.ReceiveAsync (the limit on what a
-// CLIENT may send) made the integration checks flaky; every read uses the client-side reader that the search test already needs.
-static Task<JsonElement> ReadTypeAsync(ClientWebSocket socket, string type, Func<JsonElement, bool>? predicate = null) => ReadLargeTypeAsync(socket, type, predicate);
+static Task SendAsync(ClientWebSocket socket, object message) => Wire.Send(socket, message);
+static Task<JsonElement> ReadTypeAsync(ClientWebSocket socket, string type, Func<JsonElement, bool>? predicate = null) => Wire.Read(socket, type, predicate);
 
 sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : IAsyncDisposable
 {
@@ -664,8 +638,7 @@ sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : 
     {
         using var response = await Http.PostAsync(path, null);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<SeatReservation>(Protocol.Json)
-            ?? throw new InvalidOperationException("Missing reservation response.");
+        return await Wire.Body<SeatReservation>(response);
     }
     public Uri SocketUri(string code) => new UriBuilder(Http.BaseAddress!) { Scheme = "ws", Path = $"/rooms/{code}/play" }.Uri;
     public async Task<ClientWebSocket> ConnectAsync(SeatReservation reservation, bool hello = true)
@@ -674,8 +647,7 @@ sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : 
         socket.Options.SetRequestHeader("Authorization", "Bearer " + reservation.SeatToken);
         await socket.ConnectAsync(SocketUri(reservation.RoomCode), CancellationToken.None);
         if (hello)
-            await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new ClientHello("hello", Protocol.Version, Protocol.ContentVersion),
-                Protocol.Json).AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None);
+            await Wire.Send(socket, new ClientHello("hello", Protocol.Version, Protocol.ContentVersion));
         return socket;
     }
     public async ValueTask DisposeAsync()

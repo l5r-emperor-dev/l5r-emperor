@@ -1,0 +1,17 @@
+# What every online message takes, in bytes (OnlineTraffic.cs, issue #1718). Written by --record-online-traffic; a larger number here needs a reason in the pull request.
+# message	measured	average	95 of 100 are at most	largest
+ClientCommit	1	64	64	64
+ClientDeck	1	320	320	320
+ClientHello	1	64	64	64
+ClientLeave	1	64	64	64
+ClientRematch	1	64	64	64
+ClientReveal	1	64	64	64
+CommandEnvelope	948	68	128	192
+CommandReply	948	64	64	64
+DealMessage	1	384	384	384
+ErrorMessage	1	128	128	128
+RoomMessage	1	128	128	128
+SeatReservation	1	73	73	73
+ServerReport	1	94	94	94
+StateMessage, first	12	6806	7168	7168
+StateMessage, later	1896	464	2048	3072

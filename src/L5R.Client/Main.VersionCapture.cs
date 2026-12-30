@@ -47,7 +47,7 @@ public partial class Main
             await Until(() => Shows(behind) && Find(download) is null, "a newer game is told that the server is behind, and not to update"); Require(_session.Seat is null && !Shows(tooOld), "and has no seat either"); await Picture("3-server-too-old");
 
             _session.Version = mine;
-            MatchSession.HealthForTests = said => said.Replace($"\"protocolVersion\":{mine.Protocol}", $"\"protocolVersion\":{mine.Protocol + 1}", StringComparison.Ordinal);
+            MatchSession.HealthForTests = said => said with { Protocol = mine.Protocol + 1 };
             Press(enter); await Until(() => _session.Seat is not null && !_session.Busy, "an older game that is accepted opens a room");
             await bo.CreateOrJoin(url, _session.Seat!.RoomCode, deck: _onlineDeck!.Deck);
             await Until(() => _session.Snapshot is not null && !MenuVisible && Shows(update), "the match begins, and the notice says that there is an update");

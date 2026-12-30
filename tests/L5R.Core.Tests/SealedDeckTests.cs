@@ -29,16 +29,16 @@ internal static class SealedDeckTests
     {
         public readonly SealedTable Table = new(Room, player);
         private readonly HashSet<string> sent = [];
-        public JsonElement View; public DeckSeal[] Seals = []; public CardOpening[] Openings = [];
+        public WireNode View = WireObject.Empty; public DeckSeal[] Seals = []; public CardOpening[] Openings = [];
         public string Text = ""; public int FirstBytes, LaterBytes;
 
         public string? See(MatchEngine match)
         {
-            Text = match.NamesOutside(JsonSerializer.Serialize(match.GetView(player) with { Events = [] }, JsonSerializerOptions.Web));
-            View = JsonSerializer.Deserialize<JsonElement>(Text);
+            View = match.NamesOutside(OnlineMapper.Write(match.GetView(player) with { Events = [] }));
+            Text = JsonSerializer.Serialize(OnlineMapper.Read<MatchView>(View, strict: true), JsonSerializerOptions.Web);
             Seals = match.SealsFrom(Room, Table.SealCount);
             Openings = [.. DeckSealing.ShownCards(View).Select(c => c.Id).Distinct().Where(sent.Add).Select(id => match.OpeningOf(Room, id, player)).OfType<CardOpening>()];
-            var bytes = JsonSerializer.Serialize(new { Seals, Openings }, JsonSerializerOptions.Web).Length;
+            var bytes = OnlineCodec.Pack(new { Seals, Openings }).Length;
             if (FirstBytes == 0) FirstBytes = bytes; else LaterBytes += bytes;
             return Table.Problem(Seals, Openings, View);
         }
@@ -116,7 +116,7 @@ internal static class SealedDeckTests
             for (var tries = 0; tries < 20; tries++)
             {
                 var command = pool[random.Next(pool.Length)].Command!;
-                var named = JsonSerializer.Deserialize<GameCommand>(match.NamesInside(match.NamesOutside(JsonSerializer.Serialize(command))))!;
+                var named = OnlineMapper.Read<GameCommand>(match.NamesInside(match.NamesOutside(OnlineMapper.Write(command))), strict: true);
                 Eq(JsonSerializer.Serialize(named), JsonSerializer.Serialize(command), "a move means the same after its names went out and came back");
                 if (match.Execute(named).Accepted) break;
                 pool = options;
@@ -145,7 +145,7 @@ internal static class SealedDeckTests
         CardOpening Of(string id) => honest.Openings.Single(o => o.Card == id);
         void Caught(string what, string expected, DeckSeal[]? seals = null, Func<CardOpening, CardOpening>? change = null, Func<CardOpening, bool>? keep = null, string? view = null, string room = Room)
         {
-            var problem = new SealedTable(room, 0).Problem(seals ?? honest.Seals, [.. honest.Openings.Where(keep ?? (_ => true)).Select(change ?? (o => o))], view is null ? honest.View : JsonSerializer.Deserialize<JsonElement>(view));
+            var problem = new SealedTable(room, 0).Problem(seals ?? honest.Seals, [.. honest.Openings.Where(keep ?? (_ => true)).Select(change ?? (o => o))], view is null ? honest.View : OnlineMapper.Write(JsonSerializer.Deserialize<MatchView>(view, JsonSerializerOptions.Web)!));
             Check(problem?.Contains(expected, StringComparison.Ordinal) == true, $"{what}: {problem ?? "accepted"}");
         }
         var one = Of(hand[0]); var two = honest.Openings.First(o => o.Seal == one.Seal && o.Definition != one.Definition && o.Position is not null);

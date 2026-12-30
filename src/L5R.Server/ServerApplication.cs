@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.WebSockets;
 using System.Security.Authentication;
-using System.Text.Json;
 using System.Threading.RateLimiting;
 using Azure.Data.Tables;
 using Azure.Identity;
@@ -89,25 +88,24 @@ public static class ServerApplication
             catch (RoomException exception) when (!context.Response.HasStarted)
             {
                 context.Response.StatusCode = exception.StatusCode;
-                await context.Response.WriteAsJsonAsync(new ErrorMessage("error",
-                    new ServerError(exception.Code, exception.Message)), Protocol.Json);
+                await context.Response.Body.WriteAsync(OnlineCodec.Pack(new ErrorMessage("error", new ServerError(exception.Code, exception.Message)), words: 0)); // readable to any version
             }
         });
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20), KeepAliveTimeout = TimeSpan.FromSeconds(30) }); // issue #1394 (V5): a peer that vanishes without closing is dropped after 30 s of silence, not when TCP gives up
         app.UseRateLimiter();
 
-        app.MapGet("/health", () => Results.Json(new HealthReport("ok", versions.Protocol, versions.Content, versions.OldestProtocol, referee.Id,
-            BuildInfo.Current.Commit, BuildInfo.Current.LocalChanges, BuildInfo.Current.Date), Protocol.Json));
+        var report = new ServerReport(versions.Protocol, versions.OldestProtocol, versions.Content, referee.Id, BuildInfo.Current.Commit, BuildInfo.Current.LocalChanges, BuildInfo.Current.Date).ToBytes();
+        app.MapGet("/health", () => Results.Bytes(report));
         app.MapPost("/rooms", async (HttpContext context, RoomManager manager, string? scenario, CancellationToken cancellationToken) =>
         {
             RequireVersion(context, versions);
-            return Results.Json(await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)), Protocol.Json, statusCode: 201);
+            return Seat(context, await manager.CreateAsync(cancellationToken, scenario ?? "starter", DeviceId(context)));
         })
             .RequireRateLimiting("room-writes");
         app.MapPost("/rooms/{code}/join", async (HttpContext context, string code, RoomManager manager, CancellationToken cancellationToken) =>
         {
             RequireVersion(context, versions);
-            return Results.Json(await manager.JoinAsync(code, cancellationToken, DeviceId(context)), Protocol.Json, statusCode: 201);
+            return Seat(context, await manager.JoinAsync(code, cancellationToken, DeviceId(context)));
         })
             .RequireRateLimiting("room-writes");
         app.MapGet("/rooms/{code}/play", (HttpContext context, string code, RoomManager manager, ILogger<RoomManager> logger)
@@ -117,10 +115,10 @@ public static class ServerApplication
         return app;
     }
 
-    private static string? TypeOf(byte[] message)
+    private static IResult Seat(HttpContext context, SeatReservation seat)
     {
-        using var json = JsonDocument.Parse(message);
-        return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
+        context.Response.StatusCode = 201;
+        return Results.Bytes(OnlineCodec.Pack(seat, OnlineWords.CountFor(OnlineVersion.FirstCompact)));
     }
 
     /// <summary>Issue #1764: refuses a game that cannot play here before it takes a seat. A game that does not say its version is older than the oldest accepted. Those games show the server's own
@@ -163,10 +161,9 @@ public static class ServerApplication
             using (var helloTimeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted))
             {
                 helloTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-                var bytes = await ClientConnection.ReceiveAsync(socket, helloTimeout.Token);
-                if (bytes is null) return;
-                var hello = JsonSerializer.Deserialize<ClientHello>(bytes, Protocol.Json);
-                if (hello is null || hello.Type != "hello")
+                if (await connection.ReceiveAsync(helloTimeout.Token) is not { } first) return;
+                var hello = OnlineMapper.Read<ClientHello>(first, strict: true);
+                if (hello.Type != "hello")
                 {
                     await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_hello", "A valid hello message is required.")));
                     return;
@@ -177,6 +174,7 @@ public static class ServerApplication
                     await connection.SendAsync(new ErrorMessage("error", new ServerError(OnlineVersion.Code(fit), OnlineVersion.Message(fit))));
                     return;
                 }
+                connection.Speaks(hello.ProtocolVersion, hello.Catalogue);
                 connection.EventDeltas = hello.EventDeltas;
                 connection.PlayerName = RoomManager.CleanName(hello.PlayerName);
             }
@@ -185,14 +183,14 @@ public static class ServerApplication
             await manager.AttachAsync(seat, connection, context.RequestAborted);
             while (socket.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
             {
-                var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);
-                if (bytes is null) break;
+                if (await connection.ReceiveAsync(context.RequestAborted) is not { } message) break;
                 if (rate.Exceeded()) throw new RoomException("too_many_messages", "This connection sent too many messages. Reconnect to continue.", 429);
-                CommandEnvelope? envelope;
+                CommandEnvelope envelope;
                 try
                 {
-                    T Read<T>() => JsonSerializer.Deserialize<T>(bytes, Protocol.Json) ?? throw new JsonException();
-                    switch (TypeOf(bytes))
+                    T Read<T>() => OnlineMapper.Read<T>(message, strict: true) ?? throw new InvalidDataException();
+                    var type = (message["type"] as WireText)?.Text;
+                    switch (type)
                     {
                         case "commit": await manager.CommitAsync(seat, connection, Read<ClientCommit>(), context.RequestAborted); continue;
                         case "reveal": await manager.RevealAsync(seat, connection, Read<ClientReveal>(), context.RequestAborted); continue;
@@ -200,32 +198,27 @@ public static class ServerApplication
                         case "deck" or "rematch":
                             try
                             {
-                                if (TypeOf(bytes) == "deck") await manager.ChooseDeckAsync(seat, connection, Read<ClientDeck>(), context.RequestAborted);
+                                if (type == "deck") await manager.ChooseDeckAsync(seat, connection, Read<ClientDeck>(), context.RequestAborted);
                                 else await manager.RematchAsync(seat, connection, Read<ClientRematch>(), context.RequestAborted);
                             }
                             // The player can choose again, so the connection stays.
                             catch (RoomException refused) when (refused.StatusCode is 400 or 503) { await connection.SendAsync(new ErrorMessage("error", new ServerError(refused.Code, refused.Message))); }
                             continue;
                     }
-                    envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json);
+                    envelope = Read<CommandEnvelope>();
                 }
-                catch (JsonException)
+                catch (InvalidDataException)
                 {
-                    await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_json",
+                    await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_message",
                         "Expected a command envelope; unknown fields, including playerId, are rejected.")));
-                    continue;
-                }
-                if (envelope is null)
-                {
-                    await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_json", "Expected a JSON object.")));
                     continue;
                 }
                 await manager.SubmitAsync(seat, connection, envelope, context.RequestAborted);
             }
         }
-        catch (JsonException)
+        catch (InvalidDataException)
         {
-            await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_hello", "A valid hello message is required.")));
+            await connection.SendAsync(new ErrorMessage("error", new ServerError(attached ? "invalid_message" : "invalid_hello", attached ? "That message could not be read." : "A valid hello message is required.")));
         }
         catch (RoomException exception)
         {

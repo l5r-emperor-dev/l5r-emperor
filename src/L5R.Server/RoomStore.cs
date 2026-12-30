@@ -1,4 +1,4 @@
-using System.Text.Json;
+using L5R.Core;
 
 namespace L5R.Server;
 
@@ -19,10 +19,10 @@ public sealed class RoomStore : IRoomStore
     {
         SweepStaleTemporaries();
         var result = new List<PersistedRoom>();
-        foreach (var path in Directory.EnumerateFiles(directory, "*.room.json").ToArray())
+        foreach (var path in Directory.EnumerateFiles(directory, "*.room").ToArray())
         {
             try { result.Add(await ReadAsync(path, cancellationToken)); }
-            catch (Exception e) when (e is JsonException or InvalidDataException or NotSupportedException)
+            catch (Exception e) when (e is InvalidDataException or NotSupportedException)
             {
                 SetAside(path);
                 unreadable?.Invoke(Path.GetFileName(path), e);
@@ -33,12 +33,9 @@ public sealed class RoomStore : IRoomStore
 
     private static async Task<PersistedRoom> ReadAsync(string path, CancellationToken cancellationToken)
     {
-        PersistedRoom? room;
-        await using (var stream = File.OpenRead(path))
-            room = await JsonSerializer.DeserializeAsync<PersistedRoom>(stream, Protocol.Json, cancellationToken);
-        if (room is null) throw new InvalidDataException($"Empty room journal: {Path.GetFileName(path)}");
-        if (room.StorageVersion != 1 || !RoomManager.IsValidCode(room.RoomCode)
-            || Path.GetFileName(path) != room.RoomCode + ".room.json")
+        var room = OnlineCodec.Unpack<PersistedRoom>(await File.ReadAllBytesAsync(path, cancellationToken));
+        if (room.StorageVersion != PersistedRoom.Format || !RoomManager.IsValidCode(room.RoomCode)
+            || Path.GetFileName(path) != room.RoomCode + ".room")
             throw new InvalidDataException($"Unsupported or invalid room journal: {Path.GetFileName(path)}");
         return room;
     }
@@ -47,7 +44,7 @@ public sealed class RoomStore : IRoomStore
     public async Task<PersistedRoom?> LoadAsync(string code, CancellationToken cancellationToken = default)
     {
         if (!RoomManager.IsValidCode(code)) throw new InvalidDataException("Invalid room code.");
-        var path = Path.Combine(directory, code + ".room.json");
+        var path = Path.Combine(directory, code + ".room");
         return File.Exists(path) ? await ReadAsync(path, cancellationToken) : null;
     }
     public Task DeleteAsync(string code) { Delete(code); return Task.CompletedTask; }
@@ -56,7 +53,7 @@ public sealed class RoomStore : IRoomStore
     /// <summary>Renames a room's journal to <c>.bad</c> so it is kept for inspection but never read again.</summary>
     public void SetAside(string codeOrPath)
     {
-        var path = codeOrPath.EndsWith(".room.json", StringComparison.Ordinal) ? codeOrPath : Path.Combine(directory, codeOrPath + ".room.json");
+        var path = codeOrPath.EndsWith(".room", StringComparison.Ordinal) ? codeOrPath : Path.Combine(directory, codeOrPath + ".room");
         if (File.Exists(path)) File.Move(path, path + ".bad", overwrite: true);
     }
 
@@ -64,27 +61,27 @@ public sealed class RoomStore : IRoomStore
     public void Delete(string code)
     {
         if (!RoomManager.IsValidCode(code)) throw new InvalidDataException("Invalid room code.");
-        var path = Path.Combine(directory, code + ".room.json");
+        var path = Path.Combine(directory, code + ".room");
         if (File.Exists(path)) File.Delete(path);
     }
 
     /// <summary>When the room's journal was last written: its creation, a join, or an accepted command.</summary>
     public DateTimeOffset? LastWritten(string code)
     {
-        var path = Path.Combine(directory, code + ".room.json");
+        var path = Path.Combine(directory, code + ".room");
         return File.Exists(path) ? new DateTimeOffset(File.GetLastWriteTimeUtc(path), TimeSpan.Zero) : null;
     }
 
     private void SweepStaleTemporaries()
     {
-        foreach (var file in Directory.EnumerateFiles(directory, "*.room.json.*.tmp").ToArray())
+        foreach (var file in Directory.EnumerateFiles(directory, "*.room.*.tmp").ToArray())
             if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromHours(1)) { try { File.Delete(file); } catch (IOException) { } }
     }
 
     public async Task SaveAsync(PersistedRoom room, CancellationToken cancellationToken = default)
     {
         if (!RoomManager.IsValidCode(room.RoomCode)) throw new InvalidDataException("Invalid room code.");
-        var destination = Path.Combine(directory, room.RoomCode + ".room.json");
+        var destination = Path.Combine(directory, room.RoomCode + ".room");
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -98,7 +95,7 @@ public sealed class RoomStore : IRoomStore
             if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
             await using (var stream = new FileStream(temporary, options))
             {
-                await JsonSerializer.SerializeAsync(stream, room, Protocol.Json, cancellationToken);
+                await stream.WriteAsync(OnlineCodec.Pack(room), cancellationToken);
                 await stream.FlushAsync(cancellationToken);
                 stream.Flush(flushToDisk: true);
             }

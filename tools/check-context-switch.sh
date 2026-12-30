@@ -19,7 +19,7 @@ trap 'kill $server ${game:-} 2>/dev/null || true' EXIT
 port=""
 for _ in $(seq 1 60); do port=$(sed -n 's|.*Now listening on: http://127.0.0.1:\([0-9]*\).*|\1|p' "$out/server.log" | head -1); [ -n "$port" ] && break; sleep .5; done
 [ -n "$port" ] || { cat "$out/server.log"; echo "The server did not report a port."; exit 1; }
-curl -fs "http://127.0.0.1:$port/health" | grep -q contentVersion || { echo "Port $port is not this check's server."; exit 1; }
+curl -fs "http://127.0.0.1:$port/health" | grep -qa emperor-lion-crane || { echo "Port $port is not this check's server."; exit 1; }
 
 run() { # name seed steps [probe args]
   local name=$1 seed=$2 steps=$3; shift 3

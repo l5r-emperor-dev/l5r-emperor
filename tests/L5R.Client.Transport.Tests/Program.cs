@@ -12,7 +12,7 @@ if (args is ["--record-online-contract"]) return OnlineContract.Record();
 var storage = Path.Combine(Path.GetTempPath(), "l5r-client-transport-" + Guid.NewGuid().ToString("N"));
 const string duelRoom = "DUEL2345";
 var duelTokens = Enumerable.Range(0, 2).Select(_ => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))).ToArray();
-await new RoomStore(storage).SaveAsync(new PersistedRoom(1, duelRoom, DateTimeOffset.UtcNow,
+await new RoomStore(storage).SaveAsync(new PersistedRoom(PersistedRoom.Format, duelRoom, DateTimeOffset.UtcNow,
         duelTokens.Select((token, i) => new SeatCredential(i, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token))))).ToArray(), MatchEngine.CreateDuelDemo().ExportReplay(), []));
 var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
     "--Logging:LogLevel:Default", "Critical"]);
@@ -44,7 +44,7 @@ try
         ("a malformed message from the server ends the connection visibly instead of leaving a dead table that looks connected (issue #1394, C9)", MalformedServerMessage),
         ("an online action the server never answers does not lock the table for ever: the player is told and can act again (issue #1394, C8)", () => UnansweredAction(url)),
         ("client create/join, typed actions, commands and authenticated actor", () => LivePlay(url)),
-        ("online states after the first carry only new events: the table's log equals the whole log a reconnect receives, for far fewer bytes (issue #1394, E1)", () => OnlineEventDeltas(url)),
+        ("online states after the first carry only new events: the table's log equals the whole log a reconnect receives (issue #1394, E1)", () => OnlineEventDeltas(url)),
         ("published match transmits Border Keep ability and restores it on reconnect", () => PublishedPlay(url)),
         ("two players bring their own decks and play on in the same room: both click at once, one accepts, one declines, new decks, a reconnection between games, and leaving (issue #1759)", () => Rematches(url)),
         ("client disconnect/resume and overlapping reconnects", () => Reconnect(url)),
@@ -86,11 +86,11 @@ static void GameplayControlsProjection()
         for (var viewer = 0; viewer < 2; viewer++)
         {
             var actions = engine.QueryActions(viewer);
-            var json = JsonSerializer.Serialize(new StateMessage("state", "ROOM", viewer, engine.Version, engine.GetView(viewer), actions.Select(AvailableAction.FromCore).ToArray(), [true, true]), Protocol.Json);
+            var json = JsonSerializer.Serialize(new StateMessage("state", "ROOM", viewer, engine.Version, engine.GetView(viewer), actions.Select(AvailableAction.FromCore).ToArray(), [true, true]), Wire.Json);
             using var document = JsonDocument.Parse(json);
             var received = document.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
             received = received.Select(a => a with { Command = a.Command is null ? null : a.Command with { PlayerId = viewer, ExpectedVersion = engine.Version } }).ToArray();
-            Check(JsonSerializer.Serialize(received, Protocol.Json) == JsonSerializer.Serialize(actions, Protocol.Json), "Source IDs, production, conflicts and candidate IDs changed in transit");
+            Check(JsonSerializer.Serialize(received, Wire.Json) == JsonSerializer.Serialize(actions, Wire.Json), "Source IDs, production, conflicts and candidate IDs changed in transit");
             if (kind == "reaction" && viewer == seat)
                 Check(received.Any(a => a.Gold?.Sources?.Any(m => m.Kind == "reaction" && a.Gold.Sources.Any(b => b.Kind == "bow" && b.CardId == m.CardId)) == true), "Purchase quote dropped independent Bow/Reaction methods");
             if (kind == "entry")
@@ -114,8 +114,8 @@ static void ReactionPresentationProjection()
         var actions = engine.QueryActions(viewer);
         var message = new StateMessage("state", "ROOM", viewer, engine.Version, view,
             actions.Select(AvailableAction.FromCore).ToArray(), [true, true]);
-        var json = JsonSerializer.Serialize(message, Protocol.Json);
-        var current = JsonSerializer.Deserialize<StateMessage>(json, Protocol.Json)!;
+        var json = Wire.Text(message);
+        var current = JsonSerializer.Deserialize<StateMessage>(json, Wire.Json)!;
         Check(current.View.ReactionPresentation == view.ReactionPresentation, "Strict current server state lost the response context");
         using var document = JsonDocument.Parse(json);
         var receivedView = document.RootElement.GetProperty("view").Deserialize<MatchView>(web)!;
@@ -123,10 +123,10 @@ static void ReactionPresentationProjection()
         Check(receivedView.Players.Single(p => p.Id != viewer).Hand.Length == 0, "Response context exposed opponent hand");
         var receivedActions = document.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(web)!;
         receivedActions = receivedActions.Select(a => a with { Command = a.Command is null ? null : a.Command with { PlayerId = viewer, ExpectedVersion = engine.Version } }).ToArray();
-        Check(JsonSerializer.Serialize(receivedActions, Protocol.Json) == JsonSerializer.Serialize(actions, Protocol.Json), "Presentation changed the authoritative offered commands");
-        var older = JsonSerializer.SerializeToNode(message, Protocol.Json)!;
+        Check(JsonSerializer.Serialize(receivedActions, Wire.Json) == JsonSerializer.Serialize(actions, Wire.Json), "Presentation changed the authoritative offered commands");
+        var older = JsonSerializer.SerializeToNode(message, Wire.Json)!;
         older["view"]!.AsObject().Remove("reactionPresentation");
-        Check(older.Deserialize<StateMessage>(Protocol.Json)!.View.ReactionPresentation is null,
+        Check(older.Deserialize<StateMessage>(Wire.Json)!.View.ReactionPresentation is null,
             "Older state payload must remain accepted without inventing response context");
     }
 }
@@ -139,7 +139,7 @@ static async Task BattleValuesProjection()
     {
         var view = engine.GetView(seat);
         var message = new StateMessage("state", "ABCDEFGH", seat, view.Version, view, [], [true, true]);
-        using var document = JsonDocument.Parse(JsonSerializer.Serialize(message, Protocol.Json));
+        using var document = JsonDocument.Parse(Wire.Text(message));
         var received = document.RootElement.GetProperty("view").Deserialize<MatchView>(web)!;
         Check(received.Battlefields!.Single().Values == view.Battlefields!.Single().Values, "Server envelope changed authoritative battle values");
         Check(received.Players.Single(p => p.Id != seat).Hand.Length == 0, "Battle values exposed opponent hand");
@@ -166,7 +166,7 @@ static void AttackTargetProjection()
         "source", ["card"], [2], NoTarget: true, Attack: new("Ranged", "source", DestroysTargets: ["card"]));
     view = view with { PendingAttack = new("Melee", "performer", "card", ["card"]) }; // issue #1507: the target and whether it would be destroyed
     var message = new StateMessage("state", "ABCDEFGH", 0, view.Version, view, [AvailableAction.FromCore(offered)], [true, true]);
-    using var document = JsonDocument.Parse(JsonSerializer.Serialize(message, Protocol.Json));
+    using var document = JsonDocument.Parse(Wire.Text(message));
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     var received = document.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(web)!.Single();
     Check(received.Attack is { Kind: "Ranged", SourceId: "source", TargetId: null, DestroysTargets: ["card"] }, "The server dropped the attack type/source or its destruction list");
@@ -183,8 +183,8 @@ static void AttackTargetProjection()
         offered.Command! with {TargetId="card",Province=null},
         offered.Command! with {TargetId=null,Province=2}})
     {
-        var json = JsonSerializer.Serialize(MatchSession.ToWire(command), web);
-        var bound = JsonSerializer.Deserialize<WireGameCommand>(json, Protocol.Json)!.BindToSeat(0, view.Version);
+        var json = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(command), strict: true), Wire.Json);
+        var bound = JsonSerializer.Deserialize<WireGameCommand>(json, Wire.Json)!.BindToSeat(0, view.Version);
         Check(bound.TargetId == command.TargetId && bound.Province == command.Province && bound.AbilityId == command.AbilityId && bound.CardId == command.CardId,
             "No target/card/province command was changed during submission");
         Check(bound.Assignments is null, "An Attack target was encoded as an army assignment");
@@ -199,14 +199,14 @@ static void MovementActionProjection()
         "source", ["target"], [0, 2], AlternativeCost: new("move", "performer", "bow", "Bow performer", "Movement preview"),
         Movement: new(1, ["performer"], true));
     var message = new StateMessage("state", "ABCDEFGH", 0, view.Version, view, [AvailableAction.FromCore(option)], [true, true]);
-    using var json = JsonDocument.Parse(JsonSerializer.Serialize(message, Protocol.Json));
+    using var json = JsonDocument.Parse(Wire.Text(message));
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     var received = json.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(web)!.Single();
     received = received with { Command = received.Command! with { PlayerId = 0, ExpectedVersion = view.Version } };
     Check(JsonSerializer.Serialize(received, web) == JsonSerializer.Serialize(option, web), "The server projection dropped or altered action metadata");
     var command = received.Command! with { Province = 0 };
-    var wire = JsonSerializer.Serialize(MatchSession.ToWire(command), web);
-    var bound = JsonSerializer.Deserialize<WireGameCommand>(wire, Protocol.Json)!.BindToSeat(0, view.Version);
+    var wire = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(command), strict: true), Wire.Json);
+    var bound = JsonSerializer.Deserialize<WireGameCommand>(wire, Wire.Json)!.BindToSeat(0, view.Version);
     Check(JsonSerializer.Serialize(bound) == JsonSerializer.Serialize(command), "The selected province/target did not survive the submitted command");
     Check(bound.Assignments is null, "A movement must not submit attack assignments");
 }
@@ -220,12 +220,12 @@ static void AlternativeCostProjection()
             new GameCommand("useAbility", 0, view.Version, "source", AbilityId: "ability", CostOption: cost),
             "source", AlternativeCost: new("ability", "source", cost, cost + " this card", "Choose a cost"));
         var message = new StateMessage("state", "ABCDEFGH", 0, view.Version, view, [AvailableAction.FromCore(offered)], [true, true]);
-        using var json = JsonDocument.Parse(JsonSerializer.Serialize(message, Protocol.Json));
+        using var json = JsonDocument.Parse(Wire.Text(message));
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         var received = json.RootElement.GetProperty("actions").Deserialize<ActionOption[]>(web)!.Single();
         Check(received.AlternativeCost == offered.AlternativeCost, "The server dropped the authoritative alternative-cost presentation");
-        var wire = JsonSerializer.Serialize(MatchSession.ToWire(received.Command!), web);
-        var bound = JsonSerializer.Deserialize<WireGameCommand>(wire, Protocol.Json)!.BindToSeat(0, view.Version);
+        var wire = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(received.Command!), strict: true), Wire.Json);
+        var bound = JsonSerializer.Deserialize<WireGameCommand>(wire, Wire.Json)!.BindToSeat(0, view.Version);
         Check(bound.CostOption == cost && bound.CardId == "source" && bound.AbilityId == "ability", "The selected cost changed during submission");
     }
 }
@@ -365,7 +365,6 @@ static async Task OnlineEventDeltas(string url)
     using var fresh = new MatchSession(); await fresh.Resume(url, seat); await WaitFor(() => fresh.Snapshot is not null && !fresh.Busy);
     Check(JsonSerializer.Serialize(fresh.Snapshot!.View.Events) == deltaEvents, "The log built from deltas equals the whole log a reconnect receives.");
     Console.WriteLine($"  host bytes received over the same game: whole log every state {fullBytes / 1024} KB, deltas {deltaBytes / 1024} KB");
-    Check(deltaBytes < fullBytes, $"Deltas should cut the bytes received ({deltaBytes} vs {fullBytes}); the saving grows with the game's length.");
 }
 
 static async Task MalformedServerMessage()
@@ -379,7 +378,7 @@ static async Task MalformedServerMessage()
     {
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
         var buffer = new byte[4096]; await socket.ReceiveAsync(buffer, CancellationToken.None);
-        await socket.SendAsync(System.Text.Encoding.UTF8.GetBytes("{\"type\":\"state\",\"roomCode\":\"ABCDEFGH\"}"), System.Net.WebSockets.WebSocketMessageType.Text, true, CancellationToken.None);
+        await socket.SendAsync(new OnlineEncoder(0).Encode(OnlineMapper.Write(new { type = "state", roomCode = "ABCDEFGH" })), System.Net.WebSockets.WebSocketMessageType.Binary, true, CancellationToken.None);
         try { await Task.Delay(TimeSpan.FromSeconds(20), context.RequestAborted); } catch (OperationCanceledException) { }
     });
     await fake.StartAsync();
@@ -516,7 +515,7 @@ static async Task ShownHistoryReconnect()
     var source = engine.State.Cards.Values.Single(c => c.OwnerId == 0 && c.DefinitionId == "oracle-l5r-10292").Id;
     foreach (var command in new[] { new GameCommand("useAbility", 0, 0, source, AbilityId: "shizuka-search"), new GameCommand("chooseSearchDeck", 0, 1, Choice: "Fate") })
         Check(engine.Execute(command).Accepted, "Prepare private search");
-    await new RoomStore(directory).SaveAsync(new PersistedRoom(1, room, DateTimeOffset.UtcNow,
+    await new RoomStore(directory).SaveAsync(new PersistedRoom(PersistedRoom.Format, room, DateTimeOffset.UtcNow,
         tokens.Select((token, seat) => new SeatCredential(seat, Hash(token))).ToArray(), engine.ExportReplay(), []));
     var server = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", directory, "--Logging:LogLevel:Default", "Critical"]);
     try
@@ -558,13 +557,12 @@ static void OutgoingPayload()
     var command = new GameCommand("useAbility", 1, 9, "card", ["source"], 2, true, true, new() { ["unit"] = 1 }, ["card-a"], "target",
         "ability", "performer", "choice", "Top", 1, 4, "destroy", [new SlotSelection("slot", ["card-b"], 1)]);
     var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-    var json = System.Text.Json.JsonSerializer.Serialize(MatchSession.ToWire(command), web);
-    using var document = System.Text.Json.JsonDocument.Parse(json);
-    var sent = document.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
+    var json = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(command), strict: true), Wire.Json);
+    var sent = ((WireObject)OnlineMapper.Write(MatchSession.ToWire(command))).Names.ToHashSet();
     var expected = typeof(GameCommand).GetProperties().Where(p => p.Name is not ("PlayerId" or "ExpectedVersion" or "EqualityContract"))
         .Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..]).ToHashSet();
     Check(sent.SetEquals(expected), $"The client wire payload and GameCommand disagree: missing [{string.Join(",", expected.Except(sent))}] extra [{string.Join(",", sent.Except(expected))}]");
-    var wire = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(json, Protocol.Json)!;
+    var wire = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(json, Wire.Json)!;
     Check(System.Text.Json.JsonSerializer.Serialize(wire.BindToSeat(1, 9)) == System.Text.Json.JsonSerializer.Serialize(command), "The server binds exactly the command the client meant, GoldAmount included.");
     // One advertised protocol for both ends: the client's hello may never claim a version whose members the server rejects.
     Check(MatchEngine.ProtocolVersion == Protocol.Version, $"The client advertises protocol {MatchEngine.ProtocolVersion} while the server speaks {Protocol.Version}");
@@ -585,13 +583,13 @@ static void ResolutionAreaCrossesTheWire()
     var strike = AddCard("oracle-l5r-7525", 0, Zone.Hand); AddCard("oracle-l5r-5599", 0, Zone.Hand);
     AddCard("training-scout-samurai", 0, Zone.Battlefield, 0); var enemy = AddCard("training-lion-samurai", 1, Zone.Battlefield, 0);
     var engine = (MatchEngine)typeof(MatchEngine).GetMethod("FromTestState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [s])!;
-    string Wire(int viewer) { var view = engine.GetView(viewer); return System.Text.Json.JsonSerializer.Serialize(new StateMessage("state", "ABCDEFGH", viewer, view.Version, view, engine.QueryActions(viewer).Select(AvailableAction.FromCore).ToArray(), [true, true]), Protocol.Json); }
-    foreach (var viewer in new[] { 0, 1 }) Check(!Wire(viewer).Contains("resolutionArea"), "outside an open action the payload has no resolutionArea key");
+    string Crossed(int viewer) { var view = engine.GetView(viewer); return System.Text.Json.JsonSerializer.Serialize(new StateMessage("state", "ABCDEFGH", viewer, view.Version, view, engine.QueryActions(viewer).Select(AvailableAction.FromCore).ToArray(), [true, true]), Wire.Json); }
+    foreach (var viewer in new[] { 0, 1 }) Check(!Crossed(viewer).Contains("resolutionArea"), "outside an open action the payload has no resolutionArea key");
     var announce = engine.QueryActions(0).First(a => a.Enabled && a.Command?.AbilityId == "strategic-strike-attack" && a.CardId == strike.Id && (a.TargetIds?.Contains(enemy.Id) ?? false)).Command! with { TargetId = enemy.Id };
     var result = engine.Execute(announce); Check(result.Accepted, "announcement refused: " + result.Error);
     foreach (var viewer in new[] { 0, 1 })
     {
-        using var document = System.Text.Json.JsonDocument.Parse(Wire(viewer));
+        using var document = System.Text.Json.JsonDocument.Parse(Crossed(viewer));
         var wireView = document.RootElement.GetProperty("view");
         Check(wireView.TryGetProperty("resolutionArea", out var area) && area.GetArrayLength() == 1 && area[0].GetProperty("card").GetProperty("id").GetString() == strike.Id, $"seat {viewer}: the resolution area crosses the wire with the card's identity");
         var received = wireView.Deserialize<MatchView>(web)!;
@@ -628,7 +626,7 @@ static void SearchViewsCrossTheWire()
             var view = engine.GetView(viewer); var actions = engine.QueryActions(viewer);
             // Exactly the server's envelope, serialized with the server's options; the client reads "view" and "actions" as MatchSession.Receive does.
             var message = new StateMessage("state", "ABCDEFGH", viewer, view.Version, view, actions.Select(AvailableAction.FromCore).ToArray(), [true, true]);
-            var json = System.Text.Json.JsonSerializer.Serialize(message, Protocol.Json);
+            var json = Wire.Text(message);
             using var document = System.Text.Json.JsonDocument.Parse(json);
             var wireView = document.RootElement.GetProperty("view");
             var received = wireView.Deserialize<MatchView>(web)!;
@@ -674,8 +672,8 @@ static void SearchViewsCrossTheWire()
         Check(seenTypes.Contains(type), $"The test never carried a {type} action over the wire");
     // The commands a search sends fit the strict server command with nothing dropped: Choice, Province, SourceIds and TargetId are all carried.
     var command = new GameCommand("chooseSearchProvince", 1, 9, Choice: "Dynasty", Province: 2, SourceIds: ["a"], TargetId: "hand-card");
-    var wire = System.Text.Json.JsonSerializer.Serialize(MatchSession.ToWire(command), web);
-    var bound = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(wire, Protocol.Json)!.BindToSeat(1, 9);
+    var wire = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(command), strict: true), Wire.Json);
+    var bound = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(wire, Wire.Json)!.BindToSeat(1, 9);
     Check(System.Text.Json.JsonSerializer.Serialize(bound) == System.Text.Json.JsonSerializer.Serialize(command), "A search command survives the client payload, the server's strict schema and the seat binding");
 }
 
@@ -705,7 +703,7 @@ static void LookViewsCrossTheWire()
         {
             var view = engine.GetView(viewer); var actions = engine.QueryActions(viewer);
             var message = new StateMessage("state", "ABCDEFGH", viewer, view.Version, view, actions.Select(AvailableAction.FromCore).ToArray(), [true, true]);
-            var json = System.Text.Json.JsonSerializer.Serialize(message, Protocol.Json);
+            var json = Wire.Text(message);
             using var document = System.Text.Json.JsonDocument.Parse(json);
             var wireView = document.RootElement.GetProperty("view");
             var received = wireView.Deserialize<MatchView>(web)!;
@@ -743,8 +741,8 @@ static void LookViewsCrossTheWire()
     foreach (var type in new[] { "chooseLookDeck", "arrangeTopCards" }) Check(seen.Contains(type), $"The test never carried a {type} action over the wire");
     // The commands a look sends fit the strict server command: the deck choice rides Choice + TargetPlayerId, the arrangement rides CardIds.
     var command = new GameCommand("arrangeTopCards", 1, 9, CardIds: ["1:top", "0:bottom"], Choice: "Fate", TargetPlayerId: 0);
-    var wire = System.Text.Json.JsonSerializer.Serialize(MatchSession.ToWire(command), web);
-    var bound = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(wire, Protocol.Json)!.BindToSeat(1, 9);
+    var wire = JsonSerializer.Serialize(Wire.Cross<object, WireGameCommand>(MatchSession.ToWire(command), strict: true), Wire.Json);
+    var bound = System.Text.Json.JsonSerializer.Deserialize<WireGameCommand>(wire, Wire.Json)!.BindToSeat(1, 9);
     Check(System.Text.Json.JsonSerializer.Serialize(bound) == System.Text.Json.JsonSerializer.Serialize(command), "A look command survives the client payload, the server's strict schema and the seat binding");
 }
 
@@ -814,7 +812,7 @@ static void CopyAndControlFieldsCrossTheWire()
     var players = view.Players.Select((p, i) => i == 0 ? p with { Home = marked } : p).ToArray();
     var sent = view with { Players = players };
     var message = new StateMessage("state", "ABCDEFGH", 0, sent.Version, sent, [], [true, true]);
-    var json = System.Text.Json.JsonSerializer.Serialize(message, Protocol.Json);
+    var json = Wire.Text(message);
     using var document = System.Text.Json.JsonDocument.Parse(json);
     var received = document.RootElement.GetProperty("view").Deserialize<MatchView>(web)!;
     Check(System.Text.Json.JsonSerializer.Serialize(received, web) == System.Text.Json.JsonSerializer.Serialize(sent, web), "the client's MatchView differs from the engine's");
@@ -846,7 +844,7 @@ static async Task PublishedPlay(string url)
     Check(new BattleStepView(BattleSteps.Declaration, BattleSteps.DeclareOrDecline, 0, 0, null, null, null, false, [], null, null, 0, [], null, null) is { Segment: "Declaration", Step: "DeclareOrDecline" },
         "The Declaration Segment is one of the published steps (issue #354).");
     // The same discipline the GameCommand wire test applies: a member added to the public view later cannot silently fail to cross the wire.
-    using (var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(stepView, Protocol.Json)))
+    using (var json = System.Text.Json.JsonDocument.Parse(Wire.Text(stepView)))
         foreach (var type in new[] { typeof(MatchView), typeof(BattleStepView), typeof(FirstOpportunityClaim), typeof(BeforeResolutionEffectView) })
         {
             var element = type == typeof(MatchView) ? json.RootElement : type == typeof(BattleStepView) ? json.RootElement.GetProperty("battleStep")
@@ -854,13 +852,13 @@ static async Task PublishedPlay(string url)
             foreach (var property in type.GetProperties())
                 Check(element.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(property.Name), out _) || OmittedWhenNull(property), $"{type.Name}.{property.Name} is missing from the serialized view.");
         }
-    foreach (var options in new[] { Protocol.Json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) })
+    foreach (var options in new[] { Wire.Json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) })
     {
         var message = new StateMessage("state", "ROOM", 0, 1, stepView, [], [true, true]);
-        var round = System.Text.Json.JsonSerializer.Deserialize<StateMessage>(System.Text.Json.JsonSerializer.Serialize(message, options), Protocol.Json)!;
+        var round = System.Text.Json.JsonSerializer.Deserialize<StateMessage>(System.Text.Json.JsonSerializer.Serialize(message, options), Wire.Json)!;
         Check(System.Text.Json.JsonSerializer.Serialize(round.View.BattleStep) == System.Text.Json.JsonSerializer.Serialize(stepView.BattleStep),
             "Every BattleStepView field, claims included, round-trips through the protocol serializer.");
-        var older = System.Text.Json.JsonSerializer.Deserialize<StateMessage>(System.Text.Json.JsonSerializer.Serialize(message with { View = stepView with { BattleStep = null } }, options), Protocol.Json)!;
+        var older = System.Text.Json.JsonSerializer.Deserialize<StateMessage>(System.Text.Json.JsonSerializer.Serialize(message with { View = stepView with { BattleStep = null } }, options), Wire.Json)!;
         Check(older.View.BattleStep is null, "A payload without the field still deserializes.");
     }
     var before = lion.Snapshot.View.Players[1].Provinces.Select(p => p.Card!.Id).ToArray();

@@ -7,6 +7,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/Wire.cs" Link="Wire.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/L5R.Server/L5R.Server.csproj" />
   </ItemGroup>
 </Project>
