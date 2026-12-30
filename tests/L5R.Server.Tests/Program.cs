@@ -4,12 +4,16 @@ using System.Text.Json;
 using L5R.Core;
 using L5R.Server;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 
 if (args.Contains("--record-online-traffic")) return OnlineTraffic.Record();
+if (args.Contains("--road-test")) return await RoadTest.Run(args);
 
 var cases = new (string Name, Func<Task> Test)[]
 {
     ("every kind of online message is measured, none has grown past its recorded size, and all of them use the compact form (issue #1718)", () => { OnlineTraffic.Check(); return Task.CompletedTask; }),
+    ("both players are sent the same bytes whether or not the server shares its work, a trial move leaves the match alone, and reopening an idle match changes nothing (issue #1780)", () => { RoadTest.Quick(); return Task.CompletedTask; }),
+    ("matches whose players come and go while idle ones are unloaded end exactly as their saved moves do (issue #1780)", () => RoadTest.Churn(6, 45, 1780)),
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
     ("a game too old, too new, of other content or without a version is refused before it takes a seat or opens a room, and an older one that is accepted plays (issue #1764)", VersionTests.Seats),
     ("/health names the versions and the build, and what a build could not find out reads as unknown (issue #1764)", VersionTests.Health),
@@ -628,11 +632,12 @@ sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : 
         storage ??= Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
         var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
             "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical", "--Logging:LogLevel:L5R.Server.RoomManager", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Warning",
-            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. settings], store, versions);
+            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. RoadTest.AlwaysUnload ? ["--L5R:UnloadIdleMinutes", "0.0000001"] : Array.Empty<string>(), .. settings], store, versions);
         await app.StartAsync();
+        if (RoadTest.AlwaysUnload) RoadTest.KeepUnloading(app.Services.GetRequiredService<RoomManager>(), app.Lifetime.ApplicationStopping);
         return new TestServer(app, storage, owns);
     }
-    public async Task<SeatReservation> CreateAsync() => await ReservationAsync("/rooms");
+    public async Task<SeatReservation> CreateAsync(string scenario = "starter") => await ReservationAsync("/rooms?scenario=" + Uri.EscapeDataString(scenario));
     public async Task<SeatReservation> JoinAsync(string code) => await ReservationAsync($"/rooms/{code}/join");
     private async Task<SeatReservation> ReservationAsync(string path)
     {
@@ -640,6 +645,7 @@ sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : 
         response.EnsureSuccessStatusCode();
         return await Wire.Body<SeatReservation>(response);
     }
+    public RoomManager Manager => app.Services.GetRequiredService<RoomManager>();
     public Uri SocketUri(string code) => new UriBuilder(Http.BaseAddress!) { Scheme = "ws", Path = $"/rooms/{code}/play" }.Uri;
     public async Task<ClientWebSocket> ConnectAsync(SeatReservation reservation, bool hello = true)
     {

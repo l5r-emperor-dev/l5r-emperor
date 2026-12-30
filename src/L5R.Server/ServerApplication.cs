@@ -73,6 +73,14 @@ public static class ServerApplication
             try { while (await sweep.WaitForNextTickAsync()) { try { await manager.SweepAsync(); } catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Room sweep failed"); } } }
             catch (ObjectDisposedException) { }
         });
+        // Issue #1780: matches nobody is connected to are unloaded.
+        var idle = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        app.Lifetime.ApplicationStopping.Register(idle.Dispose);
+        _ = Task.Run(async () =>
+        {
+            try { while (await idle.WaitForNextTickAsync()) { try { await manager.UnloadIdleAsync(); } catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Unloading idle matches failed"); } } }
+            catch (ObjectDisposedException) { }
+        });
         // On App Service every visitor arrives from the front end, which adds the visitor's own address last. Only that last one is believed, and only when this setting says a
         // front end is there: anyone can write the header.
         if (app.Configuration.GetValue("L5R:BehindProxy", false))

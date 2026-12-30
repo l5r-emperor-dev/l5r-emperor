@@ -299,6 +299,7 @@ internal static class EmperorMechCTests
         // Several ways: the player is asked, and the purchase replays with the answer.
         var m = MatchEngine.FromTestState(EnyouTable(2, 1, out var enyou2, out var hand2, out var tokens));
         var gold = m.PaymentOptions(0, 2).First().SourceIds;
+        StartingPosition.Kept(m, new GameCommand("purchase", 0, m.Version, CardId: enyou2, SourceIds: gold), "entryCostDecision");
         Accept(m, new GameCommand("purchase", 0, m.Version, CardId: enyou2, SourceIds: gold));
         Eq(m.State.PendingChoice?.Type, "entryCostDecision", "the payer is asked how to pay");
         Eq(m.State.Cards[enyou2].Zone, Zone.Province, "nothing is kept while the decision is open");

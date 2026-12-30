@@ -95,9 +95,10 @@ public sealed partial class MatchEngine
     // _commands (only ever read by ExportReplay, never re-executed here) and _customDecks is the whole state
     // this engine has. Public so RoomManager (a separate assembly) can call it; a trial substitute for
     // Replay(ExportReplay()), never crosses a trust boundary itself.
-    public MatchEngine Clone()
+    public MatchEngine Clone() => Duplicate(Copy(_state));
+    private MatchEngine Duplicate(MatchState state)
     {
-        var clone = new MatchEngine(Copy(_state), _seed, _scenario, _matchKey);
+        var clone = new MatchEngine(state, _seed, _scenario, _matchKey);
         clone._commands.AddRange(_commands);
         clone._customDecks = _customDecks?.Select(CustomPractice.CopyDeck).ToArray();
         clone._sealed = _sealed; clone._sealedRoom = _sealedRoom; // issue #1717
@@ -264,6 +265,7 @@ public sealed partial class MatchEngine
 
     public CommandResult Execute(GameCommand command)
     {
+        _tableParts = null; // the tables shared so far (SharedTables.cs) are of the position before this command
         var turnAtStart = _state.TurnNumber;
         // Issue #1394 (E2): a command is all or nothing, including the work done after it is accepted (the after-accepted sweeps and "pass all battles", which can run further commands).
         // ExecuteOne never changes the state it starts from, so that state is the snapshot to go back to if anything after acceptance fails.
@@ -373,7 +375,8 @@ public sealed partial class MatchEngine
         {
             // The command reached an Honor loss Ten Thousand Temples may negate: nothing it did is kept; its controller is asked, and the command is replayed with his answer.
             _paymentDiscards = [];
-            var pendingBase = _honorReplayBase ?? cleanBase ?? original;
+            // Never the starting position itself (issue #1780): the match may still be there, and a failure goes back to it.
+            var pendingBase = _honorReplayBase ?? cleanBase ?? Copy(original);
             _state = pendingBase;
             pendingBase.PendingHonorLossDecision = new PendingHonorLossDecision
             {
@@ -400,14 +403,15 @@ public sealed partial class MatchEngine
         catch (EntryCostDecisionNeeded need)
         {
             // Emperor Edition mechanics group C (issue #501): the command reached an additional cost of entering play with several ways to pay -- nothing it did is kept; its payer is asked.
-            return SetAsideForEntryCost(need, command, execute, _honorReplayBase ?? cleanBase ?? original);
+            return SetAsideForEntryCost(need, command, execute, _honorReplayBase ?? cleanBase ?? Copy(original));
         }
         catch (HonorChangeWindowNeeded need)
         {
             // The command reached an Honor change from an action's effects that a Reaction may be played on: nothing it did is kept, the window is opened on the state it started from
             // (Reactions played in it change that state), and the command is run again when both players have passed (Execute's loop).
             _paymentDiscards = [];
-            var pendingBase = _honorReplayBase ?? cleanBase ?? original;
+            // Never the starting position itself (issue #1780): the match may still be there, and a failure goes back to it.
+            var pendingBase = _honorReplayBase ?? cleanBase ?? Copy(original);
             _state = pendingBase;
             var windowEvents = OpenHonorChangeWindow(need, execute);
             _state.Version++;

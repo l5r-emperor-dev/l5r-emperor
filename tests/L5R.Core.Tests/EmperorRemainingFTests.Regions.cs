@@ -138,6 +138,7 @@ internal static partial class EmperorRemainingFTests
         }
         var s1 = Setup(out var temple1, out var tsujiken1, out var victim1);
         var e1 = MatchEngine.FromTestState(s1);
+        StartingPosition.Kept(e1, Offer(e1, 1, "tsujiken-exp-dishonor", tsujiken1.Id, victim1.Id), "honorLossDecision");
         Accept(e1, Offer(e1, 1, "tsujiken-exp-dishonor", tsujiken1.Id, victim1.Id));
         Eq(e1.State.PendingChoice?.Type, "honorLossDecision", "the Temple's controller is asked before he loses Honor");
         Eq(e1.State.PriorityPlayerId, 0, "player 0 decides");

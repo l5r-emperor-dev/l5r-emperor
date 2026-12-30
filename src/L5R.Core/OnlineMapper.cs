@@ -15,13 +15,15 @@ public static class OnlineMapper
     private static readonly JsonSerializerOptions Described = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver(), RespectRequiredConstructorParameters = true };
     private static readonly ConcurrentDictionary<Type, Shape> Shapes = new();
 
-    public static WireNode Write<T>(T value) => Write(value, typeof(T));
+    public static WireNode Write<T>(T value) => Write(value, typeof(T), null);
+    /// <summary>The same, for several messages about one position: a card view written before is not written again.</summary>
+    internal static WireNode Write<T>(T value, Dictionary<CardView, WireNode> written) => Write(value, typeof(T), written);
     public static T Read<T>(WireNode node, bool strict) => (T)Read(node, typeof(T), strict, 0)!;
 
     /// <summary>A card written out, for the list of written cards itself.</summary>
-    internal static WireNode WriteNew(CardDefinition card) => Shapes.GetOrAdd(typeof(CardDefinition), Describe).Write(card);
+    internal static WireNode WriteNew(CardDefinition card) => Shapes.GetOrAdd(typeof(CardDefinition), Describe).Write(card, null);
 
-    private static WireNode Write(object? value, Type type)
+    private static WireNode Write(object? value, Type type, Dictionary<CardView, WireNode>? cards)
     {
         switch (value)
         {
@@ -35,17 +37,20 @@ public static class OnlineMapper
             case Enum number: return WireNumber.Of(Convert.ToInt64(number, System.Globalization.CultureInfo.InvariantCulture));
             case byte[] bytes: return new WireBytes(bytes);
             case DateTimeOffset time: return WireNumber.Of(time.UtcTicks);
+            case CardView view when cards is not null:
+                if (!cards.TryGetValue(view, out var known)) cards[view] = known = Shapes.GetOrAdd(typeof(CardView), Describe).Write(view, cards);
+                return known;
             case CardDefinition card when OnlineWords.WrittenCard(card) is { } written: return written;
         }
         var shape = Shapes.GetOrAdd(type == typeof(object) ? value.GetType() : Nullable.GetUnderlyingType(type) ?? type, Describe);
         if (shape.Item is { } item)
         {
             var items = new List<WireNode>((value as ICollection)?.Count ?? 4);
-            if (shape.Key is not null) foreach (DictionaryEntry entry in (IDictionary)value) { items.Add(entry.Key is int number ? WireNumber.Of(number) : new WireText((string)entry.Key)); items.Add(Write(entry.Value, item)); }
-            else foreach (var one in (IEnumerable)value) items.Add(Write(one, item));
+            if (shape.Key is not null) foreach (DictionaryEntry entry in (IDictionary)value) { items.Add(entry.Key is int number ? WireNumber.Of(number) : new WireText((string)entry.Key)); items.Add(Write(entry.Value, item, cards)); }
+            else foreach (var one in (IEnumerable)value) items.Add(Write(one, item, cards));
             return items.Count == 0 ? WireList.Empty : new WireList([.. items]);
         }
-        return shape.Write(value);
+        return shape.Write(value, cards);
     }
 
     private static object? Read(WireNode node, Type declared, bool strict, int depth)
@@ -131,16 +136,16 @@ public static class OnlineMapper
                 : p.ParameterType.IsValueType && Nullable.GetUnderlyingType(p.ParameterType) is null ? Activator.CreateInstance(p.ParameterType) : null)];
         }
 
-        public WireNode Write(object value)
+        public WireNode Write(object value, Dictionary<CardView, WireNode>? cards)
         {
             var values = new WireNode[_fields.Length];
-            if (!_optional) { for (var i = 0; i < _fields.Length; i++) values[i] = OnlineMapper.Write(_fields[i].Get!(value), _fields[i].PropertyType); return _names.Length == 0 ? WireObject.Empty : new WireObject(_names, values); }
+            if (!_optional) { for (var i = 0; i < _fields.Length; i++) values[i] = OnlineMapper.Write(_fields[i].Get!(value), _fields[i].PropertyType, cards); return _names.Length == 0 ? WireObject.Empty : new WireObject(_names, values); }
             var kept = new List<int>();
             for (var i = 0; i < _fields.Length; i++)
             {
                 var one = _fields[i].Get!(value);
                 if (_fields[i].ShouldSerialize?.Invoke(value, one) == false) continue;
-                values[kept.Count] = OnlineMapper.Write(one, _fields[i].PropertyType); kept.Add(i);
+                values[kept.Count] = OnlineMapper.Write(one, _fields[i].PropertyType, cards); kept.Add(i);
             }
             if (kept.Count == _fields.Length) return new WireObject(_names, values);
             return kept.Count == 0 ? WireObject.Empty : new WireObject(_shorter.GetOrAdd(string.Join(',', kept), _ => [.. kept.Select(i => _names[i])]), values[..kept.Count]);
