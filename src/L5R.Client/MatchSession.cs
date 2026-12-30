@@ -490,6 +490,9 @@ public sealed partial class MatchSession : IDisposable
         return uri;
     }
 
+    /// <summary>Issue #1752: where a private match is played unless the player enters another address.</summary>
+    public const string HostedServer = "https://play.l5r.online";
+
     /// <summary>Issue #1749: the hosted referees this version of the game trusts, by the public id of their key. The sealed connection proves that a server holds that key, so its address does not matter.</summary>
     private static readonly HashSet<string> KnownReferees = new(StringComparer.Ordinal) { "252a20e0a460a0b238976b8ba704e9615ff55957fbf5272577ed2c11aa1863a2" };
 
