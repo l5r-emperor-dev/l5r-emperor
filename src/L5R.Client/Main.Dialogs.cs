@@ -55,13 +55,13 @@ public partial class Main
     {
         var (dialog, body) = Dialog("Private match", 650, 740);
         body.AddChild(Palette.Text("Meet across the table", 28, title: true));
-        body.AddChild(Palette.Wrapped("Create a room, then give its code to your opponent. Both players must connect to the same server.", 16, Palette.PaperDim));
+        body.AddChild(Palette.Wrapped("Create a room, then give its code to your opponent.", 16, Palette.PaperDim));
         body.AddChild(Palette.Text("Server address", 13, Palette.Gold));
-        var address = new LineEdit { Text = _savedServer, PlaceholderText = "https://your-server.example" }; body.AddChild(address);
+        var address = new LineEdit { Text = _savedServer, PlaceholderText = MatchSession.HostedServer }; body.AddChild(address);
         body.AddChild(Palette.Text("Room code · leave empty to create", 13, Palette.Gold));
         var room = new LineEdit { PlaceholderText = "Room code", MaxLength = 12 }; body.AddChild(room);
         var published = new CheckBox { Text = "Create with published Lion / Crane decks", ButtonPressed = true }; body.AddChild(published);
-        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "For local testing, start the server with tools/run-server.sh.", 14, Palette.Muted); body.AddChild(status);
+        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and the same version of the game.", 14, Palette.Muted); body.AddChild(status);
         Button connect = null!;
         connect = SidebarSkin.Button("Enter private match", async () =>
         {
@@ -81,7 +81,7 @@ public partial class Main
             catch (Exception e) { status.Text = e.Message; connect.Disabled = false; }
         }, true); body.AddChild(connect);
         if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (await Reconnect() && await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
-        body.AddChild(Palette.Wrapped("Your player seat is saved locally for reconnecting. Remote play requires an HTTPS server; hosting is not provisioned by this prototype.", 13, Palette.Muted));
+        body.AddChild(Palette.Wrapped("Your seat is saved on this computer, so you can reconnect. To test on one computer, run tools/run-server.sh and enter http://localhost:5210.", 13, Palette.Muted));
     }
 
     /// <summary>Issue #1717: the cards are dealt from both players' secrets, so there is no table until the opponent has joined. The window stays open meanwhile and shows the code to share.

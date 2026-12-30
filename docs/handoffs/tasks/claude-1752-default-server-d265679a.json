@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Private match window starts with the hosted server's address, https://play.l5r.online (MatchSession.HostedServer), and stays editable. Outdated text about hosting is replaced.",
+  "validation": "Client builds with 0 warnings on Windows. See the PR for the window capture and the match through the hosted address.",
+  "remaining": "A test match between two computers (#1723).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1752",
+  "branch": "claude/1752-default-server",
+  "updated": "2026-12-30T10:58:54.364500+00:00"
+}
