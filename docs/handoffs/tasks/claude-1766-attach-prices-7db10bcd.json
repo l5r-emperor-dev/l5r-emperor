@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Conditional attachment prices apply to every way of attaching: Equip (Battle), Low Market, On the Hunt and Soshi Neiru now charge the Equip price with all its discounts, and Extend the Soul's Boundaries gets its Ring discount on an ordinary Equip. Cultist Infiltrator is offered on an opponent's Personality; bots keep attachments on their own. Rules revision 25: games recorded before keep their prices and offers.",
+  "validation": "check.sh --skip-client passed in full; 200/200 recorded games replay. attach-text covers each discount by each route, earned and not, now and in a revision 24 game. All 40 attachments with 'Will only/not attach to' were compared with their text on all 811 Personalities: correct.",
+  "remaining": "Not checked on screen: choosing an opponent's Personality for Cultist Infiltrator in the game window.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1766",
+  "branch": "claude/1766-attach-prices",
+  "updated": "2026-12-30T15:36:06.029780+00:00"
+}

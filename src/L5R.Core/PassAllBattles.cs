@@ -50,7 +50,8 @@ public sealed partial class MatchState
     /// 21: Duty Over All Things brings in a discarded Yojimbo Follower, attached to a Personality (issue #1696, ruling R-120, Wave835.cs).
     /// 22: Practicing Kata's Battle/Open Equip covers Spells, so a player who can use it so is not passed for (issue #1706, TimingGrants.cs).
     /// 23: Stockpiled Resources and Surrounded! need a performer at the current battlefield (issue #1712, CardAbilities.cs).
-    /// 24: a card given to another player stays his while it is being played or its effect lasts, and goes to its owner's deck, not his (issue #1761, AttachAction.cs).</summary>
+    /// 24: a card given to another player stays his while it is being played or its effect lasts, and goes to its owner's deck, not his (issue #1761, AttachAction.cs).
+    /// 25: every way of attaching a card charges the Equip price, all discounts included, and Cultist Infiltrator is offered on an opponent's Personality (issue #1766, GoldQuotes.cs, TimingGrants.cs).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -58,7 +59,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 24;
+    public const int CurrentRulesRevision = 25;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;
