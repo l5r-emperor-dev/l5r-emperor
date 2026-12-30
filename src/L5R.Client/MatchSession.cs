@@ -287,7 +287,9 @@ public sealed partial class MatchSession : IDisposable
 
     public bool CanExportPracticeReplay => _engine is not null && !Online && !_preparedReview && !BattleValuesReview;
     // issue #1266: the export names the decks and the bot level (custom practice only) and carries the final state's digest, which Replay checks.
-    public string? ExportPracticeReplay() => !CanExportPracticeReplay ? null : JsonSerializer.Serialize(_engine!.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() }, new JsonSerializerOptions(Json) { WriteIndented = true }); // not sent
+    public byte[]? ExportPracticeReplay() => !CanExportPracticeReplay ? null : ReplayFile.Write(_engine!.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() });
+    /// <summary>The same as long as nothing has changed in the match, for the checks that a presentation changes nothing.</summary>
+    internal string? PracticeReplayMark => ExportPracticeReplay() is { } replay ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(replay)) : null;
 
     /// <summary>One move of the practice opponent. Issue #642: like a player whose action is refused, it chooses again: each refusal is reported to <paramref name="refused"/> (the
     /// bot remembers it) and the opponent is asked once more at the same position, up to a dozen tries. Without a callback a refusal is shown as a notice, as before.</summary>

@@ -7,13 +7,13 @@ internal static class AttackReasonTests
 {
     public static readonly (string, Action)[] Tests =
     [
-        ("hlWhy: at T8 no army beats the defenders, so there is no attack", () => Expect("practice-20261126-083205.json", 71, "pass", "hlWhy")),
-        ("hlWhy: at T27 the army beats the lone defender, so the attack is still made", () => Expect("practice-20261210-095729-210.json", 44, "declareAttack", "hlWhy")),
-        ("hlCav: at T22 the whole army is Cavalry, so the Infantry step passes", () => Expect("practice-20261124-115409.json", 214, "pass", "hlCav")),
+        ("hlWhy: at T8 no army beats the defenders, so there is no attack", () => Expect("practice-20261126-083205.l5r", 71, "pass", "hlWhy")),
+        ("hlWhy: at T27 the army beats the lone defender, so the attack is still made", () => Expect("practice-20261210-095729-210.l5r", 44, "declareAttack", "hlWhy")),
+        ("hlCav: at T22 the whole army is Cavalry, so the Infantry step passes", () => Expect("practice-20261124-115409.l5r", 214, "pass", "hlCav")),
         ("hlAim: at T13 every Province has the same Strength, so the attack goes to the one with the face-up Personality, not the first", () =>
-            Expect("practice-20261204-214551-346.json", 45, "attack", a => a.Assignments!.Values.All(p => p == 1), "hlAim")),
+            Expect("practice-20261204-214551-346.l5r", 45, "attack", a => a.Assignments!.Values.All(p => p == 1), "hlAim")),
         ("hlAim: with every attack valued alike (none razes on paper), the army goes to the Province with the face-up Personality, as Mendon's did, not to the first of the row (issue #1740)", () =>
-            Expect("practice-20261209-163739-292.json", 37, "attack", a => a.Assignments!.Values.All(p => p == 3), "hlAim")),
+            Expect("practice-20261209-163739-292.l5r", 37, "attack", a => a.Assignments!.Values.All(p => p == 3), "hlAim")),
     ];
 
     private static void Expect(string name, int at, string wanted, params string[] rules) => Expect(name, at, wanted, _ => true, rules);

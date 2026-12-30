@@ -8,7 +8,7 @@ using L5R.Core;
 // The match is rebuilt from the replay and stepped command by command. Before each seat-0 command the comparison bot is asked exactly as BotTournament asks a bot
 // (JSON-round-tripped seat-0 view and actions, one persistent memory with the deck's Archetype, an engine refusal noted and the bot asked again) and its answer is
 // written beside the human's; then the human's logged command is executed. Opt-in:
-//   L5R_HUMAN_REPLAY=<practice-....json>   the exported replay (required)
+//   L5R_HUMAN_REPLAY=<practice-....l5r>   the exported replay (required)
 //   L5R_HUMAN_OUT=<path>                   the log (default artifacts/bots/human/<replay name>.compare.log)
 //   L5R_HUMAN_BOT=contender|<arm>          the comparison bot for seat 0 (default contender; any BotTournament arm, e.g. champion)
 //   L5R_HUMAN_SEARCH=0                     the fast mode: the comparison bot gets no sampler, so a searching bot (hard, conan) decides by its rules alone. By default
@@ -18,7 +18,7 @@ using L5R.Core;
 //   L5R_HUMAN_CHECKCHAMP=1                 also check that a fresh Champion in seat 1 picks each logged seat-1 command (a stepping sanity check)
 //   L5R_HUMAN_PROBE=<i,j,...>              before each of these (0-based) commands, whichever seat acts: list its offered options and the Force of each unit in play, and ask a
 //                                          fresh L5R_HUMAN_PROBE_BOT (default conan, rules from L5R_C2) with a Sampler for that seat, logging its lookahead (issue #1216)
-//   L5R_HUMAN_SYNTH=<path.json>            instead write a synthetic replay: the Champion at both seats, driven as the practice client drives the opponent, for testing the tool
+//   L5R_HUMAN_SYNTH=<path.l5r>            instead write a synthetic replay: the Champion at both seats, driven as the practice client drives the opponent, for testing the tool
 //                                          (L5R_HUMAN_SYNTH_DECKS="Classic Crane|Spider Conquer", L5R_HUMAN_SYNTH_SEED=<n>)
 //   dotnet run -c Release --project tests/L5R.AI.Tests -- --filter human-compare
 internal static class HumanReplayCompare
@@ -78,7 +78,7 @@ internal static class HumanReplayCompare
     public static string Compare(string replayPath, string outPath, string botArm, bool checkChampion)
     {
         if (!BotTournament.Arms.TryGetValue(botArm, out var maker)) throw new Exception($"unknown bot '{botArm}'; known: {string.Join(", ", BotTournament.Arms.Keys)}");
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(replayPath), Web) ?? throw new Exception("not a replay");
+        var replay = ReplayFile.Load(replayPath);
         var notes = new List<string>();
         if (replay.ContentVersion != MatchEngine.ContentVersion) notes.Add($"replay content {replay.ContentVersion}, engine {MatchEngine.ContentVersion}: rebuilt anyway, stops at the first refused command");
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion }); // the match exactly as MatchEngine.Replay sets it up (custom decks, idle battle passes)
@@ -222,7 +222,7 @@ internal static class HumanReplayCompare
             if (command is null || !game.Execute(command).Accepted) throw new Exception($"synthetic match stalled at seat {seat}, turn {game.GetView(0).TurnNumber}");
         }
         var dir = Path.GetDirectoryName(Path.GetFullPath(outPath)); if (dir is not null) Directory.CreateDirectory(dir);
-        File.WriteAllText(outPath, JsonSerializer.Serialize(game.ExportReplay(), Web));
+        File.WriteAllBytes(outPath, ReplayFile.Write(game.ExportReplay()));
         Console.WriteLine($"  wrote {outPath}: {names[0]} vs {names[1]}, seed {seed}, {game.ExportReplay().Commands.Length} commands, winner {game.WinnerId?.ToString() ?? "none"}");
     }
 }

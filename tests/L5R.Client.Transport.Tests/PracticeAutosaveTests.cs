@@ -11,7 +11,7 @@ internal static class PracticeAutosaveTests
         void Check(bool condition, string message) { if (!condition) failed.Add(message); }
         static GameCommand Legal(ActionOption[] actions) => actions.First(a => a.Enabled && a.Command is not null && a.Type != "concede").Command!;
         var folder = Path.Combine(Path.GetTempPath(), "l5r-autosave-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, "practice-autosave.json");
+        var path = Path.Combine(folder, "practice-autosave.l5r");
         try
         {
             // Play part of a match with both seats driven through the session, then lose the session without any clean shutdown.
@@ -46,14 +46,13 @@ internal static class PracticeAutosaveTests
                 for (var i = 0; i < 10; i++) { s.FollowPracticePriority(); await s.Submit(Legal(s.Snapshot!.Actions)); }
                 s.FlushAutosave();
             }
-            var saved = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
-            saved["replay"]!["finalDigest"] = "not the position this match reaches";
-            File.WriteAllText(path, saved.ToJsonString());
+            var saved = MatchSession.ReadSave(File.ReadAllBytes(path));
+            File.WriteAllBytes(path, MatchSession.WriteSave(saved with { Replay = saved.Replay with { FinalDigest = "not the position this match reaches" } }));
             using (var s = new MatchSession { AutosavePath = path })
             {
                 var problem = s.ResumeSavedPractice();
                 Check(problem is not null && s.Snapshot is null, "a save that does not replay to the same position is not resumed");
-                Check(!File.Exists(path) && Directory.GetFiles(folder, "practice-autosave.unreadable*.json").Length == 1, "it is set aside, not deleted");
+                Check(!File.Exists(path) && Directory.GetFiles(folder, "practice-autosave.unreadable*.l5r").Length == 1, "it is set aside, not deleted");
                 Check(!s.HasSavedPractice, "and no longer offered");
             }
 

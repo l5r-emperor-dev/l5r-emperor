@@ -160,8 +160,8 @@ internal static class ConanPositions
     /// <summary>Replays one game, asking the bot before every seat-0 decision, and judges it at the listed positions.</summary>
     private static IEnumerable<Verdict> Decide(string replayName, Position[] positions, Func<BotContext> make, bool log, StringBuilder notes)
     {
-        var path = Path.Combine("replays", "games", replayName + ".json"); // issue #1262: the replay corpus, every game legal under the current rules
-        var replay = System.Text.Json.JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(path), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) ?? throw new Exception("not a replay: " + path);
+        var path = Path.Combine("replays", "games", replayName + ReplayFile.Extension); // issue #1262: the replay corpus, every game legal under the current rules
+        var replay = ReplayFile.Load(path);
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
         var bot = make();
         if (replay.CustomDecks is { Length: 2 } decks) bot.Archetype = DeckArchetypeTests.Of(decks[0]);

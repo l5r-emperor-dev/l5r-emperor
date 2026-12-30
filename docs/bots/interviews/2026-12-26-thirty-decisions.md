@@ -54,7 +54,7 @@ Compared with what he played in these games, some answers are new choices (for e
 
 ### T1. Turn 10 · Declare attack · Honor 4/9 · Provinces 4/4
 
-`practice-20261130-135218.json`, command 106. A: Declare an attack. B: Pass. C: another line.
+`practice-20261130-135218.l5r`, command 106. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -62,7 +62,7 @@ Read as: no attack. He gave no reason.
 
 ### T2. Turn 7 · Assign defenders · Honor 19/4 · Provinces 4/4
 
-`practice-20261202-100442-335.json`, command 85. A: Use Chrysanthemum Blossom. B: Decline the reaction. C: another line.
+`practice-20261202-100442-335.l5r`, command 85. A: Use Chrysanthemum Blossom. B: Decline the reaction. C: another line.
 
 Mendon: **A**
 
@@ -72,7 +72,7 @@ Read as: the reaction is always taken.
 
 ### T3. Turn 11 · Assign infantry · Honor 14/3 · Provinces 4/2
 
-`practice-20261129-203825.json`, command 173. A: Attack with Moto Rani at P4, Iuchi Yupadi at P4, Moto Ming-Gwok at P4, Iuchi Shunshi at P4, Moto Shunsuke at P4, Ancestor Spirit at P4, Ancestor Spirit at P4. B: Attack with Moto Rani at P2. C: another line.
+`practice-20261129-203825.l5r`, command 173. A: Attack with Moto Rani at P4, Iuchi Yupadi at P4, Moto Ming-Gwok at P4, Iuchi Shunshi at P4, Moto Shunsuke at P4, Ancestor Spirit at P4, Ancestor Spirit at P4. B: Attack with Moto Rani at P2. C: another line.
 
 Mendon: **C**
 
@@ -84,7 +84,7 @@ Read as: stretch first, strike second. The two created Infantry go to different 
 
 ### T4. Turn 13 · Declare attack · Honor 5/-19 · Provinces 3/4
 
-`practice-20261130-202944.json`, command 247. A: Pass. B: Declare an attack. C: another line.
+`practice-20261130-202944.l5r`, command 247. A: Pass. B: Declare an attack. C: another line.
 
 Mendon: **A**
 
@@ -94,7 +94,7 @@ Read as: no attack that cannot win when staying home wins anyway.
 
 ### T5. Turn 16 · Assign cavalry · Honor 41/24 · Provinces 4/4
 
-`practice-20261212-142937-974.json`, command 207. A: Defend with Isawa Kojiro at P1. B: Pass. C: another line.
+`practice-20261212-142937-974.l5r`, command 207. A: Defend with Isawa Kojiro at P1. B: Pass. C: another line.
 
 Mendon: **C**
 
@@ -104,7 +104,7 @@ Read as: the fault is one step earlier: no Infantry was assigned. When the defen
 
 ### T6. Turn 10 · Duel · Honor 3/18 · Provinces 4/3 · Yoshitada challenges Ishibashi. First focus.
 
-`practice-20261210-102540-774.json`, command 153. A: Focus from the deck. B: Focus with Revenge. C: another line.
+`practice-20261210-102540-774.l5r`, command 153. A: Focus from the deck. B: Focus with Revenge. C: another line.
 
 Mendon: **C**
 
@@ -114,7 +114,7 @@ Read as: a duel that cannot be won gets one focus that softens the result and th
 
 ### T7. Turn 9 · Duel · Honor 13/1 · Provinces 4/4 · Mitsuru challenges Rentatsu. Crab has focused once.
 
-`practice-20261206-181003-298.json`, command 97. A: Focus with Discovering a Conspiracy. B: Focus from the deck. C: another line.
+`practice-20261206-181003-298.l5r`, command 97. A: Focus with Discovering a Conspiracy. B: Focus from the deck. C: another line.
 
 Mendon: **B**
 
@@ -124,7 +124,7 @@ Read as: a duelling deck keeps focusing until it is confident. A card that can d
 
 ### T8. Turn 8 · Declare attack · Honor 4/12 · Provinces 4/4
 
-`practice-20261126-083205.json`, command 71. A: Pass. B: Declare an attack. C: another line.
+`practice-20261126-083205.l5r`, command 71. A: Pass. B: Declare an attack. C: another line.
 
 Mendon: **A**
 
@@ -134,7 +134,7 @@ Read as: no attack when no Province can be taken and the attackers are the defen
 
 ### T9. Turn 14 · Battle · Honor 2/20 · Provinces 4/2
 
-`practice-20261124-131438.json`, command 201. A: Use Yasuki Palaces targeting Hida Yamadera. B: Pass all battles. C: another line.
+`practice-20261124-131438.l5r`, command 201. A: Use Yasuki Palaces targeting Hida Yamadera. B: Pass all battles. C: another line.
 
 Mendon: **A**
 
@@ -144,7 +144,7 @@ Read as: the ability that takes the Personality out of a lost battle is used.
 
 ### T10. Turn 8 · Assign infantry · Honor 15/12 · Provinces 4/4
 
-`practice-20261204-124725-820.json`, command 82. A: Attack with Akodo Dairuko at P1, Akodo Kamina at P1, Akodo Suoh at P1. B: Attack with Akodo Dairuko at P1. C: another line.
+`practice-20261204-124725-820.l5r`, command 82. A: Attack with Akodo Dairuko at P1, Akodo Kamina at P1, Akodo Suoh at P1. B: Attack with Akodo Dairuko at P1. C: another line.
 
 Mendon: **C**
 
@@ -156,7 +156,7 @@ Read as: no attack; take the Imperial Favor and build. Splitting the army loses 
 
 ### T11. Turn 12 · Battle · Honor 10/30 · Provinces 4/2
 
-`practice-20261212-123125-296.json`, command 207. A: Use Tsuruchi Tomaru’s Ranged 3 Attack on Doji Makoto. B: Play Requesting Reinforcements with Tsuruchi Tomaru. C: another line.
+`practice-20261212-123125-296.l5r`, command 207. A: Use Tsuruchi Tomaru’s Ranged 3 Attack on Doji Makoto. B: Play Requesting Reinforcements with Tsuruchi Tomaru. C: another line.
 
 Mendon: **C**
 
@@ -167,7 +167,7 @@ Read as: the card that gives the next action comes first, so the Ranged Attack r
 
 ### T12. Turn 13 · Battle · Honor 6/-2 · Provinces 4/4
 
-`practice-20261129-232249.json`, command 158. A: Use Hida's Guidance targeting Yasuki Jekku. B: Pass all battles. C: another line.
+`practice-20261129-232249.l5r`, command 158. A: Use Hida's Guidance targeting Yasuki Jekku. B: Pass all battles. C: another line.
 
 Mendon: **C**
 
@@ -177,7 +177,7 @@ Read as: nothing is spent on a won, unopposed battle. Same as Q11 of round 1.
 
 ### T13. Turn 6 · Assign infantry · Honor 5/9 · Provinces 4/4
 
-`practice-20261204-214551-346.json`, command 45. A: Attack with Togashi Torazu at P1. B: Attack with Togashi Torazu at P1, Mirumoto Gobashi at P1, Togashi Meiyu at P1. C: another line.
+`practice-20261204-214551-346.l5r`, command 45. A: Attack with Togashi Torazu at P1. B: Attack with Togashi Torazu at P1, Mirumoto Gobashi at P1, Togashi Meiyu at P1. C: another line.
 
 Mendon: **C**
 
@@ -187,7 +187,7 @@ Read as: attack the Province with a face-up Personality when ahead in Personalit
 
 ### T14. Turn 8 · Declare attack · Honor 11/17 · Provinces 4/4
 
-`practice-20261203-191602-940.json`, command 73. A: Declare an attack. B: Pass. C: another line.
+`practice-20261203-191602-940.l5r`, command 73. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -197,7 +197,7 @@ Read as: an Honor deck builds its engine and uses the Favor to deflect attacks.
 
 ### T15. Turn 11 · Battle · Honor 29/19 · Provinces 4/4
 
-`practice-20261210-144859-133.json`, command 177. A: Pass. B: Straighten Asahina Nanae with Ring of Air. C: another line.
+`practice-20261210-144859-133.l5r`, command 177. A: Pass. B: Straighten Asahina Nanae with Ring of Air. C: another line.
 
 Mendon: **B**
 
@@ -207,7 +207,7 @@ Read as: a Ring is worth spending when it wins a battle that pays Honor.
 
 ### T16. Turn 14 · Assign defenders · Honor 37/17 · Provinces 3/4
 
-`practice-20261118-093237.json`, command 220. A: Defend with Doji Dainagon at P2, Doji Makoto at P2, Daidoji Sosuke at P2, Daidoji Sosuke at P2, Asahina Munefusa at P2, Doji Shunya at P2. B: Defend with Doji Dainagon at P2. C: another line.
+`practice-20261118-093237.l5r`, command 220. A: Defend with Doji Dainagon at P2, Doji Makoto at P2, Daidoji Sosuke at P2, Daidoji Sosuke at P2, Asahina Munefusa at P2, Doji Shunya at P2. B: Defend with Doji Dainagon at P2. C: another line.
 
 Mendon: **no option picked**
 
@@ -217,7 +217,7 @@ Read as: about to win on Honor, defend with the one Personality that can be spar
 
 ### T17. Turn 8 · Duel · Honor 6/14 · Provinces 4/3 · Mitsuru challenges Madoka. First focus.
 
-`practice-20261124-111309.json`, command 101. A: Focus from the deck. B: Focus with Running Battle. C: another line.
+`practice-20261124-111309.l5r`, command 101. A: Focus from the deck. B: Focus with Running Battle. C: another line.
 
 Mendon: **no option picked**
 
@@ -227,7 +227,7 @@ Read as: strike: against a duelist with 2 more Chi the duel is lost. The earlier
 
 ### T18. Turn 9 · Duel · Honor 9/17 · Provinces 4/2 · Mitsuru challenges Torazu. Each side has focused twice.
 
-`practice-20261212-231344-951.json`, command 127. A: Focus with Celestial Sword of the Dragon. B: Strike. C: another line.
+`practice-20261212-231344-951.l5r`, command 127. A: Focus with Celestial Sword of the Dragon. B: Strike. C: another line.
 
 Mendon: **B**
 
@@ -237,7 +237,7 @@ Read as: strike. He names the sword as the ancestral sword; the card offered as 
 
 ### T19. Turn 8 · Assign infantry · Honor 6/9 · Provinces 3/2
 
-`practice-20261129-163147.json`, command 90. A: Attack with Iuchi Yupadi at P1. B: Pass. C: another line.
+`practice-20261129-163147.l5r`, command 90. A: Attack with Iuchi Yupadi at P1. B: Pass. C: another line.
 
 Mendon: **C**
 
@@ -247,7 +247,7 @@ Read as: attack two Provinces with one Cavalry Personality each. He would do it 
 
 ### T20. Turn 5 · Declare attack · Honor 6/3 · Provinces 4/4
 
-`practice-20261204-220550-350.json`, command 36. A: Declare an attack. B: Pass. C: another line.
+`practice-20261204-220550-350.l5r`, command 36. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **C**
 
@@ -259,7 +259,7 @@ Read as: no attack as the board stands, because Yasuki Palaces can save the Prov
 
 ### T21. Turn 11 · Declare attack · Honor 7/14 · Provinces 1/4
 
-`practice-20261202-124446-576.json`, command 156. A: Declare an attack. B: Pass. C: another line.
+`practice-20261202-124446-576.l5r`, command 156. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -269,7 +269,7 @@ Read as: lost whatever is played.
 
 ### T22. Turn 15 · Assign infantry · Honor 12/9 · Provinces 2/2
 
-`practice-20261124-115409.json`, command 214. A: Attack with Iuchi Yuri at P1, Moto Ming-Gwok at P1, Moto Rani at P1, Moto Rani at P1. B: Pass. C: another line.
+`practice-20261124-115409.l5r`, command 214. A: Attack with Iuchi Yuri at P1, Moto Ming-Gwok at P1, Moto Rani at P1, Moto Rani at P1. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -279,7 +279,7 @@ Read as: declare the attack, assign no Infantry, read the defence, then place th
 
 ### T23. Turn 10 · Declare attack · Honor 1/15 · Provinces 4/4
 
-`practice-20261130-234345.json`, command 99. A: Declare an attack. B: Pass. C: another line.
+`practice-20261130-234345.l5r`, command 99. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -289,7 +289,7 @@ Read as: a dishonor deck keeps its Courtiers unbowed and clears its Provinces fo
 
 ### T24. Turn 9 · Declare attack · Honor 16/0 · Provinces 4/4
 
-`practice-20261117-121926.json`, command 111. A: Pass. B: Declare an attack. C: another line.
+`practice-20261117-121926.l5r`, command 111. A: Pass. B: Declare an attack. C: another line.
 
 Mendon: **A**
 
@@ -297,7 +297,7 @@ Read as: no attack. He gave no reason.
 
 ### T25. Turn 8 · Declare attack · Honor 4/20 · Provinces 4/4
 
-`practice-20261209-091438-378.json`, command 84. A: Declare an attack. B: Pass. C: another line.
+`practice-20261209-091438-378.l5r`, command 84. A: Declare an attack. B: Pass. C: another line.
 
 Mendon: **A**
 
@@ -307,7 +307,7 @@ Read as: all in at one Province to destroy two key defenders, because this deck 
 
 ### T26. Turn 6 · Battle · Honor 7/7 · Provinces 4/3
 
-`practice-20261209-163739-292.json`, command 69. A: Use Incapacitated targeting Akodo Furu. B: Pass. C: another line.
+`practice-20261209-163739-292.l5r`, command 69. A: Use Incapacitated targeting Akodo Furu. B: Pass. C: another line.
 
 Mendon: **B**
 
@@ -317,7 +317,7 @@ Read as: let a good trade happen and keep the cards.
 
 ### T27. Turn 6 · Declare attack · Honor 0/4 · Provinces 4/4
 
-`practice-20261210-095729-210.json`, command 44. A: Pass. B: Declare an attack. C: another line.
+`practice-20261210-095729-210.l5r`, command 44. A: Pass. B: Declare an attack. C: another line.
 
 Mendon: **B**
 
@@ -327,7 +327,7 @@ Read as: pressure: every attack costs the defender a card or the Favor, until th
 
 ### T28. Turn 9 · Battle · Honor 35/11 · Provinces 2/2
 
-`practice-20261213-221516-439.json`, command 144. A: Use the Imperial Favor on Ikoma Shika. B: Use Utaku Tsukiko to straighten Ikoma Shika with The Compassion of the Unicorn. C: another line.
+`practice-20261213-221516-439.l5r`, command 144. A: Use the Imperial Favor on Ikoma Shika. B: Use Utaku Tsukiko to straighten Ikoma Shika with The Compassion of the Unicorn. C: another line.
 
 Mendon: **A**
 
@@ -335,7 +335,7 @@ Read as: the Favor on Ikoma Shika. He gave no reason.
 
 ### T29. Turn 12 · Battle · Honor 40/28 · Provinces 3/4
 
-`practice-20261203-094850-297.json`, command 194. A: Pass. B: Use the Imperial Favor on Utaku Liu-Xeung. C: another line.
+`practice-20261203-094850-297.l5r`, command 194. A: Pass. B: Use the Imperial Favor on Utaku Liu-Xeung. C: another line.
 
 Mendon: **B**
 
@@ -345,7 +345,7 @@ Read as: the Favor is spent to save the Personality that both holds Provinces an
 
 ### T30. Turn 8 · Assign infantry · Honor 7/17 · Provinces 3/4
 
-`practice-20261119-201928.json`, command 91. A: Attack with Togashi Torazu at P1. B: Attack with Togashi Torazu at P1, Mirumoto Gobashi at P1. C: another line.
+`practice-20261119-201928.l5r`, command 91. A: Attack with Togashi Torazu at P1. B: Attack with Togashi Torazu at P1, Mirumoto Gobashi at P1. C: another line.
 
 Mendon: **B**
 

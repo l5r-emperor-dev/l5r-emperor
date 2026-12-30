@@ -19,7 +19,7 @@ internal static class ProxyOptionTests
     // of that plan at assignment to exercise the retry with the old plan intact.
     private static void BarredPlan()
     {
-        const string name = "practice-20261202-100442-335.json";
+        const string name = "practice-20261202-100442-335.l5r";
         var game = HighlanderDecisions.Load(name, out var replay);
         foreach (var command in replay.Commands.Take(46))
             if (!game.Execute(command).Accepted) throw new Exception("Could not reach the declaration.");

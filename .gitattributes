@@ -17,6 +17,7 @@ tests/L5R.Core.Tests/PublishedWaves/*.txt text eol=lf
 *.ttf -text
 *.otf -text
 *.zip -text
+*.l5r -text
 
 # Preserve exact imported reference bytes for provenance/checksums.
 assets/reference/** -text

@@ -3,7 +3,7 @@
 
 The held-out games are for measuring agreement with Mendon's moves later; nobody reads them while diagnosing.
 The split is fixed by a rule, not a choice: within each of Mendon's Strongholds, games are ordered by
-SHA-256 of "highlander-holdout:<file>" and every fifth one (ranks 0, 5, 10, ...) is held out, so the held-out
+SHA-256 of "highlander-holdout:<name>.json" (the ending replays had when the rule was made) and every fifth one (ranks 0, 5, 10, ...) is held out, so the held-out
 games spread across his decks. Games the bot won stay in the diagnosis set, since they are the only evidence of
 what Conan does well. Games added to the corpus later are assigned by the same rule when the split is rebuilt
 with --refresh; games already assigned keep their side.
@@ -40,7 +40,7 @@ def split(games, keep=None):
         groups[g["decks"][0]["stronghold"]].append(g)
     held = []
     for stronghold, members in sorted(groups.items()):
-        members.sort(key=lambda g: hashlib.sha256(f"highlander-holdout:{g['file']}".encode()).hexdigest())
+        members.sort(key=lambda g: hashlib.sha256(f"highlander-holdout:{Path(g['file']).stem}.json".encode()).hexdigest())
         rank = 0
         for g in members:
             if g["file"] in keep:

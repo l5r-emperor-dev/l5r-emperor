@@ -289,7 +289,7 @@ static async Task DuelQueue()
 static async Task DemoSession()
 {
     using var practice = new MatchSession(); practice.StartPractice(false, true);
-    var saved = practice.ExportPracticeReplay();
+    var saved = practice.PracticeReplayMark;
     using var demo = new MatchSession(); demo.StartDuelDemo("steel", 205, 1);
     Check(demo.Snapshot!.Mode == "Duel Demo" && demo.Snapshot.View.ViewerId == 1, "Correct isolated demo seat");
     await demo.BeginDuelDemo(); await demo.BeginDuelDemo();
@@ -312,17 +312,17 @@ static async Task DemoSession()
     var copy = System.Text.Json.JsonSerializer.Deserialize<SessionSnapshot>(json)!;
     Check(copy.View.LastDuel is { Complete: true, Result.ChallengerTotal: 8, Result.ChallengedTotal: 7 }, "Retained result survives typed transport envelope");
     Check(copy.View.LastDuel!.Reveals[0].Cards.Length == 2, "Reveal survives immediate resolution");
-    var replay = System.Text.Json.JsonSerializer.Deserialize<ReplayRecord>(demo.ExportPracticeReplay()!, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+    var replay = ReplayFile.Read(demo.ExportPracticeReplay()!);
     Check(MatchEngine.Replay(replay).GetView(0).LastDuel!.Result!.ChallengerTotal == 8, "Export replays");
     Check(replay.Practice is null && replay.FinalDigest == MatchEngine.Replay(replay).Digest(), "A demo export carries its final digest and no practice labels (issue #1266)");
     using var custom = new MatchSession();
     custom.StartCustomPractice(CustomPractice.Preset("Lion"), CustomPractice.Preset("Crane"), new("C:\\Users\\me\\decks/My Lion #2.txt", "Mendon's Crane", "Hard"));
-    var labelled = System.Text.Json.JsonSerializer.Deserialize<ReplayRecord>(custom.ExportPracticeReplay()!, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+    var labelled = ReplayFile.Read(custom.ExportPracticeReplay()!);
     Check(labelled.Practice == new PracticeLabels("C Users me decks My Lion 2 txt", "Mendon's Crane", "Hard"), $"Labels are plain names, never paths: {labelled.Practice}");
     Check(MatchEngine.Replay(labelled).Digest() == labelled.FinalDigest, "A custom practice export replays to its recorded state");
-    custom.StartTutorial(); Check(System.Text.Json.JsonSerializer.Deserialize<ReplayRecord>(custom.ExportPracticeReplay() ?? "{}", new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))?.Practice is null, "A later match exports no stale labels");
+    custom.StartTutorial(); Check(ReplayFile.Read(custom.ExportPracticeReplay()!).Practice is null, "A later match exports no stale labels");
     demo.StartDuelDemo("steel", 205, 0); Check(demo.Snapshot!.View.Version == 0, "Restart returns prepared position");
-    Check(practice.ExportPracticeReplay() == saved, "Separate practice never advances or resets");
+    Check(practice.PracticeReplayMark == saved, "Separate practice never advances or resets");
 }
 
 static async Task LeaveTable(string url)

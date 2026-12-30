@@ -41,8 +41,7 @@ internal static class ProxyPairs
         Parallel.For(0, names.Length, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, i =>
         {
             string name = names[i];
-            var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(Path.Combine("replays", "games", name)),
-                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var replay = ReplayFile.Load(Path.Combine("replays", "games", name));
             if (replay?.CustomDecks is not { Length: 2 } decks) throw new InvalidDataException(name);
             ulong seed = checked(BotTournament.DevSeedBase + block * 10000UL + (ulong)i);
             // Only the challenger label changes between the two controls. The experimental

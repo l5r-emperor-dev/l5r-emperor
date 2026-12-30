@@ -177,16 +177,16 @@ Let the search choose the intent by comparing shapes under the value, not by a r
 
 Save these as the first Tier 0 positions (replay file, turn, phase); his move is on the left, the Contender's on the right:
 
-1. `practice-20261109-172814.json` T3 Battle at Province 2: Tactical Advantage discarding Defensive Stance (8 vs 7, raze) vs pass (4 vs 7). Same shape in `practice-20261110-173816.json` T3 (9 vs 7 after discarding Incapacitated) and `practice-20261109-172814.json` T9 Province 1 (7 vs 7 fails without it).
-2. `practice-20261109-184403.json` T11 Battle at Province 4: the army +5 ability (12 vs 7) vs pass (7 vs 7, no raze).
-3. `practice-20261109-184403.json` T9 Infantry declaration: one unit to Province 4, two to Province 3 vs all four at Province 2; `practice-20261109-172814.json` T9 (two razes from a split); `practice-20261109-201243.json` T13 (the bot sends a 4-Force unit alone into a 6-Strength Province).
-4. `practice-20261109-133956.json` T9 Battle at Province 1 after the −3 Force penalty: pass, holding the Favor vs Favor to send the attacker home. Both attackers die only with the Favor unspent.
+1. `practice-20261109-172814.l5r` T3 Battle at Province 2: Tactical Advantage discarding Defensive Stance (8 vs 7, raze) vs pass (4 vs 7). Same shape in `practice-20261110-173816.l5r` T3 (9 vs 7 after discarding Incapacitated) and `practice-20261109-172814.l5r` T9 Province 1 (7 vs 7 fails without it).
+2. `practice-20261109-184403.l5r` T11 Battle at Province 4: the army +5 ability (12 vs 7) vs pass (7 vs 7, no raze).
+3. `practice-20261109-184403.l5r` T9 Infantry declaration: one unit to Province 4, two to Province 3 vs all four at Province 2; `practice-20261109-172814.l5r` T9 (two razes from a split); `practice-20261109-201243.l5r` T13 (the bot sends a 4-Force unit alone into a 6-Strength Province).
+4. `practice-20261109-133956.l5r` T9 Battle at Province 1 after the −3 Force penalty: pass, holding the Favor vs Favor to send the attacker home. Both attackers die only with the Favor unspent.
 5. `practice-20261109-141352.json` T10 and T12 Defence assignment: three bodies, then six, against two and four attackers vs one 0-Force body; his line destroys one Personality and then three.
-6. `practice-20261109-201243.json` T11 Battle: the Melee kill on the attacker vs Favor to move him home; T6 Defence: a 0-Force defender (a 0–0 tie trades a 7-Gold body for an 8-Gold duelist and an 8-Gold Sword) vs no defence.
-7. `practice-20261110-173816.json` T5 Action: the Follower on the body without a Sword vs on the one with it; T5 Battle: the bigger body as target vs the smaller.
-8. `practice-20261109-195056.json` T12, T20, T22, T24 End: keep the steal and the kill, discard the situational cards vs the reverse; T13 Defence: two reaction bodies at a 0-Strength Province vs seven defenders.
-9. `practice-20261109-133956.json` T10 Action: +2 Honor plays at 36 Honor with four Provinces vs destroying an own Province for 4 Honor.
-10. `practice-20261109-172814.json` and `practice-20261110-173816.json` T10 Defence: no contest of 13 to 14 Force with 5 to 6 vs assigning defenders at the attacked Province.
+6. `practice-20261109-201243.l5r` T11 Battle: the Melee kill on the attacker vs Favor to move him home; T6 Defence: a 0-Force defender (a 0–0 tie trades a 7-Gold body for an 8-Gold duelist and an 8-Gold Sword) vs no defence.
+7. `practice-20261110-173816.l5r` T5 Action: the Follower on the body without a Sword vs on the one with it; T5 Battle: the bigger body as target vs the smaller.
+8. `practice-20261109-195056.l5r` T12, T20, T22, T24 End: keep the steal and the kill, discard the situational cards vs the reverse; T13 Defence: two reaction bodies at a 0-Strength Province vs seven defenders.
+9. `practice-20261109-133956.l5r` T10 Action: +2 Honor plays at 36 Honor with four Provinces vs destroying an own Province for 4 Honor.
+10. `practice-20261109-172814.l5r` and `practice-20261110-173816.l5r` T10 Defence: no contest of 13 to 14 Force with 5 to 6 vs assigning defenders at the attacked Province.
 
 Caveats the review found: games 1 and 2 were compared against the older `contender` arm; games 3 to 7 against `c2`, which already carries rules distilled from the same games, so some agreements there are post hoc. Treat agreement as a secondary metric: run the `human-compare` test with Conan as the comparison bot (`L5R_HUMAN_BOT=conan`; the test gives the bot no sampler today, add one for the replay's seat) and report agreement with Mendon's moves beside the arena numbers for every candidate. A candidate that wins more and agrees less is still a win, but the disagreements are where to look next. When Mendon sends a new replay (the setup screen preselects his next matchup from `practice-selection-default.cfg`, currently Spider Conquer vs Unicorn Maidens), add it the same way and report the current best's agreement on it in the next note.
 

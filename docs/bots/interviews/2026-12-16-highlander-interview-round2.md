@@ -7,7 +7,7 @@ the assistant's interpretation, and nothing here is a confirmed ruling. Each pos
 
 ## Q9. Duels: a third focus where Hard would strike
 
-`practice-20261124-111309.json`, command 94, seat 0 (Mendon, Koshin Keep) v The Aerie. Tsuruchi Yashiro is challenged by Doji Mitsuru, a Duelist. Two focuses each: his from his deck, the bot's
+`practice-20261124-111309.l5r`, command 94, seat 0 (Mendon, Koshin Keep) v The Aerie. Tsuruchi Yashiro is challenged by Doji Mitsuru, a Duelist. Two focuses each: his from his deck, the bot's
 from its hand (Fear Me! and Home Guard, which he could not see). He focused a third time from his deck; Hard would strike. The bot struck next and Mitsuru won. Options: A, behind on Chi and a deck
 focus is free, so focus until ahead on the estimate; B, every card the bot burns from hand is a gain even if the duel is lost; C, something else. Proposed: A and B together.
 
@@ -21,7 +21,7 @@ can learn.
 
 ## Q10. Duels: two focuses from hand, then a strike, and the duel is lost
 
-`practice-20261206-102715-602.json`, command 110, seat 1 (bot, The Temple of Death) v Mendon's The Aerie. Doji Mitsuru duels Moto Rani, the only defender. Mendon focused Focus from his hand and one
+`practice-20261206-102715-602.l5r`, command 110, seat 1 (bot, The Temple of Death) v Mendon's The Aerie. Doji Mitsuru duels Moto Rani, the only defender. Mendon focused Focus from his hand and one
 card from his deck. The bot focused Inescapable Snare twice, both from hand, and struck; Hard does the same. Mitsuru won. Options: A, focus from the deck, never from hand unless the card is
 unplayable anyway; B, against a Duelist with higher Chi strike at once or after one deck focus; C, focusing from hand was fine, the mistake was stopping at two. Proposed: A, with B as the cut-off.
 
@@ -35,7 +35,7 @@ struck because he expected at least a tie, which the challenger wins. With round
 
 ## Q11. The hand as a resource: 40 Force at an undefended Province, and it keeps playing cards
 
-`practice-20261212-145104-945.json`, command 166, seat 1 (bot, Monastery of New Thought) v Mendon's Library of Rebirth, turn 12. Five Personalities, 40 Force, at a Province of Strength 6 with no
+`practice-20261212-145104-945.l5r`, command 166, seat 1 (bot, Monastery of New Thought) v Mendon's Library of Rebirth, turn 12. Five Personalities, 40 Force, at a Province of Strength 6 with no
 defender. In this battle the bot played Breath of the Heavens, Again!, Engulfing Flames (no target), Two Hands and Unstoppable Strike from hand, with Hundred-Fold Cut drawing cards three times. The
 Province fell 23 against 0; the bot won on turn 14 (one of its six wins). Options: A, play nothing from hand once the Province falls on paper with no defender present, card-drawing abilities in
 play being fine; B, play only what gains something outside the battle; C, it depends on what else the hand is for. Proposed: B.
@@ -64,7 +64,7 @@ can hold, or on the last Province. Hard's choice here (one defender into 40 Forc
 
 ## Q13. Contemplate the Void with a playable hand
 
-`practice-20261202-092207-954.json`, command 47, seat 1 (bot, The Temple of Death) v Mendon's Shamate Keep. The bot holds Contemplate the Void twice, Intervening Spirit, Our Ancestor's Call and Bo
+`practice-20261202-092207-954.l5r`, command 47, seat 1 (bot, The Temple of Death) v Mendon's Shamate Keep. The bot holds Contemplate the Void twice, Intervening Spirit, Our Ancestor's Call and Bo
 of Water, with one Personality in play (Moto Ming-Gwok). Mendon has Akodo Michitsu, Akodo Furu and Akodo Uehara in play and nine cards. The bot attached Contemplate the Void for 5 Gold and used it
 at once, discarding the other four cards; Hard does the same. Options: A, attach Bo of Water and whatever else is affordable first, hold Contemplate the Void until the hand is empty or junk; B,
 with Akodo Michitsu on the table attachments on a lone Shugenja are wasted, so redrawing is acceptable; C, do not pay 5 Gold for it this turn at all, recruit instead. Proposed: A.
@@ -79,7 +79,7 @@ discarded.
 
 ## Q14. Discarding Temple Fortress on turn 4
 
-`practice-20261203-094850-297.json`, command 31, seat 1 (bot, Plains of the Maiden) v Mendon's Kyuden Otomo, turn 4. The bot had bought Stables and Utaku Tsukiko twice and proclaimed for 4 Honor,
+`practice-20261203-094850-297.l5r`, command 31, seat 1 (bot, Plains of the Maiden) v Mendon's Kyuden Otomo, turn 4. The bot had bought Stables and Utaku Tsukiko twice and proclaimed for 4 Honor,
 with seven cards in hand. He has one Personality in play, Yasuki Baiko. The bot discarded Temple Fortress from its Province; Hard does the same. Options: A, wrong here, against an Honor deck it
 needs its own Honor engine; B, right here, a fresh card is worth more than a Holding it will not want next turn either; C, it depends on the Dynasty deck and the race. Proposed: A, as a default.
 
@@ -93,7 +93,7 @@ Gold kept for the hand, and an undefended Province taken with Cavalry manoeuvres
 
 ## Q15. A fourth and fifth attachment on the only Personality
 
-`practice-20261130-135218.json`, command 61, seat 1 (bot, Shinden Asahina) v Mendon's Yasuki Palaces, turn 7 (the game of round 1, Q5). Asahina Yasutora, bowed, already carries Pure Strike Blade,
+`practice-20261130-135218.l5r`, command 61, seat 1 (bot, Shinden Asahina) v Mendon's Yasuki Palaces, turn 7 (the game of round 1, Q5). Asahina Yasutora, bowed, already carries Pure Strike Blade,
 Rank & File and Native Guide (14 Force). Mendon has four small Personalities; his Stronghold and the Imperial Favor each send a whole unit home. The bot attached Rank & File and Light Armor to
 Yasutora, did not attack, then bought Prosperous Village and Asahina Nanae; Hard does the same. Options: A, hold both cards until Asahina Nanae is in play; B, Light Armor on Yasutora, hold the
 Follower; C, attach both now. Proposed: A.
@@ -108,7 +108,7 @@ answer, or to rush with very early Personalities.
 
 ## Q16. An ability in play before a card from hand
 
-`practice-20261117-121926.json`, command 84, seat 0 (Mendon, Kyuden Otomo) v Steel Soul Dojo. He defends with Asahina Munefusa and a Home Guard against Daigotsu Matsuda, Negishi and Yutaka (5
+`practice-20261117-121926.l5r`, command 84, seat 0 (Mendon, Kyuden Otomo) v Steel Soul Dojo. He defends with Asahina Munefusa and a Home Guard against Daigotsu Matsuda, Negishi and Yutaka (5
 each) and Tenbatsu (3). He used Home Guard's bow on Negishi, then Inexplicable Challenge on Tenbatsu; Hard would play Inexplicable Challenge on Negishi first. Options: A, abilities on cards in
 play first, hand cards only for what the board cannot do; B, the order was about targets, the narrow ability first; C, the order was about the bot's possible responses. Proposed: A, then B.
 

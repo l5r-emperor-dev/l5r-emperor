@@ -2,8 +2,8 @@
   "version": 1,
   "games": [
     {
-      "file": "2026-11-11-lion-vs-mantis-tomaru-missed-ranged-kill.json",
-      "sha256": "75313251f2912d1c7aff1cdcf44126ef15299acb8f52a56bd95c36c74d5a74e4",
+      "file": "2026-11-11-lion-vs-mantis-tomaru-missed-ranged-kill.l5r",
+      "sha256": "6b5f13348aeb7e039e43f9d95a056195b7512bf825989531951366a0f9bb2aed",
       "commands": 109,
       "turns": 7,
       "winner": 0,
@@ -23,8 +23,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261109-133956.json",
-      "sha256": "98d0f6437768a9c5808589d55792f363bc00ca033a0ac87ff5722ee4364a1d72",
+      "file": "practice-20261109-133956.l5r",
+      "sha256": "a44a220e9e9105c1e190534895586ccce5b1806f4714df946729980ec0bbfd98",
       "commands": 169,
       "turns": 12,
       "winner": 0,
@@ -44,8 +44,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261109-172814.json",
-      "sha256": "d845ea12c6d14d86ae784baa66d99833bf46d36016cef306b6ad9279739bab66",
+      "file": "practice-20261109-172814.l5r",
+      "sha256": "ba1b9f63b11d3b92f193e550e8efcbe38f89784fe8a6224c2740eea03ad41d70",
       "commands": 172,
       "turns": 11,
       "winner": 0,
@@ -65,8 +65,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261109-184403.json",
-      "sha256": "9d834322ca3c9b8fd7ee039ecb3f6e37719484979f8f60a43dce91270c67c7f6",
+      "file": "practice-20261109-184403.l5r",
+      "sha256": "623973d7439c516bea55443081e8948f59086240013220871fa93f2b94849046",
       "commands": 163,
       "turns": 11,
       "winner": 0,
@@ -86,8 +86,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261109-195056.json",
-      "sha256": "3f690e2e8c3246849035ba40147b761541e3d89249350a63a9efe9b1b024b2a8",
+      "file": "practice-20261109-195056.l5r",
+      "sha256": "e69ccd1a784072d58b56fd73ad4989c48906939c76ea5afbc3e7d9026879ac48",
       "commands": 439,
       "turns": 29,
       "winner": 0,
@@ -107,8 +107,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261109-201243.json",
-      "sha256": "967e85404d456e92f725e77c689d179d5296576c0bc243fe70f74230c116249f",
+      "file": "practice-20261109-201243.l5r",
+      "sha256": "6c1c18e4bc6248650dcac06d0ee55ccc2250bf28af03141dbf50e873d90ed3f3",
       "commands": 189,
       "turns": 13,
       "winner": 0,
@@ -128,8 +128,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261110-173816.json",
-      "sha256": "a238bcce1331b2e9fd6428076116f88f63ae3da6c3dfc707e5d250a55362e414",
+      "file": "practice-20261110-173816.l5r",
+      "sha256": "a3df0c4d65a256fcdc408d81b6c7a9ccb54db410ff853e94368fff932c67df2b",
       "commands": 144,
       "turns": 11,
       "winner": 0,
@@ -149,8 +149,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261111-111739.json",
-      "sha256": "75313251f2912d1c7aff1cdcf44126ef15299acb8f52a56bd95c36c74d5a74e4",
+      "file": "practice-20261111-111739.l5r",
+      "sha256": "6b5f13348aeb7e039e43f9d95a056195b7512bf825989531951366a0f9bb2aed",
       "commands": 109,
       "turns": 7,
       "winner": 0,
@@ -170,8 +170,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261113-185919.json",
-      "sha256": "ff48fef5398d3f9ee812aa5cff3ae48da5a48c51bcb4e4a243e8aded36693bf1",
+      "file": "practice-20261113-185919.l5r",
+      "sha256": "08c3c4dd7234eb5a420d222b9e97b87fad31e64f45c5fcc1a327e8a6982ad246",
       "commands": 195,
       "turns": 12,
       "winner": 0,
@@ -191,8 +191,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261113-221421.json",
-      "sha256": "5957a2c6de7c69f40ccd2b0c1d946cb977d6e995b6c4a41caf4bd9d5b61e2f80",
+      "file": "practice-20261113-221421.l5r",
+      "sha256": "c06b0223fd5588dd8bc84bd5ffb7a8db1b415c4645ee32f8ced14007f35290eb",
       "commands": 190,
       "turns": 14,
       "winner": 0,
@@ -212,8 +212,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261113-223647.json",
-      "sha256": "79bb58220cd49dc74415ba9d971ad01dd54325d00a02d23a23763156f84d62d6",
+      "file": "practice-20261113-223647.l5r",
+      "sha256": "41fbffa34c82740bbb6e0b0fcc4913925679208d160dddc15fe14db47fdd1f84",
       "commands": 149,
       "turns": 10,
       "winner": 0,
@@ -233,8 +233,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261114-111401.json",
-      "sha256": "ba54b7a7f79e2c56536ae1c73a8388970c0483351a6fdb3d6a32bb06472d5561",
+      "file": "practice-20261114-111401.l5r",
+      "sha256": "41249e06104953e4434c95655151418df85587778109b54fb807c32b4fc17ea3",
       "commands": 129,
       "turns": 12,
       "winner": 0,
@@ -254,8 +254,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261114-173235.json",
-      "sha256": "ddb1b2a34a3c358773a2d230f3dc1cde8c6ec28ff17c3b31121837fec60637f0",
+      "file": "practice-20261114-173235.l5r",
+      "sha256": "52759151466e2ae16c43e48c0a74016075f2475342ed63208f908c1be764bcea",
       "commands": 210,
       "turns": 12,
       "winner": 0,
@@ -275,8 +275,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261114-192911.json",
-      "sha256": "611b96d08dfc9e91682c0740ed63472f23ee23aecd59aa81ed154fdf99be0fbe",
+      "file": "practice-20261114-192911.l5r",
+      "sha256": "107c02ba9ddbe99010528708bad467aa3f956eb9e2ed1598c35d5a7726fcc761",
       "commands": 143,
       "turns": 10,
       "winner": 0,
@@ -296,8 +296,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261115-094037.json",
-      "sha256": "7ca5f9a5a54f3a76702553553ac45761a5b0fd58db3b82d423a32949206cceea",
+      "file": "practice-20261115-094037.l5r",
+      "sha256": "94e0037960c1b1da305e82f9118ec4ab328771873b48927e5387716d1b3420a9",
       "commands": 143,
       "turns": 10,
       "winner": 0,
@@ -317,8 +317,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261115-232319.json",
-      "sha256": "5614a95aeae34870786c730d5bc9ffe8a5866cdb934f9766a5e03bc61f655df9",
+      "file": "practice-20261115-232319.l5r",
+      "sha256": "1b699eab17c2aa297868cb8c133445797ddf9e4fb5f5bd272f7bb407960c04db",
       "commands": 208,
       "turns": 14,
       "winner": 0,
@@ -338,8 +338,8 @@
       "digest": false
     },
     {
-      "file": "practice-20261116-185851.json",
-      "sha256": "1d24f91eb8c5d791481e6b6d1a9a7f944e598eb51fa21dda96a842892ee67c77",
+      "file": "practice-20261116-185851.l5r",
+      "sha256": "d42c80eee395e6e7ad55a9d8d97d69977b9dc8ec70f90d26020fcc352f6bcf57",
       "commands": 240,
       "turns": 16,
       "winner": 0,
@@ -364,8 +364,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261117-094836.json",
-      "sha256": "50049bd2da73c736aed856ab3026ba7e0ecbdbcea8ba1e2e2ab5d849416a30be",
+      "file": "practice-20261117-094836.l5r",
+      "sha256": "d0691dee3a7266059673dccba860c1a1c8f906b96311de422abcfe6180b94b66",
       "commands": 214,
       "turns": 12,
       "winner": 0,
@@ -390,8 +390,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261117-121926.json",
-      "sha256": "e5566b5577c2aed7b91f8c4f1a1509d65fc44c83620f238f9449174af66d5b82",
+      "file": "practice-20261117-121926.l5r",
+      "sha256": "7b493debd08f8c4542ce1132c12d7e4029168e58104e729be6c5036599908a7a",
       "commands": 286,
       "turns": 15,
       "winner": 0,
@@ -416,8 +416,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261118-093237.json",
-      "sha256": "4dc29c77d5dd5f9350055fc91e5cc246569a7f9e0769170ee3c49099b51c0b85",
+      "file": "practice-20261118-093237.l5r",
+      "sha256": "05df794dad1c57f6949a8334df15e23aa6396924a4c49e89b7cb7966621cdfed",
       "commands": 241,
       "turns": 15,
       "winner": 0,
@@ -442,8 +442,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261119-105124.json",
-      "sha256": "b3ff381d99bd8d06274f1608fe2bb01750a2e17279b03b25a2d4423ddceb2167",
+      "file": "practice-20261119-105124.l5r",
+      "sha256": "83ce079b4b65a6435a7439cbfead2bede525b1cafaa2c02399e03f4508b7cc32",
       "commands": 154,
       "turns": 10,
       "winner": 0,
@@ -468,8 +468,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261119-200432.json",
-      "sha256": "42d6885aaef87bd786d9975944f4c1972b58200e7aeaea914a03e0d601fceb83",
+      "file": "practice-20261119-200432.l5r",
+      "sha256": "57bc7953ab34991181084287f6b4e53d1a70e1bbb81a4efdee3ca4c89d607ef1",
       "commands": 154,
       "turns": 10,
       "winner": 0,
@@ -494,8 +494,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261119-201928.json",
-      "sha256": "b9afa3737fab7411c5e0b0aae0bbc00598fcd30292cb3a56588b8bb10d29c6ba",
+      "file": "practice-20261119-201928.l5r",
+      "sha256": "c7eefeb4de862c88e2a3d07c5cde2bf1a492dc15a4e40164086535ed1d07f68f",
       "commands": 219,
       "turns": 14,
       "winner": 0,
@@ -520,8 +520,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-111309.json",
-      "sha256": "746388671d9577d459eae16fc712e947303583840af1faa31b3a9eebffab2fdc",
+      "file": "practice-20261124-111309.l5r",
+      "sha256": "0e4102eb25310685fd93ee3f194fecb8754821fea1e5895bb6e6bf46b61473bc",
       "commands": 148,
       "turns": 10,
       "winner": 0,
@@ -546,8 +546,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-115409.json",
-      "sha256": "b456902737ef354c1eaf3f832c0f3f54e66310ed64c46de40fda088336be2ee5",
+      "file": "practice-20261124-115409.l5r",
+      "sha256": "3904c6d346f48f081694da1abdac46465d40b6404bd3e535f402905562f04fe3",
       "commands": 226,
       "turns": 15,
       "winner": 0,
@@ -572,8 +572,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-122839.json",
-      "sha256": "b41fa8569d5f60af763c60cead0651be3f6bea02e5ab6aea3b7bc6755076586e",
+      "file": "practice-20261124-122839.l5r",
+      "sha256": "82d8bd17aeee6e62b004b5c183e3e96f98fba4d88ac3a4249ddb97969bf61552",
       "commands": 131,
       "turns": 11,
       "winner": 0,
@@ -598,8 +598,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261124-131438.json",
-      "sha256": "5dc40d9bac0b4f61529ad935536a9164d05fefb7e561338362a4d8244c5d7f9b",
+      "file": "practice-20261124-131438.l5r",
+      "sha256": "6f3611ad0c75a63a440f2afaaca9393a25ee3860f9489f508ecf9d6cdcfe92cd",
       "commands": 252,
       "turns": 16,
       "winner": 0,
@@ -624,8 +624,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261125-105032.json",
-      "sha256": "a148d97f2b61bdb198e4f8b9ff75c78b5d891c9b4e6acabb383f0b02df5aebb9",
+      "file": "practice-20261125-105032.l5r",
+      "sha256": "20446b418110bf4b9b75500bcfada577c57caf8332f1100857872b06bdbe0bf1",
       "commands": 248,
       "turns": 16,
       "winner": 0,
@@ -655,8 +655,8 @@
       }
     },
     {
-      "file": "practice-20261126-083205.json",
-      "sha256": "817a0da42cebd1768fb439156299b8d470c03312eac4d05278a6c4293dea9b09",
+      "file": "practice-20261126-083205.l5r",
+      "sha256": "cbdabeb32b77db19cdc977c8a516ac411e17d8e65669d39775ac3f5b56ea527d",
       "commands": 292,
       "turns": 17,
       "winner": 0,
@@ -681,8 +681,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261128-092607.json",
-      "sha256": "31ae0dc9f9a52e3b927d3a04b46b934da2a2d4b2a651bc0af3f9ddd90bd0b8df",
+      "file": "practice-20261128-092607.l5r",
+      "sha256": "4525d3f7e3a62ea21769d80ae93ab3f2f5b279eb2d8392c7b642f00913a70256",
       "commands": 168,
       "turns": 10,
       "winner": 0,
@@ -707,8 +707,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-120018.json",
-      "sha256": "c88b545fc2054a715977ab46844b35ab2dc85efa380ba579ff98ca0471109c0d",
+      "file": "practice-20261129-120018.l5r",
+      "sha256": "c407c9ff5fdbdded709ff14344625522f88b47ae7d51a621f892f0c79de63592",
       "commands": 197,
       "turns": 13,
       "winner": 0,
@@ -733,8 +733,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-122142.json",
-      "sha256": "0477ca382eb567d69626413ba8b6024fa23a22bad3fcba57a123bc1a51082f40",
+      "file": "practice-20261129-122142.l5r",
+      "sha256": "321d30db2155e32fc643bb4ed21fc46227fa0d050490b3553e997b6d0aa94fcd",
       "commands": 227,
       "turns": 12,
       "winner": 0,
@@ -764,8 +764,8 @@
       }
     },
     {
-      "file": "practice-20261129-125752.json",
-      "sha256": "53c75e5652fb780ea708e37cfa704173acc8c3cd63651baf9b5bd8c72b0ad3d5",
+      "file": "practice-20261129-125752.l5r",
+      "sha256": "21105d020c1a6f57e733ef5a1bb1db828b651ee3baf9fa58428c7c0d0845e19b",
       "commands": 176,
       "turns": 11,
       "winner": 0,
@@ -790,8 +790,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-131933.json",
-      "sha256": "33dac16d766ffcd0c3259aa459f1edee22e6520432e8ac927eb89f3b92d301ab",
+      "file": "practice-20261129-131933.l5r",
+      "sha256": "740cb6de7cb8b3af3878dba941c63d8eac1e6072679180ca57f57cfc2f060868",
       "commands": 123,
       "turns": 9,
       "winner": 0,
@@ -816,8 +816,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-155554.json",
-      "sha256": "0c9b5bf76a0c61c2463448e123997ff24d81039da295befdd9e881dd2d7d4689",
+      "file": "practice-20261129-155554.l5r",
+      "sha256": "f7e6520923b20289ee9c759336dc3a8d52c8f54d1c30200176fd0765b141a4bd",
       "commands": 193,
       "turns": 13,
       "winner": 0,
@@ -842,8 +842,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-162626.json",
-      "sha256": "0568086a62a795763b03bb846e48c4b76410fd75f11f133dc7cf7c57b6d8d5ce",
+      "file": "practice-20261129-162626.l5r",
+      "sha256": "b570dc112ac618e876c64dcbe1cd953b0c82df629174b09b92276c197f73d5a3",
       "commands": 121,
       "turns": 10,
       "winner": 0,
@@ -868,8 +868,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-163147.json",
-      "sha256": "a964cf04dca2c769ef47d94bacf667d91c86a17993cfcd9f4c1c16134dde7943",
+      "file": "practice-20261129-163147.l5r",
+      "sha256": "5a8fcd5ee512d3119eb173ee8b396f463a56b4ff333e86a2b8189af12bc9dd00",
       "commands": 98,
       "turns": 8,
       "winner": 0,
@@ -894,8 +894,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-164302.json",
-      "sha256": "12b2283320471d9cb906a99689e30a06abde1a79a607c840fab5b68618da895c",
+      "file": "practice-20261129-164302.l5r",
+      "sha256": "8fb4f0ff4bdf8887666c3a2d1c54c68569e79ae446e82bef9c34a016d6ce856f",
       "commands": 141,
       "turns": 11,
       "winner": 1,
@@ -920,8 +920,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-202035.json",
-      "sha256": "a0845d0cb0fb46e521c186019112f31d38c678a59084f8edb166b270bee0f9f5",
+      "file": "practice-20261129-202035.l5r",
+      "sha256": "12fb716561e51a50625c263c86e5511affe0720d924d9102d95152cfad7cf0ae",
       "commands": 142,
       "turns": 10,
       "winner": 0,
@@ -946,8 +946,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-203825.json",
-      "sha256": "56e4bb2c99b590fd205cb4e05f37c62c894c59638e59b0143189796689bbda54",
+      "file": "practice-20261129-203825.l5r",
+      "sha256": "de5fc333713ba8ddf5ed936dcda4ae75e5dad1b7c1f3d9cedaa5de311d316442",
       "commands": 181,
       "turns": 11,
       "winner": 0,
@@ -977,8 +977,8 @@
       }
     },
     {
-      "file": "practice-20261129-205149.json",
-      "sha256": "e3c5a85790aa0a7883e936fa49e2dc33efd370b5868f32a6d894a0c5560c4ef3",
+      "file": "practice-20261129-205149.l5r",
+      "sha256": "140b3952160cfde0b156b0d3d6735f0ad4a687fd7105b58507dab72de1a50be6",
       "commands": 161,
       "turns": 10,
       "winner": 0,
@@ -1003,8 +1003,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261129-232249.json",
-      "sha256": "35960df15ae086889efb9b8153f99261a3fd2846029fe4f00380d70a186f4b36",
+      "file": "practice-20261129-232249.l5r",
+      "sha256": "d073169d6c7a536c48979861745311f15e6d7486748b05e5c58f05a0c45a8c86",
       "commands": 241,
       "turns": 17,
       "winner": 0,
@@ -1034,8 +1034,8 @@
       }
     },
     {
-      "file": "practice-20261130-135218.json",
-      "sha256": "5fc33d54336e9e25029318084f7ac7128a53b8309f115c55d756ea85987c9de4",
+      "file": "practice-20261130-135218.l5r",
+      "sha256": "75ee3c9c80dd3c49da9731f96d7af47bee1e48d5df0dea59afb5014c8ec091ce",
       "commands": 311,
       "turns": 17,
       "winner": 0,
@@ -1060,8 +1060,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261130-195909.json",
-      "sha256": "78f7729a8513be0148e3ae2881bd82f724bb2dcd38b949a101f96a025fa87a31",
+      "file": "practice-20261130-195909.l5r",
+      "sha256": "0852da436ebd889de115c4d5211abbe1e492d50a4880ec55c81a2677c34ff84a",
       "commands": 211,
       "turns": 13,
       "winner": 0,
@@ -1091,8 +1091,8 @@
       }
     },
     {
-      "file": "practice-20261130-202944.json",
-      "sha256": "eeac2313573d246d2231700a8db39e802499d0bd7ffd4f632e214e2573958636",
+      "file": "practice-20261130-202944.l5r",
+      "sha256": "afd9c3184614be8e84d9a1eb167653e6f19cdd5b7f2f8aba774d9dd897a7ee88",
       "commands": 283,
       "turns": 14,
       "winner": 0,
@@ -1122,8 +1122,8 @@
       }
     },
     {
-      "file": "practice-20261130-234345.json",
-      "sha256": "61416e4ebd0f16f566bfb162978cfbec7ce61779ded9bc45bb63383d3742f632",
+      "file": "practice-20261130-234345.l5r",
+      "sha256": "b67007072027cc30688fecc62d9dd6554d02838abf4e89b39def4c432af4c1a8",
       "commands": 450,
       "turns": 23,
       "winner": 0,
@@ -1153,8 +1153,8 @@
       }
     },
     {
-      "file": "practice-20261201-091151.json",
-      "sha256": "9d4e2b5e79f3d9ae8b1517a747743e71a0f3a67e9fd3380b633be873d5532d2c",
+      "file": "practice-20261201-091151.l5r",
+      "sha256": "5a6a31af2ea7eb239c2da5c96e3617b41c83394238b281947672cf3da45e2a76",
       "commands": 348,
       "turns": 24,
       "winner": 0,
@@ -1184,8 +1184,8 @@
       }
     },
     {
-      "file": "practice-20261201-102402.json",
-      "sha256": "0ebef470ecae958a75559fe97c6e80e4221881e584badf9637bb92a1ce8ca21d",
+      "file": "practice-20261201-102402.l5r",
+      "sha256": "176b6e3335cb97e092b0f0ad7a3ca4d2d43fe0bf6eca5e724d1d5acc5a1813a0",
       "commands": 166,
       "turns": 12,
       "winner": 0,
@@ -1210,8 +1210,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261201-112757.json",
-      "sha256": "e43b25768cb1e726e1972a4b90ac54449c158c60f7aa53e36b91a77532d5c235",
+      "file": "practice-20261201-112757.l5r",
+      "sha256": "dbbad8310ca9cdba8b004fcadb21bcf4bc43f4adee1365b9fd060076c97894a9",
       "commands": 223,
       "turns": 15,
       "winner": 0,
@@ -1236,8 +1236,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261201-113940.json",
-      "sha256": "bc5da0053ee6cc36c61d54ea597fbbb6210df5c768e69b011b5f3302801f9ea8",
+      "file": "practice-20261201-113940.l5r",
+      "sha256": "c7486d6c0ffb6d446f9084de89f1ab768d2b11440483d5f2eb6856f0ee580b63",
       "commands": 177,
       "turns": 12,
       "winner": 0,
@@ -1262,8 +1262,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261201-125603.json",
-      "sha256": "798cf340d2ed2e8720b5222921b70350fd3dfd2b71fd7c4379fe8a0a37f7ec2b",
+      "file": "practice-20261201-125603.l5r",
+      "sha256": "5a56f82beae8714d5686a634e8e84cc3cdca01515f1c7d26696990191c93601f",
       "commands": 197,
       "turns": 13,
       "winner": 0,
@@ -1293,8 +1293,8 @@
       }
     },
     {
-      "file": "practice-20261201-130952.json",
-      "sha256": "d8394df7efd0ce9f031305475804c38a1a6e8b853aca42106c58548c1c22a145",
+      "file": "practice-20261201-130952.l5r",
+      "sha256": "69cc962464b5a9e0f51fec198e388c84270a78ba2210806a8074cd9bf24a533c",
       "commands": 176,
       "turns": 11,
       "winner": 0,
@@ -1319,8 +1319,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261201-133023.json",
-      "sha256": "6a03a7b9b1a12d630be6a376c1baddbc05d80b97cc6e1b1550994e279edfdcfb",
+      "file": "practice-20261201-133023.l5r",
+      "sha256": "83772d67665d29cb9253512e02a2cab424f46a6b75f18affd994f0f28cbb9b0a",
       "commands": 155,
       "turns": 13,
       "winner": 0,
@@ -1350,8 +1350,8 @@
       }
     },
     {
-      "file": "practice-20261201-193516-344.json",
-      "sha256": "878f27dfc9cecab1dbe7f8e9fb9f109d1aa8c914ab14c7434210cb6563165786",
+      "file": "practice-20261201-193516-344.l5r",
+      "sha256": "a012792c4cf5e480ef10deed9ff771ebcbc545e85018a64d5a4a03c727ad97d2",
       "commands": 142,
       "turns": 11,
       "winner": 0,
@@ -1376,8 +1376,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-092207-954.json",
-      "sha256": "3c3a37c831c57271e0cc6b1d61835a84d811a93abe7d33c8bff5ccbd9e1dee9a",
+      "file": "practice-20261202-092207-954.l5r",
+      "sha256": "f2605ea154fe9fc2660860c2fa649a99b92d80e9e2b60cff9de9ea1d6fa7fabb",
       "commands": 183,
       "turns": 11,
       "winner": 0,
@@ -1402,8 +1402,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-100442-335.json",
-      "sha256": "b31ec719efb4b9032b885448f34ca6cc794f467ac5a42554a585ad37efb13f81",
+      "file": "practice-20261202-100442-335.l5r",
+      "sha256": "9f0674eb6c64659ea7ce68a729bb267127d2be735ee40319da6b54bda2a34e4e",
       "commands": 192,
       "turns": 11,
       "winner": 0,
@@ -1433,8 +1433,8 @@
       }
     },
     {
-      "file": "practice-20261202-103052-962.json",
-      "sha256": "dd506759ab15a2e2fb68088acb85633b56c68cf8b589ba170a59ccbd04de01fe",
+      "file": "practice-20261202-103052-962.l5r",
+      "sha256": "e3088f3d9d994415fbd89bb6d3712349a5284f2aa7d993a18cfc70d159df697a",
       "commands": 258,
       "turns": 17,
       "winner": 0,
@@ -1459,8 +1459,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-103836-204.json",
-      "sha256": "24c5fb3da541309ba962ac23d8c6bf34a99951d8c309e443f01180d6c1509a6e",
+      "file": "practice-20261202-103836-204.l5r",
+      "sha256": "596f9f3309c520c3ce50d585d6cf1a205f4980917cd3415c4c8c1bcba48af0ad",
       "commands": 126,
       "turns": 10,
       "winner": 0,
@@ -1485,8 +1485,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-110930-255.json",
-      "sha256": "2fb6715b21103a9803619f4ae580d900c1879ac5ffe8264c1249130cdacc2769",
+      "file": "practice-20261202-110930-255.l5r",
+      "sha256": "732165c674219272f2deebc21eae4847eab80397549861ad7eedf3260ef5345a",
       "commands": 142,
       "turns": 11,
       "winner": 0,
@@ -1511,8 +1511,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-124446-576.json",
-      "sha256": "c67f6206b7d65aa49004e90f811674f0890bc59649b976bd386c52de5ba26571",
+      "file": "practice-20261202-124446-576.l5r",
+      "sha256": "dc8cac590bfbe0e0326bb21fd597f5b635c76cbf4102c27abde2ec13e39c28bb",
       "commands": 280,
       "turns": 16,
       "winner": 1,
@@ -1537,8 +1537,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-141242-734.json",
-      "sha256": "dd10a812b1e81026fe06613d2300a8a19e36006f42da0778e78598afbee9df80",
+      "file": "practice-20261202-141242-734.l5r",
+      "sha256": "e906c1b09f9c244ab6ca827bae2862a6eb205f7000eb7c1acd53c712a3540156",
       "commands": 158,
       "turns": 10,
       "winner": 0,
@@ -1568,8 +1568,8 @@
       }
     },
     {
-      "file": "practice-20261202-144515-621.json",
-      "sha256": "88ac4096c4a0177b777879dc3c85ad6f6072c94e9fc6436f8d49605a72dcae2c",
+      "file": "practice-20261202-144515-621.l5r",
+      "sha256": "e10e973d6877927b40de800b86b8454bdb4254f0b13bfe7448fb5ac2c0fe83a0",
       "commands": 323,
       "turns": 18,
       "winner": 0,
@@ -1594,8 +1594,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261202-165937-457.json",
-      "sha256": "c72ff1362a4f919d08b65f0ceab4c7bf12fff3e0d7e4025de560411990368bb2",
+      "file": "practice-20261202-165937-457.l5r",
+      "sha256": "b169601abb3e14d0ad9ad2f2c70eb2cae0065ad845094a6f40d3ab9cc50b980b",
       "commands": 223,
       "turns": 14,
       "winner": 0,
@@ -1620,8 +1620,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-092741-853.json",
-      "sha256": "459b9547b645f848f0c258ded6e3851e281c32f0bdc1bf4313a079ddffbcacb1",
+      "file": "practice-20261203-092741-853.l5r",
+      "sha256": "19cc651b41f7be93b17a208cf73904323d43e0b7b3a98dee24f3f333c7e84fe8",
       "commands": 193,
       "turns": 13,
       "winner": 0,
@@ -1646,8 +1646,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-094850-297.json",
-      "sha256": "c802df07c0369eb0f12e75fe96e942745f8779df6db7422c15a561c492afdb91",
+      "file": "practice-20261203-094850-297.l5r",
+      "sha256": "6c49c6fb04aafb194f00096883eeafe34eee91cc5522bb27a653b4f5cf8e6a7c",
       "commands": 205,
       "turns": 13,
       "winner": 0,
@@ -1672,8 +1672,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-122057-375.json",
-      "sha256": "4d71e429498326ee30095047c6ee8fbb7f0d5684cf94c6a06369108bdd986a5e",
+      "file": "practice-20261203-122057-375.l5r",
+      "sha256": "b87403bef0c1b60d5a4a0bdd6b7cee979e635d2e8338374ae6742f447892d709",
       "commands": 180,
       "turns": 12,
       "winner": 0,
@@ -1698,8 +1698,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-140958-050.json",
-      "sha256": "791b66f273901449ff140ab6802f5252c1ff279b07540e224510a7dcf4692f89",
+      "file": "practice-20261203-140958-050.l5r",
+      "sha256": "3abc3b4404d6ae556957db706b5e264499b23db0ca3c518e93a0d3780c4491a7",
       "commands": 179,
       "turns": 13,
       "winner": 0,
@@ -1724,8 +1724,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-143600-080.json",
-      "sha256": "4c2fc51cb439981305b14f89696d7eb88f7387de7eecbc625fa1c775afb26dc0",
+      "file": "practice-20261203-143600-080.l5r",
+      "sha256": "6ecbf7f39fcd457a0a0957fa510f9af529fb352e8bf21a52ebc7012895be9632",
       "commands": 209,
       "turns": 13,
       "winner": 0,
@@ -1750,8 +1750,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-183052-387.json",
-      "sha256": "39993fc514dae5039372dbeca2cd31ffb329a83df41ea97752c1c835a6edbc02",
+      "file": "practice-20261203-183052-387.l5r",
+      "sha256": "defa689a4eca762621684e99ad36a301f72632c64f2b30375517b5148bd3a27f",
       "commands": 220,
       "turns": 13,
       "winner": 0,
@@ -1776,8 +1776,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-185450-684.json",
-      "sha256": "dffc5bb6356e4061cd028400c7d51b0207d10739d1d25fa94dcaac3a65d7b7be",
+      "file": "practice-20261203-185450-684.l5r",
+      "sha256": "e55f97ab3b374f6e273edbe3f3ab8c2c19bf0190d683040a5ae194ed259b35e8",
       "commands": 340,
       "turns": 19,
       "winner": 0,
@@ -1807,8 +1807,8 @@
       }
     },
     {
-      "file": "practice-20261203-191602-940.json",
-      "sha256": "1d5813ab9f80d7e829cfecf11aefb47c2efe72b648c5aba836f64a4c960ce1f5",
+      "file": "practice-20261203-191602-940.l5r",
+      "sha256": "d6987d7503d375aad3b7dec44f7e5fca5a4ade8a8e78ce0b858b1a162ca9278f",
       "commands": 297,
       "turns": 16,
       "winner": 0,
@@ -1833,8 +1833,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-233143-816.json",
-      "sha256": "cc30867f4701746507be60cc00dcc8ee679077ffbea5fce696a15b17287732e2",
+      "file": "practice-20261203-233143-816.l5r",
+      "sha256": "b8fcdcfcdac39834249bd333e0fe3a172d07b7ce2f1f06226244bb32249ec65a",
       "commands": 135,
       "turns": 9,
       "winner": 0,
@@ -1859,8 +1859,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261203-233909-980.json",
-      "sha256": "1b0e6f342311817ae6b3edbfd7c318c944d238f3ba0bf3769d4ac6f80a9d2742",
+      "file": "practice-20261203-233909-980.l5r",
+      "sha256": "6f36969b8dbb0615f73e90966167f5c14f8d9101e0a4eee088074893bbd37d02",
       "commands": 117,
       "turns": 9,
       "winner": 0,
@@ -1890,8 +1890,8 @@
       }
     },
     {
-      "file": "practice-20261204-081033-496.json",
-      "sha256": "0af0753bb1f3d48b17dd95f0d4e4cca16dc3a36d34f3bc7db182f49873cb61b6",
+      "file": "practice-20261204-081033-496.l5r",
+      "sha256": "d9c84686385528fe3f529d33e639895ca7dfcf2973e33cec31c1f21a89b4a0f4",
       "commands": 148,
       "turns": 9,
       "winner": 0,
@@ -1921,8 +1921,8 @@
       }
     },
     {
-      "file": "practice-20261204-083001-727.json",
-      "sha256": "bf1adab4b18002f7a29f6cad5962a5fc9e29c17ead8595cc9b34c70798dafa11",
+      "file": "practice-20261204-083001-727.l5r",
+      "sha256": "c3a21146c276df1ad0e34356bf8a53465b0d7612aad35a2945d78b6ab1513d19",
       "commands": 152,
       "turns": 11,
       "winner": 0,
@@ -1952,8 +1952,8 @@
       }
     },
     {
-      "file": "practice-20261204-084628-696.json",
-      "sha256": "34196b1612077ae4a9a1c43552098da3282a78ed1ecb63146dcf9beea2c3beb4",
+      "file": "practice-20261204-084628-696.l5r",
+      "sha256": "fee7bf0e9b479a29719f1b32867bf495a4b2e42bb6678487d1719f470f308b0f",
       "commands": 189,
       "turns": 13,
       "winner": 0,
@@ -1983,8 +1983,8 @@
       }
     },
     {
-      "file": "practice-20261204-091914-282.json",
-      "sha256": "7476c0a16adccdd32612acb2ae7f879b055a6ebd0eee1092b17ebe2d7bb3f967",
+      "file": "practice-20261204-091914-282.l5r",
+      "sha256": "452f59bbe5e6ee4a8076fdd294a72a287848f937f867d8f07a6c8d81c49bea37",
       "commands": 204,
       "turns": 15,
       "winner": 0,
@@ -2014,8 +2014,8 @@
       }
     },
     {
-      "file": "practice-20261204-093548-974.json",
-      "sha256": "beb2e9ab42fc8a02be25627605c54a94b185c53c035a2392a587855e2f3296d5",
+      "file": "practice-20261204-093548-974.l5r",
+      "sha256": "82ad6bf2d9cabdc3406051ba1a9e8861468a66a45ebf2eb200c327628270de40",
       "commands": 272,
       "turns": 13,
       "winner": 0,
@@ -2045,8 +2045,8 @@
       }
     },
     {
-      "file": "practice-20261204-094203-384.json",
-      "sha256": "e7d2f822494f17ccefa0e70edec9fe673a4e1f300e4975dde48de78960c3e1b1",
+      "file": "practice-20261204-094203-384.l5r",
+      "sha256": "a8bd80a153ad96450ded223da973aecb3c876fd2b05de8e335484e02d982df3f",
       "commands": 110,
       "turns": 9,
       "winner": 0,
@@ -2076,8 +2076,8 @@
       }
     },
     {
-      "file": "practice-20261204-114153-413.json",
-      "sha256": "f3e354a46a4a5b1b32c3ae8452afd498a2a8541dcac51e6cfc2382f28e4c46d7",
+      "file": "practice-20261204-114153-413.l5r",
+      "sha256": "47314d63e6bc44f8d9293d9b01c2dd79d47d92299062a6314b14e3d26d06ec72",
       "commands": 151,
       "turns": 9,
       "winner": 0,
@@ -2102,8 +2102,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-124725-820.json",
-      "sha256": "02e1be1ab0d904ac548d378e01f77695e2f26aa3c6a4cef52d42a5945b475d62",
+      "file": "practice-20261204-124725-820.l5r",
+      "sha256": "e6ffb278f8c8687dea2da9c589214fe86244caa755f09577849959192b7309ae",
       "commands": 240,
       "turns": 16,
       "winner": 0,
@@ -2128,8 +2128,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-150604-300.json",
-      "sha256": "a3ec3742aea54f645e7edb560603247fc3fea1235f7dd2c63470f126ccbee66c",
+      "file": "practice-20261204-150604-300.l5r",
+      "sha256": "17c3d75deb63f22370dbffbcd6e1137a9ecfc83018605475a373e97a4e129dc8",
       "commands": 204,
       "turns": 12,
       "winner": 0,
@@ -2154,8 +2154,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-214551-346.json",
-      "sha256": "cebc0db937d924e0f31caf88372c3c75e207b3b4546810bf89a5a98ff7d0023d",
+      "file": "practice-20261204-214551-346.l5r",
+      "sha256": "76f4a339901858b6d7a090940408eb4de63c36ef121f92597f3f3faa7552d27a",
       "commands": 235,
       "turns": 14,
       "winner": 0,
@@ -2180,8 +2180,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-215408-208.json",
-      "sha256": "db34676bcc0aefbb812e7f8b3d3c851db93215b12c3c4d6c35b13dbaf85225df",
+      "file": "practice-20261204-215408-208.l5r",
+      "sha256": "71c2dceca3a7852a368b82c59aeeab8426077285f2109fe981de49989a858770",
       "commands": 96,
       "turns": 10,
       "winner": 0,
@@ -2206,8 +2206,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-215454-918.json",
-      "sha256": "db34676bcc0aefbb812e7f8b3d3c851db93215b12c3c4d6c35b13dbaf85225df",
+      "file": "practice-20261204-215454-918.l5r",
+      "sha256": "71c2dceca3a7852a368b82c59aeeab8426077285f2109fe981de49989a858770",
       "commands": 96,
       "turns": 10,
       "winner": 0,
@@ -2232,8 +2232,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261204-220550-350.json",
-      "sha256": "0268bcb638bcae09f4f6e459d0cf36cfa280b9c753efe1208177b11a04698464",
+      "file": "practice-20261204-220550-350.l5r",
+      "sha256": "d2115c802bdbc70741623e62e1154f9ca1060f68318943a79535a48df74abff0",
       "commands": 171,
       "turns": 13,
       "winner": 0,
@@ -2258,8 +2258,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261205-084713-011.json",
-      "sha256": "3c18b3415f215a6f0a7afb4bfcb7e7677c72812a80cbaa1a118de807ea9b523a",
+      "file": "practice-20261205-084713-011.l5r",
+      "sha256": "9f735968df9b7658d2b0f15c49d2f750030fe0dec27845f85b6e55d8f4bc011f",
       "commands": 90,
       "turns": 9,
       "winner": 0,
@@ -2284,8 +2284,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261205-091503-597.json",
-      "sha256": "5d8334b34d72be270a278558d4714223fd67f6227a5d516f054d5b3bb509060f",
+      "file": "practice-20261205-091503-597.l5r",
+      "sha256": "5127b07c34cbbdf253d2ad637bd8cf6246019254115da918fa73c34ff64cce05",
       "commands": 283,
       "turns": 15,
       "winner": 0,
@@ -2310,8 +2310,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261205-095612-147.json",
-      "sha256": "ad7908b1bff3e8b15dd878c840bd7bf16f361ceb45b64c760b77d553fec05527",
+      "file": "practice-20261205-095612-147.l5r",
+      "sha256": "680e1d62dc1d81a839bc30fa3e48c8f11c36ac428bac84afcb7536bcdef7edb1",
       "commands": 178,
       "turns": 14,
       "winner": 1,
@@ -2336,8 +2336,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261205-100528-117.json",
-      "sha256": "79045602335f3419c5e2b9aad0381d0081b59913c3c26dd9ce93480b0776b9c1",
+      "file": "practice-20261205-100528-117.l5r",
+      "sha256": "4b8fef8db83a88097651d843bf8a2dce37315a5e098bd2835cc4291619bd15a4",
       "commands": 115,
       "turns": 9,
       "winner": 0,
@@ -2362,8 +2362,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-102715-602.json",
-      "sha256": "02c3f490b20fc085ff6c5a01b1340c53dbb2319b41f4896079922ed5afcadc4e",
+      "file": "practice-20261206-102715-602.l5r",
+      "sha256": "2a977a77dcba8bf088ab50311274d3992d3bb6ae5699875fa4c94dac6b0d98b0",
       "commands": 169,
       "turns": 11,
       "winner": 0,
@@ -2388,8 +2388,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-104745-496.json",
-      "sha256": "7d16e53486ae7c57179242a3e73032d485fc2198631be524cd028bcbb4129bca",
+      "file": "practice-20261206-104745-496.l5r",
+      "sha256": "780ef519e0675ed317d912ab9fdfa0f6b32ec64754cdc7287a1aead962a0889e",
       "commands": 216,
       "turns": 15,
       "winner": 0,
@@ -2414,8 +2414,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-163925-843.json",
-      "sha256": "4434d4c065f20b985bda1490451c3bdba18b6fe7321faf6e59fc8c42b4f5f113",
+      "file": "practice-20261206-163925-843.l5r",
+      "sha256": "9d0744fbba490b4550bf9a6d14232280dcf3e2dbda7ca2d20e310217d7ff3581",
       "commands": 228,
       "turns": 15,
       "winner": 0,
@@ -2440,8 +2440,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-165146-761.json",
-      "sha256": "faeb6984ac696c0a722b5ee114af8b75513cfbe8a22d6cf39170f64c059e4177",
+      "file": "practice-20261206-165146-761.l5r",
+      "sha256": "25a544fe98060523f8492dbb9022b5fe3ca4054071024c485ed0a88fcee2a0f4",
       "commands": 137,
       "turns": 11,
       "winner": 0,
@@ -2466,8 +2466,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-174344-167.json",
-      "sha256": "070f3637c43d6d53687da822df49c53c6798808cde3b840efde2dcef4c67bfb9",
+      "file": "practice-20261206-174344-167.l5r",
+      "sha256": "26ebdf2bd2ff38f8d6af90386ca9921537c8ebdc7eef8d17c1d86a7df2d5c085",
       "commands": 153,
       "turns": 11,
       "winner": 0,
@@ -2492,8 +2492,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261206-181003-298.json",
-      "sha256": "1a70abab0cf8679cd5bf44eb42e70e8e0a2a7924ac66510c7019c4bb52e70b08",
+      "file": "practice-20261206-181003-298.l5r",
+      "sha256": "ab6b22008788bebb1118c2634d2d0be7c789865b95f380acb48a231a726e5e64",
       "commands": 264,
       "turns": 15,
       "winner": 0,
@@ -2518,8 +2518,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261207-091911-760.json",
-      "sha256": "02701f9fc209fab5ca638a1e6430898dd1e86fd2002967d2a0312966565b3824",
+      "file": "practice-20261207-091911-760.l5r",
+      "sha256": "de2e442f3cd4ea31011e0e46a6cfa20a8d8e61d98afbb3e9d9196195634f8111",
       "commands": 334,
       "turns": 20,
       "winner": 0,
@@ -2544,8 +2544,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261207-100259-615.json",
-      "sha256": "ce07913d390cecaa7daa1135a3bf0f70ca6d186923b777c89c1afa9a6dc80e88",
+      "file": "practice-20261207-100259-615.l5r",
+      "sha256": "db487f46ccacbb732744bf7c56704d20c44b4f696e6fcd758b50931371c83a12",
       "commands": 204,
       "turns": 13,
       "winner": 0,
@@ -2570,8 +2570,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261207-103532-282.json",
-      "sha256": "b40c553dfa1c215bb28df6d7b9c1f90e0af11cae7cb9bdfca6556cebdc64087c",
+      "file": "practice-20261207-103532-282.l5r",
+      "sha256": "3687ff9dc7f414ad70c385749e78a3875e04fa71e8f786a7266746e9c436e65e",
       "commands": 160,
       "turns": 12,
       "winner": 0,
@@ -2596,8 +2596,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-144218-317.json",
-      "sha256": "48969846b11d5a121f012da74c0c4f2bb3aff32783b093bdbbf75027a43491a2",
+      "file": "practice-20261208-144218-317.l5r",
+      "sha256": "074aefa25b69a8b52c2f3024de713b58e9b573c3d68bf277b49eba6dd7fb6bfe",
       "commands": 189,
       "turns": 12,
       "winner": 0,
@@ -2622,8 +2622,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-145337-915.json",
-      "sha256": "8cd3eec2ca06d2e06987a92ba51d0c9ab5e867fcf71c91594048d681ed76000b",
+      "file": "practice-20261208-145337-915.l5r",
+      "sha256": "0265610e3bf9e735e6538a0af2985df521a54743763c9d0a3c14c233ed853ae3",
       "commands": 140,
       "turns": 10,
       "winner": 0,
@@ -2648,8 +2648,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-164520-262.json",
-      "sha256": "b8aa4c062ef74e10553e20e68391c58da1b02f27d4696cd55b44d59ff775447f",
+      "file": "practice-20261208-164520-262.l5r",
+      "sha256": "ef4b1301d15e001e686b2d82ccdabefa871a3a7385b0087163d66374def6c676",
       "commands": 270,
       "turns": 16,
       "winner": 0,
@@ -2674,8 +2674,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-170417-086.json",
-      "sha256": "a4eefab26ba0574664b8fb011fbdbd09bf5ce899aa8219d1ff9646b7718dd72a",
+      "file": "practice-20261208-170417-086.l5r",
+      "sha256": "90182faf5da3d9fd704886dd35f51dcdefb06f4e40b22edec750c8e78b046081",
       "commands": 189,
       "turns": 11,
       "winner": 0,
@@ -2700,8 +2700,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-185754-408.json",
-      "sha256": "9f2822a4824dbd2e23dbcb782d8917e5277707c258b443ebe0c176da9c9ca84c",
+      "file": "practice-20261208-185754-408.l5r",
+      "sha256": "0d2e04afca7c20ec7e5436f8f75d01d3234bb6e977ed1ec5d091da837805d326",
       "commands": 193,
       "turns": 11,
       "winner": 0,
@@ -2726,8 +2726,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-191239-223.json",
-      "sha256": "de69895776d8f0564c3b0a68d7f8efec20f16819767c0f77e2a969ffe0ba9511",
+      "file": "practice-20261208-191239-223.l5r",
+      "sha256": "d6d7d450fd224dc4de991b242b852eab308e133193547ad4dfa4796af671ca1d",
       "commands": 192,
       "turns": 13,
       "winner": 0,
@@ -2752,8 +2752,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-195912-561.json",
-      "sha256": "d09a40715e0896196671f59cbc66ee4796b18fa4aaaa02d330bd6b8031f49177",
+      "file": "practice-20261208-195912-561.l5r",
+      "sha256": "e8352798807afee26ae10a448ffb4ad28041be2c81856217444282ed4a4c262d",
       "commands": 242,
       "turns": 15,
       "winner": 0,
@@ -2778,8 +2778,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-201611-868.json",
-      "sha256": "a85c6ed6115451383f40df6aa7d7b5f144f1851b1f84dbc3fd387cbb42dc560d",
+      "file": "practice-20261208-201611-868.l5r",
+      "sha256": "a4907a0758b253fa1312fc5b330c8870753d362c36f7034e811a987fc8a0ce1e",
       "commands": 234,
       "turns": 12,
       "winner": 0,
@@ -2804,8 +2804,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261208-203728-536.json",
-      "sha256": "1b6de5441b8348c1074cd904f5ad8b333e044bb32b721345fffac3c569568aee",
+      "file": "practice-20261208-203728-536.l5r",
+      "sha256": "c00ba3ccd29548f62f5ad2c7adbf05aa3cd363f3800a105c57365ad17eb45f4a",
       "commands": 148,
       "turns": 10,
       "winner": 0,
@@ -2830,8 +2830,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-085617-998.json",
-      "sha256": "bec4d60b911d59d1d982a09cbe38df5dd70094239f5710064659df0932a6081b",
+      "file": "practice-20261209-085617-998.l5r",
+      "sha256": "0dc666dade0b6974a68077cb2a9fdd978f4e944cbbf161987a8ca2e2ae13de63",
       "commands": 225,
       "turns": 12,
       "winner": 0,
@@ -2856,8 +2856,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-091438-378.json",
-      "sha256": "8bf0ac93732c3da54ea36fdf1dc62d86b4c47ecfc3ebb931f494303fbacc6459",
+      "file": "practice-20261209-091438-378.l5r",
+      "sha256": "3d494afcb4ad9a96811bc54c1f2230bd20595d4f4443f311a06f3a2425b2480a",
       "commands": 225,
       "turns": 14,
       "winner": 0,
@@ -2882,8 +2882,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-092756-152.json",
-      "sha256": "42ff55d45f9c13dea0bb17ac7c8ba3dede9a0e3a9002dc3f5625af7874e84e6d",
+      "file": "practice-20261209-092756-152.l5r",
+      "sha256": "19bc004eb999f217b5b32b0fb84c1f72b050883fd5dd7a09d07bd0845b12f9fd",
       "commands": 184,
       "turns": 14,
       "winner": 0,
@@ -2908,8 +2908,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-094319-780.json",
-      "sha256": "c15c518c40640ed6fa07119473247ad3add1ba6faf15eb6094884aa25d1b93c8",
+      "file": "practice-20261209-094319-780.l5r",
+      "sha256": "99f4c203c322015acc5466e74ad75606d7a70fdb8c93c9fe9bc19471b08f1b57",
       "commands": 212,
       "turns": 14,
       "winner": 0,
@@ -2934,8 +2934,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-100539-045.json",
-      "sha256": "6f666383c10eb55505c4c933a092413c47e2a55d8704f513cbb4154d1a6d42db",
+      "file": "practice-20261209-100539-045.l5r",
+      "sha256": "e05d314d18fbbb6df8f42c010fde53017a7648e5272691abb796354eadd89a0b",
       "commands": 199,
       "turns": 14,
       "winner": 0,
@@ -2960,8 +2960,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-105059-066.json",
-      "sha256": "8e858e83f14b360dda3873ea12590a2e348ecbf681d7d39292771deda5bae78c",
+      "file": "practice-20261209-105059-066.l5r",
+      "sha256": "247f8819065194fc1ffa04ffde1c8e4b895f79c920da2ec59c853b20d0662481",
       "commands": 180,
       "turns": 12,
       "winner": 0,
@@ -2986,8 +2986,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-110823-099.json",
-      "sha256": "f4ef1b049f5bc4002482fbba8d76f797e5404cbb5b6cf3c958e938dab315e4b6",
+      "file": "practice-20261209-110823-099.l5r",
+      "sha256": "435b38fea0b064364374a550076f17b9ca2852a98957539658509dd858866513",
       "commands": 214,
       "turns": 13,
       "winner": 0,
@@ -3012,8 +3012,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-115952-462.json",
-      "sha256": "86f8515380025ddcb932a551cd01d25bc07492d0c6c97a95ebe42de43d05f059",
+      "file": "practice-20261209-115952-462.l5r",
+      "sha256": "5e4521755895f0d7088898f3850e852cf3dd0ab42dfef187ad13549279570b3d",
       "commands": 156,
       "turns": 11,
       "winner": 0,
@@ -3038,8 +3038,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-120243-175.json",
-      "sha256": "86f8515380025ddcb932a551cd01d25bc07492d0c6c97a95ebe42de43d05f059",
+      "file": "practice-20261209-120243-175.l5r",
+      "sha256": "5e4521755895f0d7088898f3850e852cf3dd0ab42dfef187ad13549279570b3d",
       "commands": 156,
       "turns": 11,
       "winner": 0,
@@ -3064,8 +3064,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-144403-567.json",
-      "sha256": "d0a5b200a0c15f7fb9ec6845bb13c67b30d792275a10d858cd0705ad1eb03bf8",
+      "file": "practice-20261209-144403-567.l5r",
+      "sha256": "e70dc95f762d99b0c2f9fc477fe63e13f85b4700b2034ef1477e21b952773190",
       "commands": 119,
       "turns": 11,
       "winner": 0,
@@ -3090,8 +3090,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-163739-292.json",
-      "sha256": "ac4baac64cb865f35272231876c05eabaa7c8f78423e4856cfb8c17ebe1bb7b4",
+      "file": "practice-20261209-163739-292.l5r",
+      "sha256": "211341f7aa13cd99e424120ef8bb3393080ec0c7d19b587b4954747d4c635012",
       "commands": 147,
       "turns": 9,
       "winner": 0,
@@ -3116,8 +3116,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-165136-082.json",
-      "sha256": "669c93836a4ae3a0aae007a231b93d414290b722a62322f308e02826e18363f8",
+      "file": "practice-20261209-165136-082.l5r",
+      "sha256": "d4b8f52143e74fb3348a87b9bd5e130aece3443f1893e0b6d021094b1eaf5281",
       "commands": 177,
       "turns": 12,
       "winner": 0,
@@ -3142,8 +3142,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-212133-129.json",
-      "sha256": "0d37a2ec008836cfc712616669a73e513ca8927f7da689a57b699f6b8337fd15",
+      "file": "practice-20261209-212133-129.l5r",
+      "sha256": "5b3fc38dafac0744b8ea8bb2ae2dd1bc3d5a94954d3e70da031104181160bf0c",
       "commands": 193,
       "turns": 12,
       "winner": 0,
@@ -3168,8 +3168,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-214300-186.json",
-      "sha256": "28934cf2b6aa8c1c3979b4ec7e616b5c178b6f22297d1d91a29f7a76bc6f8ba3",
+      "file": "practice-20261209-214300-186.l5r",
+      "sha256": "3d2acdfa00d6dbad1224482d5255d977ae520de3fff33465cb2c661a4773a78c",
       "commands": 263,
       "turns": 16,
       "winner": 0,
@@ -3194,8 +3194,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-215443-010.json",
-      "sha256": "67f2f4feb6b742ae5cbf9848c03b8ec625b6a49900c19a119ccfb8dae4e8f84a",
+      "file": "practice-20261209-215443-010.l5r",
+      "sha256": "43e08a18b112ab2c93ab44ae57d76a994799a9280afcf36aeaff568c07b641db",
       "commands": 189,
       "turns": 12,
       "winner": 0,
@@ -3220,8 +3220,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261209-221425-876.json",
-      "sha256": "f9a6c91c360b8cc5015700538241ec6ed9dc17d6221b86c2a130c42014457312",
+      "file": "practice-20261209-221425-876.l5r",
+      "sha256": "ecd1504834fdfb24f8241d73cbe5bdebf5513015574f8140244d2c5fdc6006f8",
       "commands": 269,
       "turns": 16,
       "winner": 0,
@@ -3246,8 +3246,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-095729-210.json",
-      "sha256": "6cac91595a0cba8c38830c50f91ae2dc8f5f694a88064b2b5edd952fa4953267",
+      "file": "practice-20261210-095729-210.l5r",
+      "sha256": "e18f8b14fa9446ecf5e2f0019576cf305edf7571059b82b844fee2045d1b36ae",
       "commands": 116,
       "turns": 10,
       "winner": 0,
@@ -3272,8 +3272,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-100629-639.json",
-      "sha256": "8e623aeb12bf842f8c7bc9d8301517df8360be8872a0b295355794aca3e759d3",
+      "file": "practice-20261210-100629-639.l5r",
+      "sha256": "675a1bbdb660a95a2acce9de1fb3bb7058148d5359b79a95df7522487ef18a41",
       "commands": 147,
       "turns": 10,
       "winner": 0,
@@ -3298,8 +3298,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-102540-774.json",
-      "sha256": "5734f5ff39e57687bf24139939e584fe9d3bbe24cbc8bbcd5c8ebdeff8a0e01b",
+      "file": "practice-20261210-102540-774.l5r",
+      "sha256": "13420115a586445e5b742ff5cd6bdebedf6017016ed17cde9ce3b95775e846ab",
       "commands": 205,
       "turns": 12,
       "winner": 0,
@@ -3324,8 +3324,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-104231-562.json",
-      "sha256": "4b21cbe333d2e8f3a0b06c70204a3e87f69f58b2a2a911542db73ffcd65f94f2",
+      "file": "practice-20261210-104231-562.l5r",
+      "sha256": "924970bacfabe1b74f5ba769909429792c98183c6f14175bf9780585bab2c4b8",
       "commands": 151,
       "turns": 12,
       "winner": 0,
@@ -3350,8 +3350,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-135759-087.json",
-      "sha256": "eb4035977eedacd3a95f04986ec1aeed81b8e9cf1271071d3da8692c60e9df9b",
+      "file": "practice-20261210-135759-087.l5r",
+      "sha256": "2068ea5c4a273d3ae69d9232dad57d4d81ead7777fea4b623db329206f85c7ed",
       "commands": 223,
       "turns": 13,
       "winner": 0,
@@ -3376,8 +3376,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-140826-080.json",
-      "sha256": "a6fbffee6eec370038e9812b0c0fa712c914c089a65d3d9ab3f620e3a355bcaa",
+      "file": "practice-20261210-140826-080.l5r",
+      "sha256": "c09b7972df7123ea3b5cdc1ee1e8e9e2320f2ee1d80a755b584f8731cbd07700",
       "commands": 149,
       "turns": 11,
       "winner": 0,
@@ -3402,8 +3402,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-142153-348.json",
-      "sha256": "66fbdd151fcaf25cb95646dab1feb5faaf00d7b7f6657940f4dc2596c266d879",
+      "file": "practice-20261210-142153-348.l5r",
+      "sha256": "9813255a2ea1424334eaa36585258809f421f11aa14d6c463e8f0afae7e058d4",
       "commands": 201,
       "turns": 14,
       "winner": 0,
@@ -3428,8 +3428,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-142823-996.json",
-      "sha256": "7a72ff3cfbb18cdcb75b8d0f8b0b1e8c7e9aed330490b68d2cb9ada7aff78b10",
+      "file": "practice-20261210-142823-996.l5r",
+      "sha256": "c9da98783f9ff3dafe228d275a2e82eb4237ca63221f63e7856aebf3b3cc4119",
       "commands": 111,
       "turns": 9,
       "winner": 1,
@@ -3454,8 +3454,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261210-144859-133.json",
-      "sha256": "976a05c25b7fc5fe1b2fd676c879a50df54f80ee0fd7d5fde0445c80c97fe3a7",
+      "file": "practice-20261210-144859-133.l5r",
+      "sha256": "8b345d1ad2e2c056ddff9cf2dafbfe3266678add5662e06f1d8aa66280161fed",
       "commands": 261,
       "turns": 16,
       "winner": 0,
@@ -3480,8 +3480,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-100310-195.json",
-      "sha256": "81d6447ceee02641e5310bf7c03bf8959fb41831de89a2197b868cf9f9ce5d9f",
+      "file": "practice-20261211-100310-195.l5r",
+      "sha256": "c7d6436b76d17352988e09aef3aba7d9632f4bbef865ba4035a5df1235a2353c",
       "commands": 82,
       "turns": 7,
       "winner": 0,
@@ -3506,8 +3506,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-101838-615.json",
-      "sha256": "37c8472fab9fb2a5c9c488993a8cf178dbcdf3347cd836ba9dfb048549b6882c",
+      "file": "practice-20261211-101838-615.l5r",
+      "sha256": "7d63c58cf31e9746a5d289e57b269a0f845f889fb98f8c816a35276be327cbe2",
       "commands": 90,
       "turns": 9,
       "winner": 0,
@@ -3532,8 +3532,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-102621-213.json",
-      "sha256": "3463d5c5ca67b4cae6823bb86429c403a6ee60f1c25159db930ec255bea85ccc",
+      "file": "practice-20261211-102621-213.l5r",
+      "sha256": "b8933a9468aacbdb4a9e8aca34213e3c771066f370173d094840d13689638f0b",
       "commands": 110,
       "turns": 9,
       "winner": 0,
@@ -3558,8 +3558,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-103139-366.json",
-      "sha256": "38e5b192f68410af31cc00d5c74d74cc49a91307995cca4d48144a35079195e4",
+      "file": "practice-20261211-103139-366.l5r",
+      "sha256": "25be8a490952f272d1f0780e5ffc4a9811094573bccfc022cda949832a455dca",
       "commands": 84,
       "turns": 9,
       "winner": 0,
@@ -3584,8 +3584,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-103838-174.json",
-      "sha256": "2582dd54bcfda83ff79dc1315f8b856f5ce6bf944e8574cc2d97a6014bac231a",
+      "file": "practice-20261211-103838-174.l5r",
+      "sha256": "4bfaca1fcdf63799b662fc865d62f5a47e63c4ded7f21e0e5a113ead39362729",
       "commands": 125,
       "turns": 9,
       "winner": 0,
@@ -3610,8 +3610,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-104524-037.json",
-      "sha256": "0ad377c6a0176ac7bc5218efeadd38e98efb9abc600d9862641a45fb0d4bf9d7",
+      "file": "practice-20261211-104524-037.l5r",
+      "sha256": "09d38432a75ed3da0d3eec695c0addd2dd8da6e0f7a0c7524c9154ca2cac234a",
       "commands": 110,
       "turns": 9,
       "winner": 0,
@@ -3636,8 +3636,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-105723-054.json",
-      "sha256": "3beb455c3122fdb5425b1b2f26d77f4c52a8146315bf7bf2e0eaafae5ce60d43",
+      "file": "practice-20261211-105723-054.l5r",
+      "sha256": "979a00cecf20c8699bd5f4939eba8801da9852d9b9579cf7f185d0e7096454a2",
       "commands": 177,
       "turns": 12,
       "winner": 0,
@@ -3662,8 +3662,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261211-160709-666.json",
-      "sha256": "36174640beb1c56ca448df719279e0bbe3a2cda0b21a7a28d5845d1f64dac298",
+      "file": "practice-20261211-160709-666.l5r",
+      "sha256": "c3c43c0e20413e192ed56042f54a2ce59c3f0d8db195411ed7ab3dbd2b05e902",
       "commands": 150,
       "turns": 12,
       "winner": 0,
@@ -3688,8 +3688,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-115020-736.json",
-      "sha256": "ede7b8bdc968d7467cd00e6924998897ed46f8ba855c3cee6192b4617c87c99c",
+      "file": "practice-20261212-115020-736.l5r",
+      "sha256": "16a22e5a43aaec83559d1f4d1ca285330816e38a8cd45244ec7dd8d62433292c",
       "commands": 324,
       "turns": 16,
       "winner": 0,
@@ -3714,8 +3714,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-123125-296.json",
-      "sha256": "791149136297db6f8eb492197a422ed52bc3d9fc9851bd05d8f21d9eecb868f1",
+      "file": "practice-20261212-123125-296.l5r",
+      "sha256": "d92c4f02854fb90557313d8d4a846158f537d5edaaf9faa8361199b8e5c1b8d8",
       "commands": 241,
       "turns": 14,
       "winner": 0,
@@ -3740,8 +3740,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-142937-974.json",
-      "sha256": "3e2afd6232dba6164b3870dcf190c1b44f3320791782e771c4aac15fd97b3900",
+      "file": "practice-20261212-142937-974.l5r",
+      "sha256": "f96dde65a4d9a4fe6eb8c0b0ccdb49f84bcb8440f0ee2f4f4304895cfcd99b8d",
       "commands": 218,
       "turns": 17,
       "winner": 0,
@@ -3766,8 +3766,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-145104-945.json",
-      "sha256": "fb43fd4fa540422f59dd2d12dfd210705e3569a9049dd9fe5b0748f7aeb9ff77",
+      "file": "practice-20261212-145104-945.l5r",
+      "sha256": "4d782dfa7cd37467bbc7170e0d277e7f01c416410bcc4b21c869d4365a622b8e",
       "commands": 257,
       "turns": 14,
       "winner": 1,
@@ -3792,8 +3792,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-151116-499.json",
-      "sha256": "252f9a809564bcdaa61661ec325f81afcdc9e5bec1828340d044a8a8b09685f2",
+      "file": "practice-20261212-151116-499.l5r",
+      "sha256": "054d51be73aa8d5f18ad70fec18f73fccac1fa33b568384f8316ff7c3512edb9",
       "commands": 218,
       "turns": 15,
       "winner": 0,
@@ -3818,8 +3818,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-153113-729.json",
-      "sha256": "7eba96826ae1b8a777655f46d92ddcd760a130fe27c2884aceb433ce4a5eaadb",
+      "file": "practice-20261212-153113-729.l5r",
+      "sha256": "6e8dfd9fb1765186c6095b8765fbdaad37575a2b4b3b867edc95f3688f909408",
       "commands": 194,
       "turns": 15,
       "winner": 0,
@@ -3844,8 +3844,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-161432-271.json",
-      "sha256": "a1374b7482b4c50c6210acb91e021033a837337cb6b6b284f93e6a8895d6dcb2",
+      "file": "practice-20261212-161432-271.l5r",
+      "sha256": "4ce33b61ebeb500e717ff65c2299409341823d3fdcb2fa7f7dfe07a4bb595e10",
       "commands": 176,
       "turns": 13,
       "winner": 0,
@@ -3870,8 +3870,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-165001-591.json",
-      "sha256": "8ab5799629141243e843a9af6f077e593c1d5b0e86a81a7fd31ebbb322bbc29b",
+      "file": "practice-20261212-165001-591.l5r",
+      "sha256": "368437bd5c4f57ce30832d4cdc4be975d6159d0162e1e018167b53bac5f1d745",
       "commands": 209,
       "turns": 15,
       "winner": 0,
@@ -3896,8 +3896,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-224948-332.json",
-      "sha256": "611f7332a8a551ddf02430e334f3c0923f7bcce46956e5d5abfa80f7819581a3",
+      "file": "practice-20261212-224948-332.l5r",
+      "sha256": "67872c3b2fd3f300fa2e1bacaf1f16084b1adebe45732850345fe5759589c3f7",
       "commands": 127,
       "turns": 10,
       "winner": 0,
@@ -3922,8 +3922,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-230139-328.json",
-      "sha256": "66c7910d331b75c309ccbc79dce10ea537d8f03190cca11df533d4663e7d1c0d",
+      "file": "practice-20261212-230139-328.l5r",
+      "sha256": "4c13e01e9ab4776c8cc06a814745df45949f9422655b1c41e67aa807335b3635",
       "commands": 159,
       "turns": 10,
       "winner": 0,
@@ -3948,8 +3948,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-231344-951.json",
-      "sha256": "4f47e1d4b23b442be5a965d50d2e0575c6d0c948658a6d3725f635abf0a3470c",
+      "file": "practice-20261212-231344-951.l5r",
+      "sha256": "885c1a579fe159077d2d5f813ab132dbf9a5fdd0d7c1e3246d067c674bca10d1",
       "commands": 162,
       "turns": 10,
       "winner": 0,
@@ -3974,8 +3974,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261212-233444-934.json",
-      "sha256": "5639af50513bdb21f8912328ce2c06ef7d73b92a2cbc6a5e230d41c390657db8",
+      "file": "practice-20261212-233444-934.l5r",
+      "sha256": "96d6474f5b236a706ce4465b25023e62251c3bb3d4954c5d82a81ebce3a53874",
       "commands": 301,
       "turns": 18,
       "winner": 0,
@@ -4000,8 +4000,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-081543-242.json",
-      "sha256": "6b64ced631615bc1b97911f315f215e5b74a3b1a679e049be550feacbe4496ca",
+      "file": "practice-20261213-081543-242.l5r",
+      "sha256": "f4518a0c2ee1a153e4673e4257e5aa9889d029cb44b4296dc5c4ef2b11d34afa",
       "commands": 221,
       "turns": 13,
       "winner": 0,
@@ -4026,8 +4026,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-081906-881.json",
-      "sha256": "2c42fe62d243a339cef577d45ac919a9379845b851ffef62e80947148daf8408",
+      "file": "practice-20261213-081906-881.l5r",
+      "sha256": "26fdb369b3d6a82d671e0766de99df49901fcb2187c4f88d78e6086d0da4b444",
       "commands": 69,
       "turns": 7,
       "winner": 0,
@@ -4052,8 +4052,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-083631-105.json",
-      "sha256": "b867f3753e7d5e030dc061993b962e9a4f26b3fe832bb86c50a31238f7c906d6",
+      "file": "practice-20261213-083631-105.l5r",
+      "sha256": "3c457e6a3b91b9feff8cbadfca69c2e040bb1b049f84624a4caa98b6ac3999aa",
       "commands": 222,
       "turns": 15,
       "winner": 0,
@@ -4078,8 +4078,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-084636-093.json",
-      "sha256": "41ca213e348a522d5ade432b36ffbea0654dbdc4a5f88a5b8a5c42976446610a",
+      "file": "practice-20261213-084636-093.l5r",
+      "sha256": "7a0483a48e2919b48bc2a23175727aad4e3072cb8d01df63debee7806e2becbd",
       "commands": 132,
       "turns": 12,
       "winner": 0,
@@ -4104,8 +4104,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-214933-852.json",
-      "sha256": "1720f3987089155751888c626f29883bb6bf2386a1f370abd3a1d25a6a6b1508",
+      "file": "practice-20261213-214933-852.l5r",
+      "sha256": "2bf05a1e110cbe3fd2d4f4da73f158c9852018ce92c4f54a360438b3f24a3eb0",
       "commands": 132,
       "turns": 11,
       "winner": 0,
@@ -4130,8 +4130,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-220251-478.json",
-      "sha256": "e857d9ac3228068031ee136db06978210abb1a1ed14beb5c7392d2a50311547a",
+      "file": "practice-20261213-220251-478.l5r",
+      "sha256": "533647f7a35a8662786deaddf0e568a32995ca476ba9d3cd81dfc15c01b6ada7",
       "commands": 186,
       "turns": 14,
       "winner": 0,
@@ -4156,8 +4156,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-221516-439.json",
-      "sha256": "0a09a871c94dd8bef39f9f53beed004d2158a7a118a9d1242aa60f1dde11e58b",
+      "file": "practice-20261213-221516-439.l5r",
+      "sha256": "dc6002530407e4aa369006f5b52b1104b0ceb40894b6b2e78c7f878a1d8494ba",
       "commands": 174,
       "turns": 12,
       "winner": 0,
@@ -4182,8 +4182,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261213-222630-608.json",
-      "sha256": "9ba1b97238b70a1e0ecd21b5b8efc2a7c20298b790f04171918d89b2846edfd4",
+      "file": "practice-20261213-222630-608.l5r",
+      "sha256": "d92fdb594c9f88e733b22db23078ff5c98daf3f7cd13501e1f4410396ea60ed5",
       "commands": 164,
       "turns": 11,
       "winner": 0,
@@ -4208,8 +4208,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-090343-626.json",
-      "sha256": "13c276e2abfed9f25ccfad5d651c0c9a27e6db4d5c3a7f7700b56297c1203977",
+      "file": "practice-20261214-090343-626.l5r",
+      "sha256": "8209da77752e3608d6807130de71a1efe59b2b766f7193f9d8292fb2544a45ba",
       "commands": 140,
       "turns": 10,
       "winner": 0,
@@ -4234,8 +4234,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-092435-757.json",
-      "sha256": "48354b21c131d9fa55a88851b46682b8a1f2d47d762b119ffe5be0fb244abac1",
+      "file": "practice-20261214-092435-757.l5r",
+      "sha256": "0a9366620811b639ee0344cafbb13fbbd8e4d6073a13bbe81d31dd150104fdf1",
       "commands": 133,
       "turns": 10,
       "winner": 0,
@@ -4260,8 +4260,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-095621-590.json",
-      "sha256": "662ab89d06223885ed0d4f7f82482a933e2322a03d1eba4041223a08445b1bff",
+      "file": "practice-20261214-095621-590.l5r",
+      "sha256": "c6d2a84bf6ec4935d2d5ed1706bcfb5bcc21cc48b49ab7074f6b94d647656386",
       "commands": 189,
       "turns": 12,
       "winner": 0,
@@ -4286,8 +4286,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-145659-003.json",
-      "sha256": "cd652016399ddb5e9d585ba1d74a5537d7d4493014f7f76a6fe6b0738e3bb233",
+      "file": "practice-20261214-145659-003.l5r",
+      "sha256": "22148c4dfdc3535e1a872be24ef0c6a0edd70c0b66a23710d141580e03850113",
       "commands": 191,
       "turns": 13,
       "winner": 1,
@@ -4312,8 +4312,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-161335-768.json",
-      "sha256": "1cedd307ae7db1c1a0ab3eba643ee652e5f1debee49d920fbbce7096787fe158",
+      "file": "practice-20261214-161335-768.l5r",
+      "sha256": "9d25d7540a61697eac18018afde25a2aa03415c692127bbff0622f5e8707fa0c",
       "commands": 196,
       "turns": 12,
       "winner": 0,
@@ -4338,8 +4338,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-163443-431.json",
-      "sha256": "0c7c9c414e92d7f719862df4349e1975f93611e00c59fa1246a1137a47a9ecda",
+      "file": "practice-20261214-163443-431.l5r",
+      "sha256": "6dcc4965b247a4bc188ba60c4f42580f28954117d72eb78629590bdaff283f09",
       "commands": 207,
       "turns": 14,
       "winner": 0,
@@ -4364,8 +4364,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-165219-619.json",
-      "sha256": "4862c2046884b12a6388337a00e631b0d2740d3b508a0f2b3145ef7ca2b47796",
+      "file": "practice-20261214-165219-619.l5r",
+      "sha256": "6333155b3ac7881f6307580bbc7115662c54565611e957f0ff9f03f5e473cc3f",
       "commands": 248,
       "turns": 15,
       "winner": 0,
@@ -4390,8 +4390,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-170502-928.json",
-      "sha256": "bf7b0c84cd3cf90c4c642a008160cb140ce920ccf56318885a39164e5225fae0",
+      "file": "practice-20261214-170502-928.l5r",
+      "sha256": "77770049c1874eb3419d4e169eb21d011df467e1a883362152dcbd764f74d243",
       "commands": 180,
       "turns": 12,
       "winner": 0,
@@ -4416,8 +4416,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-171504-371.json",
-      "sha256": "6607d52d7222ab6b79fb20a43059e3690b9b596f0f33934fdd775d3dbc192e48",
+      "file": "practice-20261214-171504-371.l5r",
+      "sha256": "e8d5610c224b0394215b9a5195f6e84cfa64c75bea1fc3ca0df3897a772a4429",
       "commands": 158,
       "turns": 10,
       "winner": 0,
@@ -4442,8 +4442,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-222754-271.json",
-      "sha256": "c2c159379460022ed563277f6248ee247229d075f67fa051b26b4fcdce545e0e",
+      "file": "practice-20261214-222754-271.l5r",
+      "sha256": "ad773539823e725f1e1cdfe09a6261a3c3223527c8e4d7cb9a0acddf450f56d9",
       "commands": 183,
       "turns": 12,
       "winner": 0,
@@ -4468,8 +4468,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-224239-762.json",
-      "sha256": "d3ae427265fd292b9f8246f19f7dd7edf9c8f144cb516ae92314db6d298fc813",
+      "file": "practice-20261214-224239-762.l5r",
+      "sha256": "667f153263d38db0c67c221ac0cdec7c7f9e6425ee75a098ec1218575ff3b774",
       "commands": 229,
       "turns": 14,
       "winner": 0,
@@ -4494,8 +4494,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-225500-383.json",
-      "sha256": "319259a7c3104f64780f8bfcd9c47addf5c668935defc038902bdcc63f2434a3",
+      "file": "practice-20261214-225500-383.l5r",
+      "sha256": "e75ae5b3dd7fd3dc2101872aebf5b1b6c65b445bd54aff9ab1d00e19670b6abc",
       "commands": 174,
       "turns": 12,
       "winner": 0,
@@ -4520,8 +4520,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-231517-305.json",
-      "sha256": "c53b305ae43f5b3cbb3f8953d64d9e75ea1c705049e97a8f9c8f57da74e6fb26",
+      "file": "practice-20261214-231517-305.l5r",
+      "sha256": "6a3d50a7efda9c5c79b2a9f967360bc76331e9f251b082add64e7722bc726a2a",
       "commands": 291,
       "turns": 16,
       "winner": 0,
@@ -4546,8 +4546,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-233233-502.json",
-      "sha256": "aa823e4752f3d1d7cfade7f5d911eff6920b65d53237bcdc03f3941142bb407d",
+      "file": "practice-20261214-233233-502.l5r",
+      "sha256": "f42d9c3b50fe4e9d50bf0606cf9c67f2b5851457eb6403ad0afd7f47512b4620",
       "commands": 233,
       "turns": 13,
       "winner": 0,
@@ -4572,8 +4572,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-233742-402.json",
-      "sha256": "5249a39cf4def001831d78399c48d436ca3e8e110e926d781fd7daf0f43c0469",
+      "file": "practice-20261214-233742-402.l5r",
+      "sha256": "e53637588cd47c84c2616c353bdeb8a9ff284140bb5737a600d5c27a9ea286cb",
       "commands": 102,
       "turns": 7,
       "winner": 0,
@@ -4598,8 +4598,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261214-234610-387.json",
-      "sha256": "cdcabfc7f4035c1c49e92ba7dc9254fb4f0566959fbd99aa1eb0a603f66a289b",
+      "file": "practice-20261214-234610-387.l5r",
+      "sha256": "268b07111dd6300de1fdf5fe4c4c498417f14030f8a15026d162391d1a132dd4",
       "commands": 138,
       "turns": 9,
       "winner": 0,
@@ -4624,8 +4624,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261219-223117-967.json",
-      "sha256": "a5e3407bbeeb4832d09a6229399680da6ae218b42aa9e3c79316bad5b8a2be1f",
+      "file": "practice-20261219-223117-967.l5r",
+      "sha256": "d924bcff58655cb2f892db7f4f4507405de834761b7c168762de9ab4c92f13fd",
       "commands": 178,
       "turns": 12,
       "winner": 0,
@@ -4650,8 +4650,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261219-232600-962.json",
-      "sha256": "f8c05ecd910dcb903296b8131637239d31eba5eb2603c1d38adf60c0ab4a4fb7",
+      "file": "practice-20261219-232600-962.l5r",
+      "sha256": "d8fdc530098e6f452a7714c687f3e596d378592709f957f019d13a1dd451e482",
       "commands": 167,
       "turns": 10,
       "winner": 0,
@@ -4676,8 +4676,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261220-091615-551.json",
-      "sha256": "cdbd01b2104f40cdeeb448bc30fa7c9b35649980910fcc93de9299813c81c3a0",
+      "file": "practice-20261220-091615-551.l5r",
+      "sha256": "c90868131116d16d7f829cafd287601a7a4a47fa11e7503752bbaacacc4610db",
       "commands": 221,
       "turns": 16,
       "winner": 0,
@@ -4702,8 +4702,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261220-102329-012.json",
-      "sha256": "ff214520a6981dc86a13cf55a37377ad4d5df4b4d935f9169df1f5ee59786c9c",
+      "file": "practice-20261220-102329-012.l5r",
+      "sha256": "c250a2cb825ca6d0ce232576464a3d32da9fa85808d2e5966df14e928b8c9ad9",
       "commands": 187,
       "turns": 14,
       "winner": 0,
@@ -4728,8 +4728,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261220-131152-199.json",
-      "sha256": "029d2cac5603a20a16b8a3df068d2f8537437483f7c2460bf6dbf6cf4352d40a",
+      "file": "practice-20261220-131152-199.l5r",
+      "sha256": "528d884b5bbe95c047cf530cb234bc002adaa6ff01f8cc0725a98af11f1eb829",
       "commands": 283,
       "turns": 20,
       "winner": 0,
@@ -4754,8 +4754,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261220-230028-523.json",
-      "sha256": "9621f5122e241782d9177b82cec78a9409f639946b80cba8fa4d3c165735dc2b",
+      "file": "practice-20261220-230028-523.l5r",
+      "sha256": "667bb2539f69df9f9164492e4014df49c25240e1e06560575717dccfa77c1bc2",
       "commands": 196,
       "turns": 14,
       "winner": 0,
@@ -4780,8 +4780,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261220-232807-006.json",
-      "sha256": "87aabf596cf98a2f1060762bc973be9ad01ff39089cb17053dd191acd93d2d20",
+      "file": "practice-20261220-232807-006.l5r",
+      "sha256": "9a64240a7ea2c823e0cc1cb8743d97090c0b8879bf6b84b53fe9b5ce9138d041",
       "commands": 288,
       "turns": 16,
       "winner": 0,
@@ -4806,8 +4806,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261221-133436-202.json",
-      "sha256": "5142daace56286ade797db1052f75a9c3beb7f1037f50514f2fce6814a96327a",
+      "file": "practice-20261221-133436-202.l5r",
+      "sha256": "ab170c2f7afa9e5d7b9cb2000e01e088b8ee3ca76e0322a95b6597a3c8c9a7f7",
       "commands": 301,
       "turns": 16,
       "winner": 0,
@@ -4832,8 +4832,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261221-145303-677.json",
-      "sha256": "e68d44ab9d8cede4e1cad7a0d2dd8288ed1da097dffa1a46e37f61bff5788628",
+      "file": "practice-20261221-145303-677.l5r",
+      "sha256": "723d307157283f9feb40ded33942627799bedda87d236a62bdfabb0fccc3a2e6",
       "commands": 235,
       "turns": 14,
       "winner": 0,
@@ -4858,8 +4858,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261221-161630-303.json",
-      "sha256": "656375046514a46ea1715415b3082a278207f2ca92bf196ca1afcb8a7647e111",
+      "file": "practice-20261221-161630-303.l5r",
+      "sha256": "cf7e12a9012d07da0eec39a3915d45b75bb652ce259bf38308fdda7bda689081",
       "commands": 245,
       "turns": 14,
       "winner": 0,
@@ -4884,8 +4884,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261221-172234-340.json",
-      "sha256": "173ea3bebdd11efe5a8575d07290f191481a13a1a3173334b9c87a05ffbb26fd",
+      "file": "practice-20261221-172234-340.l5r",
+      "sha256": "edb46a7ce051552929d8c946f328a48fac2964a13a192db28ed60cb64bc0ca67",
       "commands": 199,
       "turns": 12,
       "winner": 0,
@@ -4910,8 +4910,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261222-110638-519.json",
-      "sha256": "e9e92e0723716edb47e414586d7dcdba8852226c18374d2f46fef2208de85fb9",
+      "file": "practice-20261222-110638-519.l5r",
+      "sha256": "94260a3a8ee02c94d2e60b83c16ec2e8b1e852b53eb84cf3014a6b7aa697f1a7",
       "commands": 230,
       "turns": 14,
       "winner": 0,
@@ -4936,8 +4936,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261222-142603-511.json",
-      "sha256": "470e82fe5a23f9e3ba6aa174704daf01a38c45a7068b00b58702dc5c15516008",
+      "file": "practice-20261222-142603-511.l5r",
+      "sha256": "273fe329653ef6036b5556a51be2f709f1dc4eef76ccc212afe7f1934b12a31c",
       "commands": 278,
       "turns": 16,
       "winner": 0,
@@ -4962,8 +4962,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261222-164735-136.json",
-      "sha256": "2d8995c0d27246af3837068124adffaeb32a4d723f7573fa1853369c8b4974a3",
+      "file": "practice-20261222-164735-136.l5r",
+      "sha256": "cc84435449122f294bc5461d7e7def879432b855e22ef76bc1171d99f7ef1aea",
       "commands": 211,
       "turns": 12,
       "winner": 0,
@@ -4988,8 +4988,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261222-222459-505.json",
-      "sha256": "773290aabfe0f9422fdb2c62c12e64535fc963de6883b2cda0b0a03c49188fb1",
+      "file": "practice-20261222-222459-505.l5r",
+      "sha256": "f6dff8963d88acddf4aec51fa0941464ce311ce2b8c2a6d727b02e0666a82b4f",
       "commands": 209,
       "turns": 16,
       "winner": 0,
@@ -5014,8 +5014,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261223-095243-177.json",
-      "sha256": "fb30f33af55a1fc53fffdcfd2a2c98d2d8f0830b88467be6a1e8df6c55b487c8",
+      "file": "practice-20261223-095243-177.l5r",
+      "sha256": "b92b22cd1076fe59306fc6ec89ff878099285ef41df5fb9bff55a9df789c3082",
       "commands": 128,
       "turns": 10,
       "winner": 0,
@@ -5040,8 +5040,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261223-102204-814.json",
-      "sha256": "d2971f62f0f642a4e52f170ef717005877c738544cb3c5d5f9d626e7833b3e29",
+      "file": "practice-20261223-102204-814.l5r",
+      "sha256": "fe3906eacef27690ec1dd995be45785b52f923973c0083cf76c88ae0f1fad427",
       "commands": 299,
       "turns": 20,
       "winner": 0,
@@ -5066,8 +5066,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261226-190607-890.json",
-      "sha256": "08e15e6055f0a7e60fc394ad4f2926e45058064829542fff16933a31a6e38adb",
+      "file": "practice-20261226-190607-890.l5r",
+      "sha256": "ec053e297246dc785a3012579f3acff9ff579cb33bfd12f35839179ea0b6533b",
       "commands": 199,
       "turns": 14,
       "winner": 0,
@@ -5092,8 +5092,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261226-201607-701.json",
-      "sha256": "a499a3395f0bbe71a8150e0f20a9aac2f9c54c1344a47b0a8d32a69f6d9aaf51",
+      "file": "practice-20261226-201607-701.l5r",
+      "sha256": "971be0f64a77d6a88d7aed934fb00f9371f20f48471f8d49eadc2b86b72e3422",
       "commands": 200,
       "turns": 14,
       "winner": 0,
@@ -5118,8 +5118,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261227-144449-604.json",
-      "sha256": "41240c19b8c5b78653c3039f7235ed7a15576d1f99c067c566961731f7f44b55",
+      "file": "practice-20261227-144449-604.l5r",
+      "sha256": "bee5096ae58aa901810d7301dadef374dd2afe0197fb02d8b53eb3736e600511",
       "commands": 147,
       "turns": 10,
       "winner": 0,
@@ -5144,8 +5144,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261227-154139-264.json",
-      "sha256": "0d6aab266cb348faefdd52840f31b31824615e98a25be570a1aad6fa0b2bffef",
+      "file": "practice-20261227-154139-264.l5r",
+      "sha256": "95c03fdf46f1d42c1215effe65df978653ef549357d9b5cdc0be61a3a4fe4c9f",
       "commands": 153,
       "turns": 10,
       "winner": 0,
@@ -5170,8 +5170,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261227-220615-152.json",
-      "sha256": "78f5142823477033049d0c819fa6d989c6a2f488a0596e8abcc6be59701cb96e",
+      "file": "practice-20261227-220615-152.l5r",
+      "sha256": "e23378b7aa9f9698abb4bfd8e467e551601fdff6cfc69d00d31216b21ab28973",
       "commands": 266,
       "turns": 15,
       "winner": 0,
@@ -5196,8 +5196,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261228-104936-619.json",
-      "sha256": "991c9924674fcb2eb93dc7c626ab4212769670881149b70bc5d1f4d393f5151b",
+      "file": "practice-20261228-104936-619.l5r",
+      "sha256": "23e6f392b6f9c1f2259680571ffd0a55ad2a0aaf67882979b1add7c0e9ba5f41",
       "commands": 217,
       "turns": 14,
       "winner": 0,
@@ -5222,8 +5222,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261228-140207-933.json",
-      "sha256": "2482cdf5add5ee19304d16abc12e5d6488bfb26e49fe72b61b347b269008a0cb",
+      "file": "practice-20261228-140207-933.l5r",
+      "sha256": "8da5ef975d1f8e5fa055aba7723c9302f8d9c10fd0d43188b01b063f1bc44482",
       "commands": 121,
       "turns": 9,
       "winner": 0,
@@ -5248,8 +5248,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261228-150609-799.json",
-      "sha256": "d54391441a5abf38f8fdb4f9722ad653016395b438870d881c6032cb37e09532",
+      "file": "practice-20261228-150609-799.l5r",
+      "sha256": "e1d7341a25df738e28afc0136f2df973f3cd13fbdd24921acaee492e53b9afeb",
       "commands": 244,
       "turns": 13,
       "winner": 0,
@@ -5274,8 +5274,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261228-153931-681.json",
-      "sha256": "b4f43e303456a782dd7155263fbfc345d5ab3140ea4e3f51fa90964793972721",
+      "file": "practice-20261228-153931-681.l5r",
+      "sha256": "a3da35e5eb1426733ffcf9a19f2627f49db2dfbb6e88e18b0bf8a619e9f2cb1e",
       "commands": 160,
       "turns": 11,
       "winner": 0,
@@ -5300,8 +5300,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261228-174607-857.json",
-      "sha256": "7971ac23a533ac8fdbd231180de2d4603c560d173ec6940659370a99c2abcd3a",
+      "file": "practice-20261228-174607-857.l5r",
+      "sha256": "5ff8840971f9a7e4173c1ec244532cc83d1f8355382f1d260b3b5a8abe457fa1",
       "commands": 205,
       "turns": 11,
       "winner": 0,
@@ -5326,8 +5326,8 @@
       "digest": true
     },
     {
-      "file": "practice-20261230-150359-398.json",
-      "sha256": "72c75454297a5a517c3fe179fa0b09e264bf70043d8875e60847a2054d249fcd",
+      "file": "practice-20261230-150359-398.l5r",
+      "sha256": "8dbdc9eb8289684a8de0a32b66bbf8d8f36435552fedddc84866267513e72078",
       "commands": 128,
       "turns": 9,
       "winner": 0,

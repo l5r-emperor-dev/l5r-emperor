@@ -256,8 +256,8 @@ public partial class Main
         if (replay is null) { SetNotice("Practice replays can be exported from a local match."); return; }
         // Issue #1394 (D5): exports go to their own folder, are written whole or not at all, and a full disk or a permission problem is told to the player instead of failing silently.
         var folder = ProjectSettings.GlobalizePath("user://replays");
-        var path = Path.Combine(folder, "practice-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".json");
-        try { L5R.Core.AtomicFile.WriteAllText(path, replay, overwrite: false); }
+        var path = Path.Combine(folder, "practice-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + L5R.Core.ReplayFile.Extension);
+        try { L5R.Core.AtomicFile.WriteAllBytes(path, replay, overwrite: false); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetNotice("The replay could not be saved: " + e.Message); return; }
         SetNotice("Replay saved: " + path);
         OS.ShellOpen(folder);

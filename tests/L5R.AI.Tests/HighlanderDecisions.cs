@@ -53,7 +53,7 @@ internal static class HighlanderDecisions
 
     internal static MatchEngine Load(string game, out ReplayRecord replay)
     {
-        replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(Path.Combine("replays", "games", game)), Web) ?? throw new Exception("not a replay");
+        replay = ReplayFile.Load(Path.Combine("replays", "games", game));
         return MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
     }
 
