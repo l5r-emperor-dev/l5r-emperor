@@ -125,3 +125,5 @@ By the rule fixed beforehand (p below 0.0221): **no clear difference**. The esti
 - By deck the change ran from -3 (Phoenix Talons) to +5 (Scottish Lion Deck) wins in about 35; none is more than chance.
 
 After the run main was merged (every bot now keeps to Hunger and barred pairs, applied last), and an Attack that must be resolved is no longer withheld. Attack agreement on the merged code is unchanged: 58 of 96 and 35 of 53. The rules stay off until Mendon decides.
+
+**Decision, 2026-12-30.** Mendon: "turn the new rules on". All six are in `BotContext.HighlanderRules`; `hlRow` (#1698) stays off.

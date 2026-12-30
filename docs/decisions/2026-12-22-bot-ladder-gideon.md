@@ -33,5 +33,7 @@ The Champion is the weakest: the tuned Contender won 65.8% of 360 games against 
 Contender before and Conan after. The analysis tools that select `botLevel == "Hard"` (`tools/bots/highlander/holdout.py`, `benchmark.py`) were written for Conan's games: give them a date
 limit before adding newer ones. The Rings lesson is still played out against Hard (issue #1084), so now against Highlander.
 
+**Changed 2026-12-30 (issue #1740).** Mendon: "turn the new rules on". Hard now also plays the attack, targeting and danger rules (`hlWhy`, `hlCav`, `hlAim`, `hlDangerAim`, `hlUnseen`, `hlDanger`), and is frozen at the commit that applied this. They were ahead in the arena, 417 wins to 396 of 665, short of the clear result fixed beforehand (`docs/bots/experiments/2026-12-29-highlander-danger.md`). Games labelled Hard before and after this build are against different versions, and figures for Highlander measured earlier are for the version before.
+
 Highlander is frozen for this level at the rules of `BotContext.HighlanderRules` in the commit that applied this. It thinks about 4 minutes a game in the arena, against about 30 seconds for
 Conan, with a limit of 16 seconds a decision and 22 for a defence.
