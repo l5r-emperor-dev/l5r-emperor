@@ -743,6 +743,16 @@ static async Task FalseReferee(string url)
     await WaitFor(() => session.Snapshot is not null);
     Check(session.Connected, "The same seat still resumes with the genuine referee.");
 
+    // Issue #1749: a server on another computer is trusted by the id of its key, and only when the game lists that id. An unlisted one is refused before anything is sent to it.
+    var elsewhere = new Uri("https://referee.invalid/"); const string hosted = "252a20e0a460a0b238976b8ba704e9615ff55957fbf5272577ed2c11aa1863a2";
+    Check(MatchSession.Trusts(elsewhere, hosted), "The hosted referee is known, whatever its address.");
+    Check(!MatchSession.Trusts(elsewhere, seat.RefereeId) && !MatchSession.Trusts(elsewhere, null), "Another key is not, and neither is a seat that names none.");
+    Check(MatchSession.Trusts(new Uri(url), seat.RefereeId), "A server on this computer names its own key.");
+    using var stranger = new MatchSession(); refused = "";
+    try { await stranger.Resume(elsewhere.ToString(), seat); }
+    catch (InvalidOperationException e) { refused = e.Message; }
+    Check(refused.Contains("cannot be checked") && !stranger.Busy, "A seat from an unlisted referee is not played elsewhere: " + refused);
+
     // Issue #1717: the commitments a match was dealt from are kept with the seat, and may never change.
     Check(session.Seat!.Commitments is { } kept && kept.Split('|').Length == 3, "The seat keeps the deal's three commitments.");
     var notices = new ConcurrentQueue<string>(); session.Notice += notices.Enqueue;

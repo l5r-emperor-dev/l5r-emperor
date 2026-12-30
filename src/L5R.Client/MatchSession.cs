@@ -490,25 +490,26 @@ public sealed partial class MatchSession : IDisposable
         return uri;
     }
 
-    /// <summary>Issue #1729: the referees this version of the game trusts, by host name. A server on another computer that is not listed here is refused: its key could not be checked.</summary>
-    private static readonly Dictionary<string, string> KnownReferees = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Issue #1749: the hosted referees this version of the game trusts, by the public id of their key. The sealed connection proves that a server holds that key, so its address does not matter.</summary>
+    private static readonly HashSet<string> KnownReferees = new(StringComparer.Ordinal) { "252a20e0a460a0b238976b8ba704e9615ff55957fbf5272577ed2c11aa1863a2" };
 
-    /// <summary>The referee key to expect at a server. Only a server on this same computer may name its own key.</summary>
+    /// <summary>Whether a seat may be played against the referee with this id. Only a server on this same computer may name a key that is not listed.</summary>
+    internal static bool Trusts(Uri server, string? refereeId) => refereeId is not null && (server.IsLoopback || KnownReferees.Contains(refereeId));
+
+    /// <summary>The referee key to expect at a server. What the server says here is only a claim: <see cref="Connect"/> has it proved.</summary>
     private static async Task<string> RefereeFor(Uri server, HttpClient client)
     {
-        if (KnownReferees.TryGetValue(server.Host, out var known)) return known;
-        if (!server.IsLoopback) throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
         var health = await client.GetFromJsonAsync<JsonElement>("health");
-        return health.TryGetProperty("refereeId", out var id) && SealedConnection.IsKeyId(id.GetString()) ? id.GetString()!
-            : throw new InvalidOperationException("That server is from another version of the game.");
+        if (!health.TryGetProperty("refereeId", out var id) || !SealedConnection.IsKeyId(id.GetString())) throw new InvalidOperationException("That server is from another version of the game.");
+        return Trusts(server, id.GetString()) ? id.GetString()!
+            : throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
     }
 
     private async Task Connect(Uri server, RoomSeat seat)
     {
         // A seat saved before issue #1729 has no device key. It can finish its game against a server on this computer, and nowhere else.
         var isSealed = seat.DeviceKey is not null;
-        var refereeId = KnownReferees.GetValueOrDefault(server.Host) ?? (server.IsLoopback ? seat.RefereeId : null);
-        if (isSealed ? refereeId is null : !server.IsLoopback) throw new InvalidOperationException("This seat cannot be checked against a referee this version of the game knows.");
+        if (isSealed ? !Trusts(server, seat.RefereeId) : !server.IsLoopback) throw new InvalidOperationException("This seat cannot be checked against a referee this version of the game knows.");
         if (_engine is not null || Seat?.RoomCode != seat.RoomCode || Seat.PlayerId != seat.PlayerId) { Generation++; StopAutosave(); }
         Disconnect();
         _engine = null;
@@ -536,7 +537,7 @@ public sealed partial class MatchSession : IDisposable
             token.ThrowIfCancellationRequested();
             if (isSealed)
             {
-                var inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [refereeId!], timeout.Token);
+                var inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [seat.RefereeId!], timeout.Token);
                 socket = inner;
                 token.ThrowIfCancellationRequested();
                 _socket = inner;
