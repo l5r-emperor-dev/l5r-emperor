@@ -467,6 +467,8 @@ public static partial class TrainingOpponent
         if (action.Type == "useAbility")
         {
             if (Fruitless(x, action, command) && !Owed(x, action)) return null; // hlDanger
+            if (Rule(x, "hlBorder") && command.AbilityId is "border-first" or "border-game") // issue #1774 (TrainingOpponent.Border.cs)
+                return BorderCards(x, command.AbilityId, action.TargetIds ?? []) is { Length: > 0 } thrown ? command with { CardIds = thrown } : null;
             // Issue #788 (rule 6): with 22 or more Gold and most provinces holding holdings or unseen cards, the once-per-game refresh cycles exactly those.
             if (command.AbilityId == "border-game" && BorderRefreshWanted(x) && BorderRefreshCards(x, action.TargetIds ?? []) is { Length: > 0 } cycled)
             {

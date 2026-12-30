@@ -55,7 +55,9 @@ public static partial class TrainingOpponent
         x.Memory.SeenHonor.TryAdd(x.View.TurnNumber, x.Opponent.Honor); x.Memory.SeenOwnHonor.TryAdd(x.View.TurnNumber, x.Self.Honor);
         if (FinalTurnMove(x, candidates) is { } final) return final; // hlFinal (issue #1649): the final turn is not left to the search
         if (!Searched(x)) return null;
+        if (Rule(x, "hlSpare") && x.View.PendingDuel is { Stage: "Focusing" }) return null; // issue #1773: a duel inside a battle was searched, and the search overruled the duel rule (T18)
         if (candidates.Any(c => CardRuleBars(x, c.Command))) candidates = [.. candidates.Where(c => !CardRuleBars(x, c.Command))]; // hlRedraw, hlLoad (issue #1677): a barred move is not searched
+        if (Rule(x, "hlWon") && candidates.Any(c => SparesWonBattle(x, c.Action, c.Command))) candidates = [.. candidates.Where(c => !SparesWonBattle(x, c.Action, c.Command))];
         if (candidates.Length == 0) return null;
         // A plan built at declaration may fail a restriction that the engine checks only
         // at assignment. After a refusal, use the next ranked alternative at this version.
