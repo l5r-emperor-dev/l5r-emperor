@@ -14,16 +14,18 @@ The default URL is `http://127.0.0.1:5210`. Set `ASPNETCORE_URLS` to change bind
 
 ## Client protocol
 
-All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, and `contentVersion`.
+All JSON uses camelCase. `GET /health` returns `status`, `protocolVersion`, `oldestProtocolVersion`, `contentVersion`, `refereeId`, and the build: `commit`, `localChanges` and `buildDate`, each null when the build could not tell.
+
+**Versions** (issue #1764). A client may play when its online version is between `oldestProtocolVersion` and `protocolVersion` and its content version is the same. It says both in the headers `X-L5R-Protocol` and `X-L5R-Content` with each `POST`; a request that does not fit is refused before anything is reserved, with HTTP 426 and the code `game_too_old`, `server_too_old` or `version_mismatch`. A request without the header comes from an older game and gets `game_too_old` with HTTP 503. When to raise which number: [decision record](../../docs/decisions/2026-12-30-online-versions.md).
 
 1. `POST /rooms` creates a room and reserves player 0. No request body is required.
 2. Share the returned eight-character `roomCode`. `POST /rooms/{roomCode}/join` reserves player 1; further joins receive HTTP 409.
 3. Each reservation returns `{roomCode, playerId, seatToken, protocolVersion, contentVersion}`. Keep that seat's token locally for reconnection. The server stores only its SHA-256 hash. Do not share tokens or put them in URLs.
 4. Connect a WebSocket to `/rooms/{roomCode}/play` with `Authorization: Bearer <seatToken>`.
-5. Send the hello below within ten seconds, using the versions returned by `/health` or the reservation.
+5. Send the hello below within ten seconds, with the versions the client itself speaks.
 
 ```json
-{"type":"hello","protocolVersion":1,"contentVersion":"emperor-lion-crane-0.5.0"}
+{"type":"hello","protocolVersion":6,"contentVersion":"emperor-lion-crane-0.5.0"}
 ```
 
 The server then sends an independent state to each connected player:
@@ -92,6 +94,8 @@ Each private `*.room.json` contains an atomic recovery snapshot with the full ac
 **On Azure** (issue #1731), set `L5R__TablesEndpoint` to the storage account's table address and matches are kept in Table Storage instead, reached by the web app's managed identity (role: Storage Table Data Contributor), so there is no storage password. Only the owner of the subscription can give that role; until then set `L5R__TablesConnection` to the storage account's connection string instead (issue #1746). It is a secret: keep it in the web app's settings only, and replace the storage key once the role exists. `L5R__RefereeKey` is then required. Each accepted command adds one row. If two copies of the server run at once, the newest one takes a match over and the other can no longer save to it. After a save whose outcome is unknown, the match is read back before the next command. The rest of this section describes the files used otherwise.
 
 Writes use a temporary file, disk flush, and atomic replacement. The engine commits in memory only after persistence succeeds. Startup replays every room and fails explicitly on incompatible or malformed storage. This prototype reconstructs a trial engine from its journal before every command to preserve transactional behavior; add engine snapshots when match length and profiling justify the optimization. Run one server process per storage directory; multi-process clustering is not implemented.
+
+Give the image its commit, which it cannot find out by itself: `docker build -f deploy/Dockerfile --build-arg L5R_BUILD_COMMIT="$(git rev-parse HEAD)" .` Without it, `/health` says null.
 
 The deployment examples provide a non-root container, persistent Docker volume, and a localhost-only published port:
 

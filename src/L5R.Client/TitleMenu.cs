@@ -39,6 +39,8 @@ public partial class TitleMenu : Control
         Entries = new VBoxContainer { Position = new Vector2(1094, 363), Size = new Vector2(380, 0) };
         Entries.AddThemeConstantOverride("separation", 14); Canvas.AddChild(Entries);
         _message = Palette.Wrapped("", 18, Palette.PaperDim); _message.Position = new Vector2(1056, 807); _message.Size = new Vector2(414, 54); _message.MouseFilter = MouseFilterEnum.Ignore; Canvas.AddChild(_message);
+        // Issue #1764: which build this is, for comparing two computers.
+        var build = Palette.Text(Core.BuildInfo.Current.Label, 15, Palette.Muted); build.Position = new Vector2(22, 908); build.MouseFilter = MouseFilterEnum.Ignore; Canvas.AddChild(build);
         Resized += Fit; Fit(); ShowMain();
     }
     private void Fit()

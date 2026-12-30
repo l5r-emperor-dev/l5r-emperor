@@ -20,11 +20,11 @@ public partial class EventDecisionSidebar : Control
         var button = new EventArtButton(caption, action) { CustomMinimumSize = new(0, 48) };
         _column.AddChild(button);
     }
-    public void PauseForConnection(bool reconnect, Action action)
+    public void PauseForConnection(bool reconnect, Action action, VersionFit? problem = null)
     {
         foreach (var button in _column.GetChildren().OfType<Button>()) button.Hide();
-        _column.AddChild(Centered(reconnect ? "Connection lost. Your choice is saved." : "Waiting for your opponent to reconnect.", 18, Palette.PaperDim));
-        if (reconnect) ContextAction("Reconnect", action);
+        _column.AddChild(Centered(problem is { } fit ? OnlineVersion.Message(fit) : reconnect ? "Connection lost. Your choice is saved." : "Waiting for your opponent to reconnect.", 18, Palette.PaperDim));
+        if (reconnect) ContextAction(problem switch { null => "Reconnect", VersionFit.GameTooOld => "Download", _ => "Try again" }, action);
     }
     public void Present(MatchView view, ActionOption[] actions, CardView? source, bool canCommit, Action<ActionOption> submit)
     {

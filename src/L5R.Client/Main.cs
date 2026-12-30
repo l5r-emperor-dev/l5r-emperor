@@ -109,6 +109,7 @@ public partial class Main : Node
             });
         };
         _session.Notice += message => _uiQueue.Enqueue(() => { SetNotice(message); if (BarNotice.TryParse(message) is { } bar) ShowBarred(bar); });
+        _session.VersionRefused += () => _uiQueue.Enqueue(HearVersionProblem); _session.UpdateAvailable += () => _uiQueue.Enqueue(ShowUpdateNotice); // issue #1764
         _session.RoomChanged += room => _uiQueue.Enqueue(() => HearRoom(room));
         _session.SeatCreated += (seat, server) => _uiQueue.Enqueue(() => SaveSeat(seat, server));
         foreach (var arg in OS.GetCmdlineUserArgs())
@@ -202,6 +203,7 @@ public partial class Main : Node
         if (_perfScenario is not null) ProcessPerf(delta);
         if (_transitionReview) { try { ProcessTransitionReview(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
         if (_captureMode == "menu-rematch" && _capturePath is not null) { ProcessRematchCapture(); return; } // issue #1759
+        if (_captureMode == "menu-version" && _capturePath is not null) { ProcessVersionCapture(); return; } // issue #1764
         if (_captureMode.StartsWith("menu", StringComparison.Ordinal) && _capturePath is not null) { try { ProcessMenuCapture(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
         if (MatchDuelOpen) { ProcessMatchDuel(delta); ProcessMatchDuelCapture(delta); return; }
         if (ProcessMatchDuelCapture(delta)) return;

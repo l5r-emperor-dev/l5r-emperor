@@ -87,11 +87,12 @@ public partial class Main
     }
     private void ShowTableMenu()
     {
-        var (dialog, body) = Dialog("The table", 560, 720);
+        var (dialog, body) = Dialog("The table", 560, 756);
         HideDialogButtons(dialog);
         body.AddThemeConstantOverride("separation", 9);
         body.AddChild(Palette.Text("Emperor", 32, Palette.Gold, true));
         body.AddChild(Palette.Wrapped(_status.Text, 16, Palette.PaperDim));
+        body.AddChild(Palette.Text(BuildInfo.Current.Label, 13, Palette.Muted)); // issue #1764
         foreach (var (text, action) in new (string, Action)[] { ("Practice", ShowPractice), ("Private match", ShowOnline), ("Card library", () => LibraryDialog.Show(this)), ("Match history", ShowHistory), ("Settings", ShowSettings), ("Main menu", ShowMainMenu), ("Export practice replay", ExportReplay), ("Rules coverage", ShowCoverage), (TutorialActive ? "Leave tutorial…" : "Concede…", ShowConcede) })
         {
             var button = SidebarSkin.Button(text, () => { dialog.QueueFree(); action(); });

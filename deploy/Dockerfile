@@ -7,7 +7,9 @@ COPY content/deck-pool.json content/printed-text.json content/
 COPY content/published/ content/published/
 COPY src/L5R.Core/ src/L5R.Core/
 COPY src/L5R.Server/ src/L5R.Server/
-RUN dotnet publish src/L5R.Server/L5R.Server.csproj -c Release -o /published
+# Issue #1764: there is no .git here, so the commit is given: docker build --build-arg L5R_BUILD_COMMIT="$(git rev-parse HEAD)" ... Without it, /health says it is unknown.
+ARG L5R_BUILD_COMMIT=
+RUN dotnet publish src/L5R.Server/L5R.Server.csproj -c Release -o /published -p:L5RBuildCommit="$L5R_BUILD_COMMIT"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

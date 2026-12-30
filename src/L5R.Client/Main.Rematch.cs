@@ -115,8 +115,8 @@ public partial class Main
         var name = _session.OpponentName;
         if (!_session.Connected)
         {
-            Say("The connection to the room was lost.");
-            _inspector.AddChild(SidebarSkin.Button("Reconnect", () => _ = Reconnect(), true));
+            if (_session.VersionProblem is null) Say("The connection to the room was lost.");
+            AddReconnect(_inspector);
         }
         else if (_session is { NextGameComing: true, Room: { } known, Seat: { } own } && known.Left[1 - own.PlayerId]) Say($"{name} has left the room.");
         else if (_session.NextGameComing)

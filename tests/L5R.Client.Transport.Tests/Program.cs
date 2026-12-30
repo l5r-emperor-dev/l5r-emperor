@@ -7,6 +7,8 @@ using L5R.Client;
 using L5R.Core;
 using L5R.Server;
 
+if (args is ["--record-online-contract"]) return OnlineContract.Record();
+
 var storage = Path.Combine(Path.GetTempPath(), "l5r-client-transport-" + Guid.NewGuid().ToString("N"));
 const string duelRoom = "DUEL2345";
 var duelTokens = Enumerable.Range(0, 2).Select(_ => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))).ToArray();
@@ -34,6 +36,11 @@ try
         ("custom Practice keeps selected seat, rejects invalid replacement and exports replay", CustomPlay),
         ("Duel Demo isolates practice, serializes results and rejects stale commands", DemoSession),
         ("Leaving a private table disconnects without conceding, and the seat resumes", () => LeaveTable(url)),
+        ("the shapes of the online messages have changed only with a new online version (issue #1764)", () => { OnlineContract.Check(); return Task.CompletedTask; }),
+        ("everything an option says reaches the online table, with its commands bound to the seat (issue #1764)", () => { VersionTests.OptionsArriveWhole(); return Task.CompletedTask; }),
+        ("a game that cannot play on the server is told so and takes no seat, whichever is older; an older game that is accepted plays and hears of the update (issue #1764)", VersionTests.CreateAndJoin),
+        ("a server from before issue #1764 is judged by the versions it does name (issue #1764)", VersionTests.OlderServers),
+        ("a reconnection and a refused hello say what is wrong with the versions, and the closing connection does not replace it (issue #1764)", VersionTests.Reconnects),
         ("a malformed message from the server ends the connection visibly instead of leaving a dead table that looks connected (issue #1394, C9)", MalformedServerMessage),
         ("an online action the server never answers does not lock the table for ever: the player is told and can act again (issue #1394, C8)", () => UnansweredAction(url)),
         ("client create/join, typed actions, commands and authenticated actor", () => LivePlay(url)),
@@ -480,6 +487,19 @@ static async Task Reconnect(string url)
     var latest = host.Resume(url, saved);
     try { await old; } catch (Exception e) when (e is OperationCanceledException or System.Net.WebSockets.WebSocketException or ObjectDisposedException) { }
     await latest;
+    await WaitFor(() => host.Connected && host.Snapshot?.View.Version == 1 && !host.Busy);
+    // Issue #1764: nor when the older one's answer about the versions comes last.
+    var asked = 0; var superseded = false;
+    MatchSession.HealthForTests = said => { if (Interlocked.Increment(ref asked) == 1) Thread.Sleep(600); return said; };
+    try
+    {
+        old = host.Resume(url, saved);
+        await WaitFor(() => Volatile.Read(ref asked) == 1);
+        await host.Resume(url, saved);
+        try { await old; } catch (OperationCanceledException) { superseded = true; }
+    }
+    finally { MatchSession.HealthForTests = null; }
+    Check(superseded, "The older attempt stands down.");
     await WaitFor(() => host.Connected && host.Snapshot?.View.Version == 1 && !host.Busy);
     await host.Submit(new GameCommand("concede", saved.PlayerId, 1));
     await WaitFor(() => host.Snapshot?.View.Version == 2 && !host.Busy);

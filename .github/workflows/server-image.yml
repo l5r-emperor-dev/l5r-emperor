@@ -48,12 +48,12 @@ jobs:
             src/L5R.Server
             content/published
       - name: Build the image
-        run: docker build -f deploy/Dockerfile -t l5r-server:ci .
+        run: docker build -f deploy/Dockerfile --build-arg L5R_BUILD_COMMIT="$GITHUB_SHA" -t l5r-server:ci .
       - name: Start it and ask for its health
         run: |
           docker run -d --name l5r-server -p 127.0.0.1:5210:8080 l5r-server:ci
           for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5210/health; then echo; docker rm -f l5r-server; exit 0; fi
+            if health="$(curl -fsS http://127.0.0.1:5210/health)"; then echo "$health"; case "$health" in *"\"commit\":\"$GITHUB_SHA\""*) ;; *) echo "/health does not name the commit"; exit 1 ;; esac; docker rm -f l5r-server; exit 0; fi
             sleep 2
           done
           docker logs l5r-server

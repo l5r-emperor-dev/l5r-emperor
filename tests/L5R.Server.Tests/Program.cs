@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Builder;
 var cases = new (string Name, Func<Task> Test)[]
 {
     ("two-seat authorization, version handshake and hidden information", AuthorizationAndPrivacy),
+    ("a game too old, too new, of other content or without a version is refused before it takes a seat or opens a room, and an older one that is accepted plays (issue #1764)", VersionTests.Seats),
+    ("/health names the versions and the build, and what a build could not find out reads as unknown (issue #1764)", VersionTests.Health),
     ("a sealed seat plays across a restart, and nothing of the game is readable between the two ends (issue #1729)", SealedConnectionTests.PlaysUnreadably),
     ("a false referee, another device's key, a token without its key and unsealed play on a hosted server are refused (issue #1729)", SealedConnectionTests.Refusals),
     ("both players' values make the deal, neither sees the other's before giving their own, and a restart in the middle loses nothing (issue #1717)", FairDealTests.Deals),
@@ -65,7 +67,7 @@ static async Task AuthorizationAndPrivacy()
     {
         await SendAsync(incompatible, new { type = "hello", protocolVersion = 999, contentVersion = Protocol.ContentVersion });
         var error = await ReadTypeAsync(incompatible, "error");
-        Check(error.GetProperty("error").GetProperty("code").GetString() == "version_mismatch", "A version mismatch is explicit.");
+        Check(error.GetProperty("error").GetProperty("code").GetString() == "server_too_old", "A version mismatch is explicit.");
     }
 
     using var first = await server.ConnectAsync(host);
@@ -639,14 +641,20 @@ static Task<JsonElement> ReadTypeAsync(ClientWebSocket socket, string type, Func
 
 sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : IAsyncDisposable
 {
-    public HttpClient Http { get; } = new() { BaseAddress = new Uri(app.Urls.Single()), Timeout = TimeSpan.FromSeconds(10) };
-    public static async Task<TestServer> StartAsync(string? storage = null, string? refereeKey = null, IRoomStore? store = null, params string[] settings)
+    // As the game does, it names its versions with every request (issue #1764).
+    public HttpClient Http { get; } = new()
+    {
+        BaseAddress = new Uri(app.Urls.Single()),
+        Timeout = TimeSpan.FromSeconds(10),
+        DefaultRequestHeaders = { { OnlineVersion.ProtocolHeader, Protocol.Version.ToString() }, { OnlineVersion.ContentHeader, Protocol.ContentVersion } }
+    };
+    public static async Task<TestServer> StartAsync(string? storage = null, string? refereeKey = null, IRoomStore? store = null, ServerVersions? versions = null, params string[] settings)
     {
         var owns = storage is null;
         storage ??= Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
         var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
             "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical",
-            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. settings], store);
+            .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. settings], store, versions);
         await app.StartAsync();
         return new TestServer(app, storage, owns);
     }

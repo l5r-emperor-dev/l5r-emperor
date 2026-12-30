@@ -14,4 +14,31 @@
     <EmbeddedResource Include="PublishedWaveOrder.txt" LogicalName="L5R.WaveOrder.txt" />
     <EmbeddedResource Include="../../content/printed-text.json" LogicalName="L5R.PrintedText.json" />
   </ItemGroup>
+  <!-- Issue #1764: stamps the commit and the day into this assembly (BuildInfo). It runs on every build, and a changed stamp recompiles the assembly, so an old one does not outlive a rebuild.
+       Where there is no .git (deploy/Dockerfile) the commit is given as -p:L5RBuildCommit=...; what is not known is left out and never guessed. -->
+  <Target Name="StampBuild" BeforeTargets="GetAssemblyAttributes">
+    <PropertyGroup>
+      <L5RRepository>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</L5RRepository>
+      <L5RAskGit Condition="'$(L5RBuildCommit)' == '' and Exists('$(L5RRepository).git')">true</L5RAskGit>
+      <L5RBuildDate>$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))</L5RBuildDate>
+    </PropertyGroup>
+    <Exec Condition="'$(L5RAskGit)' == 'true'" Command="git rev-parse HEAD" WorkingDirectory="$(L5RRepository)" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="L5RGitCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="L5RGitExit" />
+    </Exec>
+    <Exec Condition="'$(L5RGitExit)' == '0'" Command="git --no-optional-locks status --porcelain --untracked-files=no -- src content Directory.Build.props Directory.Build.targets &amp;&amp; git ls-files --others --exclude-standard -- &quot;src/*.cs&quot;" WorkingDirectory="$(L5RRepository)" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="L5RGitChanges" />
+      <Output TaskParameter="ExitCode" PropertyName="L5RGitChangesExit" />
+    </Exec>
+    <PropertyGroup>
+      <L5RBuildCommit Condition="'$(L5RGitExit)' == '0'">$(L5RGitCommit)</L5RBuildCommit>
+      <L5RBuildChanges Condition="'$(L5RGitChangesExit)' == '0' and '$(L5RGitChanges)' == ''">no</L5RBuildChanges>
+      <L5RBuildChanges Condition="'$(L5RGitChangesExit)' == '0' and '$(L5RGitChanges)' != ''">yes</L5RBuildChanges>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(L5RBuildCommit)' != ''"><_Parameter1>L5RBuildCommit</_Parameter1><_Parameter2>$(L5RBuildCommit)</_Parameter2></AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(L5RBuildChanges)' != ''"><_Parameter1>L5RBuildChanges</_Parameter1><_Parameter2>$(L5RBuildChanges)</_Parameter2></AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>L5RBuildDate</_Parameter1><_Parameter2>$(L5RBuildDate)</_Parameter2></AssemblyAttribute>
+    </ItemGroup>
+  </Target>
 </Project>

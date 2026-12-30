@@ -157,3 +157,5 @@ interpretation this register's decision docs already settled.
 - [Engage Reactions that name the current battlefield (#1712)](2026-12-28-engage-reaction-location.md) — Stockpiled Resources (R-122) and Surrounded! need a performer at the battle being engaged; audit of every Reaction that names a battlefield.
 - [Online play design (#1716)](2026-12-28-online-play-design.md) — accepted: one referee server with sealed cards and signed orders, invite-only first, full reveal after a match, win may be claimed after 5 minutes, compact order format, reaction pauses hidden by default.
 - [Assignment rules told in advance, obeyed by every bot (#1739)](2026-12-29-bot-assignment-rules.md) — Hunger, Star-Crossed Lovers and barred pairs travel with the option; Hunger never demands the impossible.
+
+- [Telling online versions apart](2026-12-30-online-versions.md) — what each version number means, when to raise it, and who is refused.
