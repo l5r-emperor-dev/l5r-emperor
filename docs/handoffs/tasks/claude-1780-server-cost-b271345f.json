@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Prototype: the online server builds both players' tables from shared cards, tries a move on a fork instead of a second copy, and unloads matches idle for 10 minutes. Each has an off switch (src/L5R.Server/README.md). Engine fix: a command set aside for a decision (Ten Thousand Temples, Honor-change Reactions, entry costs) no longer changes the position it started from.",
+  "validation": "check.sh --skip-client passed on Windows. Server suite 30/30 normally, with constant unloading, and with all three switched off. Road test: 205 recorded games (39,603 moves) byte-identical to main; 160 random games (34,739 moves, 47,270 refused commands); 60 socket matches (9,559 moves, 9 restarts, 23,653 tables compared). Guarded rules suite: 56,474 commands left their starting position unchanged. Not tested on the Azure B1 host or with people playing.",
+  "remaining": "DO NOT MERGE until Mendon has seen the road test and said yes. Not measured on the B1 host. #1781 (Rend the Soul log lines) is separate and already in main.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1780",
+  "branch": "claude/1780-server-cost",
+  "updated": "2026-12-30T23:23:49.035461+00:00"
+}
