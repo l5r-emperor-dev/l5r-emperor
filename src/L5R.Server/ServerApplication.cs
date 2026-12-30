@@ -130,6 +130,14 @@ public static class ServerApplication
         if (!fit.CanPlay()) throw new RoomException(OnlineVersion.Code(fit), OnlineVersion.Message(fit), said ? 426 : 503);
     }
 
+    /// <summary>The kinds of the errors inside each other, with a system's error number where there is one (issue #1754). Never their texts, which may name an address.</summary>
+    private static string Reasons(Exception? exception)
+    {
+        var kinds = new List<string>();
+        for (; exception is not null; exception = exception.InnerException) kinds.Add($"{exception.GetType().Name} {exception.HResult:X8}");
+        return string.Join(" < ", kinds);
+    }
+
     private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
 
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
@@ -150,7 +158,7 @@ public static class ServerApplication
         try { socket = isSealed ? await SealedConnection.AcceptAsync(outer, referee.Identity, seat.DeviceId!, context.RequestAborted) : outer; }
         catch (Exception exception) when (exception is AuthenticationException or IOException or WebSocketException or OperationCanceledException)
         {
-            logger.LogInformation("Refused a sealed connection to room {RoomCode}, player {PlayerId}: {Reason}", seat.RoomCode, seat.PlayerId, exception.GetType().Name);
+            logger.LogWarning("Refused a sealed connection to room {RoomCode}, player {PlayerId}: {Reason}", seat.RoomCode, seat.PlayerId, Reasons(exception));
             return;
         }
         using var connection = new ClientConnection(socket, seat.PlayerId, limits);

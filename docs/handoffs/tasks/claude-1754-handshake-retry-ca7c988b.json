@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A sealed connection that is cut during its handshake is tried once more by the game; the server logs the kinds of the errors when it refuses one (#1754). tools/check-released-game.sh lets the last released game play a whole match on the newest server, by hand and in CI (#1718).",
+  "validation": "Transport tests 37/37 and server tests 28/28 (Windows). The released-game check played a whole match (324 moves, one reconnection), failed on a server that changed a field's meaning, and recognised a deliberate break.",
+  "remaining": "Why the Mac drops a handshake is still unknown; the next failure there should show it. Change deploy/released-game.txt whenever a new game is released.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1718",
+  "branch": "claude/1754-handshake-retry",
+  "updated": "2026-12-30T21:01:42.831349+00:00"
+}

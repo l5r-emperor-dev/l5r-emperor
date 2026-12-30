@@ -15,7 +15,7 @@ var duelTokens = Enumerable.Range(0, 2).Select(_ => Convert.ToHexString(System.S
 await new RoomStore(storage).SaveAsync(new PersistedRoom(PersistedRoom.Format, duelRoom, DateTimeOffset.UtcNow,
         duelTokens.Select((token, i) => new SeatCredential(i, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token))))).ToArray(), MatchEngine.CreateDuelDemo().ExportReplay(), []));
 var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
-    "--Logging:LogLevel:Default", "Critical"]);
+    "--Logging:LogLevel:Default", "Critical", "--Logging:LogLevel:L5R.Server.RoomManager", "Warning"]);
 var failures = 0;
 try
 {
@@ -49,6 +49,7 @@ try
         ("two players bring their own decks and play on in the same room: both click at once, one accepts, one declines, new decks, a reconnection between games, and leaving (issue #1759)", () => Rematches(url)),
         ("client disconnect/resume and overlapping reconnects", () => Reconnect(url)),
         ("shown-card history arrives on both seats and survives live reconnect without exposing other deck cards", ShownHistoryReconnect),
+        ("a line cut while the two ends prove who they are is tried once more, and only once (issue #1754)", () => VersionTests.CutLines()),
         ("a seat is refused by the game when the server is not the referee that issued it (issue #1729)", () => FalseReferee(url)),
         ("client rejects insecure remote URLs and invalid room reservations", () => InvalidConnections(url)),
         ("client command payload carries every GameCommand field the server accepts (issue #303)", () => { OutgoingPayload(); return Task.CompletedTask; }),

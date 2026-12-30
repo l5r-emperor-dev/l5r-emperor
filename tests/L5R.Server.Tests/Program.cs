@@ -627,7 +627,7 @@ sealed class TestServer(WebApplication app, string storage, bool ownsStorage) : 
         var owns = storage is null;
         storage ??= Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
         var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage,
-            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical",
+            "--Logging:LogLevel:Default", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Critical", "--Logging:LogLevel:L5R.Server.RoomManager", Environment.GetEnvironmentVariable("L5R_TEST_LOG_LEVEL") ?? "Warning",
             .. refereeKey is null ? Array.Empty<string>() : ["--L5R:RefereeKey", refereeKey], .. settings], store, versions);
         await app.StartAsync();
         return new TestServer(app, storage, owns);

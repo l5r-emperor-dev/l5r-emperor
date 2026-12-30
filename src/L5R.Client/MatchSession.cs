@@ -647,13 +647,18 @@ public sealed partial class MatchSession : IDisposable
         MatchKey = server.AbsoluteUri + FairDeal.MatchName(seat.RoomCode, seat.Game);
         var connection = new CancellationTokenSource();
         var token = connection.Token;
-        var outer = new ClientWebSocket();
+        var outer = Outer();
         WebSocket socket = outer;
-        // Issue #1394 (C8): a ping every 20 s and a 30 s limit on the answer, so a connection that died without closing (Wi-Fi, a laptop asleep) is found instead of waited on.
-        outer.Options.KeepAliveInterval = TimeSpan.FromSeconds(20); outer.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
+        ClientWebSocket Outer()
+        {
+            var made = new ClientWebSocket();
+            // Issue #1394 (C8): a ping every 20 s and a 30 s limit on the answer, so a connection that died without closing (Wi-Fi, a laptop asleep) is found instead of waited on.
+            made.Options.KeepAliveInterval = TimeSpan.FromSeconds(20); made.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
+            made.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);
+            return made;
+        }
         _connection = connection;
         _socket = socket;
-        outer.Options.SetRequestHeader("Authorization", "Bearer " + seat.SeatToken);
         var builder = new UriBuilder(new Uri(server, $"rooms/{Uri.EscapeDataString(seat.RoomCode)}/{(isSealed ? "sealed" : "play")}")) { Scheme = server.Scheme == "https" ? "wss" : "ws" };
         Busy = true;
         Changed?.Invoke();
@@ -665,7 +670,15 @@ public sealed partial class MatchSession : IDisposable
             token.ThrowIfCancellationRequested();
             if (isSealed)
             {
-                var inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [seat.RefereeId!], timeout.Token);
+                WebSocket inner;
+                try { inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [seat.RefereeId!], timeout.Token); }
+                // Issue #1754: a line that drops before the two ends know each other is tried once more, from the start. A referee that cannot prove itself is never tried again.
+                catch (Exception e) when (e is IOException or WebSocketException or OperationCanceledException && !timeout.IsCancellationRequested && ReferenceEquals(_socket, socket))
+                {
+                    _socket = socket = outer = Outer();
+                    await outer.ConnectAsync(builder.Uri, timeout.Token);
+                    inner = await SealedConnection.ConnectAsync(outer, seat.DeviceKey!, [seat.RefereeId!], timeout.Token);
+                }
                 socket = inner;
                 token.ThrowIfCancellationRequested();
                 _socket = inner;

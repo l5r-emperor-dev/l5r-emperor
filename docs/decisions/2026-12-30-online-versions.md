@@ -39,6 +39,14 @@ A game that sends no version header is refused as out of date. Only versions 5 a
 
 Version 6 is the first one recorded. Version 7 is the [compact format](2026-12-30-compact-online-format.md): it accepts nothing older, and `/health` is no longer JSON.
 
+## The released game plays first
+
+Mendon asked for this check before each server update. `tools/check-released-game.sh` builds the game named in `deploy/released-game.txt` and lets two copies of it play a whole match, with a reconnection, on a server built from the current checkout. It runs on every pull request that changes the engine or the server, and by hand before an update.
+
+- It finds what the recorded shapes cannot: a field that kept its name and changed its meaning, or an order the server now refuses.
+- A server that shuts the released game out on purpose passes when that game says it is out of date. The last line then says to release a new game together with it.
+- It is a rehearsal with two players on one computer. Orders are taken at random from those offered, so a rare card may not come up.
+
 ## Found by it
 
 The game read seven fields of an action that the server never sent: `moveTo`, `choiceLabel`, `focus`, `default`, `newTarget`, `controlRefusals` and `assignment`. They worked in Practice and were missing online, so for example dragging a card to move it and the assignment reminders did not work there. All seven are sent now. They describe the player's own options and public cards.

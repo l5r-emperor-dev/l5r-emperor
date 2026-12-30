@@ -23,7 +23,7 @@ internal static class VersionTests
     private static async Task Serve(ServerVersions? versions, Func<string, string, Task> test)
     {
         var storage = Path.Combine(Path.GetTempPath(), "l5r-client-versions-" + Guid.NewGuid().ToString("N"));
-        var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage, "--Logging:LogLevel:Default", "Critical"], null, versions);
+        var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage, "--Logging:LogLevel:Default", "Critical", "--Logging:LogLevel:L5R.Server.RoomManager", "Warning"], null, versions);
         try { await app.StartAsync(); await test(app.Urls.Single(), storage); }
         finally { MatchSession.HealthForTests = null; await app.StopAsync(); await app.DisposeAsync(); if (Directory.Exists(storage)) Directory.Delete(storage, true); }
     }
@@ -97,6 +97,43 @@ internal static class VersionTests
         Check(await Refused(async () => { try { await game.CreateOrJoin(url, null); } catch (InvalidOperationException e) when (e is not VersionException) { } }) is null && posts == 1 && game.VersionProblem is null, "The same versions go on to the room.");
         await fake.StopAsync();
     }
+
+    /// <summary>Issue #1754: a line that is cut while the two ends are still proving who they are is tried once more, and only once.</summary>
+    public static Task CutLines() => Serve(null, async (url, storage) =>
+    {
+        foreach (var (cuts, joins) in new[] { (1, true), (2, false) })
+        {
+            var target = new Uri(url); var left = cuts; var tried = 0;
+            using var relay = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); relay.Start();
+            var port = ((System.Net.IPEndPoint)relay.LocalEndpoint).Port;
+            _ = Task.Run(async () =>
+            {
+                try { while (true) _ = Carry(await relay.AcceptTcpClientAsync()); }
+                catch (Exception e) when (e is System.Net.Sockets.SocketException or ObjectDisposedException or InvalidOperationException) { }
+            });
+            async Task Carry(System.Net.Sockets.TcpClient client)
+            {
+                using var held = client; using var server = new System.Net.Sockets.TcpClient();
+                try
+                {
+                    await server.ConnectAsync(target.Host, target.Port);
+                    var (near, far) = (client.GetStream(), server.GetStream()); var buffer = new byte[8192];
+                    var read = await near.ReadAsync(buffer); await far.WriteAsync(buffer.AsMemory(0, read));
+                    if (System.Text.Encoding.ASCII.GetString(buffer, 0, read).Contains("/sealed", StringComparison.Ordinal) && Interlocked.Increment(ref tried) > 0 && Interlocked.Decrement(ref left) >= 0)
+                    {
+                        read = await far.ReadAsync(buffer); await near.WriteAsync(buffer.AsMemory(0, read)); // the server agrees to the connection, and then the line is cut
+                        return;
+                    }
+                    await Task.WhenAny(near.CopyToAsync(far), far.CopyToAsync(near));
+                }
+                catch (IOException) { }
+            }
+            using var game = new MatchSession(); Exception? problem = null;
+            try { await game.CreateOrJoin($"http://127.0.0.1:{port}", null); }
+            catch (Exception e) { problem = e; }
+            Check(game.Connected == joins && problem is null == joins && tried == 2, $"After {cuts} cut(s) the game {(joins ? "is in the room" : "says so and stops")}; it tried {tried} times. {problem?.Message}");
+        }
+    });
 
     public static Task Reconnects() => Serve(null, async (url, _) =>
     {
