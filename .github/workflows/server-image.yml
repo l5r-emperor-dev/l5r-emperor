@@ -9,6 +9,8 @@ on:
       - src/L5R.Core/**
       - src/L5R.Server/**
       - tests/L5R.Server.Tests/**
+      - tests/Shared/**
+      - tools/server-health.py
       - content/deck-pool.json
       - content/printed-text.json
       - content/published/**
@@ -40,13 +42,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Issue #1458: only what deploy/Dockerfile copies (the folders below, plus the root files and content/'s own files, which cone mode
+          # Issue #1458: only what deploy/Dockerfile copies (the folders below and tools/ for the health reader, plus the root files and content/'s own files, which cone mode
           # always includes). The whole tree, art and screenshots included, took 2.3 of this job's 3.2 minutes to fetch.
           sparse-checkout: |
             deploy
             src/L5R.Core
             src/L5R.Server
             content/published
+            tools
       - name: Build the image
         run: docker build -f deploy/Dockerfile --build-arg L5R_BUILD_COMMIT="$GITHUB_SHA" -t l5r-server:ci .
       - name: Start it and ask for its health
@@ -72,6 +75,7 @@ jobs:
             src/L5R.Server
             content/published
             tests/L5R.Server.Tests
+            tests/Shared
       - name: Start the emulator
         # azurite 3.38.0, pinned by its digest
         run: >-

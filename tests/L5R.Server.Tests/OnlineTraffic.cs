@@ -90,7 +90,7 @@ internal static class OnlineTraffic
     private static void CheckForm()
     {
         var root = Root(); var problems = new List<string>();
-        string[] files = [.. Directory.GetFiles(Path.Combine(root, "src", "L5R.Server"), "*.cs"), Path.Combine(root, "src", "L5R.Client", "MatchSession.cs")];
+        string[] files = [.. Directory.GetFiles(Path.Combine(root, "src", "L5R.Server"), "*.cs"), .. Directory.Exists(Path.Combine(root, "src", "L5R.Client")) ? new[] { Path.Combine(root, "src", "L5R.Client", "MatchSession.cs") } : []]; // the storage job checks out no client; every other run of these tests has it
         foreach (var file in files)
         {
             var lines = File.ReadAllLines(file); var name = Path.GetFileName(file);
@@ -116,7 +116,7 @@ internal static class OnlineTraffic
 
     private static string Root()
     {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent) if (File.Exists(Path.Combine(folder.FullName, "docs", "rules", "RULINGS.md"))) return folder.FullName;
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent) if (File.Exists(Path.Combine(folder.FullName, "tests", "L5R.Server.Tests", "online-traffic.txt"))) return folder.FullName;
         throw new DirectoryNotFoundException("The repository was not found above the tests.");
     }
     private static string Budget => Path.Combine(Root(), "tests", "L5R.Server.Tests", "online-traffic.txt");
