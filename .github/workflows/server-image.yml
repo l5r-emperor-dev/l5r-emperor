@@ -107,10 +107,10 @@ jobs:
             src/L5R.Server
             content/published
             tools
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install pinned SDK only
-        run: python tools/bootstrap.py --install --dotnet-only
       - name: Play a match with the released game
-        run: bash tools/check-released-game.sh
+        # In the same SDK image as the server's tests; the pinned desktop SDK and the local Godot feed are not for Linux.
+        run: |
+          rm -f global.json NuGet.Config
+          git fetch --quiet --depth 1 origin "$(sed -n '/^[0-9a-f]\{40\}$/p' deploy/released-game.txt)"
+          docker run --rm -v "$PWD:/source" -w /source mcr.microsoft.com/dotnet/sdk:10.0 \
+            bash -c 'git config --global --add safe.directory /source && bash tools/check-released-game.sh'
