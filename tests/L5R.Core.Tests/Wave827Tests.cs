@@ -40,7 +40,7 @@ internal static class Wave827Tests
         ("P'an Ku: the taken Personality cannot be ordered to commit seppuku; control returns when P'an Ku straightens, leaves play, or the Personality is destroyed", PanKuSeppukuAndReturn),
         ("P'an Ku: the Straighten Phase's straightening is optional while he holds a Personality; an effect's straightening opens the same choice once the action is done", PanKuRemainsBowed),
         ("Zansho - exp: bows one of his own attached unbowed Followers; the Ranged Attack's strength is its Force, +2 against Daigotsu Arakan; a Follower that is not his is refused", ZanshoRanged),
-        ("Chiyurei's Axe: attaches only to Hida Chiyurei for 2 less Gold; his Melee Attacks compare the lower of the target's current and printed Force", AxeTerms),
+        ("Chiyurei's Axe: attaches to anyone, and to Hida Chiyurei for 2 less Gold; his Melee Attacks compare the lower of the target's current and printed Force", AxeTerms),
         ("Koan's Jingasa: grants Shugenja; Spells beyond the Koan cards attached are discarded by the controller's choice, down to the count", JingasaLimit),
         ("Koan's Robes: +1F for each Koan card in the unit, the Robes included; the unit's first destruction each turn by another player's card is negated, created cards included", RobesTerms),
     ]);
@@ -65,7 +65,7 @@ internal static class Wave827Tests
             Check(!def.CreatedOnly && !def.ScenarioOnly, id + " is a published, deck-legal card");
             Check(File.ReadAllLines(Path.Combine(root, "tests/L5R.Core.Tests/PublishedWaves", wave + ".txt")).Contains(id), id + " is in the wave manifest");
         }
-        Eq(CardCatalog.Get(Axe).AttachRequiresName, "Hida Chiyurei", "the Axe attaches only to Chiyurei");
+        Eq(CardCatalog.Get(Axe).AttachRequiresName, null, "the Axe names Chiyurei for its price only (issue #1765)");
         Eq(CardCatalog.Get(Jingasa).AttachGrantsKeyword, "Shugenja", "the Jingasa grants Shugenja");
         Check(CardCatalog.Get(Jingasa).Keywords.Contains("Koan") && CardCatalog.Get(Robes).Keywords.Contains("Koan"), "both are Koan cards");
         Check(CardCatalog.Get(Kokujin).Text.Contains("lose 6 Honor unless you are a Spider Clan player"), "the printed text is kept");
@@ -287,7 +287,7 @@ internal static class Wave827Tests
         var e = Engine(s);
         var quote = e.QueryActions(0).Where(o => o.Type == "equip" && o.CardId == axe.Id).ToArray();
         Check(quote.Any(), "the Axe can be attached: " + string.Join(";", e.QueryActions(0).Select(o => o.Type)));
-        Check(quote.All(o => o.TargetIds is null || !o.TargetIds.Contains(other.Id)), "never to anyone but Hida Chiyurei");
+        Check(quote.All(o => o.TargetIds!.Contains(other.Id) && o.TargetGold![other.Id].Cost == 4 && o.TargetGold[chiyurei.Id].Cost == 2), "anyone may have it for 4 Gold, Hida Chiyurei for 2");
         var cost = ((ValueTuple<int, string, string>)Call(e, "EquipGoldCost", 0, e.State.Cards[axe.Id], e.State.Cards[chiyurei.Id], true)!).Item1;
         Eq(cost, 2, "4 Gold less 2 for Chiyurei");
         // The comparison: a Melee Attack Chiyurei performs is compared against the lower of the target's current and printed Force.

@@ -5,7 +5,7 @@ namespace L5R.Core;
 // ======================================================================================================================================================================================
 // FAVOR CLUSTER (issue #667, item-wave-45): Mempo of the Amethyst Champion (oracle-l5r-9971), which alters three rulebook Favor actions, plus the "after you discard the Imperial Favor" window it needs.
 //
-//   ATTACHES FREE      "Attaches to an Amethyst Champion ignoring costs": AttachRequiresKeyword "Amethyst Champion" and a zero Gold price (PromoItemsAttachesFree, PromoEmperorItems.cs, asks FavorMempoAttachesFree).
+//   ATTACHES FREE      "Attaches to an Amethyst Champion ignoring costs": a zero Gold price on an Amethyst Champion (AttachesFreeToChampion, PromoEmperorItems.cs); anyone else pays its cost (issue #1765).
 //   ONE MORE USE       "You may use Favor abilities one additional time per turn": a registered ExtraUsesPerTurn hook (EngineHooks.ExtraUsesPerTurn, an additive channel read by AbilityLimits.EffectiveUsesPerTurn,
 //                      zero when unhandled). A Favor ability is one that prints the Favor keyword (AbilityDefinition.ActionKeywords) or one of the four rulebook Favor actions (they print none: Shunya's Honor,
 //                      the card-cycling action, Kurohito's version of it, and the Battle action). The extra use is the controller's of an attached Mempo and goes to every Favor ability he uses, whether
@@ -112,8 +112,6 @@ public sealed partial class MatchEngine
     // Test seams: the additive channel for a player's own use dictionary, and the helper every Favor discard goes through (returning what it recorded).
     internal int ExtraUsesForTest(int playerId, string abilityId) => RegisteredExtraUsesPerTurn(Player(playerId).AbilityUses, AbilityCatalog.All[abilityId]);
     internal List<int> ReleaseFavorForTest(int playerId, bool asCost) { ReleaseImperialFavor(playerId, asCost); return [.. _state.CurrentActionFavorDiscarders]; }
-
-    private bool FavorMempoAttachesFree(CardInstance card) => Definition(card).Id == FavorMempoAbilities.Mempo;
 
     // ---- the window --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

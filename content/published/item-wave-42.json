@@ -131,8 +131,7 @@
       "Abilities": [
         "pe-bokken-bow"
       ],
-      "Effect": "none",
-      "AttachRequiresKeyword": "Ruby Champion"
+      "Effect": "none"
     },
     {
       "Id": "oracle-l5r-9965",
@@ -183,8 +182,7 @@
       "Abilities": [
         "pe-jade-gold-for-spell"
       ],
-      "Effect": "pe-jade-mantle",
-      "AttachRequiresKeyword": "Jade Champion"
+      "Effect": "pe-jade-mantle"
     },
     {
       "Id": "oracle-l5r-9968",
@@ -233,7 +231,6 @@
         "pe-onyx-ranged"
       ],
       "Effect": "pe-onyx-mantle",
-      "AttachRequiresKeyword": "Onyx Champion",
       "AttachGrantsKeyword": "Shadowlands"
     },
     {
@@ -339,8 +336,7 @@
       ],
       "Focus": 4,
       "Abilities": [],
-      "Effect": "pe-emerald-armor",
-      "AttachRequiresKeyword": "Emerald Champion"
+      "Effect": "pe-emerald-armor"
     },
     {
       "Id": "oracle-l5r-9976",
@@ -367,7 +363,6 @@
         "pe-ivory-discard"
       ],
       "Effect": "none",
-      "AttachRequiresKeyword": "Ivory Champion",
       "AttachGrantsKeyword": "Magistrate"
     },
     {
@@ -421,7 +416,6 @@
         "pe-obsidian-fear-bow"
       ],
       "Effect": "none",
-      "AttachRequiresKeyword": "Obsidian Champion",
       "AttachGrantsKeyword": "Shadowlands"
     },
     {

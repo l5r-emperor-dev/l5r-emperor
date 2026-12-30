@@ -4,7 +4,7 @@
 The card alters three rulebook Favor actions and reacts to the Imperial Favor being discarded. Engine support: src/L5R.Core/FavorMempo.cs (the extra Favor use, the any-unit Favor Battle target,
 the after-discard window and the Reaction) with the Champion attach restriction and free attach of src/L5R.Core/PromoEmperorItems.cs.
 
-The provenance printing_set is asserted to be the Promotional-Emperor set. Attach restrictions use AttachRequiresKeyword ("Amethyst Champion").
+The provenance printing_set is asserted to be the Promotional-Emperor set. "Attaches to an Amethyst Champion ignoring costs" is a price, not a restriction (issue #1765), so no attach field is set.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ NL = chr(10)
 
 # Oracle id -> (abilities, effect, extra definition fields, printed text of the scan).
 CARDS: dict[int, tuple[list[str], str, dict, str]] = {
-    9971: (["pe-mempo-take-favor"], "pe-mempo-amethyst", {"AttachRequiresKeyword": "Amethyst Champion"},
+    9971: (["pe-mempo-take-favor"], "pe-mempo-amethyst", {},
            "Attaches to an Amethyst Champion ignoring costs." + NL
            + "You may use Favor abilities one additional time per turn." + NL
            + "After you announce the rulebook Favor Political Battle action: It may target any player's unit, and even if it is not attacking." + NL

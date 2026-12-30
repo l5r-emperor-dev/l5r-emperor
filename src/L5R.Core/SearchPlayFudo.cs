@@ -37,8 +37,7 @@ public sealed partial class MatchEngine
 
     // EquipGoldCost's term: a Heart of Fudo attached to Hyobuko costs nothing in Gold.
     private bool SearchPlayAttachesFree(CardInstance attachment, CardInstance wielder) =>
-        Definition(wielder).Effect == SearchPlayAbilities.HyobukoEffect && Experienced.BaseTitle(Definition(attachment).Name) == "Heart of Fudo"
-        || Definition(attachment).Effect == SearchPlayAbilities.TopazEffect && Definition(attachment).AttachRequiresKeyword is { } required && KeywordOrHuman(wielder, required);
+        Definition(wielder).Effect == SearchPlayAbilities.HyobukoEffect && Experienced.BaseTitle(Definition(attachment).Name) == "Heart of Fudo";
 
     // The DiscardFromPlay cost's hook: a Personality discarded from play (Hyobuko's "Discard Hyobuko"). His unit leaves play with him -- the attachments go to their owners' Fate discard piles, as
     // when he leaves the game or the table (RemoveUnitFromGame) -- and he goes to his owner's Dynasty discard pile, face up, with everything he carried reset. Not a destruction: no dead pile, no
