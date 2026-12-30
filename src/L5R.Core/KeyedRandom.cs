@@ -19,6 +19,16 @@ public sealed partial class MatchEngine
         return Create(0, scenario, matchKey.ToArray());
     }
 
+    /// <summary>Issue #1759: a match between two players' own decks, dealt from a secret key.</summary>
+    public static MatchEngine CreateKeyedMatch(byte[] matchKey, Deck first, Deck second)
+    {
+        if (matchKey.Length != MatchKeyBytes) throw new ArgumentException($"A match key has {MatchKeyBytes} bytes.", nameof(matchKey));
+        return CreateCustom(0, first, second, matchKey.ToArray());
+    }
+
+    /// <summary>Which player goes first when their Strongholds start with the same Honor.</summary>
+    private static int KeyedCoin(byte[] matchKey) { int[] order = [0, 1]; new KeyedRandom(matchKey, "first player", 0).Shuffle(order); return order[0]; }
+
     private static MatchRandom OpenRandom(ulong state, byte[]? matchKey) => matchKey is null ? new StableRandom(state) : new KeyedRandom(matchKey, "shuffles", state);
 
     /// <summary>The match's generator where the last shuffle left it. The caller stores <see cref="MatchRandom.State"/> back in MatchState.RngState.</summary>

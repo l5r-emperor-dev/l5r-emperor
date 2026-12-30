@@ -11,8 +11,9 @@ public sealed partial class MatchEngine
     /// 2: commands carry createdCard, and the state message carries the attack cue and per-action attack/movement/
     /// alternative-cost metadata.
     /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).
-    /// 5: a sealed match begins with the shared deal (issue #1717, FairDeal): the hello carries a commitment, and deal and reveal messages come before the first state.</summary>
-    public const int ProtocolVersion = 5;
+    /// 5: a sealed match begins with the shared deal (issue #1717, FairDeal): the hello carries a commitment, and deal and reveal messages come before the first state.
+    /// 6: a room holds several games (issue #1759): each player's own deck is part of the deal, the commitment has its own message, and room messages carry names and rematch offers.</summary>
+    public const int ProtocolVersion = 6;
     private MatchState _state;
     private readonly ulong _seed;
     private readonly string _scenario;
@@ -131,7 +132,7 @@ public sealed partial class MatchEngine
     {
         if (replay.ContentVersion != ContentVersion) throw new ArgumentException("Replay content version is not supported.");
         var engine = replay.Scenario == CustomPractice.Scenario
-            ? replay.CustomDecks is { Length: 2 } decks ? CreateCustomMatch(replay.Seed, decks[0], decks[1]) : throw new ArgumentException("Custom replay is missing its two deck snapshots.")
+            ? replay.CustomDecks is { Length: 2 } decks ? CreateCustom(replay.Seed, decks[0], decks[1], matchKey) : throw new ArgumentException("Custom replay is missing its two deck snapshots.")
             : matchKey is null ? Create(replay.Seed, replay.Scenario) : CreateKeyedMatch(replay.Scenario, matchKey);
         if (replay.IdleBattlePasses) engine.AllowIdleBattlePasses(); // match setup, before the first command (issue #894)
         if (replay.RulesRevision is < 0 or > CurrentRulesRevision) throw new ArgumentException("Replay was recorded under rules this build does not know.");

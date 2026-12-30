@@ -72,10 +72,12 @@ The game reserves its seats with an `X-L5R-Device` header: the id of a device ke
 
 A room created with a device key has no cards until both players have contributed to the deal:
 
-1. Each hello carries `dealCommitment` (`FairDeal.Commitment`). It must be the same at every connection.
-2. The server sends `{type:"deal", refereeCommitment, commitments:[a,b], values:null}` whenever it changes.
-3. With both commitments present, each player sends `{type:"reveal", value}` (base64).
+1. The server sends `{type:"deal", game, refereeCommitment, commitments:[a,b], deckCommitments:[a,b], deckSalt, values:null}` on connecting and whenever it changes. `deckCommitments` is null in a room with fixed decks; `deckSalt` opens the receiver's own.
+2. Each player answers with `{type:"commit", game, commitment}` (`FairDeal.Commitment`), which cannot be changed, and in a room created with `?scenario=custom-practice-v1` with `{type:"deck", game, deck}`. A deck that is refused is answered with the error `deck_not_ready`, and the connection stays.
+3. With both commitments and both decks present, each player sends `{type:"reveal", game, value}` (base64).
 4. The server deals, sends `deal` once more with both values, and then the first `state`.
+
+After a game (issue #1759) a player may send `{type:"rematch", game, choice}`: `same`, `newDeck`, or `decline` with `declines` naming the offer meant. When both offers match, the next game's `deal` follows at once. `{type:"leave"}` leaves the room for good. A `{type:"room", game, names, connected, left, offers, declinedBy}` message tells both players of every change. A message that names another game than the current one is ignored.
 
 A room created without a device key, on this computer only, is dealt at once from a key the server picks.
 

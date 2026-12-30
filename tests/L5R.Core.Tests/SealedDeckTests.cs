@@ -14,6 +14,7 @@ internal static class SealedDeckTests
         (string Name, Action Test)[] tests = [
             ("Every card either player sees in whole matches opens against its seal, and the seals say nothing more", WholeMatches),
             ("A swapped card, a moved card, a missing proof, a changed seal and a skipped card are each caught", Cheating),
+            ("Whole matches between real decks are proved too: an Event whose effect lasts becomes two cards, and both, and a created card, may be shuffled into a deck (issue #1759)", RealDecks),
             ("Every salt is used once", Salts),
         ];
         runner.Run("sealed-decks", tests);
@@ -53,11 +54,42 @@ internal static class SealedDeckTests
         Check(opened > 150, $"the matches showed cards ({opened} in {moves} moves)");
     }
 
-    private static (int, int, int) Play(int n)
+    private static void RealDecks()
     {
-        var match = MatchEngine.CreateKeyedMatch(n % 2 == 0 ? PublishedContent.Scenario : MatchEngine.DeckSearchScenario, Key(n));
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(Batch336Support.RepoRoot(), "src/L5R.Client/Content/preloaded-decks.json")));
+        var decks = file.RootElement.EnumerateArray().Select(d => DeckFormat.Parse(d.GetProperty("text").GetString()!)).Where(d => CustomPractice.Review(d).Ready).ToArray();
+        var halves = new int[decks.Length];
+        Parallel.For(0, decks.Length, n =>
+        {
+            var match = MatchEngine.CreateKeyedMatch(Key(100 + n), decks[n], decks[(n + 1) % decks.Length]);
+            Play(n, match, 60);
+            var half = match.State.Cards.Keys.FirstOrDefault(id => id.EndsWith("-discarded", StringComparison.Ordinal));
+            if (half is null) return;
+            halves[n] = 1;
+            Seat[] seats = [new(0), new(1)];
+            foreach (var seat in seats) Eq(seat.See(match), null, "a player who comes back while the discarded Event is all that is left of it");
+            // Back into the deck, first as its bottom card and then shuffled: a new name, sealed with the rest.
+            var made = new CardInstance { Id = "created-0999", DefinitionId = match.State.Cards[half].DefinitionId, OwnerId = match.State.Cards[half].OwnerId, Zone = Zone.DynastyDeck };
+            void Arrange(Action<CardInstance, List<string>> change, int? shuffle = null) => match.SealDecksForTests(s => change(s.Cards[half], s.Players[made.OwnerId].DynastyDeck), shuffle);
+            match.SealDecksForTests(s => s.Cards.Add(made.Id, made));
+            Arrange((card, deck) => { card.Zone = Zone.DynastyDeck; deck.Add(half); deck.Add(made.Id); });
+            foreach (var seat in seats) Eq(seat.See(match), null, "put on the bottom of a deck");
+            var (before, first) = (match.NamesOutside(half), match.NamesOutside(made.Id));
+            Arrange((_, _) => { }, shuffle: made.OwnerId);
+            var (after, second) = (match.NamesOutside(half), match.NamesOutside(made.Id));
+            Check(before != after && first == made.Id && Regex.IsMatch(after, @"^deal-\d+$") && Regex.IsMatch(second, @"^deal-\d+$") && match.NamesInside(after) == half && match.NamesInside(before) == "deal-0000", $"a shuffled card cannot be followed: {before} {after} {second}");
+            Arrange((_, deck) => { deck.Remove(half); deck.Insert(0, half); });
+            Arrange((card, deck) => { deck.Remove(half); card.Zone = Zone.DynastyDiscard; }); // drawn from the top
+            foreach (var seat in seats) Eq(seat.See(match), null, "seen again after the shuffle");
+        });
+        Check(halves.Sum() > 2, $"the matches had lasting Events ({halves.Sum()} of {decks.Length})");
+    }
+
+    private static (int, int, int) Play(int n) => Play(n, MatchEngine.CreateKeyedMatch(n % 2 == 0 ? PublishedContent.Scenario : MatchEngine.DeckSearchScenario, Key(n)), 90);
+    private static (int, int, int) Play(int n, MatchEngine match, int most)
+    {
         var random = new Random(n); Seat[] seats = [new(0), new(1)]; var moves = 0; var first = match.SealsFrom(Room, 0).Length;
-        for (; moves < 90 && match.WinnerId is null; moves++)
+        for (; moves < most && match.WinnerId is null; moves++)
         {
             foreach (var seat in seats)
             {
@@ -90,7 +122,7 @@ internal static class SealedDeckTests
                 pool = options;
             }
         }
-        var again = MatchEngine.Replay(match.ExportReplay(), Key(n));
+        var again = MatchEngine.Replay(match.ExportReplay(), Key(most == 90 ? n : 100 + n));
         Check(again.SealsFrom(Room, 0).SequenceEqual(match.SealsFrom(Room, 0)), "a restart rebuilds the same seals");
         foreach (var shuffle in match.State.Events.Where(e => e.Type == "deckShuffled").Take(1))
         {

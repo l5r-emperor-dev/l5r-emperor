@@ -91,7 +91,8 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     public async Task<SeatReservation> CreateAsync(CancellationToken cancellationToken = default, string scenario = "starter", string? deviceId = null)
     {
         CheckDevice(deviceId);
-        if (scenario is not ("starter" or PublishedContent.Scenario)) throw new RoomException("unsupported_scenario", "Choose training or the published Lion/Crane profile.");
+        if (scenario is not ("starter" or PublishedContent.Scenario or CustomPractice.Scenario)) throw new RoomException("unsupported_scenario", "This server does not offer that kind of match.");
+        if (scenario == CustomPractice.Scenario && deviceId is null) throw new RoomException("device_required", "A match with your own decks needs a player with a device key.", 403);
         await creationGate.WaitAsync(cancellationToken);
         try
         {
@@ -103,7 +104,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             var token = NewToken();
             // Issue #1717: with a device key, both players contribute to the key and there are no cards until they have. Without one the player is on this computer (unsealed play is
             // refused elsewhere), and the server picks the key.
-            var deal = deviceId is null ? null : new SharedDeal(FairDeal.NewSecret(), [null, null], [null, null]);
+            var deal = deviceId is null ? null : new SharedDeal(FairDeal.NewSecret(), [null, null], [null, null], scenario == CustomPractice.Scenario ? [null, null] : null);
             var matchKey = deal is null ? RandomNumberGenerator.GetBytes(MatchEngine.MatchKeyBytes) : null;
             var engine = matchKey is null ? null : MatchEngine.CreateKeyedMatch(scenario, matchKey);
             var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
@@ -159,34 +160,18 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         try
         {
             await EnsureCurrentAsync(room);
-            await CommitLockedAsync(room, seat.PlayerId, connection.DealCommitment);
             if (room.Connections.Remove(seat.PlayerId, out var previous)) previous.Abort();
             room.Connections[seat.PlayerId] = connection; room.LastActivity = DateTimeOffset.UtcNow;
-            if (room.Record.Deal is not null && room.Engine is not null) await connection.SendAsync(DealOf(room.Record)); // the finished deal, so a returning player can check it is still theirs
+            room.Names[seat.PlayerId] = connection.PlayerName; room.Left[seat.PlayerId] = false;
+            if (room.Record.Deal is not null && room.Engine is not null) await connection.SendAsync(DealOf(room.Record, seat.PlayerId)); // the finished deal, so a returning player can check it is still theirs
             await BroadcastLockedAsync(room);
+            await TellRoomLockedAsync(room);
         }
         finally { room.Gate.Release(); }
     }
 
-    /// <summary>Whether this match is still waiting for its players' parts of the deal.</summary>
-    public bool AwaitsDeal(AuthorizedSeat seat) => rooms.TryGetValue(seat.RoomCode, out var room) && room.Engine is null;
-
-    /// <summary>Issue #1717: keeps a player's commitment. Once made it never changes, and it is stored before anyone else sees it.</summary>
-    private async Task CommitLockedAsync(Room room, int player, string? commitment)
-    {
-        if (room.Record.Deal is not { } deal) return;
-        if (!FairDeal.IsCommitment(commitment) || (deal.Commitments[player] is { } earlier && earlier != commitment))
-            throw new RoomException("deal_commitment", "This match needs the same commitment to the deal every time you connect.");
-        if (deal.Commitments[player] is not null) return;
-        string?[] commitments = [.. deal.Commitments];
-        commitments[player] = commitment;
-        var updated = room.Record with { Deal = deal with { Commitments = commitments } };
-        await SaveLockedAsync(room, updated);
-        room.Record = updated;
-    }
-
-    /// <summary>A player opens their commitment. The second one deals the cards.</summary>
-    public async Task RevealAsync(AuthorizedSeat seat, ClientConnection connection, byte[] value, CancellationToken cancellationToken = default)
+    /// <summary>Runs one message from a seat under its room's gate. A message about another game than the present one came too late, and is dropped.</summary>
+    private async Task ForGameAsync(AuthorizedSeat seat, ClientConnection connection, int? game, Func<Room, Task> work, CancellationToken cancellationToken)
     {
         var room = await GetRoomAsync(seat.RoomCode, cancellationToken);
         await room.Gate.WaitAsync(cancellationToken);
@@ -194,35 +179,151 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         {
             await EnsureCurrentAsync(room);
             if (room.Connections.GetValueOrDefault(seat.PlayerId) != connection) throw new RoomException("session_replaced", "This seat has reconnected in another session.", 409);
-            if (room.Engine is not null || room.Record.Deal is not { } deal) return; // sent again, or overtaken by a reconnection
-            if (deal.Commitments.Any(c => c is null)) throw new RoomException("deal_too_early", "Wait for both commitments before revealing.");
-            if (!FairDeal.Opens(deal.Commitments[seat.PlayerId], seat.RoomCode, seat.PlayerId, value)) throw new RoomException("deal_mismatch", "This is not the value that was committed to.");
-            if (deal.Values[seat.PlayerId] is not null) return;
-            byte[]?[] values = [.. deal.Values];
-            values[seat.PlayerId] = value;
-            var updated = room.Record with { Deal = deal with { Values = values } };
-            MatchEngine? engine = null;
-            if (values is [{ } first, { } second])
-            {
-                var key = FairDeal.MatchKey(seat.RoomCode, updated.Replay.Scenario, deal.Secret, [first, second]);
-                engine = MatchEngine.CreateKeyedMatch(updated.Replay.Scenario, key);
-                updated = updated with { MatchKey = key, Replay = engine.ExportReplay() };
-            }
-            await SaveLockedAsync(room, updated);
-            room.Record = updated;
-            room.Engine = engine;
-            room.LastActivity = DateTimeOffset.UtcNow;
-            if (engine is null) return; // the other player is told nothing until both have revealed
-            foreach (var other in room.Connections.Values) await other.SendAsync(DealOf(updated));
-            await BroadcastLockedAsync(room);
+            if (game is null || game == room.Record.Game) await work(room);
         }
         finally { room.Gate.Release(); }
     }
 
-    private static DealMessage DealOf(PersistedRoom room)
+    /// <summary>Issue #1717: keeps a player's commitment. Once made it never changes, and it is stored before anyone else sees it.</summary>
+    public Task CommitAsync(AuthorizedSeat seat, ClientConnection connection, ClientCommit message, CancellationToken cancellationToken = default) => ForGameAsync(seat, connection, message.Game, async room =>
     {
-        var deal = room.Deal!;
-        return new("deal", room.RoomCode, room.Replay.Scenario, FairDeal.Commitment(room.RoomCode, FairDeal.Referee, deal.Secret), deal.Commitments, room.MatchKey is null ? null : deal.Values);
+        if (room.Record.Deal is not { } deal) return;
+        var (player, commitment) = (seat.PlayerId, message.Commitment);
+        if (!FairDeal.IsCommitment(commitment) || (deal.Commitments[player] is { } earlier && earlier != commitment))
+            throw new RoomException("deal_commitment", "This match needs one commitment to the deal, always the same.");
+        if (deal.Commitments[player] is not null) return;
+        string?[] commitments = [.. deal.Commitments];
+        commitments[player] = commitment;
+        var updated = room.Record with { Deal = deal with { Commitments = commitments } };
+        await SaveLockedAsync(room, updated);
+        room.Record = updated;
+        await BroadcastLockedAsync(room);
+    }, cancellationToken);
+
+    /// <summary>Issue #1759: the deck a player brings to this game. It can be replaced until both have chosen, and never after: from then on the players open their parts of the shuffle.</summary>
+    public Task ChooseDeckAsync(AuthorizedSeat seat, ClientConnection connection, ClientDeck message, CancellationToken cancellationToken = default) => ForGameAsync(seat, connection, message.Game, async room =>
+    {
+        if (room.Engine is not null || room.Record.Deal is not { Decks: { } chosen } deal || chosen.All(d => d is not null)) return;
+        var review = CustomPractice.Review(message.Deck);
+        if (!review.Ready || message.Deck.Legality is not { Length: <= 40 }) throw new RoomException("deck_not_ready", "This deck cannot be played: " + string.Join(" ", review.Issues.Take(3)));
+        Deck?[] decks = [.. chosen];
+        decks[seat.PlayerId] = message.Deck;
+        var updated = room.Record with { Deal = deal with { Decks = decks } };
+        await SaveLockedAsync(room, updated);
+        room.Record = updated; room.LastActivity = DateTimeOffset.UtcNow;
+        await BroadcastLockedAsync(room);
+    }, cancellationToken);
+
+    /// <summary>Issue #1759: what a player wants after a finished game. Both offers are kept here, under the room's gate: whichever arrives second and matches the first starts the next game, so
+    /// two players who click at the same moment never have to answer each other.</summary>
+    public Task RematchAsync(AuthorizedSeat seat, ClientConnection connection, ClientRematch message, CancellationToken cancellationToken = default) => ForGameAsync(seat, connection, message.Game, async room =>
+    {
+        if (room.Engine?.WinnerId is null || room.Record.Deal is null) return;
+        var (me, other) = (seat.PlayerId, 1 - seat.PlayerId);
+        if (message.Choice == Rematch.Decline)
+        {
+            if (room.Offers[other] is not { } offer || offer != message.Declines) return; // withdrawn, or changed to one this player has not seen
+            room.Offers[other] = null;
+            await TellRoomLockedAsync(room, declinedBy: me);
+            return;
+        }
+        if (message.Choice is not (Rematch.Same or Rematch.NewDeck)) throw new RoomException("invalid_rematch", "Offer a rematch with the same decks or with new ones.");
+        if (message.Choice == Rematch.NewDeck && room.Record.Replay.CustomDecks is null) throw new RoomException("fixed_decks", "This room plays with fixed decks.");
+        if (room.Offers[other] == message.Choice)
+        {
+            limits.CheckNewMatch(0, 0); // the day's limit: a rematch is a new match, in a room that already exists
+            await NextGameLockedAsync(room, sameDecks: message.Choice == Rematch.Same);
+        }
+        else room.Offers[me] = message.Choice;
+        room.LastActivity = DateTimeOffset.UtcNow;
+        await TellRoomLockedAsync(room);
+    }, cancellationToken);
+
+    private async Task NextGameLockedAsync(Room room, bool sameDecks)
+    {
+        var last = room.Record;
+        Deck?[]? decks = last.Replay.CustomDecks is not { } played ? null : sameDecks ? [.. played] : [null, null];
+        var next = last with
+        {
+            Game = last.Game + 1,
+            Replay = new ReplayRecord(Protocol.ContentVersion, last.Replay.Scenario, 0, []),
+            Receipts = [],
+            MatchKey = null,
+            Deal = new SharedDeal(FairDeal.NewSecret(), [null, null], [null, null], decks)
+        };
+        await SaveLockedAsync(room, next);
+        room.Record = next; room.Engine = null;
+        StartGameLocked(room);
+        await BroadcastLockedAsync(room);
+    }
+
+    private static void StartGameLocked(Room room)
+    {
+        Array.Clear(room.Offers);
+        foreach (var connection in room.Connections.Values) connection.StartGame();
+    }
+
+    /// <summary>A player leaves the room for good, and the other is told so. A lost connection is not this.</summary>
+    public Task LeaveAsync(AuthorizedSeat seat, ClientConnection connection, CancellationToken cancellationToken = default) => ForGameAsync(seat, connection, null, async room =>
+    {
+        room.Left[seat.PlayerId] = true; room.Offers[seat.PlayerId] = null;
+        await TellRoomLockedAsync(room);
+    }, cancellationToken);
+
+    private static Task TellRoomLockedAsync(Room room, int? declinedBy = null)
+    {
+        var message = new RoomMessage("room", room.Record.RoomCode, room.Record.Game, [.. room.Names], [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], [.. room.Left], [.. room.Offers], declinedBy);
+        return Task.WhenAll(room.Connections.Values.Select(connection => connection.SendAsync(message)));
+    }
+
+    /// <summary>A name as the opponent may be shown it: one line of ordinary characters, at most 24, as the game's own name field allows.</summary>
+    public static string? CleanName(string? name)
+    {
+        var plain = string.Concat((name ?? "").EnumerateRunes().Where(r => System.Text.Rune.GetUnicodeCategory(r) is not (System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.Format
+            or System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator or System.Globalization.UnicodeCategory.PrivateUse)).Take(24).Select(r => r.ToString())).Trim();
+        return plain.Length == 0 ? null : plain;
+    }
+
+    /// <summary>A player opens their commitment. The second one deals the cards.</summary>
+    public Task RevealAsync(AuthorizedSeat seat, ClientConnection connection, ClientReveal message, CancellationToken cancellationToken = default) => ForGameAsync(seat, connection, message.Game, async room =>
+    {
+        var value = message.Value;
+        if (room.Engine is not null || room.Record.Deal is not { } deal) return; // sent again, or overtaken by a reconnection
+        if (deal.Commitments.Any(c => c is null) || deal.Decks?.Any(d => d is null) == true) throw new RoomException("deal_too_early", "Wait for both commitments and both decks before revealing.");
+        var match = FairDeal.MatchName(seat.RoomCode, room.Record.Game);
+        if (!FairDeal.Opens(deal.Commitments[seat.PlayerId], match, seat.PlayerId, value)) throw new RoomException("deal_mismatch", "This is not the value that was committed to.");
+        if (deal.Values[seat.PlayerId] is not null) return;
+        byte[]?[] values = [.. deal.Values];
+        values[seat.PlayerId] = value;
+        var updated = room.Record with { Deal = deal with { Values = values } };
+        MatchEngine? engine = null;
+        if (values is [{ } first, { } second])
+        {
+            var key = FairDeal.MatchKey(match, updated.Replay.Scenario, deal.Secret, [first, second], DeckCommitments(updated)!);
+            engine = deal.Decks is [{ } one, { } two] ? MatchEngine.CreateKeyedMatch(key, one, two) : MatchEngine.CreateKeyedMatch(updated.Replay.Scenario, key);
+            updated = updated with { MatchKey = key, Replay = engine.ExportReplay(), Deal = updated.Deal! with { Decks = null } };
+        }
+        await SaveLockedAsync(room, updated);
+        room.Record = updated;
+        room.Engine = engine;
+        room.LastActivity = DateTimeOffset.UtcNow;
+        if (engine is null) return; // the other player is told nothing until both have revealed
+        foreach (var (player, other) in room.Connections) await other.SendAsync(DealOf(updated, player));
+        await BroadcastLockedAsync(room);
+    }, cancellationToken);
+
+    private static DealMessage DealOf(PersistedRoom room, int player)
+    {
+        var deal = room.Deal!; var match = FairDeal.MatchName(room.RoomCode, room.Game);
+        var decks = DeckCommitments(room);
+        return new("deal", room.RoomCode, room.Replay.Scenario, FairDeal.Commitment(match, FairDeal.Referee, deal.Secret), deal.Commitments, room.MatchKey is null ? null : deal.Values, room.Game,
+            decks, decks is null ? null : FairDeal.DeckSalt(deal.Secret, match, player));
+    }
+
+    private static string?[]? DeckCommitments(PersistedRoom room)
+    {
+        var match = FairDeal.MatchName(room.RoomCode, room.Game);
+        return (room.Replay.CustomDecks ?? room.Deal!.Decks)?.Select((deck, player) => deck is null ? null : FairDeal.DeckCommitment(match, player, deck, FairDeal.DeckSalt(room.Deal!.Secret, match, player))).ToArray();
     }
 
     // Cleanup, not the request the connection was serving: called from a `finally` once the socket is closing, so
@@ -238,6 +339,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             {
                 room.Connections.Remove(seat.PlayerId); room.LastActivity = DateTimeOffset.UtcNow;
                 await BroadcastLockedAsync(room);
+                await TellRoomLockedAsync(room);
             }
         }
         finally { room.Gate.Release(); }
@@ -358,10 +460,10 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         connection.EventsSent = view.Events.Length;
         var message = new StateMessage("state", room.Record.RoomCode, playerId, view.Version, view with { Events = [.. view.Events[from..].Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] },
             engine.QueryActions(playerId).Select(AvailableAction.FromCore).ToArray(),
-            [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], EventsFrom: from);
+            [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], EventsFrom: from, Game: room.Record.Game);
         if (!engine.HasSeals) return new(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json));
         // Issue #1717: the seals made since the last state, and the proof of every card shown for the first time. The view is read back as written, so no card in it is missed.
-        var code = room.Record.RoomCode;
+        var code = FairDeal.MatchName(room.Record.RoomCode, room.Record.Game);
         var shown = JsonSerializer.Deserialize<JsonElement>(engine.NamesOutside(JsonSerializer.Serialize(message.View with { Events = [] }, Protocol.Json)));
         var seals = engine.SealsFrom(code, connection.SealsSent); connection.SealsSent += seals.Length;
         var openings = DeckSealing.ShownCards(shown).Select(c => c.Id).Distinct(StringComparer.Ordinal).Where(connection.CardsProved.Add).Select(id => engine.OpeningOf(code, id, playerId)).OfType<CardOpening>().ToArray();
@@ -371,7 +473,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     // Issue #1394 (V4): one seat's state failing to build no longer stops the other seat's, and is answered with an error instead of escaping after a command was committed.
     private Task BroadcastLockedAsync(Room room) => Task.WhenAll(room.Connections.Select(pair =>
     {
-        try { return room.Engine is null ? pair.Value.SendAsync(DealOf(room.Record)) : pair.Value.SendAsync(CreateState(room, pair.Key, pair.Value)); }
+        try { return room.Engine is null ? pair.Value.SendAsync(DealOf(room.Record, pair.Key)) : pair.Value.SendAsync(CreateState(room, pair.Key, pair.Value)); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             logger.LogError(ex, "Could not build the state for player {PlayerId} in room {RoomCode}", pair.Key, room.Record.RoomCode);
@@ -426,9 +528,11 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         try
         {
             var saved = await store.LoadAsync(code, CancellationToken.None) ?? throw new IOException($"Room {code} is not in storage.");
-            if (saved.Replay.Commands.Length != room.Record.Replay.Commands.Length || (saved.MatchKey is null) != (room.Record.MatchKey is null)) room.Engine = saved is { Deal: not null, MatchKey: null } ? null : MatchEngine.Replay(saved.Replay, saved.MatchKey);
+            var nextGame = saved.Game != room.Record.Game;
+            if (nextGame || saved.Replay.Commands.Length != room.Record.Replay.Commands.Length || (saved.MatchKey is null) != (room.Record.MatchKey is null)) room.Engine = saved is { Deal: not null, MatchKey: null } ? null : MatchEngine.Replay(saved.Replay, saved.MatchKey);
             room.Record = saved;
             room.Unsure = false;
+            if (nextGame) { StartGameLocked(room); await BroadcastLockedAsync(room); await TellRoomLockedAsync(room); } // the rematch had started after all
         }
         catch (RoomLostException) { throw LetGo(room); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException) { throw Unavailable(ex, code); }
@@ -470,6 +574,10 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         /// <summary>Null until the cards are dealt (issue #1717).</summary>
         public MatchEngine? Engine { get; set; } = engine;
         public Dictionary<int, ClientConnection> Connections { get; } = [];
+        // Issue #1759: who is here and what they offer after a game. Only in memory: after a restart the players offer again.
+        public string?[] Names { get; } = new string?[2];
+        public bool[] Left { get; } = new bool[2];
+        public string?[] Offers { get; } = new string?[2];
         /// <summary>The last save may or may not have arrived: read the match back before using it.</summary>
         public bool Unsure { get; set; }
         /// <summary>No longer this server's match; anyone still holding this object must stop.</summary>

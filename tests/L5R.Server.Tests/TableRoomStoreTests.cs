@@ -60,7 +60,16 @@ static class TableRoomStoreTests
         TableRoomStore third = new(table);
         Check(Same((await third.LoadAllAsync()).Single(), next), "The refused save left nothing behind, and the new owner's save is there.");
 
-        await second.DeleteAsync("ABCDEFGH");
+        // Issue #1759: a rematch in the same room starts its own moves, and the first game's stay out of it.
+        var rematch = MatchEngine.CreatePublishedMatch(1759);
+        next = next with { Game = 2, Replay = rematch.ExportReplay(), Receipts = [] };
+        await third.SaveAsync(next);
+        for (var i = 0; i < 3; i++) await third.SaveAsync(next = Play(rematch, next));
+        second = new(table);
+        Check(Same(await second.LoadAsync("ABCDEFGH"), next), "The second game in a room is read back without the first one's moves.");
+        await second.SaveAsync(next = Play(rematch, next));
+
+        await first.DeleteAsync("ABCDEFGH");
         Check(await new TableRoomStore(table).LoadAsync("ABCDEFGH") is not null, "A copy that no longer has the match cannot remove it.");
         TableRoomStore last = new(table);
         await last.LoadAllAsync();

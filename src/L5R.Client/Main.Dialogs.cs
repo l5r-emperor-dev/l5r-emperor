@@ -68,16 +68,31 @@ public partial class Main
         void ShowCopy() { copy.Text = "Copy code"; copy.Disabled = Code().Length == 0; }
         ShowCopy();
         room.TextChanged += text => { var caret = room.CaretColumn; room.Text = text.ToUpperInvariant(); room.CaretColumn = caret; ShowCopy(); };
-        var published = new CheckBox { Text = "Create with published Lion / Crane decks", ButtonPressed = true }; body.AddChild(published);
+        body.AddChild(Palette.Text("Your deck", 13, Palette.Gold));
+        var deck = OnlineDeck(); Button connect = null!;
+        var deckRow = new HBoxContainer(); body.AddChild(deckRow);
+        var deckName = Palette.Text("", 18); deckName.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; deckName.ClipText = true; deckName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; deckRow.AddChild(deckName);
+        var choose = SidebarSkin.Button("Choose deck", () =>
+        {
+            dialog.Hide(); // the deck screen is behind every window
+            void Return() { if (!IsInstanceValid(dialog)) return; PresentDialog(dialog, 650, 740); ShowDeck(); }
+            PickOnlineDeck(choice => { deck = choice; Return(); }, () => { deck = OnlineDeck(); Return(); });
+        });
+        choose.CustomMinimumSize = new Vector2(190, 0); deckRow.AddChild(choose);
         var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and the same version of the game.", 14, Palette.Muted); body.AddChild(status);
-        Button connect = null!;
+        void ShowDeck()
+        {
+            var ready = deck is { Deck: not null, Review.Ready: true };
+            deckName.Text = deck is null ? "No deck chosen" : ready ? deck.Name : deck.Name + " · needs attention"; deckName.TooltipText = deck is null ? "" : string.Join("\n", deck.Review.Issues);
+            connect.Disabled = !ready;
+        }
         connect = SidebarSkin.Button("Enter private match", async () =>
         {
             connect.Disabled = true; status.Text = "Connecting…";
             try
             {
                 var creating = MatchSession.CleanRoomCode(room.Text).Length == 0;
-                await _session.CreateOrJoin(address.Text, room.Text, published.ButtonPressed);
+                await _session.CreateOrJoin(address.Text, room.Text, deck: deck!.Deck);
                 var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false; _newMatchServer = address.Text; ShowCopy();
                 SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
                 if (!await WaitForTable(dialog, status)) { room.Editable = true; connect.Disabled = false; return; }
@@ -87,7 +102,7 @@ public partial class Main
             // Closed while connecting (issue #1103): the player has moved on, so there is nothing left to tell.
             catch (Exception e) when (!IsInstanceValid(dialog)) { if (e is OperationCanceledException) SetNotice(e.Message); }
             catch (Exception e) { status.Text = e.Message; connect.Disabled = false; }
-        }, true); body.AddChild(connect);
+        }, true); body.AddChild(connect); ShowDeck();
         if (_savedSeat is not null) body.AddChild(SidebarSkin.Button($"Reconnect to {_savedSeat.RoomCode}", async () => { if (!await Reconnect() || !IsInstanceValid(dialog)) return; ShowCopy(); if (await WaitForTable(dialog, status) && IsInstanceValid(dialog)) dialog.QueueFree(); }));
         body.AddChild(Palette.Wrapped("Your seat is saved on this computer, so you can reconnect. To test on one computer, run tools/run-server.sh and enter http://localhost:5210.", 13, Palette.Muted));
     }
@@ -101,7 +116,17 @@ public partial class Main
         {
             if (!IsInstanceValid(dialog)) return false;
             if (!_session.Connected) { status.Text = "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
-            status.Text = $"Room {_session.Seat?.RoomCode} · give this code to your opponent. The cards are dealt when you are both here.";
+            // Issue #1759: a deck is asked for here when the server refused the one sent, or when this player comes back to a room that is between games.
+            if (_session.DeckNeeded && !DeckPickVisible)
+            {
+                dialog.Hide();
+                PickOnlineDeck(choice => { _ = Online(() => _session.ChooseDeck(choice.Deck!)); if (IsInstanceValid(dialog)) PresentDialog(dialog, 650, 740); },
+                    () => { if (IsInstanceValid(dialog)) dialog.QueueFree(); });
+            }
+            var here = _session is { Room: { } known, Seat: { } mine } && known.Connected[1 - mine.PlayerId];
+            var gone = _session is { Room: { } left, Seat: { } own } && left.Left[1 - own.PlayerId];
+            status.Text = gone ? $"{_session.OpponentName} has left the room. Create a new one to play." : here ? $"Waiting for {_session.OpponentName}. The cards are dealt when both decks are chosen."
+                : $"Room {_session.Seat?.RoomCode} · give this code to your opponent. The cards are dealt when you are both here.";
             await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
         }
         return true;
@@ -160,12 +185,6 @@ public partial class Main
         _savedSeat = null;
         try { if (File.Exists(SeatPath)) File.Delete(SeatPath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PushWarning("The saved room seat could not be removed: " + e.Message); }
-    }
-
-    /// <summary>Issue #1394 (D8): once the match in the saved seat's room has a winner, there is nothing to reconnect to.</summary>
-    private void ForgetFinishedSeat()
-    {
-        if (_savedSeat is { } seat && _session.Online && _session.Seat?.RoomCode == seat.RoomCode && _session.Snapshot?.View.WinnerId is not null) ForgetSeat();
     }
 
     private AcceptDialog? _seatHandoff;

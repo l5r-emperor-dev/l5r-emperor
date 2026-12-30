@@ -32,8 +32,9 @@ public partial class Main
                 var body = dialog.GetChildren().OfType<VBoxContainer>().Single();
                 var address = body.GetChildren().OfType<LineEdit>().First();
                 MenuAssert(address.Text == MatchSession.HostedServer, "a seat saved on another server does not replace the hosted address");
-                var codeRow = body.GetChildren().OfType<HBoxContainer>().Single();
+                var codeRow = body.GetChildren().OfType<HBoxContainer>().First();
                 var room = codeRow.GetChildren().OfType<LineEdit>().Single(); var copy = codeRow.GetChildren().OfType<Button>().Single();
+                MenuAssert(!body.GetChildren().OfType<CheckBox>().Any() && body.GetChildren().OfType<Button>().First(b => b.Text == "Enter private match").Disabled, "a private match needs a deck of the player's own, and none is chosen for them (issue #1759)");
                 MenuAssert(copy.Disabled, "there is no code to copy yet");
                 room.Text = "abcd2345"; room.EmitSignal(LineEdit.SignalName.TextChanged, room.Text);
                 MenuAssert(room.Text == "ABCD2345" && !copy.Disabled, "a typed code is shown in capitals and can be copied");
@@ -43,7 +44,11 @@ public partial class Main
                     MenuAssert(copied == "ABCD2345" && copy.Text == "Copied", "Copy code puts the room code on the clipboard");
                 }
                 address.Text = "invalid-server";
-                Click(body.GetChildren().OfType<Button>().First(b => b.Text == "Enter private match"));
+                var enter = body.GetChildren().OfType<Button>().First(b => b.Text == "Enter private match"); enter.Disabled = false; // as if a deck were chosen: the address is judged first
+                _onlineDeck = PracticeSetupScreen.Saved(PreloadedDecks.OpenStore().Files().First()); dialog.Hide(); dialog.QueueFree(); ShowOnline();
+                dialog = GetChildren().OfType<AcceptDialog>().Last(); body = dialog.GetChildren().OfType<VBoxContainer>().Single(); body.GetChildren().OfType<LineEdit>().First().Text = "invalid-server"; enter = body.GetChildren().OfType<Button>().First(b => b.Text == "Enter private match");
+                MenuAssert(!enter.Disabled, "a saved deck that is ready can be played");
+                Click(enter);
                 MenuAssert(MenuVisible && _session.Snapshot is null, "invalid private server keeps the player in the menu without starting practice");
             }
             if (_captureMode.Contains("reduced")) { _preferences.ReducedMotion = true; ApplyPreferences(false); }

@@ -53,6 +53,10 @@ public static class DeckSealing
         return used == path.Length && Convert.ToHexStringLower(leaf) == root;
     }
 
+    /// <summary>An Event whose effect lasts becomes two (EventReminders.cs): the reminder keeps the Event's name and the card in the discard pile has the same name with "-discarded".
+    /// This is the Event's name for that card, and the name itself for any other.</summary>
+    public static string WholeEvent(string name) => name.IndexOf(MatchEngine.DiscardedHalf, StringComparison.Ordinal) is > 0 and var end ? name[..end] : name;
+
     /// <summary>Every card a view shows the face of, other than those still in a deck (a search shows them, and says nothing of where they lie).</summary>
     public static IEnumerable<(string Id, string Definition, Zone Zone, int Owner)> ShownCards(JsonElement element)
     {
@@ -97,9 +101,10 @@ public sealed class SealedTable(string room, int player)
         foreach (var (id, definition, zone, owner) in DeckSealing.ShownCards(view))
         {
             if (!id.StartsWith(MatchEngine.DealtName, StringComparison.Ordinal)) { if (id.StartsWith("card-", StringComparison.Ordinal)) return $"{id} is a card without a seal"; continue; }
-            if (!opened.TryGetValue(id, out var opening)) return $"{id} was shown without its proof";
-            if (opening.Definition != definition) return $"{id} was sealed as {opening.Definition} and shown as {definition}";
-            if (zone == Zone.Hand && owner == player && opening.Seal > 0 && opening.Position is null) return $"{id} was drawn without saying where it lay";
+            var halved = false; // the card of an Event whose effect lasts is proved by the Event it was
+            if (!opened.TryGetValue(id, out var opening) && !(halved = opened.TryGetValue(DeckSealing.WholeEvent(id), out opening))) return $"{id} was shown without its proof";
+            if (opening!.Definition != definition) return $"{id} was sealed as {opening.Definition} and shown as {definition}";
+            if (!halved && zone == Zone.Hand && owner == player && opening.Seal > 0 && opening.Position is null) return $"{id} was drawn without saying where it lay";
         }
         // While an order is the latest of its deck, only its top cards have left it.
         var latest = seals.Values.Where(s => s.Number > 0).GroupBy(s => (s.Player, s.Deck)).ToDictionary(g => g.Max(s => s.Number), g => g.MaxBy(s => s.Number)!);
@@ -120,8 +125,8 @@ public sealed partial class MatchEngine
     public const string DealtName = "deal-";
     private const string UnknownCard = "deal-0000";
     // No word boundary before it: in JSON an escaped quote ends in a digit.
-    [GeneratedRegex(@"card-\d{4,}\b")] private static partial Regex EngineNames();
-    [GeneratedRegex(@"\b(?:card|deal)-\d+\b")] private static partial Regex OutsideNames();
+    [GeneratedRegex(@"(?:card|created)-\d{4,}(?:-discarded\d*)?\b")] private static partial Regex EngineNames();
+    [GeneratedRegex(@"\b(?:card|deal|created)-\d+(?:-discarded\d*)?\b")] private static partial Regex OutsideNames();
 
     private sealed record DeckOrder(DeckSeal Seal, string[] Ids, string[] Names, byte[][][] Order, byte[][][] Cards, int[] Sorted);
     private readonly record struct Shuffled(int Player, string Deck, string[] Ids, int Event);
@@ -152,7 +157,7 @@ public sealed partial class MatchEngine
     {
         var match = SealedFor(room);
         if (!match.Ids.TryGetValue(name, out var id)) return null;
-        var order = match.Orders.Last(o => Array.IndexOf(o.Names, name) >= 0);
+        if (match.Orders.LastOrDefault(o => Array.IndexOf(o.Names, name) >= 0) is not { } order) return DeckSealing.WholeEvent(name) is var whole && whole != name ? OpeningOf(room, whole, viewer) : null;
         var position = Array.IndexOf(order.Names, name); var index = Array.IndexOf(order.Sorted, position);
         var card = Card(id);
         var opening = new CardOpening(order.Seal.Number, name, card.DefinitionId, index, Salt("cards", order.Seal.Number, position), DeckSealing.Path(order.Cards, index));
@@ -164,9 +169,13 @@ public sealed partial class MatchEngine
     /// <summary>The text as a player sees it: every card under its present name, or the one it had at the given event.</summary>
     public string NamesOutside(string text, long? atEvent = null) => _sealed is null ? text : EngineNames().Replace(text, m =>
     {
-        if (!_sealed.Names.TryGetValue(m.Value, out var names)) return UnknownCard;
+        if (!_sealed.Names.TryGetValue(m.Value, out var names)) return UnsealedName(m.Value);
         return atEvent is long at ? names.Last(n => n.Event == 0 || n.Event <= at).Name : names[^1].Name;
     });
+
+    /// <summary>The outside name of a card made during the match, until it is shuffled into a deck.</summary>
+    private string UnsealedName(string id) => id.StartsWith("created-", StringComparison.Ordinal) ? id
+        : DeckSealing.WholeEvent(id) is var whole && whole != id && _sealed!.Names.TryGetValue(whole, out var names) ? names[^1].Name + id[whole.Length..] : UnknownCard;
 
     /// <summary>A player's text with the engine's own names. A name that is no longer in use, or was never given out, names no card.</summary>
     public string NamesInside(string text) => _sealed is null ? text : OutsideNames().Replace(text, m =>
@@ -185,6 +194,12 @@ public sealed partial class MatchEngine
     private void SealDecks()
     {
         if (_sealed is null) { _shuffled.Clear(); return; }
+        if (_state.Cards.Keys.Where(id => !_sealed.Names.ContainsKey(id)).ToArray() is { Length: > 0 } made) // the cards made during the match keep the name they come with
+        {
+            Dictionary<string, (int, string)[]> names = new(_sealed.Names, StringComparer.Ordinal); Dictionary<string, string> known = new(_sealed.Ids, StringComparer.Ordinal);
+            foreach (var id in made) { var name = UnsealedName(id); names[id] = [(0, name)]; known[name] = id; }
+            _sealed = _sealed with { Names = names, Ids = known };
+        }
         foreach (var shuffle in _shuffled) AddOrder(shuffle.Player, shuffle.Deck, shuffle.Ids, shuffle.Event);
         _shuffled.Clear();
         foreach (var player in _state.Players)
@@ -194,6 +209,9 @@ public sealed partial class MatchEngine
                 if (ids.Count > order.Ids.Length || !order.Ids.AsSpan(order.Ids.Length - ids.Count).SequenceEqual(ids.ToArray())) AddOrder(player.Id, deck, [.. ids], null);
             }
     }
+
+    // Test seam (L5R.Core.Tests has InternalsVisibleTo): seals the decks as a test has arranged them, after shuffling one if asked.
+    internal void SealDecksForTests(Action<MatchState> arrange, int? shuffleDynastyOf = null) { arrange(_state); if (shuffleDynastyOf is int id) ShuffleDeck(Player(id), SearchDeck.Dynasty); SealDecks(); }
 
     /// <param name="atEvent">The event from which these cards have new names; null keeps the names they have.</param>
     private void AddOrder(int player, string deck, string[] ids, int? atEvent)

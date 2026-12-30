@@ -11674,6 +11674,8 @@ public sealed partial class MatchEngine
                 if (performers.Length == 0 && !RulebookBaseTimingOpenNow(printedAbility, playerId)) continue; // P19: no performer's modifier gives it this timing now
             }
             if (id == "equip-battle" && (performers.Length == 0 || !player.Hand.Any(h => Definition(Card(h)).Type == CardType.Spell || Keyword(Card(h), "Reserve")) && !RulebookEquipDiscardCandidates(playerId, id).Any())) continue;
+            // Issue #1759: a category without a place of its own ("your performing Paragon") also matched the cards still in the deck; no one may name those (HiddenCardNamed).
+            performers = [.. performers.Where(p => p is null || Card(p).Zone is not (Zone.DynastyDeck or Zone.FateDeck))];
             if (performers.Length == 0) performers = [null];
             // Alternative cost (issue #337): one offered action per way to pay when the ability has more than one (each with its own label and
             // its own validation, so an option that cannot be paid is listed disabled with the reason); an ability with a single way, or none,
