@@ -37,7 +37,7 @@ public static partial class TrainingOpponent
             var source = x.Card(command.CardId);
             var target = x.Card(command.TargetId);
             var strength = KnownAttackStrength(x, command, ability, source);
-            var kills = strength is not int reach || target is null || target.Force <= reach;
+            var kills = target is not null && Kills(x, action) is { } fallen ? fallen.ContainsKey(target.Id) : strength is not int reach || target is null || target.Force <= reach;
             if (!kills)
             {
                 // No target can be destroyed: only the rest of the action counts, scored as an ability of its own.

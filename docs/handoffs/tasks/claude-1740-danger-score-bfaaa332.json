@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Highlander danger score (opt-in, off by default): opposing Personalities and Holdings are valued against the bot's own deck for Province targets, bows, kills and Attacks; an Attack is never made at something it cannot destroy; face-down Provinces count by the chance of a Personality; attacks valued alike go to the better card. Adds the attack-agreement standing check, fixed-order arena runs and interim looks.",
+  "validation": "check.sh --skip-client passes on the merged code; interview decisions 24 of 49 on the merged code (22 for hlWhy,hlCav alone); Mendon's infantry Provinces 58 of 96 (18 today), Cavalry 35 of 53 (26). Arena block 12112, 665 decided matchups: 417 wins to 396, p = 0.071: ahead, not a clear result by the rule fixed beforehand. No visual client check.",
+  "remaining": "Mendon decides whether the rules are turned on. Known and not fixed here: Togashi Rikyou's move throws in the engine when no battle is current.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1740",
+  "branch": "claude/1740-danger-score",
+  "updated": "2026-12-30T08:11:43.105825+00:00"
+}

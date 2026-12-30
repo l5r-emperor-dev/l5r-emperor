@@ -228,7 +228,7 @@ public static partial class TrainingOpponent
         }
         if (options.Count < 2) return null;
         if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) { x.Memory.PlannedAttack = null; return null; }
-        var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];
+        var best = BestAttack(x, options, values);
         x.Memory.PlannedAttack = best.Infantry is null ? null : (x.View.TurnNumber, best.Infantry, best.Label);
         x.Memory.PlanLog.Add($"T{x.View.TurnNumber} attack plan by search: {best.Label} ({string.Join(", ", options.Select((o, i) => $"{o.Label} {values[i]:0.0}"))})");
         return (best.Command, best.Action);
@@ -246,15 +246,17 @@ public static partial class TrainingOpponent
             return (attack.Command with { Assignments = kept }, attack.Action);
         }
         // The table changed since the plan (or there was none): the shapes are searched again from here.
-        var options = new List<Option> { new(attack.Action, attack.Command, "contender") };
+        // hlAim: the Contender's own assignment is aimed at the better cards too, whether or not a search follows
+        var own = Reaim(x, attack.Action, attack.Command); (GameCommand, ActionOption)? unsearched = own != attack.Command && candidates[0].Command.Type == "attack" ? (own, attack.Action) : null;
+        var options = new List<Option> { new(attack.Action, own, "contender") };
         foreach (var (label, shape) in AttackShapes(x))
         {
             var a = Legal(attack.Action, shape);
             if (a.Count > 0 && !options.Any(o => SameAssignment(o.Command.Assignments, a))) options.Add(new(attack.Action, attack.Command with { Assignments = a }, $"{label} ({a.Count})")); // the shape's name in the search log (step 4 reads it)
         }
-        if (options.Count < 2) return null;
-        if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) return null;
-        var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];
+        if (options.Count < 2) return unsearched;
+        if (Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) return unsearched;
+        var best = BestAttack(x, options, values);
         x.Memory.PlanLog.Add($"T{x.View.TurnNumber} infantry re-planned by search: {best.Label}");
         return (best.Command, best.Action);
     }
@@ -384,7 +386,7 @@ public static partial class TrainingOpponent
         var bots = new BotContext[2];
         // lkFight (step 4): the viewer's playout bot plays its battles by the Fight (family E's exchange policy, readE) instead of the Contender's battle rules
         for (var seat = 0; seat < 2; seat++) bots[seat] = seat != me && Rule(x, "lkOpp") ? new BotContext() : BotContext.Contender(rules: x.Memory.Rules.Where(r => r != "look").Concat(seat == me && Rule(x, "lkFight") && !x.Memory.Has("readE") ? ["readE"] : []));
-        bots[me].Archetype = x.Memory.Archetype;
+        bots[me].Archetype = x.Memory.Archetype; bots[me].Profile = x.Memory.Profile;
         bots[0].Deadline = bots[1].Deadline = deadline; // a playout bot stuck in one decision is stopped too
         var fromAction = x.View.Phase == Phase.Action; // lkAct: an Action-phase move is played out through the end of this turn's attack
         var turn = x.View.TurnNumber; var infantry = option.Infantry; var horizon = (int)Knob(x, "lkBH", 2);

@@ -228,7 +228,12 @@ internal static class BotTournament
                 log?.Append($"\n## killed at the {budget.TotalMinutes:0} minute cutoff: turn {game.TurnNumber} {game.Phase}\n{e.StackTrace}\n");
                 return Logged(End(null, "killed", game.TurnNumber, $"cutoff: turn {game.TurnNumber} {game.Phase} at {e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("L5R.AI.TrainingOpponent") && !l.Contains("Deadline"))?.Trim()}"));
             }
-            catch (Exception e) { return End(null, "exception", 0, $"{e.GetType().Name}: {e.Message}"); }
+            catch (Exception e)
+            {
+                // where it threw, by method: a record without it cannot be traced (issue #1740)
+                var where = string.Join(" < ", (e.StackTrace ?? "").Split('\n').Where(l => l.Contains("L5R.")).Take(4).Select(l => l.Trim().Split('(')[0].Replace("at ", "")));
+                return End(null, "exception", 0, $"{e.GetType().Name}: {e.Message} at {where}");
+            }
         }
         return End(null, "decision cap", 0, "6000 decisions");
     }
@@ -370,7 +375,15 @@ internal static class BotTournament
         // One game at a time per worker (no buffered ranges): a slow game no longer holds back the games queued behind it on the same worker.
         // Issue #1394 (B2): L5R_TOURN_WORKERS=<n> sets how many games run at once (default: every core but one), so runs started side by side can share the cores.
         var workers = int.TryParse(Environment.GetEnvironmentVariable("L5R_TOURN_WORKERS"), out var w) && w > 0 ? w : Math.Max(1, Environment.ProcessorCount - 1);
-        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(Enumerable.Range(0, jobs.Count).Where(i => results[i] is null), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
+        // L5R_TOURN_SHUFFLE=1 (issue #1740): the games are played in a fixed mixed order (by a hash of the game's own key, so the same for every arm), and any first part of a run is a fair sample of
+        // the deck pairings for an interim look. The results and the report keep the usual order.
+        var order = Enumerable.Range(0, jobs.Count);
+        if (Environment.GetEnvironmentVariable("L5R_TOURN_SHUFFLE") == "1")
+        {
+            order = [.. order.OrderBy(i => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("order:" + Key(i)))), StringComparer.Ordinal)];
+            if (outPath is not null) File.WriteAllLines(outPath + ".order.txt", order.Select(Key)); // tools/bots/interim.py reads it: a look counts the first games of this order, never the quickest
+        }
+        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(order.Where(i => results[i] is null), System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism = workers }, i =>
         {
             var j = jobs[i]; var p = pairs[j.Pair];

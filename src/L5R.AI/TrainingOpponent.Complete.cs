@@ -21,9 +21,9 @@ public static partial class TrainingOpponent
         if (a.Gold is { Error: null } gold)
         {
             if (gold.MinAmount is int min && command.GoldAmount is null) command = command with { GoldAmount = min };
-            if (gold.Cost > 0 && (command.SourceIds is null || command.SourceIds.Length == 0))
+            if ((gold.Cost > 0 || Rule(x, "hlDanger") && command.GoldAmount > 0) && (command.SourceIds is null || command.SourceIds.Length == 0))
             {
-                var options = gold.MinAmount is int m && gold.PaymentsByAmount is not null && gold.PaymentsByAmount.TryGetValue(m, out var byAmount) && byAmount.Length > 0 ? byAmount : gold.Payments;
+                var options = (gold.MinAmount is null || !Rule(x, "hlDanger") ? gold.MinAmount : command.GoldAmount) is int m && gold.PaymentsByAmount is not null && gold.PaymentsByAmount.TryGetValue(m, out var byAmount) && byAmount.Length > 0 ? byAmount : gold.Payments;
                 if (options.Length > 0) command = command with { SourceIds = options[0].SourceIds };
             }
         }
@@ -105,6 +105,8 @@ public static partial class TrainingOpponent
         var preferred = cards.Where(c => (c.OwnerId != x.Self.Id) == wantEnemy).ToArray();
         if (preferred.Length == 0) preferred = cards;
         var straighten = label.Contains("straighten", StringComparison.OrdinalIgnoreCase);
+        if (wantEnemy && intent.Rank >= EffectRank.Bow && MostDangerous(x, preferred.Select(c => c.Id)) is not null && Profile(x) is { } deck) // hlDanger; a Force penalty stops no ability, so it keeps the order below
+            return preferred.OrderBy(c => c.OwnerId == x.Self.Id).ThenBy(c => c.Bowed).ThenByDescending(c => Danger(x, deck, c)).ThenBy(c => c.Id, StringComparer.Ordinal);
         return preferred
             .OrderBy(c => wantEnemy ? c.Bowed : straighten ? !c.Bowed : c.Bowed)
             .ThenByDescending(c => wantEnemy && x.Memory.UsePlannerTriage && x.Memory.TriageTargets ? ThreatValue(x, c) : c.Definition?.Type == CardType.Personality ? 1 : 0) // issue #1185: what the card can still do, not just its type

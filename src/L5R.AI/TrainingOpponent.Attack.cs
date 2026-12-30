@@ -3,7 +3,7 @@ using L5R.Core;
 namespace L5R.AI;
 
 // Highlander stage 6 (issue #1695): attacks, from Mendon's thirty decisions (docs/bots/interviews/2026-12-26-thirty-decisions.md) and his recorded attack declarations. Each rule is off unless named.
-//   hlWhy  an attack needs a reason: the army sent has at least hlWhyN (80) percent of the Force of every unbowed defender together (or, with no defender, a Province it is sent to), and one unit of several is never sent
+//   hlWhy  an attack needs a reason: the army sent has at least hlWhyN (80) percent of the Force of every unbowed defender together (or, with no defender, hlWhyU (60) percent of a Province it is sent to: with 60% to 100% of it he attacked 12 times in 16 and razed one in 10, below that 4 in 17), and one unit of several is never sent
 //          alone. In the diagnosis games he attacked 93% of the time when his army beat the weakest Province plus all its possible defenders, 62% when it beat only the defenders and
 //          27% otherwise, most of those near even odds: 1 of 41 below half the defenders' Force, 9 of 52 from there to 80%, 19 of 39 from 80% up; he sent one unit of several in 14 of 338 attacks. Which of the remaining attacks to make, or none, is still searched.
 //   hlCav  the Cavalry waits: the Infantry step sends only the plan's other units (none: it passes), and the Cavalry step searches where the Cavalry goes against the defence as
@@ -17,7 +17,7 @@ public static partial class TrainingOpponent
         int Sent(IEnumerable<string> units) => units.Select(id => x.Card(id)).Sum(c => c is null ? 0 : UnitForce(x, c));
         var defence = OpenDefence(x);
         return defence > 0 ? 100 * Sent(assignment.Keys) >= Knob(x, "hlWhyN", 80) * defence
-            : assignment.GroupBy(a => a.Value).Any(g => x.Opponent.Provinces.FirstOrDefault(p => p.Index == g.Key) is { } p && Sent(g.Select(a => a.Key)) > HeldStrength(x, p));
+            : assignment.GroupBy(a => a.Value).Any(g => x.Opponent.Provinces.FirstOrDefault(p => p.Index == g.Key) is { } p && 100 * Sent(g.Select(a => a.Key)) >= Knob(x, "hlWhyU", 60) * HeldStrength(x, p));
     }
 
     /// <summary>hlCav, the Infantry step: the chosen assignment without its Cavalry; with nobody left, a pass, so the Cavalry step follows.</summary>
@@ -52,7 +52,7 @@ public static partial class TrainingOpponent
         Add("cavalry split", split);
         if (!IsPass(candidates[0].Command) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } hold) options.Add(new(hold.Action, hold.Command, "no cavalry"));
         if (options.Count < 2 || Search(x, sampler, options, (int)Knob(x, "lkN", 4), Rule(x, "lkFar")) is not { } values) return null;
-        var best = options[Enumerable.Range(0, options.Count).MaxBy(i => values[i])];
+        var best = BestAttack(x, options, values);
         x.Memory.PlanLog.Add($"T{x.View.TurnNumber} cavalry by search: {best.Label}");
         return (best.Command, best.Action);
     }

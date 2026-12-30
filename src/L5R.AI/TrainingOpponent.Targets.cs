@@ -17,14 +17,16 @@ public static partial class TrainingOpponent
     /// have fewer Personalities than the bot), a face-down card 4 (it may be one), a Holding 2, or 5 when it draws or gains Honor.</summary>
     private static double Prize(Ctx x, ProvinceView province)
     {
+        // every Gold source of theirs straightens before their next Dynasty phase, so bowed ones count
+        var gold = (x.Opponent.Stronghold.Definition?.GoldProduction ?? 0) + x.Opponent.Home.Sum(c => c.Definition?.GoldProduction ?? 0);
+        var bodies = Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1;
+        var danger = Rule(x, "hlDangerAim") ? Profile(x) : null;
+        double Person(CardDefinition def) => (danger is not null ? PrizeDanger(x, danger, def) : Worth(def)) * (def.GoldCost <= gold ? 1 : danger is not null ? .7 : .5) * bodies;
         double Of(CardView card)
         {
-            if (!card.FaceUp || card.Definition is not { } def) return 4;
-            if (def.Type == CardType.Holding) return BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
-            if (def.Type != CardType.Personality) return 2;
-            // every Gold source of theirs straightens before their next Dynasty phase, so bowed ones count
-            var gold = (x.Opponent.Stronghold.Definition?.GoldProduction ?? 0) + x.Opponent.Home.Sum(c => c.Definition?.GoldProduction ?? 0);
-            return Worth(def) * (def.GoldCost <= gold ? 1 : .5) * (Personalities(x.Opponent) < Personalities(x.Self) ? 1.5 : 1);
+            if (!card.FaceUp || card.Definition is not { } def) return Rule(x, "hlUnseen") ? UnseenPrize(x, Person, bodies) : 4;
+            if (def.Type == CardType.Holding) return danger is not null ? HoldingDanger(danger, x.Self, def) : BattlePolicy.Printed(card).Any(p => p.Intent.Draws || p.Intent.HonorGain) ? 5 : 2;
+            return def.Type == CardType.Personality ? Person(def) : 2;
         }
         return DynastyCards(province).Sum(Of);
     }
@@ -32,6 +34,32 @@ public static partial class TrainingOpponent
     /// <summary>The Provinces an attack is planned on, the weakest first; under hlAim the better Prize first among equals.</summary>
     private static ProvinceView[] ByAim(Ctx x, IEnumerable<ProvinceView> provinces, Func<ProvinceView, int> strength) =>
         [.. provinces.OrderBy(strength).ThenByDescending(p => Rule(x, "hlAim") ? Prize(x, p) : 0).ThenBy(p => p.Index)];
+
+    /// <summary>The option the search values highest. Under hlAim attacks it values alike (often because no playout razes anything, so no Prize counts) go to the best card aimed at, not to the first
+    /// option, which was the first Province of the row (issue #1740: 8 of the 55 infantry steps that missed Mendon's Provinces).</summary>
+    private static Option BestAttack(Ctx x, List<Option> options, double[] values)
+    {
+        var top = Enumerable.Range(0, options.Count).MaxBy(i => values[i]);
+        Dictionary<string, int>? Sent(int i) => options[i].Infantry ?? options[i].Command.Assignments;
+        if (!Rule(x, "hlAim") || Sent(top) is not { Count: > 0 }) return options[top];
+        double Aimed(int i) => x.Opponent.Provinces.Where(p => Sent(i)!.ContainsValue(p.Index)).Select(p => Prize(x, p)).DefaultIfEmpty(0).Max();
+        return options[Enumerable.Range(0, options.Count).Where(i => values[i] >= values[top] - 1e-9 && Sent(i) is { Count: > 0 }).MaxBy(Aimed)];
+    }
+
+    /// <summary>hlAim, the Infantry step: each group of an assignment goes to the Province with the best Prize among those no stronger than its own and not already attacked.</summary>
+    private static GameCommand Reaim(Ctx x, ActionOption action, GameCommand command)
+    {
+        if (!Rule(x, "hlAim") || command.Assignments is not { Count: > 0 } sent) return command;
+        var moved = new Dictionary<int, int>(); var taken = sent.Values.ToHashSet();
+        foreach (var from in sent.Values.Distinct().Order())
+        {
+            if (x.Opponent.Provinces.FirstOrDefault(p => p.Index == from) is not { } old) continue;
+            var better = x.Opponent.Provinces.Where(p => !p.Destroyed && !taken.Contains(p.Index) && p.Strength <= old.Strength && action.Provinces?.Contains(p.Index) != false).MaxBy(p => Prize(x, p));
+            if (better is null || Prize(x, better) <= Prize(x, old)) continue;
+            moved[from] = better.Index; taken.Remove(from); taken.Add(better.Index);
+        }
+        return moved.Count == 0 ? command : command with { Assignments = sent.ToDictionary(a => a.Key, a => moved.GetValueOrDefault(a.Value, a.Value), StringComparer.Ordinal) };
+    }
 
     /// <summary>hlAim and hlRow at a playout's end: the Prizes of the Provinces destroyed in it, and the part of the bot's losses its own row replaces.</summary>
     private static double AimScore(Ctx x, MatchView after)

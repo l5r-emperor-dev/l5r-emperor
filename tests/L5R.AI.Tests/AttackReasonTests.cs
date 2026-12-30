@@ -12,6 +12,8 @@ internal static class AttackReasonTests
         ("hlCav: at T22 the whole army is Cavalry, so the Infantry step passes", () => Expect("practice-20261124-115409.json", 214, "pass", "hlCav")),
         ("hlAim: at T13 every Province has the same Strength, so the attack goes to the one with the face-up Personality, not the first", () =>
             Expect("practice-20261204-214551-346.json", 45, "attack", a => a.Assignments!.Values.All(p => p == 1), "hlAim")),
+        ("hlAim: with every attack valued alike (none razes on paper), the army goes to the Province with the face-up Personality, as Mendon's did, not to the first of the row (issue #1740)", () =>
+            Expect("practice-20261209-163739-292.json", 37, "attack", a => a.Assignments!.Values.All(p => p == 3), "hlAim")),
     ];
 
     private static void Expect(string name, int at, string wanted, params string[] rules) => Expect(name, at, wanted, _ => true, rules);

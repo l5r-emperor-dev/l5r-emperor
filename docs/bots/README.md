@@ -29,6 +29,13 @@ More rules were not clearly better, so measurement comes before ideas.
 - **Family E's measures (issue #1206):** `tools/bots/fight.py <battle-record dirs>` prints, per side, battles fought and won, enemy Personalities destroyed per battle won, narrow losses (0-3 Force) with cards in hand, and cards in hand at a military loss, from `L5R_TOURN_BATTLES` records. Rule `readE` (the Fight, `src/L5R.AI/Read/Fight.cs`) and `reOpen` are opt-in and shelved (`docs/bots/experiments/2026-11-14-conan-family-e.md`); `L5R_POS_READ=1` prints the Fight's reasoning at Battle positions of the decision set.
 - **Decision test set (issue #1206):** `--filter conan-positions` re-decides Mendon's positions from `replays/games/` with any rule set (`L5R_POS_ARMS`, `tests/L5R.AI.Tests/ConanPositions.cs`) and prints agreement by family: a metric for where to look, never a proof.
 
+- **Attack agreement, a standing check for every Highlander version (issue #1740):** did the bot attack the Provinces Mendon attacked, with face-down Provinces alike and copies of a card alike? Run it on the version before and the version after, before their arena run, and put both tables in the experiment note:
+
+      L5R_ATTACK_TARGETS=<file> L5R_ATTACK_ARMS='before:+<rules>;after:+<rules>' dotnet run --no-build -c Release --project tests/L5R.AI.Tests -- --filter attack-targets
+      python3 tools/bots/highlander/attack_agreement.py <file> [--since YYYYMMDD]
+
+  The reference on 2026-12-29 (106 games): 58 of 96 infantry steps and 35 of 53 Cavalry steps with the danger rules, 18 and 26 with none. Those rules were tuned on these games, so also report `--since 20261230` once newer games are in the diagnosis set. A fall is a reason to read the misses, not a verdict: strength is the arena's to judge. It is run by hand (about 2 minutes an arm), not in CI.
+
 ## What "good" means
 
 A challenger is judged on all of these, from the report, never win rate alone:
