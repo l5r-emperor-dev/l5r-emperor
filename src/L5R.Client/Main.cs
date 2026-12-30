@@ -77,7 +77,7 @@ public partial class Main : Node
     private string _newMatchServer = MatchSession.HostedServer; // issue #1752: nobody has to type an address; another one lasts only until the game closes
     private string _profile = "default";
     // Issue #1409: a check run (PreloadedDecks.CheckRoot set) keeps its online seat with its decks and settings, never in the player's saved seat.
-    private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.json") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.json");
+    private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.l5r") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.l5r");
     /// <summary>Where saved decks live -- plain files in DeckFormat.cs's text format (see #24),
     /// so they can be hand-edited or dropped into another player's local install.</summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };

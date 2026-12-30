@@ -96,7 +96,7 @@ internal static class OnlineTraffic
             var lines = File.ReadAllLines(file); var name = Path.GetFileName(file);
             for (var i = 0; i < lines.Length; i++)
             {
-                if (new[] { "JsonSerializer.", "Results.Json", "Results.Text", "Results.Ok", "AsJsonAsync", "FromJsonAsync", "WebSocketMessageType.Text", "WriteAsync(\"" }.FirstOrDefault(lines[i].Contains) is { } other && !lines[i].Contains("// not sent", StringComparison.Ordinal))
+                if (new[] { "JsonSerializer.", "Results.Json", "Results.Text", "Results.Ok", "AsJsonAsync", "FromJsonAsync", "WebSocketMessageType.Text", "WriteAsync(\"" }.FirstOrDefault(lines[i].Contains) is { } other)
                     problems.Add($"{name}:{i + 1} uses {other.TrimEnd('.', '(', '"')}.");
                 if (lines[i].Contains("WebSocketMessageType.Binary, true", StringComparison.Ordinal) && !lines[i].Contains("Encode(", StringComparison.Ordinal) && !(name == "ClientConnection.cs" && lines[i - 1].Contains("encoder.Encode(", StringComparison.Ordinal)))
                     problems.Add($"{name}:{i + 1} sends bytes that OnlineEncoder did not write.");

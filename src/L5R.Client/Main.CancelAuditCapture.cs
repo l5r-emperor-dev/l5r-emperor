@@ -28,7 +28,6 @@ public partial class Main
         try
         {
             var root = OS.GetEnvironment("L5R_PROJECT_ROOT") is { Length: > 0 } r ? r : Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", ".."));
-            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
             var only = OS.GetEnvironment("L5R_CANCEL_AUDIT_ONLY"); // one replay file, to look at a finding
             foreach (var file in Directory.GetFiles(Path.Combine(root, "replays", "games"), "*.l5r").Where(f => only.Length == 0 || Path.GetFileName(f) == only).OrderBy(f => f, StringComparer.Ordinal))
             {

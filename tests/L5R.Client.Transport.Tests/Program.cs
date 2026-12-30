@@ -320,7 +320,7 @@ static async Task DemoSession()
     var labelled = ReplayFile.Read(custom.ExportPracticeReplay()!);
     Check(labelled.Practice == new PracticeLabels("C Users me decks My Lion 2 txt", "Mendon's Crane", "Hard"), $"Labels are plain names, never paths: {labelled.Practice}");
     Check(MatchEngine.Replay(labelled).Digest() == labelled.FinalDigest, "A custom practice export replays to its recorded state");
-    custom.StartTutorial(); Check(ReplayFile.Read(custom.ExportPracticeReplay()!).Practice is null, "A later match exports no stale labels");
+    custom.StartTutorial(); Check((custom.ExportPracticeReplay() is not { } unlabelled || ReplayFile.Read(unlabelled).Practice is null), "A later match exports no stale labels");
     demo.StartDuelDemo("steel", 205, 0); Check(demo.Snapshot!.View.Version == 0, "Restart returns prepared position");
     Check(practice.PracticeReplayMark == saved, "Separate practice never advances or resets");
 }

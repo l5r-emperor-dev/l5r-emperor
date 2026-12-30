@@ -2,7 +2,6 @@ using System.Net.WebSockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using L5R.Core;
 
@@ -121,7 +120,6 @@ public sealed partial class MatchSession : IDisposable
     private string _seatServer = "";
     private CancellationTokenSource? _connection;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private int _localSeat, _practiceNameSeat;
     public string LocalDisplayName { get; set; } = "";
     private MatchView NamedView(MatchView view) => NamedOpponent(string.IsNullOrWhiteSpace(LocalDisplayName) ? view : view with

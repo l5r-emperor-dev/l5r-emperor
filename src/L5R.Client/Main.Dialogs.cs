@@ -173,7 +173,7 @@ public partial class Main
         {
             var path = SeatPath;
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp"; // the one temporary-file pattern, swept at start-up if a write was cut short (issue #1394, D9)
-            var bytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new SavedConnection(server, seat), Json));
+            var bytes = OnlineCodec.Pack(new SavedConnection(server, seat));
             // Create with owner-only access from the first write on Unix; tokens never enter a replay or log.
             var options = new FileStreamOptions { Mode = FileMode.Create, Access = System.IO.FileAccess.Write, Share = FileShare.None };
             if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -192,12 +192,12 @@ public partial class Main
         {
             var path = SeatPath;
             if (!File.Exists(path)) return;
-            var saved = JsonSerializer.Deserialize<SavedConnection>(File.ReadAllText(path), Json);
-            _savedSeat = saved?.Seat; _savedServer = saved?.Server ?? _savedServer;
+            var saved = OnlineCodec.Unpack<SavedConnection>(File.ReadAllBytes(path));
+            _savedSeat = saved.Seat; _savedServer = saved.Server;
             // Issue #1764: a seat taken with another version of the game is kept, because an update need not end its match. Reconnect finds out: it says when the versions do not fit, and
             // forgets the seat when its room is gone.
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { GD.PushWarning("The previous room seat could not be loaded."); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { GD.PushWarning("The previous room seat could not be loaded."); }
     }
     private sealed record SavedConnection(string Server, RoomSeat Seat);
 
