@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "hlCounter, off by default: Highlander's attack search is charged for the Provinces the opponent can destroy on their next turn, against units kept home and Personalities it can still recruit. Tools: counter-records, and L5R_ATTACK_SEAT for attack-records.",
+  "validation": "check.sh --skip-client passed (5,271 cases). Estimate checked on 1,557 recorded turns. Attack or not in Mendon's seat 454 of 556 (449 without); Provinces and interview decisions unchanged; 18 of 377 bot-seat attacks changed. 38 whole games with the rule on: no stall, illegal move or exception, one 25-minute cutoff.",
+  "remaining": "Strength not measured: too few changes for an arena run of its own; measure with other rules on block 12113. Turning it on is Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1770",
+  "branch": "claude/1770-counter-attack",
+  "updated": "2026-12-30T18:37:54.155035+00:00"
+}
