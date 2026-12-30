@@ -77,8 +77,14 @@ public static class PromoEmperorItemsAbilities
     /// <summary>The Items that attach to a Champion "ignoring costs": their Gold price is nothing.</summary>
     public static readonly IReadOnlyDictionary<string, string> FreeAttachKeyword = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        [Bokken] = "Ruby Champion", [OnyxMantle] = "Onyx Champion", [EmeraldArmor] = "Emerald Champion", [ObsidianArmor] = "Obsidian Champion", [IvorySword] = "Ivory Champion", [JadeMantle] = "Jade Champion",
-        [FavorMempoAbilities.Mempo] = "Amethyst Champion", [SearchPlayAbilities.TopazArmor] = "Topaz Champion"
+        [Bokken] = "Ruby Champion",
+        [OnyxMantle] = "Onyx Champion",
+        [EmeraldArmor] = "Emerald Champion",
+        [ObsidianArmor] = "Obsidian Champion",
+        [IvorySword] = "Ivory Champion",
+        [JadeMantle] = "Jade Champion",
+        [FavorMempoAbilities.Mempo] = "Amethyst Champion",
+        [SearchPlayAbilities.TopazArmor] = "Topaz Champion"
     };
 
     /// <summary>The abilities that are traits (no printed Reaction designator) modelled as Reaction-timed abilities (TraitReactions, EmperorRulingR4.cs).</summary>
