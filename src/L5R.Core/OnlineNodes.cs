@@ -45,14 +45,19 @@ public abstract class WireNode
     }
 
     /// <summary>The same value with every text that may name a card changed. Parts without one are shared, not copied.</summary>
-    public WireNode WithNames(Func<string, string> change)
+    /// <param name="done">The objects changed already, when several messages of one position share parts.</param>
+    public WireNode WithNames(Func<string, string> change, Dictionary<WireNode, WireNode>? done = null)
     {
         if (!NamesCards) return this;
         switch (this)
         {
             case WireText text: return new WireText(change(text.Text));
-            case WireList list: return new WireList([.. list.Items.Select(i => i.WithNames(change))]);
-            case WireObject o: return new WireObject(o.Names, [.. o.Values.Select(v => v.WithNames(change))]);
+            case WireList list: return new WireList([.. list.Items.Select(i => i.WithNames(change, done))]);
+            case WireObject o:
+                if (done?.GetValueOrDefault(o) is { } ready) return ready;
+                var changed = new WireObject(o.Names, [.. o.Values.Select(v => v.WithNames(change, done))]);
+                if (done is not null) done[o] = changed;
+                return changed;
             default: return this;
         }
     }

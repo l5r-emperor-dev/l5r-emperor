@@ -140,6 +140,7 @@ internal static partial class EmperorRulingR4Tests
         }
         var e = Kaz(out var kazan, out var victim, out var rhetoric);
         var h0 = Honor(e, 0); var h1 = Honor(e, 1);
+        StartingPosition.Kept(e, Offer(e, 0, "kazan-shame", kazan.Id, victim.Id), "honorChangeReaction");
         Accept(e, Offer(e, 0, "kazan-shame", kazan.Id, victim.Id));
         Eq(e.State.PendingChoice?.Type, "honorChangeReaction", "the first change (the enemy's loss) opens a window");
         Check(e.State.PendingHonorChange is { Occurrence: 0, Amount: -2, PlayerId: 1 }, "occurrence 0: player 1 loses 2");

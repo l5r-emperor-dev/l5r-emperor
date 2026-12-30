@@ -10,6 +10,11 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     // Issue #1394 (V2): a room ends. One finished this long ago, or untouched this long (no command, no join) with nobody connected, is removed from memory and disk.
     private readonly TimeSpan finishedKept = TimeSpan.FromHours(configuration?.GetValue("L5R:FinishedRoomHours", 24.0) ?? 24);
     private readonly TimeSpan idleKept = TimeSpan.FromDays(configuration?.GetValue("L5R:IdleRoomDays", 30.0) ?? 30);
+    // Issue #1780: three ways the server saves work, each of which can be turned off by a setting. None of them changes what a player is sent.
+    private readonly bool shareTables = configuration?.GetValue("L5R:ShareTables", true) ?? true;
+    private readonly bool forkMatches = configuration?.GetValue("L5R:ForkMatches", true) ?? true;
+    /// <summary>A match nobody is connected to for this long keeps only its saved record in memory; 0 keeps every match ready.</summary>
+    private readonly TimeSpan unloadAfter = TimeSpan.FromMinutes(configuration?.GetValue("L5R:UnloadIdleMinutes", 10.0) ?? 10);
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private readonly ConcurrentDictionary<string, Room> rooms = new(StringComparer.Ordinal);
     /// <summary>Stored matches this build cannot run, so that asking again does not replay them again.</summary>
@@ -58,7 +63,9 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             logger.LogWarning("Skipping room {RoomCode}: its saved commands no longer replay on this build ({Reason}).", record.RoomCode, e.Message);
             return;
         }
-        if (!rooms.TryAdd(record.RoomCode, new Room(record, engine) { LastActivity = store.LastWritten(record.RoomCode) ?? record.CreatedAt }))
+        var room = new Room(record, engine) { LastActivity = store.LastWritten(record.RoomCode) ?? record.CreatedAt };
+        if (IsIdle(room)) room.Unload(); // checked, but not kept ready: a start-up with many old matches does not hold them all at once
+        if (!rooms.TryAdd(record.RoomCode, room))
             logger.LogError("Duplicate room {RoomCode} ignored.", record.RoomCode);
     }
 
@@ -74,7 +81,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             {
                 if (room.Connections.Count > 0) continue;
                 var quiet = DateTimeOffset.UtcNow - room.LastActivity;
-                var finished = room.Engine?.WinnerId is not null;
+                var finished = room.Finished;
                 if (!(finished && quiet > finishedKept) && quiet <= idleKept) continue;
                 rooms.TryRemove(code, out _);
                 room.Lost = true;
@@ -85,6 +92,38 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             finally { room.Gate.Release(); }
         }
         return removed;
+    }
+
+    /// <summary>Issue #1780: drops the engine of every match nobody has been connected to for a while. <see cref="EnsureCurrentAsync"/> plays the saved moves again before the match is next used.</summary>
+    public async Task<int> UnloadIdleAsync(CancellationToken cancellationToken = default)
+    {
+        var unloaded = 0;
+        foreach (var room in rooms.Values)
+        {
+            await room.Gate.WaitAsync(cancellationToken);
+            try
+            {
+                if (!IsIdle(room)) continue;
+                room.Unload();
+                unloaded++;
+            }
+            finally { room.Gate.Release(); }
+        }
+        if (unloaded > 0) logger.LogInformation("Unloaded {Count} idle matches", unloaded);
+        return unloaded;
+    }
+
+    private bool IsIdle(Room room) => unloadAfter > TimeSpan.Zero && room.Engine is not null && room.Connections.Count == 0 && !room.Unsure && !room.Lost && DateTimeOffset.UtcNow - room.LastActivity >= unloadAfter;
+
+    private void Reload(Room room)
+    {
+        if (!room.Unloaded) return;
+        try { room.Engine = MatchEngine.Replay(room.Record.Replay, room.Record.MatchKey); } // checked against the digest of the position that was saved
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            logger.LogError(e, "Room {RoomCode} could not be made ready again; its saved moves are unchanged", room.Record.RoomCode);
+            throw new RoomException("room_unavailable", "The server could not reopen this match. Its moves are saved. Try again later.", 503);
+        }
     }
 
     public async Task<SeatReservation> CreateAsync(CancellationToken cancellationToken = default, string scenario = "starter", string? deviceId = null)
@@ -128,7 +167,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
-            await EnsureCurrentAsync(room);
+            await EnsureCurrentAsync(room, play: false); // a code alone never makes the server play a match again
             if (room.Record.Seats.Length == 2) throw new RoomException("room_full", "Both player seats are reserved.", 409);
             if (room.Record.Deal is not null && deviceId is null) throw new RoomException("device_required", "This match needs a player with a device key.", 403);
             var token = NewToken();
@@ -404,7 +443,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             MatchEngine trial; CommandResult result;
             try
             {
-                trial = room.Engine.Clone();
+                trial = forkMatches ? room.Engine.Fork() : room.Engine.Clone();
                 var bound = envelope.Command.BindToSeat(seat.PlayerId, envelope.ExpectedVersion);
                 if (ExecuteFaultForTests?.Invoke(bound) is { } injected) throw injected;
                 // Issue #1717: players know cards by other numbers than the engine does.
@@ -463,17 +502,25 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         var message = new StateMessage("state", record.RoomCode, playerId, view.Version, view with { Events = [.. view.Events[from..].Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] },
             engine.QueryActions(playerId).Select(AvailableAction.FromCore).ToArray(),
             connected, EventsFrom: from, Game: record.Game);
-        if (!engine.HasSeals) return OnlineMapper.Write(message);
+        if (!engine.HasSeals) return engine.WriteOutside(message);
         // Issue #1717: the seals made since the last state, and the proof of every card shown for the first time. They are found in the view as it is sent, so no card in it is missed.
         var code = FairDeal.MatchName(record.RoomCode, record.Game);
-        var shown = engine.NamesOutside(OnlineMapper.Write(message with { View = message.View with { Events = [] } })["view"]!);
+        var shown = engine.WriteOutside(message with { View = message.View with { Events = [] } })["view"]!;
         var seals = engine.SealsFrom(code, connection.SealsSent); connection.SealsSent += seals.Length;
         var openings = DeckSealing.ShownCards(shown).Select(c => c.Id).Distinct(StringComparer.Ordinal).Where(connection.CardsProved.Add).Select(id => engine.OpeningOf(code, id, playerId)).OfType<CardOpening>().ToArray();
-        return engine.NamesOutside(OnlineMapper.Write(message with { Seals = seals, Openings = openings }));
+        return engine.WriteOutside(message with { Seals = seals, Openings = openings });
     }
 
     // Issue #1394 (V4): one seat's state failing to build no longer stops the other seat's, and is answered with an error instead of escaping after a command was committed.
-    private Task BroadcastLockedAsync(Room room) => Task.WhenAll(room.Connections.Select(pair =>
+    private Task BroadcastLockedAsync(Room room)
+    {
+        // Both tables are built, one after the other, before this returns; only the sending goes on after it.
+        Task[] sending;
+        using (shareTables && room.Connections.Count > 1 ? room.Engine?.ShareTables() : null) sending = [.. room.Connections.Select(pair => TellTable(room, pair))];
+        return Task.WhenAll(sending);
+    }
+
+    private Task TellTable(Room room, KeyValuePair<int, ClientConnection> pair)
     {
         try { return room.Engine is null ? pair.Value.SendAsync(DealOf(room.Record, pair.Key)) : pair.Value.SendAsync(CreateState(room, pair.Key, pair.Value)); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -481,7 +528,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             logger.LogError(ex, "Could not build the state for player {PlayerId} in room {RoomCode}", pair.Key, room.Record.RoomCode);
             return pair.Value.SendAsync(new ErrorMessage("error", new ServerError("internal_error", "The server could not prepare the table. Reconnect to try again.")));
         }
-    }));
+    }
 
     private async Task<Room> GetRoomAsync(string code, CancellationToken cancellationToken)
     {
@@ -522,11 +569,12 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
 
     /// <summary>Issue #1731: after a save whose outcome is unknown, reads the match back before anything else happens to it. A move that did arrive is then part of the match, and the
     /// player's own repeat of it is answered as a duplicate.</summary>
-    private async Task EnsureCurrentAsync(Room room)
+    /// <param name="play">The engine is needed, so an unloaded match is made ready (issue #1780).</param>
+    private async Task EnsureCurrentAsync(Room room, bool play = true)
     {
         var code = room.Record.RoomCode;
         if (room.Lost) throw Moved();
-        if (!room.Unsure) return;
+        if (!room.Unsure) { if (play) Reload(room); return; }
         try
         {
             var saved = await store.LoadAsync(code, CancellationToken.None) ?? throw new IOException($"Room {code} is not in storage.");
@@ -575,7 +623,13 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public PersistedRoom Record { get; set; } = record;
         /// <summary>Null until the cards are dealt (issue #1717).</summary>
-        public MatchEngine? Engine { get; set; } = engine;
+        public MatchEngine? Engine { get => ready; set { ready = value; Unloaded = false; } }
+        private MatchEngine? ready = engine;
+        /// <summary>Issue #1780: the cards are dealt, and the engine is rebuilt from the record when it is next needed.</summary>
+        public bool Unloaded { get; private set; }
+        private bool over;
+        public bool Finished => Unloaded ? over : ready?.WinnerId is not null;
+        public void Unload() { over = Finished; ready = null; Unloaded = true; }
         public Dictionary<int, ClientConnection> Connections { get; } = [];
         // Issue #1759: who is here and what they offer after a game. Only in memory: after a restart the players offer again.
         public string?[] Names { get; } = new string?[2];
