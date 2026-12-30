@@ -228,7 +228,12 @@ internal static class BotTournament
                 log?.Append($"\n## killed at the {budget.TotalMinutes:0} minute cutoff: turn {game.TurnNumber} {game.Phase}\n{e.StackTrace}\n");
                 return Logged(End(null, "killed", game.TurnNumber, $"cutoff: turn {game.TurnNumber} {game.Phase} at {e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("L5R.AI.TrainingOpponent") && !l.Contains("Deadline"))?.Trim()}"));
             }
-            catch (Exception e) { return End(null, "exception", 0, $"{e.GetType().Name}: {e.Message}"); }
+            catch (Exception e)
+            {
+                // where it threw, by method: a record without it cannot be traced (issue #1740)
+                var where = string.Join(" < ", (e.StackTrace ?? "").Split('\n').Where(l => l.Contains("L5R.")).Take(4).Select(l => l.Trim().Split('(')[0].Replace("at ", "")));
+                return End(null, "exception", 0, $"{e.GetType().Name}: {e.Message} at {where}");
+            }
         }
         return End(null, "decision cap", 0, "6000 decisions");
     }

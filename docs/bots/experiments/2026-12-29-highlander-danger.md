@@ -107,3 +107,21 @@ Looks after one third, two thirds and all of the games (`tools/bots/interim.py`)
 - **no difference to be shown**, from the second look: the chance of a clear result at the end, if the trend continued, is below 10%.
 
 Simulated with 115 changed games in 684: with no true difference it wrongly names one in 3% of runs and plays 2.2 thirds on average; a true net of 46 games (about 7 points) is found in 98% of runs, 35 games in 82%, 23 games (about 3 points) in 44%. The run cannot say which of the six rules did it; the parts are run apart only if the whole is worth explaining. Adoption is Mendon's decision.
+
+## Result, 2026-12-30: ahead, not proven
+
+Run 2026-12-29 17:53 to 2026-12-30 07:43, on commit 5bd1fa6f (before main's #1739 and #1741 were merged in). Matchups decided in both arms:
+
+| Look | Matchups | `g-base` won | `g-danger` won | Changed for / against | p |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 223 | 135 | 145 | 20 / 10 | 0.099 |
+| 2 | 445 | 269 | 284 | 43 / 28 | 0.096 |
+| 3 | 665 | 396 (59.5%) | 417 (62.7%) | 72 / 51 | 0.071 |
+
+By the rule fixed beforehand (p below 0.0221): **no clear difference**. The estimate is +3.2 points, 95% interval -0.1 to +6.4 without allowing for the looks. A real gain of about 3 points is what this run was expected to miss more often than not (23 net games: 44%); a gain of 7 or more is unlikely.
+
+- Out of 684, 19 matchups had no winner in one arm or both: 14 and 12 games reached the 25-minute cutoff, and one game ended in the same engine exception in both arms (Togashi Rikyou's move sent without a Province).
+- At the end of a game `g-danger` had 2.10 Provinces to the opponent's 1.52 (`g-base` 2.01 to 1.61), and 5.20 Personalities to 4.26 (4.97 to 4.31).
+- By deck the change ran from -3 (Phoenix Talons) to +5 (Scottish Lion Deck) wins in about 35; none is more than chance.
+
+After the run main was merged (every bot now keeps to Hunger and barred pairs, applied last), and an Attack that must be resolved is no longer withheld. Attack agreement on the merged code is unchanged: 58 of 96 and 35 of 53. The rules stay off until Mendon decides.
