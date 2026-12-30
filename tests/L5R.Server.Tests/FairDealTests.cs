@@ -47,7 +47,7 @@ static class FairDealTests
                 Check(!(first.HeardSoFar + second.HeardSoFar).Contains(Convert.ToBase64String(room.Deal.Secret), StringComparison.Ordinal), "The server's value stays secret during the match.");
                 var expected = MatchEngine.CreateKeyedMatch("starter", FairDeal.MatchKey(room.RoomCode, "starter", room.Deal.Secret, [first.Value, second.Value]));
                 Check(state.GetProperty("view").GetProperty("players")[0].GetProperty("hand").EnumerateArray().Select(c => c.GetProperty("definition").GetProperty("id").GetString()).SequenceEqual(expected.State.Players[0].Hand.Select(id => expected.State.Cards[id].DefinitionId)), "The hand is the one the three values deal.");
-                Check(new SealedTable(room.RoomCode, 0).Problem(state.GetProperty("seals").Deserialize<DeckSeal[]>(Protocol.Json), state.GetProperty("openings").Deserialize<CardOpening[]>(Protocol.Json), state.GetProperty("view")) is null, "Every card shown is proved.");
+                Check(new SealedTable(room.RoomCode, 0).Problem(state.GetProperty("seals").Deserialize<DeckSeal[]>(Wire.Json), state.GetProperty("openings").Deserialize<CardOpening[]>(Wire.Json), Wire.Node<MatchView>(state.GetProperty("view"))) is null, "Every card shown is proved.");
                 Check(!System.Text.RegularExpressions.Regex.IsMatch(first.HeardSoFar + second.HeardSoFar, @"card-\d{4}"), "The engine's own card numbers never leave the server.");
             }
         }
@@ -119,30 +119,16 @@ sealed class SealedPlayer(WebSocket socket, byte[] value, int game) : IDisposabl
     }
 
     public Task Reveal(byte[]? instead = null) => Send(new ClientReveal("reveal", game, instead ?? value));
-    public Task Command() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString(), 0, new WireGameCommand("pass")));
-    public Task Concede() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString(), 0, new WireGameCommand("concede")));
+    public Task Command() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString("N"), 0, new WireGameCommand("pass")));
+    public Task Concede() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString("N"), 0, new WireGameCommand("concede")));
     public async Task<string?> Error() => (await Read("error")).GetProperty("error").GetProperty("code").GetString();
-    public Task Send<T>(T message) => socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json), WebSocketMessageType.Text, true, CancellationToken.None);
+    public Task Send(object message) => Wire.Send(socket, message);
 
-    public async Task<JsonElement> Read(string type, Func<JsonElement, bool>? wanted = null)
+    public Task<JsonElement> Read(string type, Func<JsonElement, bool>? wanted = null) => Wire.Read(socket, type, message =>
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var buffer = new byte[16384];
-        while (true)
-        {
-            using var bytes = new MemoryStream();
-            ValueWebSocketReceiveResult part;
-            do
-            {
-                part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
-                if (part.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException($"The server closed instead of sending '{type}'.");
-                bytes.Write(buffer, 0, part.Count);
-            } while (!part.EndOfMessage);
-            heard.Append(Encoding.UTF8.GetString(bytes.ToArray()));
-            var message = JsonSerializer.Deserialize<JsonElement>(bytes.ToArray());
-            if (message.GetProperty("type").GetString() == type && (wanted is null || wanted(message))) return message;
-        }
-    }
+        heard.Append(message.GetRawText());
+        return wanted is null || wanted(message);
+    });
 
     public void Dispose() => socket.Dispose();
 }

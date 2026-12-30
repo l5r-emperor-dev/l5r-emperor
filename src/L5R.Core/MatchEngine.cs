@@ -13,8 +13,9 @@ public sealed partial class MatchEngine
     /// 4: PlayerView no longer carries DynastyDeckCount/FateDeckCount, and the look/search deck views no longer carry CardsRemaining (current deck sizes are hidden information, EE-STATE-014).
     /// 5: a sealed match begins with the shared deal (issue #1717, FairDeal): the hello carries a commitment, and deal and reveal messages come before the first state.
     /// 6: a room holds several games (issue #1759): each player's own deck is part of the deal, the commitment has its own message, and room messages carry names and rematch offers. A game names its versions when it asks for a seat (issue #1764).
+    /// 7: every message is in the compact form of OnlineCodec (issue #1718), and so are the answers over HTTP. Nothing is JSON, and no older game or server can take part.
     /// Raise it with every change to the messages; tests/L5R.Client.Transport.Tests/online-contract.txt records their shapes and fails until it is. See <see cref="OnlineVersion"/>.</summary>
-    public const int ProtocolVersion = 6;
+    public const int ProtocolVersion = 7;
     private MatchState _state;
     private readonly ulong _seed;
     private readonly string _scenario;

@@ -53,7 +53,7 @@ jobs:
         run: |
           docker run -d --name l5r-server -p 127.0.0.1:5210:8080 l5r-server:ci
           for _ in $(seq 1 30); do
-            if health="$(curl -fsS http://127.0.0.1:5210/health)"; then echo "$health"; case "$health" in *"\"commit\":\"$GITHUB_SHA\""*) ;; *) echo "/health does not name the commit"; exit 1 ;; esac; docker rm -f l5r-server; exit 0; fi
+            if curl -fsS -o /dev/null http://127.0.0.1:5210/health; then python3 tools/server-health.py http://127.0.0.1:5210 --commit "$GITHUB_SHA"; docker rm -f l5r-server; exit 0; fi
             sleep 2
           done
           docker logs l5r-server

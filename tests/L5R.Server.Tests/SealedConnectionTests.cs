@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Security.Authentication;
@@ -11,6 +10,8 @@ using L5R.Server;
 /// <summary>Issue #1729: the connection that is encrypted up to the referee's own process.</summary>
 static class SealedConnectionTests
 {
+    private const string Tapped = "Zyzzyva"; // a name is spelled out in a message, so a wiretap can look for it
+
     public static async Task PlaysUnreadably()
     {
         var storage = Path.Combine(Path.GetTempPath(), "l5r-server-tests-" + Guid.NewGuid().ToString("N"));
@@ -25,7 +26,7 @@ static class SealedConnectionTests
                 await using var wire = new Wiretap(server.Http.BaseAddress!.Port);
                 var opponent = SealedConnection.NewKey();
                 var other = await Reserve(server, SealedConnection.KeyId(opponent), seat.RoomCode);
-                using (var first = await SealedPlayer.Enter(wire.Port, seat, device, refereeId))
+                using (var first = await SealedPlayer.Enter(wire.Port, seat, device, refereeId, name: Tapped))
                 using (var second = await SealedPlayer.Enter(wire.Port, other, opponent, refereeId))
                 {
                     await Task.WhenAll(first.Deal(), second.Deal());
@@ -33,7 +34,7 @@ static class SealedConnectionTests
                 }
                 var seen = wire.Seen();
                 Check(seen.Contains("/sealed", StringComparison.Ordinal), "The wiretap sees the outer request.");
-                Check(!seen.Contains("\"state\"", StringComparison.Ordinal) && !seen.Contains("\"hand\"", StringComparison.Ordinal), "No part of the table is readable on the wire.");
+                Check(!seen.Contains(Tapped, StringComparison.Ordinal), "Nothing that was said is readable on the wire.");
 
                 // The same wiretap reads an unsealed seat, so the check above can fail.
                 var plain = await server.CreateAsync();
@@ -41,7 +42,7 @@ static class SealedConnectionTests
                 open.Options.SetRequestHeader("Authorization", "Bearer " + plain.SeatToken);
                 await open.ConnectAsync(new Uri($"ws://127.0.0.1:{wire.Port}/rooms/{plain.RoomCode}/play"), CancellationToken.None);
                 await FirstReply(open);
-                Check(wire.Seen().Contains("\"hand\"", StringComparison.Ordinal), "The wiretap can read an unsealed table.");
+                Check(wire.Seen().Contains(Tapped, StringComparison.Ordinal), "The wiretap can read an unsealed connection.");
             }
             await using (var restarted = await TestServer.StartAsync(storage))
             {
@@ -69,7 +70,7 @@ static class SealedConnectionTests
 
         // Under TLS 1.3 the player's end can finish before the referee has judged its key, so the refusal shows at the first reply at the latest.
         var stranger = false;
-        try { using var socket = await Connect(port, seat, SealedConnection.NewKey(), referee); stranger = (await FirstReply(socket)).Length == 0; }
+        try { using var socket = await Connect(port, seat, SealedConnection.NewKey(), referee); stranger = await FirstReply(socket) is null; }
         catch (Exception e) when (e is AuthenticationException or IOException or WebSocketException) { stranger = true; }
         Check(stranger, "A stolen token with another device's key receives nothing.");
 
@@ -86,14 +87,14 @@ static class SealedConnectionTests
         Check((await genuine.Read("deal")).ValueKind == JsonValueKind.Object, "The rightful device still plays after all the refusals.");
     }
 
-    internal static async Task<string> RefereeId(TestServer server) => (await server.Http.GetFromJsonAsync<JsonElement>("/health")).GetProperty("refereeId").GetString()!;
+    internal static async Task<string> RefereeId(TestServer server) => ServerReport.From(await server.Http.GetByteArrayAsync("/health"))!.RefereeId;
 
     internal static async Task<SeatReservation> Reserve(TestServer server, string deviceId, string? room = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, room is null ? "/rooms" : $"/rooms/{room}/join") { Headers = { { SealedConnection.DeviceHeader, deviceId } } };
         using var response = await server.Http.SendAsync(request);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<SeatReservation>(Protocol.Json))!;
+        return await Wire.Body<SeatReservation>(response);
     }
 
     internal static async Task<WebSocket> Connect(int port, SeatReservation seat, string device, string refereeId)
@@ -104,20 +105,11 @@ static class SealedConnectionTests
         return await SealedConnection.ConnectAsync(outer, device, [refereeId], CancellationToken.None);
     }
 
-    /// <summary>Says hello and returns the whole first message, or an empty text when the server closed instead.</summary>
-    private static async Task<string> FirstReply(WebSocket socket)
+    /// <summary>Says hello and returns the first message, or null when the server closed instead.</summary>
+    private static async Task<JsonElement?> FirstReply(WebSocket socket)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new ClientHello("hello", Protocol.Version, Protocol.ContentVersion), Protocol.Json).AsMemory(), WebSocketMessageType.Text, true, timeout.Token);
-        using var message = new MemoryStream();
-        var buffer = new byte[16384];
-        while (true)
-        {
-            var part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
-            if (part.MessageType == WebSocketMessageType.Close) return "";
-            message.Write(buffer, 0, part.Count);
-            if (part.EndOfMessage) return Encoding.UTF8.GetString(message.ToArray());
-        }
+        await Wire.Send(socket, new ClientHello("hello", Protocol.Version, Protocol.ContentVersion, PlayerName: Tapped));
+        return await Wire.Next(socket);
     }
 
     private static async Task<HttpStatusCode> UpgradeStatus(int port, SeatReservation seat, string path, bool proxied = false)

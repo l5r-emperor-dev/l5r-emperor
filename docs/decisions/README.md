@@ -159,3 +159,4 @@ interpretation this register's decision docs already settled.
 - [Assignment rules told in advance, obeyed by every bot (#1739)](2026-12-29-bot-assignment-rules.md) — Hunger, Star-Crossed Lovers and barred pairs travel with the option; Hunger never demands the impossible.
 
 - [Telling online versions apart](2026-12-30-online-versions.md) — what each version number means, when to raise it, and who is refused.
+- [The compact online format (#1718)](2026-12-30-compact-online-format.md) — one binary form for every message, no JSON, no older versions, and recorded sizes that a check holds messages to.

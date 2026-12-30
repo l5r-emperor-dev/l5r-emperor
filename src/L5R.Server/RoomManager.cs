@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using L5R.Core;
 
 namespace L5R.Server;
@@ -107,7 +106,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             var deal = deviceId is null ? null : new SharedDeal(FairDeal.NewSecret(), [null, null], [null, null], scenario == CustomPractice.Scenario ? [null, null] : null);
             var matchKey = deal is null ? RandomNumberGenerator.GetBytes(MatchEngine.MatchKeyBytes) : null;
             var engine = matchKey is null ? null : MatchEngine.CreateKeyedMatch(scenario, matchKey);
-            var record = new PersistedRoom(1, code, DateTimeOffset.UtcNow,
+            var record = new PersistedRoom(PersistedRoom.Format, code, DateTimeOffset.UtcNow,
                 [new SeatCredential(0, Hash(token), deviceId)], engine?.ExportReplay() ?? new ReplayRecord(Protocol.ContentVersion, scenario, 0, []), [], matchKey, deal);
             limits.CountSave();
             try { await store.SaveAsync(record, CancellationToken.None); }
@@ -360,15 +359,15 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             var version = room.Engine?.Version ?? 0;
             if (room.Connections.GetValueOrDefault(seat.PlayerId) != connection)
                 throw new RoomException("session_replaced", "This seat has reconnected in another session.", 409);
-            if (envelope.Type != "command" || !Guid.TryParseExact(envelope.CommandId, "D", out _)
+            if (envelope.Type != "command" || !Guid.TryParseExact(envelope.CommandId, "N", out _)
                 || envelope.Command is null || string.IsNullOrWhiteSpace(envelope.Command.Type))
             {
                 logger.LogDebug("Rejected command from player {PlayerId} in room {RoomCode}: invalid_command", seat.PlayerId, seat.RoomCode);
-                await RejectAsync(connection, envelope.CommandId, version, "invalid_command", "A command requires a UUID commandId and a command type.");
+                await RejectAsync(connection, envelope.CommandId, version, "invalid_command", "A command requires a commandId of 32 hexadecimal digits and a command type.");
                 return;
             }
 
-            var fingerprint = Hash(JsonSerializer.Serialize(new { envelope.ExpectedVersion, envelope.Command }, Protocol.Json));
+            var fingerprint = Hash(OnlineCodec.Pack(envelope with { CommandId = "" }));
             var previous = room.Record.Receipts.FirstOrDefault(r => r.PlayerId == seat.PlayerId && r.CommandId == envelope.CommandId);
             if (previous is not null)
             {
@@ -409,7 +408,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
                 var bound = envelope.Command.BindToSeat(seat.PlayerId, envelope.ExpectedVersion);
                 if (ExecuteFaultForTests?.Invoke(bound) is { } injected) throw injected;
                 // Issue #1717: players know cards by other numbers than the engine does.
-                if (trial.HasSeals) bound = JsonSerializer.Deserialize<GameCommand>(trial.NamesInside(JsonSerializer.Serialize(bound, Protocol.Json)), Protocol.Json)!;
+                if (trial.HasSeals) bound = OnlineMapper.Read<GameCommand>(trial.NamesInside(OnlineMapper.Write(bound)), strict: true);
                 result = trial.Execute(bound);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -450,24 +449,27 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     private static Task RejectAsync(ClientConnection connection, string commandId, long version, string code, string message)
         => connection.SendAsync(new CommandReply("commandResult", commandId, false, false, version, new ServerError(code, message)));
 
-    private static WrittenMessage CreateState(Room room, int playerId, ClientConnection connection)
+    private static WireNode CreateState(Room room, int playerId, ClientConnection connection)
+        => CreateState(room.Record, room.Engine!, [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], playerId, connection);
+
+    /// <summary>The table as one player may see it, as it crosses the wire. The traffic check (OnlineTraffic.cs) measures what this writes.</summary>
+    internal static WireNode CreateState(PersistedRoom record, MatchEngine engine, bool[] connected, int playerId, ClientConnection connection)
     {
-        var engine = room.Engine!;
         var view = engine.GetView(playerId);
         // Issue #1394 (E1): late in a long game the event log was most of every state message (377 KB of it per seat per command). A client that keeps the log is sent only
         // the events after the ones this connection already has; a new connection (a reconnect) gets the whole log once.
         var from = connection.EventDeltas && connection.EventsSent > 0 && connection.EventsSent <= view.Events.Length ? connection.EventsSent : 0;
         connection.EventsSent = view.Events.Length;
-        var message = new StateMessage("state", room.Record.RoomCode, playerId, view.Version, view with { Events = [.. view.Events[from..].Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] },
+        var message = new StateMessage("state", record.RoomCode, playerId, view.Version, view with { Events = [.. view.Events[from..].Select(e => e with { CardId = e.CardId is null ? null : engine.NamesOutside(e.CardId, e.Sequence), Message = engine.NamesOutside(e.Message, e.Sequence) })] },
             engine.QueryActions(playerId).Select(AvailableAction.FromCore).ToArray(),
-            [room.Connections.ContainsKey(0), room.Connections.ContainsKey(1)], EventsFrom: from, Game: room.Record.Game);
-        if (!engine.HasSeals) return new(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json));
-        // Issue #1717: the seals made since the last state, and the proof of every card shown for the first time. The view is read back as written, so no card in it is missed.
-        var code = FairDeal.MatchName(room.Record.RoomCode, room.Record.Game);
-        var shown = JsonSerializer.Deserialize<JsonElement>(engine.NamesOutside(JsonSerializer.Serialize(message.View with { Events = [] }, Protocol.Json)));
+            connected, EventsFrom: from, Game: record.Game);
+        if (!engine.HasSeals) return OnlineMapper.Write(message);
+        // Issue #1717: the seals made since the last state, and the proof of every card shown for the first time. They are found in the view as it is sent, so no card in it is missed.
+        var code = FairDeal.MatchName(record.RoomCode, record.Game);
+        var shown = engine.NamesOutside(OnlineMapper.Write(message with { View = message.View with { Events = [] } })["view"]!);
         var seals = engine.SealsFrom(code, connection.SealsSent); connection.SealsSent += seals.Length;
         var openings = DeckSealing.ShownCards(shown).Select(c => c.Id).Distinct(StringComparer.Ordinal).Where(connection.CardsProved.Add).Select(id => engine.OpeningOf(code, id, playerId)).OfType<CardOpening>().ToArray();
-        return new(System.Text.Encoding.UTF8.GetBytes(engine.NamesOutside(JsonSerializer.Serialize(message with { Seals = seals, Openings = openings }, Protocol.Json))));
+        return engine.NamesOutside(OnlineMapper.Write(message with { Seals = seals, Openings = openings }));
     }
 
     // Issue #1394 (V4): one seat's state failing to build no longer stops the other seat's, and is answered with an error instead of escaping after a command was committed.
@@ -502,7 +504,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
                     }
                 }
                 catch (IOException ex) { throw Unavailable(ex, code); }
-                catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException) { unusable[code] = true; logger.LogError(ex, "Room {RoomCode} could not be read", code); }
+                catch (Exception ex) when (ex is InvalidDataException or NotSupportedException) { unusable[code] = true; logger.LogError(ex, "Room {RoomCode} could not be read", code); }
                 finally { creationGate.Release(); }
             }
         }
@@ -535,7 +537,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             if (nextGame) { StartGameLocked(room); await BroadcastLockedAsync(room); await TellRoomLockedAsync(room); } // the rematch had started after all
         }
         catch (RoomLostException) { throw LetGo(room); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException) { throw Unavailable(ex, code); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException) { throw Unavailable(ex, code); }
     }
 
     private RoomException Unavailable(Exception exception, string code)
@@ -559,6 +561,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
 
     private static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    private static string Hash(byte[] value) => Convert.ToHexString(SHA256.HashData(value));
 
     public sealed record AuthorizedSeat(string RoomCode, int PlayerId, string? DeviceId = null);
 

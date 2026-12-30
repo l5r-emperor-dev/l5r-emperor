@@ -34,37 +34,39 @@ internal static class VersionTests
         var command = new GameCommand("useAbility", 1, view.Version, CardId: "a", TargetId: "b", AbilityId: "x");
         var option = new ActionOption("useAbility", "Move", true, null, command, "a", ["b"], MoveTo: MoveSpec.Home, ChoiceLabel: "Copy it", Default: true, NewTarget: true,
             Focus: new("Select your moving Personality", "moving", "Personality", [new("b", true, command)]), ControlRefusals: new() { ["b"] = "Loyal" }, Assignment: new(["a"], [new("a", [2], ["b"])]));
-        var json = JsonSerializer.Serialize(AvailableAction.FromCore(option), Protocol.Json);
+        var json = Wire.Text(AvailableAction.FromCore(option));
         Check(!json.Contains("playerId", StringComparison.Ordinal) && !json.Contains("expectedVersion", StringComparison.Ordinal), "A command on the wire names no player and no version.");
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var arrived = MatchSession.Bind([JsonSerializer.Deserialize<ActionOption>(json, web)!], view)[0];
+        var arrived = MatchSession.Bind([Wire.Cross<AvailableAction, ActionOption>(AvailableAction.FromCore(option))], view)[0];
         Check(JsonSerializer.Serialize(arrived, web) == JsonSerializer.Serialize(option, web), "The table has the option exactly as Practice does.");
     }
 
     public static Task CreateAndJoin() => Serve(new(Now + 1, Now, MatchEngine.ContentVersion), async (url, storage) =>
     {
-        int Rooms() => Directory.EnumerateFiles(storage, "*.room.json").Count();
+        int Rooms() => Directory.EnumerateFiles(storage, "*.room").Count();
         MatchSession Game(int version, List<string> heard)
         {
             var game = new MatchSession { Version = (version, MatchEngine.ContentVersion) };
             game.SeatCreated += (_, _) => heard.Add("seat"); game.UpdateAvailable += () => heard.Add("update"); game.VersionRefused += () => heard.Add("refused");
             return game;
         }
+        // Whatever a game asks, /health seems to fit it, so it is the server that refuses.
+        Func<ServerReport, ServerReport>? hideFrom = said => said with { Protocol = 99, OldestProtocol = 1 };
         List<string> hostHeard = [], guestHeard = [], heard = [];
         using var old = Game(Now - 1, heard); using var ahead = Game(Now + 2, heard);
         foreach (var checkedFirst in new[] { true, false })
         {
             // The second time /health hides the difference, so it is the server that refuses.
-            MatchSession.HealthForTests = checkedFirst ? null : said => said.Replace("protocolVersion", "hidden", StringComparison.Ordinal);
+            MatchSession.HealthForTests = checkedFirst ? null : hideFrom;
             Check(await Refused(() => old.CreateOrJoin(url, null)) == VersionFit.GameTooOld && old.VersionProblem == VersionFit.GameTooOld, "A game that is too old is told to update.");
             Check(await Refused(() => ahead.CreateOrJoin(url, null)) == VersionFit.ServerTooOld && ahead.VersionProblem == VersionFit.ServerTooOld, "A newer game is told that the server is behind.");
         }
-        Check(Rooms() == 0 && heard.All(h => h == "refused") && heard.Count == 4 && !old.Online, "Nobody took a seat and no room was opened.");
+        Check(Rooms() == 0 && !heard.Contains("seat") && heard.Count(h => h == "refused") == 4 && !old.Online, "Nobody took a seat and no room was opened.");
         MatchSession.HealthForTests = null;
 
         using var host = Game(Now, hostHeard); using var guest = Game(Now, guestHeard);
         await host.CreateOrJoin(url, null); var code = host.Seat!.RoomCode;
-        foreach (var hide in new Func<string, string>?[] { null, said => said.Replace("protocolVersion", "hidden", StringComparison.Ordinal) })
+        foreach (var hide in new[] { null, hideFrom })
         {
             MatchSession.HealthForTests = hide;
             Check(await Refused(() => old.CreateOrJoin(url, code)) == VersionFit.GameTooOld, "The old game cannot join either.");
@@ -77,14 +79,13 @@ internal static class VersionTests
 
     public static async Task OlderServers()
     {
-        var posts = 0; var health = "";
+        var posts = 0; var health = Array.Empty<byte>();
         var builder = WebApplication.CreateSlimBuilder(); builder.WebHost.UseUrls("http://127.0.0.1:0"); builder.Logging.ClearProviders();
         await using var fake = builder.Build();
-        fake.Map("/health", () => Results.Text(health, "application/json"));
+        fake.Map("/health", () => Results.Bytes(health));
         fake.Map("/rooms", () => { posts++; return Results.StatusCode(418); });
         await fake.StartAsync(); var url = fake.Urls.Single();
-        // What the server on the internet answered before this change.
-        string Says(int version, string content) => JsonSerializer.Serialize(new { status = "ok", protocolVersion = version, contentVersion = content, refereeId = SealedConnection.KeyId(SealedConnection.NewKey()) });
+        byte[] Says(int version, string content) => new ServerReport(version, version, content, SealedConnection.KeyId(SealedConnection.NewKey())).ToBytes();
         using var game = new MatchSession();
         foreach (var (version, content, expected) in new[] { (Now - 1, MatchEngine.ContentVersion, VersionFit.ServerTooOld), (Now + 1, MatchEngine.ContentVersion, VersionFit.GameTooOld), (Now, "other", VersionFit.Different) })
         {

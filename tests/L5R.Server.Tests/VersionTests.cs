@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 using L5R.Core;
 using L5R.Server;
 
@@ -20,9 +18,9 @@ internal static class VersionTests
         if (protocol is not null) request.Headers.Add(OnlineVersion.ProtocolHeader, protocol.ToString());
         if (content is not null) request.Headers.Add(OnlineVersion.ContentHeader, content);
         using var response = await http.SendAsync(request);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return response.IsSuccessStatusCode ? ((int)response.StatusCode, null, null)
-            : ((int)response.StatusCode, body.GetProperty("error").GetProperty("code").GetString(), body.GetProperty("error").GetProperty("message").GetString());
+        if (response.IsSuccessStatusCode) return ((int)response.StatusCode, null, null);
+        var error = (await Wire.Body<ErrorMessage>(response)).Error;
+        return ((int)response.StatusCode, error.Code, error.Message);
     }
 
     public static async Task Seats()
@@ -42,7 +40,7 @@ internal static class VersionTests
                 Check((answer.Status, answer.Code) == (game.Status, game.Code), $"Version {game.Protocol} with {game.Content}: {answer}, expected {game.Status} {game.Code}.");
                 Check(answer.Message == OnlineVersion.Message(OnlineVersion.FromCode(game.Code)!.Value), "The answer is written for the player.");
             }
-            Check(!Directory.EnumerateFiles(storage, "*.room.json").Any(), "A refused game opens no room.");
+            Check(!Directory.EnumerateFiles(storage, "*.room").Any(), "A refused game opens no room.");
 
             var host = await server.CreateAsync();
             foreach (var game in refused) Check((await Ask(server, $"/rooms/{host.RoomCode}/join", game.Protocol, game.Content)).Code == game.Code, "The same game is refused when it joins.");
@@ -57,10 +55,15 @@ internal static class VersionTests
     public static async Task Health()
     {
         await using var server = await TestServer.StartAsync();
-        var health = await server.Http.GetFromJsonAsync<JsonElement>("/health");
-        Check(health.GetProperty("protocolVersion").GetInt32() == Now && health.GetProperty("oldestProtocolVersion").GetInt32() == OnlineVersion.OldestAccepted && health.GetProperty("contentVersion").GetString() == Protocol.ContentVersion, "The versions are there.");
-        Check(health.GetProperty("commit").GetString() == BuildInfo.Current.Commit && health.TryGetProperty("localChanges", out _) && health.TryGetProperty("buildDate", out _), "So is the build.");
-        Check(health.EnumerateObject().Select(p => p.Name).Order().SequenceEqual(["buildDate", "commit", "contentVersion", "localChanges", "oldestProtocolVersion", "protocolVersion", "refereeId", "status"]), "And nothing else.");
+        var said = await server.Http.GetByteArrayAsync("/health"); var health = ServerReport.From(said)!;
+        Check(health.Protocol == Now && health.OldestProtocol == OnlineVersion.OldestAccepted && health.Content == Protocol.ContentVersion, "The versions are there.");
+        Check((health.Commit, health.LocalChanges, health.Date) == (BuildInfo.Current.Commit, BuildInfo.Current.LocalChanges, BuildInfo.Current.Date), "So is the build.");
+        Check(said.Length == 70 + Protocol.ContentVersion.Length, "And nothing else.");
+        // Games already installed read this layout, so these bytes may never change.
+        var report = new ServerReport(7, 6, "content", new string('a', 64), new string('b', 40), true, new DateOnly(2026, 12, 30));
+        Check(Convert.ToHexStringLower(report.ToBytes()) == "4c3552010000000700000006" + new string('a', 64) + new string('b', 40) + "02000b4a8b07" + "636f6e74656e74", "The layout of /health is fixed: " + Convert.ToHexStringLower(report.ToBytes()));
+        Check(ServerReport.From([.. report.ToBytes(), 1, 2, 3]) == report && ServerReport.From(report.ToBytes().AsSpan(..^1)) is null && ServerReport.From("{\"status\":\"ok\"}"u8) is null, "Later additions are ignored, and anything else is no report.");
+        var unknown = report with { Commit = null, LocalChanges = null, Date = null }; Check(ServerReport.From(unknown.ToBytes()) == unknown, "What the build could not tell reads as unknown.");
         Check(OnlineVersion.OldestAccepted <= Now, "The oldest accepted version is not newer than the current one.");
     }
 }

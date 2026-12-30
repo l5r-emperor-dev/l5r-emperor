@@ -10,7 +10,10 @@ public enum VersionFit { Same, OlderButAccepted, GameTooOld, ServerTooOld, Diffe
 public static class OnlineVersion
 {
     /// <summary>The oldest online version this build's server lets play.</summary>
-    public const int OldestAccepted = 6;
+    public const int OldestAccepted = 7;
+
+    /// <summary>The first online version in the compact form (issue #1718). A hello, and any answer before one, uses only the words that version knew.</summary>
+    public const int FirstCompact = 7;
 
     /// <summary>What a game says about itself when it asks for a seat. Headers, because a server refuses a message with a field it does not know.</summary>
     public const string ProtocolHeader = "X-L5R-Protocol", ContentHeader = "X-L5R-Content";

@@ -1,0 +1,782 @@
+# Words of the compact online messages (issue #1718, OnlineWords.cs), one between bars on each line. Only ever add at the end.
+# version 7: 780 words f1e29b7d82e03036
+|card-|
+| · |
+|card|
+|action|
+| cost |
+|pass|
+| Gold|
+| province |
+|Lion|
+|province|
+|Phase: |
+|passed|
+|useAbility|
+|Bow this card|
+| − |
+|Pass |
+| + |
+|Crane|
+| (Clan allegiance)|
+| (Clan discount)|
+|Buy |
+|you|
+|Dragon|
+|attack|
+|Mantis|
+|phaseChanged|
+|wait|
+|purchase|
+|Waiting for |
+|The other player has the action opportunity.|
+| in|
+|Unicorn|
+|your opponent|
+| the |
+|discardProvince|
+|tle|
+| a |
+|Phoenix|
+|Action|
+| refilled|
+| timing is unavailable now.|
+| face down.|
+|tles|
+| for |
+|) · Bow the Courtier · |
+| revealed |
+| — |
+|Spider|
+| excess was lost.|
+|, producing |
+| paid |
+|hidden-p|
+|abilityUsed|
+|created-|
+|Pass|
+|Choose another player with an unbowed Personality in play.|
+| assigned |
+|payment|
+| this |
+|Province|
+|equip|
+| into play|
+| Honor|
+|You must control the Imperial Favor to discard it.|
+| brought |
+|and|
+|battlefield|
+|None|
+|Equip |
+|Abilities on bowed cards cannot be used.|
+|straightened|
+| Infantry |
+|bow-courtier|
+|battle|
+|bow-source|
+|turn|
+|This ability has already been used within its limit.|
+|No legal target or performer.|
+|Crab|
+|endDynasty|
+|Attack|
+|Declaration|
+| and |
+| or |
+|player|
+|proclaim|
+|Proclaim|
+| at the current battlefield.|
+|units|
+|Bow|
+|all battles|
+| drew a Fate |
+| is |
+|Effect|
+|Choose a performing |
+|ability|
+|This |
+| to |
+|target|
+|Cavalry|
+| bowed.|
+|You|
+|Clan discount|
+|source|
+|Clan allegiance|
+|: attacking Force |
+|, defending Force |
+|tle at|
+| at|
+|discount + allegiance|
+|declareAttack|
+|first|
+|full cost|
+|: defender acts first.|
+| a Favor token instead|
+|resolved|
+| ability is only available on your first turn.|
+| from|
+| the Imperial Favor|
+|select|
+|: +|
+|token|
+| window opened.|
+|honorChanged|
+|AttackDeclaration.|
+|DeclareOrDecline|
+| turn: eligible |
+|Straighten.|
+|Events.|
+| to|
+|tleSelection.|
+|battleStarted|
+|Choose|
+|Dynasty.|
+|End.|
+|favor-token|
+|has|
+|straighten|
+|Fight at|
+|Assign|
+|Force|
+| is placed in the resolution area.|
+|Insufficient unbowed|
+| production.|
+|Courtier|
+|After|
+|No |
+|Personality|
+|bow|
+| must |
+|deck|
+| performing |
+|Decline|
+| was left to take; the window closed.|
+|Engage|
+| may |
+|battleResolved|
+|current|
+| opportunity|
+|(s).|
+|already bowed, so it cannot be bowed to pay this cost|
+|The ability's source is not in the required zone.|
+|The |
+|Lobby requires strictly higher Family Honor than |
+|Player|
+|End Dynasty Phase|
+| attached to |
+| has no Cavalry units to assign.|
+|cavalrySkipped|
+| Fate deck|
+|Defend|
+|move|
+|After entry|
+| him|
+|unit|
+| declined to attack; the Attack Phase ends.|
+|That card does not meet this ability's target or performer requirements.|
+| enemy |
+|Target or performer must be|
+|focus|
+|other|
+|You need a unit|
+| of |
+|kind|
+|granted|
+|Default|
+|choose|
+|cost|
+|label|
+|strength|
+|sequence|
+|Declare an |
+|Decline to |
+|bowed|
+|assignDefense|
+|favor|
+|before|
+|defender|
+|imperial-favor|
+|gain|
+|not |
+|Destroy|
+| home|
+| with |
+|pending|
+|created|
+| will |
+| was destroyed.|
+|entry|
+|Honor|
+| gain|
+|unitAssigned|
+|Assign no|
+|performer|
+|Fight|
+|events|
+|DefenderAssigns|
+|amount|
+| and its attachments were destroyed.|
+|No Personality meets the attachment requirements.|
+| exists at each of |
+|DefenseAssignment.|
+|InfantryManeuvers|
+| declared an |
+|response|
+|Infantry|
+|Declare|
+| in every remaining battle.|
+|Before|
+| entered play.|
+|Target|
+| their|
+|. Each may be used once.|
+| move|
+|additional|
+|attachment|
+|Fixed by|
+|unitDestroyed|
+|control|
+|honor|
+|are optional; a trait that does not say "may" must|
+| gained|
+|emperor-lion-crane-|
+|contentVersion|
+|next |
+| own |
+|close round|
+|Full cost|
+|error|
+|: Player |
+|Declines this opportunity and gives the other player a response opportunity.|
+| has already performed a Tactical |
+|focused|
+|permanent|
+|destroy|
+|Bow Kamina|
+| play|
+|resolution|
+| that |
+| (controlled Personalities)|
+|scenario|
+|winnerId|
+|This attachment's own wielder must be|
+|Your opponent |
+|follow|
+|pendingOpponentPayment|
+|pendingHarshChoices|
+|custom-practice-v|
+|priorityPlayerId|
+|pendingEitherOr|
+|activePlayerId|
+|clanAllegiance|
+|victoryReason|
+|favorPlayerId|
+|pendingSearch|
+|pendingChoice|
+|clanDiscount|
+|limitations|
+|pendingDuel|
+|pendingCopy|
+|pendingLook|
+|shownCards|
+|phaseOrder|
+|lastDuel|
+|viewerId|
+|version|
+|loses |
+| window closed.|
+| already |
+|definition|
+|The overlaying Personality must have a higher Experience Level.|
+|Experience |
+|Overlay |
+|produced|
+|overlay|
+| over |
+|'s unit moved home.|
+|unitMovedHome|
+|negated|
+|opposing|
+|assigned-this-|
+|Replace |
+| (min |
+|strike|
+|Declines this opportunity. Any remaining responses happen before play continues.|
+| resolution: you may use a |
+|eventChoice|
+| may take an additional|
+|lookArrange|
+|without|
+|modifiers|
+|concede|
+|Ranged |
+| Reconnaissance|
+|attached|
+| to its resolution may now be taken.|
+|The triggering |
+|Personalities|
+|pending |
+|perform.|
+|Closes this response round and continues play, including any remaining choices|
+|duration|
+|Military victory|
+|arrangeTopCards|
+|destroyed|
+|Destroy it|
+|continues|
+|up-front|
+|removedFromGame|
+|assignments|
+|Straighten|
+|goldAmount|
+| is already bowed, so he cannot be bowed to pay|
+| any remaining choices.|
+|Naval Invasion|
+| opposed |
+| searches|
+|Honor Requirement|
+|, arrange them, then confirm.|
+|End Phase begins|
+|effectChoice|
+| victory).|
+|unbowed Nonhuman Spirit Personalities|
+| if none qualifies.|
+|actingPlayerId|
+| has priority.|
+|rest back on top|
+| finished looking at their|
+|topCardsArranged|
+|topCardsLooked|
+|Custom Practice: validated deck construction|
+|. Not historical tournament certification.|
+|activeBeforeResolutionSourceId|
+|beforeResolutionSourceIds|
+|removedPrintedKeywords|
+|plansWithinPlansArmed|
+|darkExperimentsMarked|
+|conflictingSourceIds|
+|dishonorLossPending|
+|holdsNoDynastyCards|
+|winsWhenTurnBegins|
+|copyOfDefinitionId|
+|destructionBarred|
+|dynastyDeckCount|
+|dynastyDeckStart|
+|fortificationIds|
+|decisionPlayerId|
+|protocolVersion|
+|spentAbilityIds|
+|alternativeCost|
+|copyConditions|
+|fateDeckStart|
+|matchFinished|
+|Current Bonus|
+|ringByOwnText|
+|fateDeckCount|
+|parentContext|
+|decisionLabel|
+|dishonorable|
+|goldProduced|
+|copyOfCardId|
+|restrictions|
+|tacticalUses|
+|liveKeywords|
+|dynastySlots|
+|declineLabel|
+|implemented |
+|engageClaims|
+|searchSelect|
+|underHostId|
+|realOwnerId|
+|, whom he copies it|
+|This Ring's recruitment condition has not been granted at|
+| entering play was negated.|
+|honorLossNegated|
+|Performing Tactician +|
+| its effects resolve.|
+| resolves: either |
+|delayedDrawQueued|
+|celestial-sword-crane-|
+|deal-|
+|deal|
+|state|
+|room|
+|commandResult|
+|command|
+|hello|
+|commit|
+|reveal|
+|rematch|
+|leave|
+|same|
+|newDeck|
+|decline|
+|emperor-lion-crane-0.5.0|
+|abilities|
+|abilityId|
+|abilityIds|
+|abilityLabel|
+|abilityUses|
+|accepted|
+|actionKeyword|
+|actionLabel|
+|actionLocked|
+|actionPhaseTurnPlayerId|
+|actions|
+|affected|
+|affectedCardId|
+|affectedCardIds|
+|affectedName|
+|after|
+|amount2|
+|amount3|
+|announced|
+|army|
+|artworkKey|
+|assignment|
+|attachExcludesKeyword|
+|attachGrantsEliteEffect|
+|attachGrantsEliteEffectWhileWielderHas|
+|attachGrantsKeyword|
+|attachRequiresKeyword|
+|attachRequiresName|
+|attachedTo|
+|attachments|
+|attackDefenseAmount|
+|attackDefenseKind|
+|attackDefenseScope|
+|attackerForce|
+|attackerId|
+|attackerPlayerId|
+|attackerUnits|
+|bars|
+|base|
+|baseAbilityOnly|
+|basis|
+|battleActions|
+|battleStep|
+|battlefieldProvince|
+|battlefields|
+|beats|
+|beforeResolutionEffects|
+|botLevel|
+|brief|
+|byPlayer|
+|canPass|
+|canReorder|
+|cap|
+|cardId|
+|cardIds|
+|cardName|
+|cardType|
+|cards|
+|cardsDrawn|
+|catalogue|
+|celestials|
+|challenge|
+|challenged|
+|challengedId|
+|challengedPlayerId|
+|challengedStat|
+|challengedTotal|
+|challenger|
+|challengerId|
+|challengerPlayerId|
+|challengerStat|
+|challengerTotal|
+|chi|
+|choice|
+|choiceId|
+|choiceLabel|
+|choices|
+|chosen|
+|clan|
+|clans|
+|code|
+|commandId|
+|commands|
+|commitment|
+|commitments|
+|complete|
+|condition|
+|connected|
+|consecutivePasses|
+|consequences|
+|context|
+|controlRefusals|
+|copiedFrom|
+|copiedFromName|
+|costOption|
+|count|
+|createdAt|
+|createdCard|
+|createdCopy|
+|createdOnly|
+|criteria|
+|currentBattleProvince|
+|currentValues|
+|customDecks|
+|deadCount|
+|deciderPlayerId|
+|decisionCandidateIds|
+|deckChoices|
+|deckCommitments|
+|deckCopyLimit|
+|deckOwnerId|
+|deckPosition|
+|deckSalt|
+|decks|
+|declineConsequence|
+|declinedBy|
+|declines|
+|default|
+|defenderForce|
+|defenderId|
+|defenderUnits|
+|definitionId|
+|depth|
+|destroysByGold|
+|destroysTargets|
+|detail|
+|deviceId|
+|differentTitles|
+|discard|
+|discards|
+|disposition|
+|dispositions|
+|done|
+|duelId|
+|duplicate|
+|dynastyActionTaken|
+|effect|
+|effectOrder|
+|eligible|
+|enabled|
+|endsMatch|
+|entries|
+|entryHonorLoss|
+|eventDeltas|
+|eventSequence|
+|eventsFrom|
+|eventsInPlay|
+|excess|
+|expectedVersion|
+|faceUp|
+|finalDigest|
+|firstActionLimit|
+|firstActionPerformerId|
+|firstActionPlayerId|
+|firstActionReason|
+|firstActionResolved|
+|firstAmount|
+|fixedMoverIds|
+|focusCount|
+|focusSlots|
+|focusedBy|
+|force|
+|fromDiscard|
+|game|
+|gold|
+|goldCost|
+|goldProduction|
+|grantedAbilities|
+|grantedEffects|
+|grantedKeywords|
+|grantsDiscardPileFocus|
+|grantsIaijutsuBonus|
+|hand|
+|handCount|
+|handLimit|
+|handSights|
+|heldActions|
+|hisStrategies|
+|home|
+|honorRequirement|
+|honorRequirementWaiverClan|
+|id|
+|idleBattlePasses|
+|index|
+|isCopy|
+|isNested|
+|key|
+|keyword|
+|keywords|
+|left|
+|legal|
+|legality|
+|lines|
+|loserIds|
+|lossTerms|
+|maneuver|
+|matchKey|
+|max|
+|maxAmount|
+|maxSelect|
+|maxStrength|
+|maxTotal|
+|maximum|
+|mayDecline|
+|mayNotAttack|
+|message|
+|min|
+|minAmount|
+|minSelect|
+|moveTo|
+|movement|
+|mustPass|
+|name|
+|names|
+|narrowedBy|
+|narrowedCandidates|
+|newTarget|
+|noTarget|
+|notPrimary|
+|notWith|
+|number|
+|offers|
+|openings|
+|opponentDeck|
+|optionLabels|
+|optional|
+|options|
+|order|
+|ordered|
+|outcomes|
+|ownDeck|
+|owner|
+|ownerId|
+|path|
+|payloadHash|
+|paymentDiscards|
+|payments|
+|paymentsByAmount|
+|pendingAttack|
+|pendingProvinceOrder|
+|performerId|
+|personalHonor|
+|phase|
+|place|
+|placeKeys|
+|playerId|
+|playerIds|
+|playerName|
+|players|
+|playersConnected|
+|position|
+|positionPath|
+|positionSalt|
+|practice|
+|proclaimEligible|
+|proclaimGainsNothing|
+|proclaimUsedThisTurn|
+|prompt|
+|protective|
+|provinceChoices|
+|provinceFalls|
+|provinceIndex|
+|provinceOwner|
+|provinceSights|
+|provinceStrength|
+|provinces|
+|provincesAfter|
+|provincesBefore|
+|quote|
+|reactionOrder|
+|reactionPresentation|
+|reason|
+|receipts|
+|receiverId|
+|receiverName|
+|refereeCommitment|
+|refusable|
+|refusalTerms|
+|region|
+|remainder|
+|remainingSteps|
+|replay|
+|requested|
+|required|
+|resolutionArea|
+|resolutionReason|
+|resolutionVersion|
+|result|
+|returnPhase|
+|returnPriority|
+|reveals|
+|role|
+|roomCode|
+|rules|
+|rulesRevision|
+|salt|
+|scenarioOnly|
+|scopeAbilityIds|
+|scopeCardIds|
+|seal|
+|seals|
+|seatToken|
+|seats|
+|secret|
+|seed|
+|segment|
+|selected|
+|selections|
+|shownByPlayerId|
+|slot|
+|slots|
+|sourceCardId|
+|sourceDefinitionId|
+|sourceId|
+|sourceIds|
+|sourceLabel|
+|sourceName|
+|sources|
+|spent|
+|stage|
+|startingHonor|
+|stat|
+|stat2|
+|stat3|
+|status|
+|step|
+|storageVersion|
+|straightenBlocked|
+|strengthModifier|
+|strengthNotes|
+|stronghold|
+|struck|
+|subjectId|
+|suppressedTurn|
+|targetGold|
+|targetId|
+|targetIds|
+|targetMoves|
+|targetPlayerId|
+|targets|
+|text|
+|timing|
+|title|
+|tokenHash|
+|tokens|
+|total|
+|turnNumber|
+|turnPlayerId|
+|turnsTaken|
+|underneath|
+|unitForce|
+|unitNumber|
+|unresolvedBattlefields|
+|used|
+|usesPerTurn|
+|usesRemaining|
+|value|
+|values|
+|view|
+|viewerDecides|
+|weights|
+|window|
+|yourDeck|
+|zone|
+|type|

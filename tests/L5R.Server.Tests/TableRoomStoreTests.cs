@@ -47,7 +47,7 @@ static class TableRoomStoreTests
         TableRoomStore first = new(table), second = new(table);
         await first.LoadAllAsync();
         var engine = MatchEngine.CreatePublishedMatch(1731);
-        var room = new PersistedRoom(1, "ABCDEFGH", DateTimeOffset.UtcNow, [new SeatCredential(0, new string('A', 64), "device")], engine.ExportReplay(), []);
+        var room = new PersistedRoom(PersistedRoom.Format, "ABCDEFGH", DateTimeOffset.UtcNow, [new SeatCredential(0, new string('A', 64), "device")], engine.ExportReplay(), []);
         await first.SaveAsync(room);
         room = room with { Seats = [.. room.Seats, new SeatCredential(1, new string('B', 64))] };
         await first.SaveAsync(room);
@@ -177,11 +177,11 @@ static class TableRoomStoreTests
             for (actor = 0; actor < 2; actor++)
                 foreach (var option in tables[actor].GetProperty("actions").EnumerateArray())
                     if (option.GetProperty("enabled").GetBoolean() && option.GetProperty("command").ValueKind == JsonValueKind.Object && option.GetProperty("type").GetString() != "concede")
-                        return new("command", Guid.NewGuid().ToString(), Sequence, option.GetProperty("command").Deserialize<WireGameCommand>(Protocol.Json)!);
+                        return new("command", Guid.NewGuid().ToString("N"), Sequence, option.GetProperty("command").Deserialize<WireGameCommand>(Wire.Json)!);
             throw new InvalidOperationException("Neither player has a plain move.");
         }
 
-        public Task Send(CommandEnvelope move) => sockets[actor].SendAsync(JsonSerializer.SerializeToUtf8Bytes(move, Protocol.Json), WebSocketMessageType.Text, true, CancellationToken.None);
+        public Task Send(CommandEnvelope move) => Wire.Send(sockets[actor], move);
         public Task<JsonElement> Result() => Read(sockets[actor], "commandResult");
         public async Task<bool> Closed() => await TableRoomStoreTests.Closed(sockets[0]) && await TableRoomStoreTests.Closed(sockets[1]);
         public void Dispose() { foreach (var socket in sockets) socket.Dispose(); }
@@ -193,7 +193,7 @@ static class TableRoomStoreTests
         {
             if (engine.QueryActions(player).FirstOrDefault(a => a is { Enabled: true, Command: not null } && a.Type != "concede") is not { Command: { } option } action) continue;
             if (!engine.Execute(option with { PlayerId = player, ExpectedVersion = engine.Version }).Accepted) continue;
-            return room with { Replay = engine.ExportReplay(), Receipts = [.. room.Receipts, new CommandReceipt(player, Guid.NewGuid().ToString(), action.Type, engine.Version)] };
+            return room with { Replay = engine.ExportReplay(), Receipts = [.. room.Receipts, new CommandReceipt(player, Guid.NewGuid().ToString("N"), action.Type, engine.Version)] };
         }
         throw new InvalidOperationException("No simple move is available.");
     }
@@ -201,36 +201,15 @@ static class TableRoomStoreTests
     private static long Sequence(JsonElement state) => state.GetProperty("sequence").GetInt64();
     private static string? Error(JsonElement reply) => reply.GetProperty("error") is { ValueKind: JsonValueKind.Object } error ? error.GetProperty("code").GetString() : null;
 
-    private static async Task<JsonElement> Read(ClientWebSocket socket, string type)
-    {
-        while (true)
-        {
-            var message = await Next(socket) ?? throw new InvalidOperationException($"The server closed instead of sending '{type}'.");
-            if (message.GetProperty("type").GetString() == type) return message;
-        }
-    }
+    private static Task<JsonElement> Read(ClientWebSocket socket, string type) => Wire.Read(socket, type);
 
     private static async Task<bool> Closed(ClientWebSocket socket)
     {
-        try { while (await Next(socket) is not null) { } return true; }
+        try { while (await Wire.Next(socket) is not null) { } return true; }
         catch (WebSocketException) { return true; }
     }
 
-    private static async Task<JsonElement?> Next(ClientWebSocket socket)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var message = new MemoryStream();
-        var buffer = new byte[16384];
-        while (true)
-        {
-            var part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
-            if (part.MessageType == WebSocketMessageType.Close) return null;
-            message.Write(buffer, 0, part.Count);
-            if (part.EndOfMessage) return JsonSerializer.Deserialize<JsonElement>(message.ToArray());
-        }
-    }
-
-    private static bool Same(PersistedRoom? actual, PersistedRoom expected) => JsonSerializer.Serialize(actual, Protocol.Json) == JsonSerializer.Serialize(expected, Protocol.Json);
+    private static bool Same(PersistedRoom? actual, PersistedRoom expected) => JsonSerializer.Serialize(actual, Wire.Json) == JsonSerializer.Serialize(expected, Wire.Json);
     private static async Task<int> Rows(TableClient table) { var count = 0; await foreach (var _ in table.QueryAsync<TableEntity>((string?)null)) count++; return count; }
     private static async Task<bool> Throws<T>(Func<Task> work) where T : Exception { try { await work(); return false; } catch (T) { return true; } }
     private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

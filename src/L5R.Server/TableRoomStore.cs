@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Text.Json;
 using Azure;
 using Azure.Data.Tables;
 using L5R.Core;
@@ -34,13 +33,13 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
         var commands = room.Replay.Commands;
         var added = commands.Length - (mark?.Game == room.Game ? mark.Moves : 0);
         if (added < 0 || added >= MaximumBatch || room.Receipts.Length < added) throw new InvalidOperationException($"Room {code} does not follow what was last saved.");
-        var next = new Mark(default, commands.Length, JsonSerializer.SerializeToUtf8Bytes(room with { Replay = room.Replay with { Commands = [] }, Receipts = [] }, Protocol.Json), DateTimeOffset.UtcNow, room.Game);
+        var next = new Mark(default, commands.Length, OnlineCodec.Pack(room with { Replay = room.Replay with { Commands = [] }, Receipts = [] }), DateTimeOffset.UtcNow, room.Game);
         var head = HeadRow(code, next, "");
         var actions = new List<TableTransactionAction> { mark is null ? new(TableTransactionActionType.Add, head) : new(TableTransactionActionType.UpdateReplace, head, mark.ETag) };
         for (var i = 0; i < added; i++)
         {
             var move = new Move(commands[commands.Length - added + i], room.Receipts[room.Receipts.Length - added + i]);
-            actions.Add(new(TableTransactionActionType.Add, new TableEntity(code, MoveKey(room.Game, commands.Length - added + i)) { ["Data"] = JsonSerializer.SerializeToUtf8Bytes(move, Protocol.Json) }));
+            actions.Add(new(TableTransactionActionType.Add, new TableEntity(code, MoveKey(room.Game, commands.Length - added + i)) { ["Data"] = OnlineCodec.Pack(move) }));
         }
         try
         {
@@ -70,7 +69,7 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
             if (head.GetString("State") == Deleted) { try { await PurgeAsync(head.PartitionKey); } catch (RequestFailedException) { } continue; } // a removal that was cut short: finish it now, or at the next start
             if (head.GetString("State") == Bad) continue;
             try { if (await TakeOverAsync(head, cancellationToken) is { } room) rooms.Add(room); }
-            catch (Exception e) when (e is JsonException or InvalidDataException or NotSupportedException)
+            catch (Exception e) when (e is InvalidDataException or NotSupportedException)
             {
                 await SetAsideAsync(head.PartitionKey);
                 unreadable?.Invoke(head.PartitionKey, e);
@@ -104,7 +103,7 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
         for (var attempt = 0; ; attempt++)
         {
             var setup = Parse<PersistedRoom>(head);
-            if (setup.StorageVersion != 1 || !RoomManager.IsValidCode(setup.RoomCode) || setup.RoomCode != code) throw new InvalidDataException($"Unsupported or invalid room {code}.");
+            if (setup.StorageVersion != PersistedRoom.Format || !RoomManager.IsValidCode(setup.RoomCode) || setup.RoomCode != code) throw new InvalidDataException($"Unsupported or invalid room {code}.");
             var mark = new Mark(head.ETag, head.GetInt32("Moves") ?? throw new InvalidDataException($"Room {code} has no move count."), head.GetBinary("Data"), head.GetDateTimeOffset("Written") ?? setup.CreatedAt, setup.Game);
             // A match from another version of the game cannot be played here, so it is not taken from a copy that can.
             if (setup.Replay.ContentVersion != Protocol.ContentVersion) { marks[code] = mark; return setup; }
@@ -150,8 +149,7 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
     /// <summary>What the moves of one game in a room are stored under: "m" for the first, as before there were rematches (issue #1759), then "g2m", "g3m".</summary>
     private static string MovesOf(int game) => game == 1 ? "m" : string.Create(CultureInfo.InvariantCulture, $"g{game}m");
     private static string MoveKey(int game, int index) => MovesOf(game) + index.ToString("D8", CultureInfo.InvariantCulture);
-    private static T Parse<T>(TableEntity row) => JsonSerializer.Deserialize<T>(row.GetBinary("Data") ?? throw new InvalidDataException($"Row {row.PartitionKey}/{row.RowKey} is empty."), Protocol.Json)
-        ?? throw new InvalidDataException($"Row {row.PartitionKey}/{row.RowKey} is empty.");
+    private static T Parse<T>(TableEntity row) => OnlineCodec.Unpack<T>(row.GetBinary("Data") ?? throw new InvalidDataException($"Row {row.PartitionKey}/{row.RowKey} is empty."));
 
     /// <summary>Storage that cannot be reached, or does not answer in time, is an <see cref="IOException"/> to every caller, as with files.</summary>
     private static async Task<T> Reaching<T>(Func<Task<T>> work)

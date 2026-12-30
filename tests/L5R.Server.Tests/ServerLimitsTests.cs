@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -37,7 +36,7 @@ static class ServerLimitsTests
         {
             var cut = false;
             // Two windows' worth and more, in case a ten-second window ends in the middle.
-            for (var i = 0; i < 15; i++) try { await socket.SendAsync("{}"u8.ToArray().AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None); } catch (WebSocketException) { break; }
+            for (var i = 0; i < 15; i++) try { await Wire.Send(socket, new { type = "nothing" }); } catch (WebSocketException) { break; }
             try { while (await Reply(socket) is { Length: > 0 } message) cut |= message.Contains("too_many_messages", StringComparison.Ordinal); }
             catch (WebSocketException) { cut = true; }
             Check(cut, "A flood of messages ends the connection.");
@@ -61,22 +60,10 @@ static class ServerLimitsTests
     {
         using var response = await server.Http.PostAsync("/rooms", null);
         if (response.StatusCode != HttpStatusCode.ServiceUnavailable) return null;
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetProperty("code").GetString();
+        return (await Wire.Body<ErrorMessage>(response)).Error.Code;
     }
 
-    private static async Task<string> Reply(ClientWebSocket socket)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var message = new MemoryStream();
-        var buffer = new byte[16384];
-        while (true)
-        {
-            var part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
-            if (part.MessageType == WebSocketMessageType.Close) return "";
-            message.Write(buffer, 0, part.Count);
-            if (part.EndOfMessage) return Encoding.UTF8.GetString(message.ToArray());
-        }
-    }
+    private static async Task<string> Reply(ClientWebSocket socket) => (await Wire.Next(socket))?.GetRawText() ?? "";
 
     private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

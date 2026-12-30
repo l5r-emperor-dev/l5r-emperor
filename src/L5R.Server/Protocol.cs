@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using L5R.Core;
 
@@ -13,11 +12,8 @@ public static class Protocol
     public const string ContentVersion = MatchEngine.ContentVersion;
     public const int MaximumMessageBytes = 32 * 1024;
 
-    public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
-    {
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        RespectRequiredConstructorParameters = true
-    };
+    /// <summary>What one message from a player may unfold to: a small message can point at the same part many times.</summary>
+    public const int MaximumMessageSize = 256 * 1024;
 }
 
 /// <summary>Issue #1764: the versions a server speaks. Only the tests run one with other numbers than this build's.</summary>
@@ -27,18 +23,13 @@ public sealed record ServerVersions(int Protocol, int OldestProtocol, string Con
     public VersionFit Judge(int game, string? content) => OnlineVersion.Judge(game, content, Protocol, Content, OldestProtocol);
 }
 
-/// <summary>What /health answers. A game from before a field was added ignores it, and a game must do without any but the first three.</summary>
-/// <param name="OldestProtocolVersion">The oldest game that may play here (issue #1764).</param>
-/// <param name="RefereeId">Public. The game trusts it from here only when the server is on the same computer.</param>
-/// <param name="Commit">Which build runs here; null when the build could not tell.</param>
-public sealed record HealthReport(string Status, int ProtocolVersion, string ContentVersion, int OldestProtocolVersion, string RefereeId, string? Commit, bool? LocalChanges, DateOnly? BuildDate);
-
 public sealed record SeatReservation(string RoomCode, int PlayerId, string SeatToken,
     int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion);
 
 /// <param name="EventDeltas">Issue #1394 (E1): the client keeps the event log itself, so each state after the first carries only the events it has not been sent
 /// (<see cref="StateMessage.EventsFrom"/>). A client that does not ask gets the whole log in every state, as before.</param>
-public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false, string? PlayerName = null);
+/// <param name="Catalogue">The cards and abilities this game has (<see cref="OnlineWords.CatalogueId"/>). When the server has the same ones, both may send them as numbers.</param>
+public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false, string? PlayerName = null, string? Catalogue = null);
 
 /// <summary>Issue #1717: a player's commitment to their part of this game's deal. Every message about a deal or a rematch names its game, so one that arrives late cannot touch the next game.</summary>
 public sealed record ClientCommit(string Type, int Game, string Commitment);
@@ -117,9 +108,6 @@ public sealed record StateMessage(string Type, string RoomCode, int PlayerId, lo
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeckSeal[]? Seals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CardOpening[]? Openings = null);
 
-/// <summary>A message already written as JSON: a <see cref="StateMessage"/> in which the cards have the numbers players may see (issue #1717).</summary>
-public sealed record WrittenMessage(byte[] Json);
-
 public sealed record CommandReply(string Type, string CommandId, bool Accepted, bool Duplicate,
     long Sequence, ServerError? Error = null);
 
@@ -135,7 +123,11 @@ public sealed record CommandReceipt(int PlayerId, string CommandId, string Paylo
 // Game (issue #1759) counts the matches played in this room; everything else here is about the present one.
 // Only DealMessage, StateMessage, RoomMessage, CommandReply and ErrorMessage may cross the wire.
 public sealed record PersistedRoom(int StorageVersion, string RoomCode, DateTimeOffset CreatedAt,
-    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null, SharedDeal? Deal = null, int Game = 1);
+    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null, SharedDeal? Deal = null, int Game = 1)
+{
+    /// <summary>2: the compact form (issue #1718). 1 was JSON; a match kept that way is set aside.</summary>
+    public const int Format = 2;
+}
 
 /// <summary>Issue #1717: a match whose key both players contribute to. It has no cards until MatchKey is set. Secret is the referee's value, chosen with the room.</summary>
 /// <param name="Decks">Issue #1759: the players' own decks until the cards are dealt; after that they are in the replay.</param>
