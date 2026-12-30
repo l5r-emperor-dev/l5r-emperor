@@ -120,7 +120,7 @@ Run 2026-12-29 17:53 to 2026-12-30 07:43, on commit 5bd1fa6f (before main's #173
 
 By the rule fixed beforehand (p below 0.0221): **no clear difference**. The estimate is +3.2 points, 95% interval -0.1 to +6.4 without allowing for the looks. A real gain of about 3 points is what this run was expected to miss more often than not (23 net games: 44%); a gain of 7 or more is unlikely.
 
-- Out of 684, 19 matchups had no winner in one arm or both: 14 and 12 games reached the 25-minute cutoff, and one game ended in the same engine exception in both arms (Togashi Rikyou's move sent without a Province).
+- Out of 684, 19 matchups had no winner in one arm or both: 14 and 12 games reached the 25-minute cutoff, and one game ended in the same engine exception in both arms (Togashi Rikyou's `rikyou-move` resolved in the Battle phase with no current battlefield; still on main, not fixed here).
 - At the end of a game `g-danger` had 2.10 Provinces to the opponent's 1.52 (`g-base` 2.01 to 1.61), and 5.20 Personalities to 4.26 (4.97 to 4.31).
 - By deck the change ran from -3 (Phoenix Talons) to +5 (Scottish Lion Deck) wins in about 35; none is more than chance.
 
