@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/SoakDecks.cs" Link="SoakDecks.cs" />
+  </ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/L5R.AI/L5R.AI.csproj" /></ItemGroup>
   <ItemGroup><Compile Include="../TestRunner.cs" Link="TestRunner.cs" /><None Include="../slow-cases.txt" Link="slow-cases.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>
