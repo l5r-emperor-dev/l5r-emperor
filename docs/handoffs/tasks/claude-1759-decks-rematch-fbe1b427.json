@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online matches between the players' own saved decks (sealed from the opponent), and rematches in the same room: Offer Rematch, Rematch With New Deck, Exit to Main Menu. Offers are held by the server, so two clicks at once start one game. Protocol 6. Also fixed: a lasting Event ended an online match (its discarded half had no proof), and performer options no longer name cards still in the player's own deck.",
+  "validation": "Windows: rules suite in 6 shards all passed; server suite 25/25; transport suite 31/31; tools/check-rematch.sh (real window, second player in the same process) 3/3 at once; menu-private and menu-flow captures pass; pictures inspected.",
+  "remaining": "Hosted server must be updated together with both players' games (protocol 5 to 6), with the owner's go-ahead. Copy code untested when the clipboard holds a picture. Export of an online game is still unavailable (#1719, #1721).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1759",
+  "branch": "claude/1759-decks-rematch",
+  "updated": "2026-12-30T13:27:20.297126+00:00"
+}

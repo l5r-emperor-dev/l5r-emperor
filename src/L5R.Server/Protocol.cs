@@ -25,12 +25,27 @@ public sealed record SeatReservation(string RoomCode, int PlayerId, string SeatT
 
 /// <param name="EventDeltas">Issue #1394 (E1): the client keeps the event log itself, so each state after the first carries only the events it has not been sent
 /// (<see cref="StateMessage.EventsFrom"/>). A client that does not ask gets the whole log in every state, as before.</param>
-public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false, string? DealCommitment = null);
+public sealed record ClientHello(string Type, int ProtocolVersion, string ContentVersion, bool EventDeltas = false, string? PlayerName = null);
 
+/// <summary>Issue #1717: a player's commitment to their part of this game's deal. Every message about a deal or a rematch names its game, so one that arrives late cannot touch the next game.</summary>
+public sealed record ClientCommit(string Type, int Game, string Commitment);
+/// <summary>Issue #1759: the deck a player brings to this game.</summary>
+public sealed record ClientDeck(string Type, int Game, Deck Deck);
 /// <summary>Issue #1717: a player opens their commitment, once they have seen all three.</summary>
-public sealed record ClientReveal(string Type, byte[] Value);
+public sealed record ClientReveal(string Type, int Game, byte[] Value);
+/// <summary>Issue #1759: what a player wants after a finished game.</summary>
+/// <param name="Choice"><see cref="Rematch.Same"/>, <see cref="Rematch.NewDeck"/> or <see cref="Rematch.Decline"/>. Accepting the opponent's offer is making the same one.</param>
+/// <param name="Declines">The offer being declined, so that a newer one the player has not seen is not declined with it.</param>
+public sealed record ClientRematch(string Type, int Game, string Choice, string? Declines = null);
+/// <summary>A player leaves the room for good.</summary>
+public sealed record ClientLeave(string Type);
+public static class Rematch { public const string Same = "same", NewDeck = "newDeck", Decline = "decline"; }
+/// <summary>Issue #1759: who is in the room and what they offer after a game. DeclinedBy is set only in the message that tells of it.</summary>
+public sealed record RoomMessage(string Type, string RoomCode, int Game, string?[] Names, bool[] Connected, bool[] Left, string?[] Offers, int? DeclinedBy = null);
 /// <summary>Issue #1717: where the shared deal stands. Values stays null until both players have revealed, so neither can see the other's first. The referee's own is never in it.</summary>
-public sealed record DealMessage(string Type, string RoomCode, string Scenario, string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);
+/// <param name="DeckCommitments">Issue #1759: null for a match with fixed decks; otherwise each player's, null until they have chosen.</param>
+/// <param name="DeckSalt">The receiver's own (<see cref="FairDeal.DeckSalt"/>), with which they check that their deck is the one they sent.</param>
+public sealed record DealMessage(string Type, string RoomCode, string Scenario, string RefereeCommitment, string?[] Commitments, byte[]?[]? Values, int Game = 1, string?[]? DeckCommitments = null, byte[]? DeckSalt = null);
 
 public sealed record CommandEnvelope(string Type, string CommandId, long ExpectedVersion, WireGameCommand Command);
 
@@ -76,7 +91,7 @@ public sealed record ServerError(string Code, string Message);
 /// <param name="Openings">The proof of each card this state shows for the first time on this connection.</param>
 public sealed record StateMessage(string Type, string RoomCode, int PlayerId, long Sequence,
     MatchView View, AvailableAction[] Actions, bool[] PlayersConnected,
-    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion, int EventsFrom = 0,
+    int ProtocolVersion = Protocol.Version, string ContentVersion = Protocol.ContentVersion, int EventsFrom = 0, int Game = 1,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeckSeal[]? Seals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CardOpening[]? Openings = null);
 
@@ -95,12 +110,14 @@ public sealed record CommandReceipt(int PlayerId, string CommandId, string Paylo
 
 // Entirely server-private: contains secret deck order/seed and token hashes.
 // MatchKey (issue #1717) deals and shuffles the whole match; a room saved before it has none and keeps its seed.
-// Only StateMessage, CommandReply and ErrorMessage may cross the wire.
+// Game (issue #1759) counts the matches played in this room; everything else here is about the present one.
+// Only DealMessage, StateMessage, RoomMessage, CommandReply and ErrorMessage may cross the wire.
 public sealed record PersistedRoom(int StorageVersion, string RoomCode, DateTimeOffset CreatedAt,
-    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null, SharedDeal? Deal = null);
+    SeatCredential[] Seats, ReplayRecord Replay, CommandReceipt[] Receipts, byte[]? MatchKey = null, SharedDeal? Deal = null, int Game = 1);
 
 /// <summary>Issue #1717: a match whose key both players contribute to. It has no cards until MatchKey is set. Secret is the referee's value, chosen with the room.</summary>
-public sealed record SharedDeal(byte[] Secret, string?[] Commitments, byte[]?[] Values);
+/// <param name="Decks">Issue #1759: the players' own decks until the cards are dealt; after that they are in the replay.</param>
+public sealed record SharedDeal(byte[] Secret, string?[] Commitments, byte[]?[] Values, Deck?[]? Decks = null);
 
 public sealed class RoomException(string code, string message, int statusCode = 400) : Exception(message)
 {

@@ -10,14 +10,17 @@ public sealed class ClientConnection(WebSocket socket, int playerId, ServerLimit
     public WebSocket Socket { get; } = socket;
     /// <summary>Issue #1394 (E1): this client asked for event deltas in its hello.</summary>
     public bool EventDeltas { get; set; }
-    /// <summary>Issue #1717: this player's commitment to their part of the deal.</summary>
-    public string? DealCommitment { get; set; }
+    /// <summary>What this player calls themselves, already cleaned.</summary>
+    public string? PlayerName { get; set; }
     /// <summary>How many events of the log this connection has been sent; changed only under its room's gate.</summary>
     public int EventsSent { get; set; }
 
     /// <summary>Issue #1717: how many deck seals, and the proofs of which cards, this connection has been sent; changed only under its room's gate.</summary>
     public int SealsSent { get; set; }
     public HashSet<string> CardsProved { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>A new game in the room: nothing of it has been sent yet.</summary>
+    public void StartGame() { EventsSent = SealsSent = 0; CardsProved.Clear(); }
 
     public async Task SendAsync<T>(T message)
     {

@@ -6,7 +6,7 @@ namespace L5R.Client;
 public partial class Main
 {
     private CanvasLayer? _practiceLayer;
-    private bool PracticeVisible => _practiceLayer is not null && IsInstanceValid(_practiceLayer);
+    private bool PracticeVisible => _practiceLayer is not null && IsInstanceValid(_practiceLayer) || DeckPickVisible;
     private void ClosePracticeSetup()
     {
         _practiceLayer?.QueueFree(); _practiceLayer = null;
