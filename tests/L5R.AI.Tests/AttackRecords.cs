@@ -6,9 +6,12 @@ using L5R.Core;
 // anyone, and what the attack brought. The thresholds of hlWhy are read from these. Opt-in; it replays every game and asks no bot.
 //   L5R_ATTACK_RECORDS=<file.jsonl>  dotnet run -c Release --project tests/L5R.AI.Tests -- --filter attack-records
 //   L5R_ATTACK_ARMS=<spec>  (as L5R_HL_AGREE) also asks each arm the same declaration, with a new memory, and prints how often it attacks where he does
+//   L5R_ATTACK_SEAT=1  the bot's seat in those games instead of his: "Mendon" in the printed line is then the bot that played (issue #1770: where a counter-attack threatens most)
 internal static class AttackRecords
 {
     private static readonly (string Label, Func<L5R.AI.BotContext> Make)[] Arms = Environment.GetEnvironmentVariable("L5R_ATTACK_ARMS") is { Length: > 0 } spec ? HighlanderDecisions.ArmsFrom(spec) : [];
+
+    private static readonly int Seat = Environment.GetEnvironmentVariable("L5R_ATTACK_SEAT") == "1" ? 1 : 0;
 
     public static readonly (string, Action)[] Tests =
     [
@@ -34,7 +37,7 @@ internal static class AttackRecords
         void Close()
         {
             if (open is null) return;
-            var v = game.GetView(0); var a = v.Players.Single(p => p.Id == 0); var b = v.Players.Single(p => p.Id == 1);
+            var v = game.GetView(Seat); var a = v.Players.Single(p => p.Id == Seat); var b = v.Players.Single(p => p.Id != Seat);
             open["took"] = (int)open["theirProvinces"]! - b.Provinces.Count(p => !p.Destroyed);
             open["lostUnits"] = (int)open["myUnits"]! - Units(a).Length; open["killedUnits"] = (int)open["theirUnits"]! - Units(b).Length;
             found.Add(open); open = null;
@@ -43,9 +46,9 @@ internal static class AttackRecords
         {
             var c = replay.Commands[i];
             if (open is not null && (game.TurnNumber != openTurn || game.Phase >= Phase.Dynasty)) Close();
-            if (c.PlayerId == 0 && game.Phase == Phase.AttackDeclaration && game.QueryActions(0).Any(x => x.Enabled && x.Type == "declareAttack") && c.Type is "declareAttack" or "pass" && game.Phase == Phase.AttackDeclaration)
+            if (c.PlayerId == Seat && game.Phase == Phase.AttackDeclaration && game.QueryActions(Seat).Any(x => x.Enabled && x.Type == "declareAttack") && c.Type is "declareAttack" or "pass" && game.Phase == Phase.AttackDeclaration)
             {
-                var v = game.GetView(0); var me = v.Players.Single(p => p.Id == 0); var them = v.Players.Single(p => p.Id == 1);
+                var v = game.GetView(Seat); var me = v.Players.Single(p => p.Id == Seat); var them = v.Players.Single(p => p.Id != Seat);
                 var mine = Units(me).Where(u => !u.Bowed && !u.MayNotAttack).Select(u => Force(me, u)).Where(f => f > 0).OrderDescending().ToArray();
                 var theirs = Units(them).Where(u => !u.Bowed).Select(u => Force(them, u)).OrderDescending().ToArray();
                 openTurn = v.TurnNumber; var asked = game;
@@ -76,11 +79,12 @@ internal static class AttackRecords
                 };
                 if (mine.Length > 0) foreach (var (label, make) in Arms)
                 {
-                    var bot = make(); bot.Sampler = s => asked.Sample(0, s);
-                    open["arm " + label] = HumanReplayCompare.Ask(game, 0, bot, roundTrip: false)?.Type == "declareAttack";
+                    var bot = make(); bot.Sampler = s => asked.Sample(Seat, s);
+                    open["arm " + label] = HumanReplayCompare.Ask(game, Seat, bot, roundTrip: false)?.Type == "declareAttack";
+                    open["plan " + label] = bot.PlanLog.LastOrDefault() ?? "";
                 }
             }
-            if (open is not null && c is { PlayerId: 0, Type: "attack", Assignments: { Count: > 0 } sent })
+            if (open is not null && c is { PlayerId: var by, Type: "attack", Assignments: { Count: > 0 } sent } && by == Seat)
             {
                 open["sent"] = (int)open["sent"]! + sent.Count; open["at"] = Math.Max((int)open["at"]!, sent.Values.Distinct().Count());
                 if (game.Phase == Phase.InfantryDeclaration) open["infantryStep"] = sent.Count;
@@ -88,7 +92,7 @@ internal static class AttackRecords
             if (!game.Execute(c).Accepted) break;
         }
         Close();
-        foreach (var r in found) { r["won"] = game.WinnerId == 0; yield return JsonSerializer.Serialize(r); }
+        foreach (var r in found) { r["won"] = game.WinnerId == Seat; yield return JsonSerializer.Serialize(r); }
     }
 
     private static CardView[] Units(PlayerView p) => [.. p.Home.Concat(p.Army).Where(c => c.Definition?.Type == CardType.Personality)];

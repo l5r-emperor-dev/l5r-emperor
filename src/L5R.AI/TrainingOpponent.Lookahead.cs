@@ -421,7 +421,7 @@ public static partial class TrainingOpponent
         if (Rule(x, "lkVal")) return after.WinnerId is { } decided ? decided == me ? 100 : 0 : 100 / (1 + Math.Exp(-ValueModel.Logit(after)));
         if (after.WinnerId is { } winner) return winner == me ? 1000 : -1000;
         if (Rule(x, "lkClock") && Clock(x, after) is { } clock) return clock;
-        return Material(x, after) - before + AimScore(x, after);
+        return Material(x, after) - before + AimScore(x, after) - CounterCharge(x, after);
     }
 
     /// <summary>lkClock: the Honor win a playout's end leads to before the bot can act again, or null. The player whose turn comes next wins at 40 Honor at its start;

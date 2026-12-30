@@ -36,6 +36,8 @@ More rules were not clearly better, so measurement comes before ideas.
 
   The reference on 2026-12-29 (106 games): 58 of 96 infantry steps and 35 of 53 Cavalry steps with the danger rules, 18 and 26 with none. Those rules are Highlander's own since 2026-12-30, so `+` alone is the bot as shipped and `+-hlWhy,-hlCav,-hlAim,-hlDangerAim,-hlUnseen,-hlDanger` the one before. Those rules were tuned on these games, so also report `--since 20261230` once newer games are in the diagnosis set. A fall is a reason to read the misses, not a verdict: strength is the arena's to judge. It is run by hand (about 2 minutes an arm), not in CI.
 
+- **Attack or not, from either seat (issue #1770):** `--filter attack-records` with `L5R_ATTACK_RECORDS` and `L5R_ATTACK_ARMS` counts how often each arm attacks where Mendon did; `L5R_ATTACK_SEAT=1` asks the seat of the bot he played, which shows whether a rule changes enough decisions to be worth an arena run. `--filter counter-records` checks the counter-attack estimate against what happened.
+
 ## What "good" means
 
 A challenger is judged on all of these, from the report, never win rate alone:
