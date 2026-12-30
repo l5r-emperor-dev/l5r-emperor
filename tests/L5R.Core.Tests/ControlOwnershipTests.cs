@@ -124,6 +124,20 @@ internal static class ControlOwnershipTests
             Batch336Support.Check(end.Players[0].FateDeck.Contains(own.Id), "his own card is in his deck");
             Batch336Support.Check(end.Players[holder].FateDeck[^1] == gift.Id && !end.Players[1 - holder].FateDeck.Contains(gift.Id), revision >= 24 ? "the gift is at the bottom of its owner's deck" : "a recorded game replays as it was played");
             Batch336Support.Eq(end.Cards[gift.Id].OwnerId, 1, "it belongs to its owner again");
+
+            // Face of Ninube: the hand is shuffled in, the gift "in the same manner" into its owner's deck (Comprehensive Rules, Fate and Dynasty decks).
+            s = Batch336Support.Table(Phase.Action, 0); s.PriorityPlayerId = 0; s.RulesRevision = revision;
+            var face = Batch336Support.Add(s, "oracle-l5r-2431", 0, Zone.Hand);
+            own = Batch336Support.Add(s, "training-item", 0, Zone.Hand); gift = Batch336Support.Add(s, "training-focus-strategy", 0, Zone.Hand); gift.OriginalOwnerId = 1;
+            int[] before = [.. s.Players.Select(p => p.FateDeck.Count)]; var theirs = s.Players[1].FateDeck.ToArray();
+            e = MatchEngine.FromTestState(s);
+            result = e.Execute(Batch336Support.Enabled(e, 0, "face-ninube-draw", face.Id).Command!);
+            Batch336Support.Check(result.Accepted, result.Error ?? "refused");
+            end = e.State;
+            Batch336Support.Eq(end.Players[0].Hand.Count, 2, "two shuffled in, two drawn");
+            Batch336Support.Eq(end.Players[1].FateDeck.Contains(gift.Id), revision >= 24, "the gift is in its owner's deck");
+            Batch336Support.Eq(end.Players[1].FateDeck.Count, before[1] + (revision >= 24 ? 1 : 0), "and nothing else is");
+            Batch336Support.Eq(end.Players[1].FateDeck.Where(id => id != gift.Id).SequenceEqual(theirs), revision < 24, "whose deck is shuffled");
         }
     }
 

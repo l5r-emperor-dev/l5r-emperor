@@ -1033,7 +1033,7 @@ Hunger makes its Personality attack if possible. If his unit is Cavalry he may b
 - **Source:** Mendon, in session ("Cavalary Units with Hunger may assign during cavalry maneuvers."). Issue #1743; related readings in the [decision record](../decisions/2026-12-29-bot-assignment-rules.md).
 
 ### R-125 — A card under changed control is its controller's, but leaves play for its owner's piles
-The controller of a card plays and uses it as though he were its owner, except where a text says "owner". When it is discarded or destroyed it goes to its owner's discard pile, or is dead there. A change of control in a match never changes a deck list outside it. This is the Comprehensive Rules' "Card ownership", "Card control" and "Discard piles".
+The controller of a card plays and uses it as though he were its owner, except where a text says "owner". When it is discarded or destroyed it goes to its owner's discard pile, or is dead there. A card that would enter another player's deck, a gift in a hand included, enters its owner's deck in the same manner: shuffled in, or on the bottom. A change of control in a match never changes a deck list outside it. This is the Comprehensive Rules' "Card ownership", "Card control", "Fate and Dynasty decks" and "Discard piles".
 
 - **Cards/primitives:** `TakeControl`, `ReturnCardsOutOfPlayToTheirOwners`, `StillItsPlayers`, `DeckOwnerFromHand` (AttachAction.cs); rules revision 24. Tests: `control-ownership`. What was checked and changed: [decision record](../decisions/2026-12-30-changed-control.md).
 - **Date:** 2026-12-30

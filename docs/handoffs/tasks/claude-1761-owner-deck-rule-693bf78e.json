@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Records the Comprehensive Rules' text for a gifted card going from a hand into a deck: it enters its owner's deck in the same manner (R-125, confirmed by Mendon). Adds the shuffle case (Face of Ninube) to the tests. No engine change.",
+  "validation": "Windows: control-ownership 3/3, on rules revisions 24 and 23. The other suites were not rerun locally; no engine code changed.",
+  "remaining": "One reading awaits Mendon: a card underneath another counts as its owner's.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1761",
+  "branch": "claude/1761-owner-deck-rule",
+  "updated": "2026-12-30T14:44:58.466627+00:00"
+}

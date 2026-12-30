@@ -19,7 +19,10 @@ Mendon asked for a check that a card whose control has changed returns to its ow
 | Border Keep - experienced and Face of Ninube with a gift in the hand | the gift went into the holder's deck | it goes into its owner's deck |
 | Elemental Adroitness played as a gift | came back to the hand under its owner's control | comes back as the holder's to play (as R-076) |
 
-## Readings awaiting Mendon's confirmation
+## A gift going from a hand into a deck
 
-- When a hand holding a gift is shuffled into a deck, the gift is shuffled into its owner's deck, and that deck is shuffled too. The rules say only that a card belongs to its owner's deck.
+Comprehensive Rules, "Fate and Dynasty decks": "If a card you own is about to enter another player's deck, it enters your deck instead in the same manner." So a gift is shuffled into its owner's deck when the hand is shuffled in, and goes to the bottom of its owner's deck when the cards go to the bottom. Mendon confirmed on 2026-12-30: "follow the comprehensive rules".
+
+## Reading awaiting Mendon's confirmation
+
 - A card put face-down or face-up underneath another is out of play and counts as its owner's. Unchanged.
