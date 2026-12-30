@@ -203,7 +203,7 @@ Estimates at list price, before tax, from about 250 moves and 1.1 MB of traffic 
 | One core | One command, with both views, took about 25 ms of processor time on the development machine. Measure on B1 before inviting more than a few matches |
 
 - **Always On** is enabled, and the plan stays at one instance.
-- The server reaches storage with a managed identity, so no storage password exists. The referee's key is a protected app setting.
+- The server reaches storage with a managed identity, so no storage password exists. Until the subscription's owner has given that identity its role, a connection string in a protected app setting stands in (#1746). The referee's key is a protected app setting.
 - Accounts and invitations use the same storage, not SQLite or a paid database.
 - Storage sits behind a small interface: files for local play and tests, tables on Azure. A return to a virtual machine would change only that and the deployment.
 - .NET 10 is used directly if App Service offers it on Linux, otherwise through the existing container file.

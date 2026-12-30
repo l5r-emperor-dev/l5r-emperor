@@ -356,6 +356,32 @@ internal static partial class EmperorP4Tests
             Accept(e, new GameCommand("pass", 1, e.Version));
             Eq(e.State.Phase, Phase.Dynasty, "a player who may not attack declines as usual");
         }
+        // R-124: a Cavalry unit may wait for the Cavalry Maneuvers Segment, and must go in it.
+        MatchEngine Ride(bool tragedy, out CardInstance rider)
+        {
+            var s = Table(Phase.AttackDeclaration, 1); s.PriorityPlayerId = 1; s.CurrentBattleProvince = null; s.UnresolvedBattlefields = [];
+            rider = Add(s, "oracle-l5r-6906", 1, Zone.Home); Add(s, Hunger, 1, Zone.Attached, parent: rider.Id); // Shinjo Kinto, printed Cavalry
+            if (tragedy) Add(s, "oracle-l5r-10030", 0, Zone.EventInPlay); // Incredible Tragedy: nobody assigns in the Cavalry segment
+            var e = MatchEngine.FromTestState(s);
+            Accept(e, new GameCommand("declareAttack", 1, e.Version));
+            return e;
+        }
+        {
+            var e = Ride(false, out var rider);
+            Check(MatchEngine.FromTestState(e.State).Execute(new GameCommand("attack", 1, e.Version, Assignments: new Dictionary<string, int> { [rider.Id] = 0 })).Accepted, "he may go with the Infantry");
+            Accept(e, new GameCommand("pass", 1, e.Version));
+            Accept(e, new GameCommand("pass", 0, e.Version));
+            Eq(e.State.Phase, Phase.CavalryDeclaration, "the Cavalry Maneuvers Segment comes, though nobody was assigned yet");
+            Check(e.QueryActions(1).First(a => a.Type == "attack").Assignment!.Required.SequenceEqual([rider.Id]), "there he is named as one who must go");
+            Reject(e, new GameCommand("pass", 1, e.Version));
+            Accept(e, new GameCommand("attack", 1, e.Version, Assignments: new Dictionary<string, int> { [rider.Id] = 0 }));
+            Eq(C(e, rider).Zone, Zone.Battlefield, "he was assigned with the Cavalry");
+        }
+        {
+            var e = Ride(true, out var rider);
+            Reject(e, new GameCommand("pass", 1, e.Version));
+            Accept(e, new GameCommand("attack", 1, e.Version, Assignments: new Dictionary<string, int> { [rider.Id] = 0 }));
+        }
     }
 
     private static void HungerReaction()

@@ -22,6 +22,25 @@ static class TableRoomStoreTests
         return table;
     }
 
+    public static async Task Settings()
+    {
+        const string Endpoint = "https://example.table.core.windows.net", Key = "c2VjcmV0", Connection = $"DefaultEndpointsProtocol=https;AccountName=example;AccountKey={Key};EndpointSuffix=core.windows.net";
+        Check(ServerApplication.MatchTable(null, " ") is null, "With neither setting, matches are kept in files.");
+        Check(ServerApplication.MatchTable(Endpoint, null)!.Uri == ServerApplication.MatchTable("", Connection + "\n")!.Uri, "Both settings reach the same table.");
+        Check(Refusal(Endpoint, Connection) is { } both && both.Contains("not both", StringComparison.Ordinal), "Both at once are refused.");
+        foreach (var bad in new[] { Key, Connection.Replace("AccountName=example;", "", StringComparison.Ordinal), Connection.Replace(Key, Key + "!", StringComparison.Ordinal) })
+            Check(Refusal(null, bad) is { } reason && !reason.Contains(Key, StringComparison.Ordinal), "A bad connection string is refused, and never quoted.");
+        if (Environment.GetEnvironmentVariable("L5R_TABLES_TEST") is not { Length: > 0 } emulator) return;
+        await using var server = await TestServer.StartAsync(refereeKey: SealedConnection.NewKey(), settings: ["--L5R:TablesConnection", emulator]); // start-up creates and reads the table
+        Check((await server.Http.GetAsync("/health")).IsSuccessStatusCode, "A server started with a connection string is healthy.");
+    }
+
+    private static string? Refusal(string? endpoint, string? connection)
+    {
+        try { ServerApplication.MatchTable(endpoint, connection); return null; }
+        catch (InvalidOperationException e) { return e.ToString(); }
+    }
+
     public static async Task Store()
     {
         var table = await NewTable();

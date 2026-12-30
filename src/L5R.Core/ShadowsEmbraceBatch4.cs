@@ -374,9 +374,9 @@ public sealed partial class MatchEngine
             .Where(c => c.OwnerId == playerId && c.Zone == Zone.Home && Definition(c).Type == CardType.Personality && (!c.Bowed || MayAssignBowed(c))
                 && (!cavalry || IsCavalryUnit(c)) && !(cavalry && CavalryAssignmentBarredP6()) && !MovementLocked(c, MovementKinds.Assign) && !MovementLocked(c, MovementKinds.AssignAttack));
 
-    // The attackers' assignment (AssignAttackers): every forced target assignable now is in it. Null when the assignment is acceptable.
+    // The attackers' assignment (AssignAttackers): every forced target assignable now is in it (RequiredAttackers, AssignmentRules.cs). Null when the assignment is acceptable.
     private string? ForcedAssignmentRefusal(int playerId, IReadOnlyDictionary<string, int>? assignments, bool cavalry) =>
-        ForcedAssigneesNow(playerId, cavalry).FirstOrDefault(c => assignments?.ContainsKey(c.Id) != true) is { } missing
+        RequiredAttackers(playerId, assignments, cavalry).FirstOrDefault(c => assignments?.ContainsKey(c.Id) != true) is { } missing
             ? $"{ForcedAttacksOf(playerId).First(f => f.TargetId == missing.Id).Source}: {Definition(missing).Name} must be assigned to attack." : null; // issue #503: Hunger's owed attacks are listed there too
 
     // ---- The Game Has Changed ----

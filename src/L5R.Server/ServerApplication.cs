@@ -27,14 +27,11 @@ public static class ServerApplication
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
         var storagePath = builder.Configuration["L5R:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "rooms");
         // Issue #1731: on Azure, matches are kept in Table Storage, reached by the web app's own identity: there is no storage password to keep.
-        if (builder.Configuration["L5R:TablesEndpoint"] is { Length: > 0 } tables)
+        // Issue #1746: where nobody can give that identity its role, a connection string (a secret setting) reaches the same tables.
+        if (MatchTable(builder.Configuration["L5R:TablesEndpoint"], builder.Configuration["L5R:TablesConnection"]) is { } table)
         {
             if (string.IsNullOrWhiteSpace(builder.Configuration["L5R:RefereeKey"])) throw new InvalidOperationException("Set L5R:RefereeKey: a server that stores matches in Azure must keep one key across restarts.");
-            var options = new TableClientOptions();
-            // A player is waiting on every save, so a silent request is given up quickly and sent again. A repeated save cannot count twice (TableRoomStore.SaveAsync).
-            options.Retry.NetworkTimeout = TimeSpan.FromSeconds(5); options.Retry.MaxRetries = 2; options.Retry.Delay = TimeSpan.FromMilliseconds(200); options.Retry.MaxDelay = TimeSpan.FromSeconds(1);
-            var credential = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
-            builder.Services.AddSingleton<IRoomStore>(new TableRoomStore(new TableClient(new Uri(tables), "matches", credential, options)));
+            builder.Services.AddSingleton<IRoomStore>(new TableRoomStore(table));
         }
         else builder.Services.AddSingleton(storeForTests ?? new RoomStore(storagePath));
         var referee = new RefereeKey(builder.Configuration["L5R:RefereeKey"], storagePath);
@@ -215,5 +212,22 @@ public static class ServerApplication
                 catch (Exception exception) when (exception is WebSocketException or IOException or OperationCanceledException) { }
             }
         }
+    }
+
+    /// <summary>The Azure table matches are kept in, or null when they are kept in files.</summary>
+    internal static TableClient? MatchTable(string? endpoint, string? connection)
+    {
+        var (byIdentity, byKey) = (!string.IsNullOrWhiteSpace(endpoint), !string.IsNullOrWhiteSpace(connection));
+        if (!byIdentity && !byKey) return null;
+        if (byIdentity && byKey) throw new InvalidOperationException("Set L5R:TablesEndpoint or L5R:TablesConnection, not both.");
+        var options = new TableClientOptions();
+        // A player is waiting on every save, so a silent request is given up quickly and sent again. A repeated save cannot count twice (TableRoomStore.SaveAsync).
+        options.Retry.NetworkTimeout = TimeSpan.FromSeconds(5); options.Retry.MaxRetries = 2; options.Retry.Delay = TimeSpan.FromMilliseconds(200); options.Retry.MaxDelay = TimeSpan.FromSeconds(1);
+        if (byIdentity) return new TableClient(new Uri(endpoint!), "matches", new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned), options);
+        // The reason is not passed on: it could quote part of the secret into a log.
+        TableClient? table;
+        try { table = new TableClient(connection!.Trim(), "matches", options); }
+        catch (Exception e) when (e is FormatException or ArgumentException or InvalidOperationException) { table = null; }
+        return table ?? throw new InvalidOperationException("L5R:TablesConnection is not a storage connection string.");
     }
 }

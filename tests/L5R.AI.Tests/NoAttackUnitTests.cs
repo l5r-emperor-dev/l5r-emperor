@@ -10,7 +10,7 @@ internal static class NoAttackUnitTests
 
     // The starter match at its first Attack Phase declaration, the active player's home emptied but for one Personality of 20 Force (with a Shieldman when `shieldman`) and the
     // other player's Personalities bowed: nothing defends, so the 20-Force unit alone would take any Province.
-    private static (MatchEngine Game, int Seat, string Hero) Position(bool shieldman)
+    internal static (MatchEngine Game, int Seat, string Hero) Position(bool shieldman)
     {
         var game = MatchEngine.CreateStarterMatch();
         for (var i = 0; i < 40 && game.GetView(0).Phase != Phase.AttackDeclaration; i++)
@@ -29,7 +29,7 @@ internal static class NoAttackUnitTests
         return (MatchEngine.FromTestState(s), seat, hero.Id);
     }
 
-    private static BotContext Bot(BotLevel level, MatchEngine game, int seat)
+    internal static BotContext Bot(BotLevel level, MatchEngine game, int seat)
     {
         var bot = level.NewMemory();
         if (level.NeedsSampler()) bot.Sampler = sample => game.Sample(seat, sample);
@@ -37,10 +37,10 @@ internal static class NoAttackUnitTests
     }
 
     // Plays the bot's Attack Phase decisions (declaration, Infantry and Cavalry assignment), the other seat passing; returns what the bot declared and every unit it assigned.
-    private static (bool Declared, HashSet<string> Assigned, List<string> Refused) PlayAttack(BotLevel level, MatchEngine game, int seat)
+    internal static (bool Declared, HashSet<string> Assigned, List<string> Refused) PlayAttack(BotLevel level, MatchEngine game, int seat)
     {
         var declared = false; var assigned = new HashSet<string>(StringComparer.Ordinal); var refused = new List<string>();
-        for (var guard = 0; guard < 30 && game.State.Phase is Phase.AttackDeclaration or Phase.InfantryDeclaration or Phase.CavalryDeclaration; guard++)
+        for (var guard = 0; guard < 30 && game.State.Phase is Phase.AttackDeclaration or Phase.InfantryDeclaration or Phase.DefenseAssignment or Phase.CavalryDeclaration; guard++)
         {
             var mover = game.GetView(0).PriorityPlayerId;
             var actions = game.QueryActions(mover);
