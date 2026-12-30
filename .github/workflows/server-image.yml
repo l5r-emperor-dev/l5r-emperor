@@ -11,6 +11,8 @@ on:
       - tests/L5R.Server.Tests/**
       - tests/Shared/**
       - tools/server-health.py
+      - tools/ReleasedGame/**
+      - tools/check-released-game.sh
       - content/deck-pool.json
       - content/printed-text.json
       - content/published/**
@@ -90,3 +92,25 @@ jobs:
           docker run --rm --network host -v "$PWD:/source" -w /source -e L5R_TABLES_TEST=UseDevelopmentStorage=true mcr.microsoft.com/dotnet/sdk:10.0 \
             dotnet run -c Release --project tests/L5R.Server.Tests | tee server-tests.log || { docker logs azurite; exit 1; }
           test "$(grep -c 'using the storage emulator' server-tests.log)" -eq 2
+  released-game:
+    # Issue #1718: the last released game (deploy/released-game.txt) plays a whole match on the server of this change, so an update never cuts players off by accident.
+    name: The released game plays on this server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            deploy
+            src/L5R.Core
+            src/L5R.Server
+            content/published
+            tools
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned SDK only
+        run: python tools/bootstrap.py --install --dotnet-only
+      - name: Play a match with the released game
+        run: bash tools/check-released-game.sh

@@ -28,5 +28,6 @@ Everything between the game and the server goes through one form, `OnlineCodec` 
 3. If something grew, make it smaller before recording it: remove it, turn text into a number, keep its order, or add its fixed texts to `src/L5R.Core/OnlineWords.txt`. Words are only added at the end, in a new online version, with the `# version` line the check prints. Never put a player's text, a deck name or anything from one match in the list.
 4. Growth that stays: `-- --record-online-traffic`, and give the reason and the old and new sizes in the pull request. Do not raise `OnlineTraffic.Allowed` to get past the check.
 5. Run the tests that watch hidden information: `FairDealTests`, `SealedConnectionTests` and the desync soak in the server tests, and `sealed-decks` and `online-codec` in the Core tests. For a new kind of hidden information add a case that fails when it leaks.
+6. Before a server update: `bash tools/check-released-game.sh`. The last released game must play a whole match on the new server, or say that it is out of date when that is intended.
 
 Done when all of these pass, the sizes before and after are in the pull request, and it says who may see each new value. An online version that shuts older games out needs the server and the games updated together: say so in the pull request, and update the server only with Mendon's approval.
