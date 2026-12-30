@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Togashi Rikyou crash: a Ring put into play after a battle and offered to Effortless Counterattack replaced the after-battle window, so the battle never ended and his move was offered with no battle in progress. The owed end of a battle is now finished (FinishOwedBattleEnd), every Battle action except a Ring's after-battle put-into-play is refused with no battle in progress, and MoveToBattlefield no longer brings back a unit that left play before the move resolved.",
+  "validation": "The arena game that crashed (Dragon Enlightenment v Dragon Destruction, seed 122120292) reproduced the exact exception on 5bd1fa6f and finishes normally with the fix. New rikyou-move suite 6/6; its three bug cases fail on the old engine. check.sh --skip-client: all core, AI and small stages passed; python failed only on a machine-local skill, and the suites after it were run separately and passed. 200/200 recorded games replay.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1751",
+  "branch": "claude/1751-rikyou-move",
+  "updated": "2026-12-30T11:58:40.220749+00:00"
+}
