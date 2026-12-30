@@ -9,5 +9,5 @@
   <ItemGroup><ProjectReference Include="../../src/L5R.Core/L5R.Core.csproj" />  <Compile Include="../../src/L5R.Client/BattleJournal.cs" Link="BattleJournal.cs" />
   </ItemGroup>
   <ItemGroup><Compile Include="../TestRunner.cs" Link="TestRunner.cs" /><None Include="../slow-cases.txt" Link="slow-cases.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
-  <ItemGroup><Compile Include="../../src/L5R.Client/ProvincePresentation.cs" Link="ProvincePresentation.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../tools/ReplayCheck/ReplayShape.cs" Link="ReplayShape.cs" /><Compile Include="../../src/L5R.Client/ProvincePresentation.cs" Link="ProvincePresentation.cs" /></ItemGroup>
 </Project>

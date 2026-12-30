@@ -6,9 +6,9 @@ internal static class DuelCardRulesTests
 {
     public static readonly (string, Action)[] Tests =
     [
-        ("hlDuel: at interview position Q20 the Ring of Air is not spent as a focus", () => Avoids("hlDuel", "practice-20261206-174344-167.json", 87, "focus card=Ring of Air")),
-        ("hlRedraw: at interview position Q13 Contemplate the Void is not bought with one Personality and a playable hand", () => Avoids("hlRedraw", "practice-20261202-092207-954.json", 47, "equip card=Contemplate the Void")),
-        ("hlLoad: at interview position Q15 the only Personality gets no fourth attachment against a free send-home", () => Avoids("hlLoad", "practice-20261130-135218.json", 61, "target=Asahina Yasutora")),
+        ("hlDuel: at interview position Q20 the Ring of Air is not spent as a focus", () => Avoids("hlDuel", "practice-20261206-174344-167.l5r", 87, "focus card=Ring of Air")),
+        ("hlRedraw: at interview position Q13 Contemplate the Void is not bought with one Personality and a playable hand", () => Avoids("hlRedraw", "practice-20261202-092207-954.l5r", 47, "equip card=Contemplate the Void")),
+        ("hlLoad: at interview position Q15 the only Personality gets no fourth attachment against a free send-home", () => Avoids("hlLoad", "practice-20261130-135218.l5r", 61, "target=Asahina Yasutora")),
     ];
 
     private static void Avoids(string rule, string file, int at, string barred)

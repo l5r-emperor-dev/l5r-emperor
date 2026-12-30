@@ -14,7 +14,7 @@ which Mendon could not see during the game. "Hard" below is today's Hard with it
 
 ## Q1. Out-recruited: a Personality where Hard wants a Holding
 
-`practice-20261209-115952-462.json`, command 24, seat 0 (Mendon, Shamate Keep) v The Temple of Death, turn 3, Dynasty. Provinces: Temple Fortress, The Quartermaster's Depot, Akodo Dairuko, Akodo
+`practice-20261209-115952-462.l5r`, command 24, seat 0 (Mendon, Shamate Keep) v The Temple of Death, turn 3, Dynasty. Provinces: Temple Fortress, The Quartermaster's Depot, Akodo Dairuko, Akodo
 Kamina. Mendon bought Akodo Kamina; Hard would buy The Quartermaster's Depot. Proposed: from turn 3, the best affordable Personality before any Holding.
 
 Mendon:
@@ -75,7 +75,7 @@ And on the threshold for "recruit a defender now":
 
 ## Q2. The exception: a Holding where Hard wants a Personality
 
-`practice-20261203-140958-050.json`, command 19, seat 0 (Mendon, Kyuden Otomo) v The Towers of the Yogo, turn 3, Dynasty. One Kakita Nara in play; Provinces show Temple Fortress twice and a second
+`practice-20261203-140958-050.l5r`, command 19, seat 0 (Mendon, Kyuden Otomo) v The Towers of the Yogo, turn 3, Dynasty. One Kakita Nara in play; Provinces show Temple Fortress twice and a second
 Kakita Nara. Mendon bought Temple Fortress; Hard would buy Kakita Nara. Proposed: the buying order follows the deck's win condition.
 
 Mendon:
@@ -95,7 +95,7 @@ blocks the Personalities needed against an aggressive deck. Defensive Fate cards
 
 ## Q3. Hopeless defences
 
-`practice-20261202-103836-204.json`, command 65, seat 1 (bot, The Temple of Death) v Mendon's The Towers of the Yogo, turn 6. He attacks one Province with 13 Force; the bot's only unit is Moto
+`practice-20261202-103836-204.l5r`, command 65, seat 1 (bot, The Temple of Death) v Mendon's The Towers of the Yogo, turn 6. He attacks one Province with 13 Force; the bot's only unit is Moto
 Ming-Gwok (4 Force), Province Strength 7, three Provinces left. It defended; the unit and the Province were destroyed. Hard does the same. Proposed: behind on paper, defend only if its hand closes
 the gap or it is the last Province.
 
@@ -117,7 +117,7 @@ Read as:
 
 ## Q4. The final turn
 
-`practice-20261203-143600-080.json`, command 194, seat 1 (bot, Steel Soul Dojo) v Mendon's Kyuden Otomo, turn 12. He has 42 Honor and two Provinces, 11 unbowed Force. The bot has eight unbowed
+`practice-20261203-143600-080.l5r`, command 194, seat 1 (bot, Steel Soul Dojo) v Mendon's Kyuden Otomo, turn 12. He has 42 Honor and two Provinces, 11 unbowed Force. The bot has eight unbowed
 Personalities, 39 Force; it sent four (23 Force) at one Province and kept four home. The battle ended 0 against 5 and he won on Honor at the start of his turn. Hard does the same. Proposed: send
 every unit at every Province it needs.
 
@@ -131,7 +131,7 @@ through to the end. This corrects the proposed rule, which did not say how to sp
 
 ## Q5. Passive
 
-`practice-20261130-135218.json`, command 92, seat 1 (bot, Shinden Asahina) v Mendon's Yasuki Palaces, turn 9. The bot has 25 unbowed Force, most of it Followers on Asahina Yasutora; Mendon has 6
+`practice-20261130-135218.l5r`, command 92, seat 1 (bot, Shinden Asahina) v Mendon's Yasuki Palaces, turn 9. The bot has 25 unbowed Force, most of it Followers on Asahina Yasutora; Mendon has 6
 unbowed Force and seven cards in hand. The bot passed; Hard passes. Proposed: attack whenever ahead on paper, whatever the enemy hand.
 
 Mendon:
@@ -154,7 +154,7 @@ Personalities so the defender must spend cards; one stacked unit is the wrong sh
 
 ## Q6. The Honor race
 
-`practice-20261203-094850-297.json`, command 147, seat 1 (bot, Plains of the Maiden) v Mendon's Kyuden Otomo, turn 10. He has 29 Honor and 11 unbowed Force; the bot has 24 Honor and 16 unbowed
+`practice-20261203-094850-297.l5r`, command 147, seat 1 (bot, Plains of the Maiden) v Mendon's Kyuden Otomo, turn 10. He has 29 Honor and 11 unbowed Force; the bot has 24 Honor and 16 unbowed
 Force of Cavalry. The bot passed; Hard passes; he won on Honor on turn 13. Proposed: attack every turn once the opponent is three turns or fewer from 40.
 
 Mendon:
@@ -179,7 +179,7 @@ Read as:
 
 ## Q7. Splitting an attack
 
-`practice-20261124-111309.json`, command 129, seat 0 (Mendon, Koshin Keep) v The Aerie, turn 10. The bot has two Provinces and one defender, Kakita Gonji (2 Force). Mendon split five Personalities
+`practice-20261124-111309.l5r`, command 129, seat 0 (Mendon, Koshin Keep) v The Aerie, turn 10. The bot has two Provinces and one defender, Kakita Gonji (2 Force). Mendon split five Personalities
 across both Provinces, took both (11 and 15 against 0) and won; Hard would send two units at one. Proposed: attack every Province it beats on paper with all defenders counted against each.
 
 Mendon:
@@ -196,7 +196,7 @@ cannot take enough Provinces to win outright. Before attacking, the bot also cou
 
 ## Q8. Nothing to defend with
 
-`practice-20261129-163147.json`, command 71, seat 1 (bot, The Aerie) v Mendon's The Temple of Death, turn 7. The bot has two Provinces, Doji Shigeyuki (6) and Kakita Tadanobu (4); Mendon has four
+`practice-20261129-163147.l5r`, command 71, seat 1 (bot, The Aerie) v Mendon's The Temple of Death, turn 7. The bot has two Provinces, Doji Shigeyuki (6) and Kakita Tadanobu (4); Mendon has four
 Provinces, Moto Miyu (10) and Iuchi Yupadi (4) unbowed at home and eight cards. The bot attacked with both and took an undefended Province; on his turn he took its last two Provinces undefended.
 Hard does the same. Proposed: on two Provinces or fewer, attack only with Force not needed at home.
 

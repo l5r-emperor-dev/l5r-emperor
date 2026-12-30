@@ -145,7 +145,7 @@ public partial class Main
                             InkRequire(InkSame(bounds, _matTargets.Single(s => s.Id == id).Bounds), $"Surviving province {id} changed from {bounds} to {_matTargets.Single(s => s.Id == id).Bounds} during resolution.");
                     }
                 GD.Print($"BATTLE_MOVIE_END: frame {Engine.GetProcessFrames()}.");
-                if (_session.ExportPracticeReplay() is { } replay) System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(_capturePath!, "replay.json"), replay);
+                if (_session.ExportPracticeReplay() is { } replay) System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(_capturePath!, "replay.l5r"), replay);
                 ShowHistory();
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 foreach (var window in GetChildren().OfType<Window>()) window.QueueFree();

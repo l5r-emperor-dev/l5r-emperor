@@ -60,7 +60,7 @@ internal static class HighlanderPositions
 
     private static string Extract(string replayPath, string outDir, bool search)
     {
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(replayPath), Web) ?? throw new Exception("not a replay");
+        var replay = ReplayFile.Load(replayPath);
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
         var memories = new[] { BotContext.Hard(), BotContext.Hard() }; // as BotLevels.NewMemory gives the practice client: no Archetype
         if (search) { memories[0].Sampler = s => game.Sample(0, s); memories[1].Sampler = s => game.Sample(1, s); }

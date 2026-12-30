@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays, Practice saves and the saved online seat use the compact form of the online messages (ReplayFile, .l5r). All 205 games in replays/games converted (25.3 MB to 1.3 MB). The privacy and shape check moved from Python into tools/ReplayCheck; --convert turns old exports into new ones.",
+  "validation": "Every converted file compared field by field with its original; the engine replays all 205 games to the results already in the index. All parts of tools/check.sh pass (Windows; one transport test was corrected and its suite rerun, 36/36). Crash-and-resume check passes in the native window.",
+  "remaining": "Old JSON exports still on the Mac need --convert before an upload. A Practice saved by an older build is not offered any more.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1718",
+  "branch": "claude/1718-compact-replays",
+  "updated": "2026-12-30T20:47:50.672873+00:00"
+}

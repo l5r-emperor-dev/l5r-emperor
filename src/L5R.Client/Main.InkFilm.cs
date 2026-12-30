@@ -72,9 +72,13 @@ public partial class Main
             }
             _inkFilmFrames.Add(new
             {
-                frame = _inkFilmFrame, seconds = _inkFilmFrame / 24.0, version = View.Version,
+                frame = _inkFilmFrame,
+                seconds = _inkFilmFrame / 24.0,
+                version = View.Version,
                 holdingsBounds = new { x = current.Position.X, y = current.Position.Y, width = current.Size.X, height = current.Size.Y },
-                animating = _matSections.IsAnimating, reveal, cardsMoving = moving
+                animating = _matSections.IsAnimating,
+                reveal,
+                cardsMoving = moving
             });
             // Allow deferred native layout before drawing. macOS may stop emitting
             // FramePostDraw when the recording window becomes occluded; explicit
@@ -101,12 +105,16 @@ public partial class Main
                 System.Text.Json.JsonSerializer.Serialize(new
                 {
                     description = "Native game capture of one real, engine-accepted Holding purchase; the in-play Holdings group changes from four to five cards including its Stronghold. No fabricated gameplay state.",
-                    card = _inkFilmCardName, purchase = _inkFilmPurchase, beforeVersion = _inkFilmVersion,
-                    afterVersion = View.Version, framesPerSecond = 24, frames = _inkFilmFrames,
+                    card = _inkFilmCardName,
+                    purchase = _inkFilmPurchase,
+                    beforeVersion = _inkFilmVersion,
+                    afterVersion = View.Version,
+                    framesPerSecond = 24,
+                    frames = _inkFilmFrames,
                     checks = new[] { "Engine accepted purchase", "Holding entered its actual Home zone", "Actual layout bounds changed", "Camera stayed fixed", "Ink absent throughout actual card movement", "Gradual reveal after card settlement", "Borders, card opacity and pile counts settled", "Complete real card membership retained" }
                 }, Json));
             var replay = _session.ExportPracticeReplay();
-            if (replay is not null) System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(_capturePath!, "replay.json"), replay);
+            if (replay is not null) System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(_capturePath!, "replay.l5r"), replay);
             GD.Print("INK_FILM_PASS: 120 native frames at 24 fps; real offered purchase at frame 12; four-to-five in-play group including Stronghold; card-first movement followed by organic ink apparition, stable camera, full card transfer and exact settled state. Contraction is tested separately with renderer geometry.");
             GetTree().Quit(); _capturePath = null;
         }

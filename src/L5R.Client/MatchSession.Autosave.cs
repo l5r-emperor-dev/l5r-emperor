@@ -1,4 +1,3 @@
-using System.Text.Json;
 using L5R.Core;
 
 namespace L5R.Client;
@@ -18,6 +17,11 @@ public sealed partial class MatchSession
     public string? OpponentLevel { get; set; }
     /// <summary>The opponent's level of the match last resumed.</summary>
     public string? SavedOpponentLevel { get; private set; }
+
+    // The compact form of the online messages and the replays (issue #1718), with its own first bytes.
+    private static ReadOnlySpan<byte> SaveMark => "L5R\u0003"u8;
+    internal static PracticeAutosave ReadSave(byte[] bytes) => bytes.AsSpan().StartsWith(SaveMark) ? OnlineCodec.Unpack<PracticeAutosave>(bytes[SaveMark.Length..]) : throw new InvalidDataException("the save is in a format this version does not know");
+    internal static byte[] WriteSave(PracticeAutosave save) => [.. SaveMark, .. OnlineCodec.Pack(save)];
 
     private const int MaxSaveBytes = 32 * 1024 * 1024;
     private bool _autosaving;
@@ -41,7 +45,7 @@ public sealed partial class MatchSession
     {
         if (!_autosaving || _engine is null || _engine.Version == _savedVersion) return;
         if (_engine.WinnerId is not null) { Queue(null); _autosaving = false; return; }
-        Queue(new PracticeAutosave(1, _localSeat, OpponentLevel, DateTimeOffset.UtcNow, _engine.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() }));
+        Queue(new PracticeAutosave(2, _localSeat, OpponentLevel, DateTimeOffset.UtcNow, _engine.ExportReplay() with { Practice = _practiceLabels, FinalDigest = _engine.Digest() }));
         _savedVersion = _engine.Version;
     }
 
@@ -91,7 +95,7 @@ public sealed partial class MatchSession
                 {
                     using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     {
-                        JsonSerializer.Serialize(stream, next.Save, Json);
+                        stream.Write(WriteSave(next.Save));
                         stream.Flush(flushToDisk: true);
                     }
                     File.Move(temporary, next.Path, overwrite: true);
@@ -115,8 +119,8 @@ public sealed partial class MatchSession
         try
         {
             if (new FileInfo(AutosavePath!).Length > MaxSaveBytes) throw new InvalidDataException("the save is larger than any match can be");
-            save = JsonSerializer.Deserialize<PracticeAutosave>(File.ReadAllText(AutosavePath!), Json) ?? throw new InvalidDataException("the save is empty");
-            if (save.Format != 1 || save.Seat is < 0 or > 1) throw new InvalidDataException("the save is in a format this version does not know");
+            save = ReadSave(File.ReadAllBytes(AutosavePath!));
+            if (save.Format != 2 || save.Seat is < 0 or > 1) throw new InvalidDataException("the save is in a format this version does not know");
             if (save.Replay.ContentVersion != MatchEngine.ContentVersion) throw new InvalidDataException("it was saved by a different version of the game");
             engine = MatchEngine.Replay(save.Replay);
         }
@@ -139,7 +143,7 @@ public sealed partial class MatchSession
     {
         try
         {
-            var aside = Path.Combine(Path.GetDirectoryName(AutosavePath!)!, Path.GetFileNameWithoutExtension(AutosavePath) + ".unreadable.json");
+            var aside = Path.Combine(Path.GetDirectoryName(AutosavePath!)!, Path.GetFileNameWithoutExtension(AutosavePath) + ".unreadable" + ReplayFile.Extension);
             File.Move(AutosavePath!, aside, overwrite: true);
             return aside;
         }

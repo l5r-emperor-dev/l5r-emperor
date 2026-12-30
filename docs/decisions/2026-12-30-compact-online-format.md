@@ -41,6 +41,15 @@ Online version 7 accepts nothing older. An older game shows its general error, b
 
 The server tests measure every kind of message with the server's own code. They fail when one grows by more than a tenth, when a message has no measurement, when a word changed its number, or when the server or the game's connection code sends anything in another form. The skill `online-message-review` says what to do then.
 
+## Replays and saves
+
+Mendon also asked for the replays in this form. An export, a saved Practice and the games in `replays/games` are four bytes that say what they are, then the same compact form (`ReplayFile`). They use the word list but never the list of cards, so a later build reads them whatever cards it has.
+
+- All 205 games were converted: 25.3 MB became 1.3 MB. Each file was compared with its original field by field, and the engine replayed every game to the result already in the index.
+- The game reads only the new form. A Practice saved by an older build is not offered any more; its file stays where it is.
+- `tools/ReplayCheck --convert` turns old exports into new ones.
+- The size of the game itself hardly changes: nearly all of it is card art, which is already compressed.
+
 ## Considered and left out
 
 - Sending only the events a player lacks after a reconnection: the whole log is now small enough.

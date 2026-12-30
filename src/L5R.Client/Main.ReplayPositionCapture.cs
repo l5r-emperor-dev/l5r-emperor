@@ -17,7 +17,7 @@ public partial class Main
         var root = OS.GetEnvironment("L5R_PROJECT_ROOT") is { Length: > 0 } r ? r : Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", ".."));
         var file = OS.GetEnvironment("L5R_POS_REPLAY");
         var path = Path.IsPathRooted(file) ? file : Path.Combine(root, "replays", "games", file);
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllBytes(path), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var replay = ReplayFile.Load(path);
         var stops = OS.GetEnvironment("L5R_POS_STOPS").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => s.Split(':')).Select(p => (Index: int.Parse(p[0]), Seat: p.Length > 1 ? int.Parse(p[1]) : -1)).OrderBy(s => s.Index).ToArray();
         var engine = MatchEngine.Setup(replay); var done = 0;

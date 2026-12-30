@@ -13,7 +13,7 @@ if [ "${L5R_POS_NO_BUILD:-0}" != 1 ]; then
   dotnet build src/L5R.Client/L5R.Client.csproj --nologo --disable-build-servers -p:UseSharedCompilation=false -m:1 -v q > "$out/build.log"
   "$GODOT" --headless --editor --path src/L5R.Client --import > "$out/import.log" 2>&1
 fi
-name="$(basename "$replay" .json)"; log="$out/$name.log"
+name="$(basename "$replay" .l5r)"; log="$out/$name.log"
 L5R_PROJECT_ROOT="$L5R_PROJECT_ROOT" L5R_POS_REPLAY="$replay" L5R_POS_STOPS="$stops" "$GODOT" --path src/L5R.Client --resolution 1920x1080 -- --profile=replay-position \
   --capture="$out/$name.png" --capture-mode=published-reaction-flow-replaypos-reduced > "$log" 2>&1 || { cat "$log"; exit 1; }
 if grep -Eq 'ERROR:|SCRIPT ERROR:|Unhandled exception' "$log" || ! grep -q REPLAY_POSITION_PASS "$log"; then cat "$log"; exit 1; fi

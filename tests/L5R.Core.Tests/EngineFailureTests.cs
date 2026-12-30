@@ -61,9 +61,8 @@ internal static class EngineFailureTests
 
     private static void CloneEveryCommandMatches()
     {
-        var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-        var games = Directory.GetFiles(Path.Combine(Batch336Support.RepoRoot(), "replays", "games"), "*.json")
-            .Select(f => (File: f, Replay: System.Text.Json.JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(f), json)!))
+        var games = Directory.GetFiles(Path.Combine(Batch336Support.RepoRoot(), "replays", "games"), "*.l5r")
+            .Select(f => (File: f, Replay: ReplayFile.Load(f)))
             .Where(g => g.Replay.ContentVersion == MatchEngine.ContentVersion)
             .OrderByDescending(g => g.Replay.Commands.Length).Take(3).ToArray();
         Check(games.Length > 0, "no committed games to replay");

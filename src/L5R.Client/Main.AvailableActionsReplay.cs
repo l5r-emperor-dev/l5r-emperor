@@ -17,8 +17,8 @@ public partial class Main
     private async Task CaptureAvailableReplay(int seat)
     {
         var root = OS.GetEnvironment("L5R_PROJECT_ROOT") is { Length: > 0 } r ? r : Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", ".."));
-        var file = OS.GetEnvironment("L5R_AVAILABLE_REPLAY") is { Length: > 0 } f ? f : "practice-20261208-164520-262.json";
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllBytes(Path.Combine(root, "replays", "games", file)), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var file = OS.GetEnvironment("L5R_AVAILABLE_REPLAY") is { Length: > 0 } f ? f : "practice-20261208-164520-262.l5r";
+        var replay = ReplayFile.Load(Path.Combine(root, "replays", "games", file));
         var engine = MatchEngine.Setup(replay);
         await LoadSupportFixture(engine, seat);
         var steps = new List<AvailStep>(); var findings = new List<string>();

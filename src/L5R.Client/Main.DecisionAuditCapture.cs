@@ -61,11 +61,10 @@ public partial class Main
         try
         {
             var root = OS.GetEnvironment("L5R_PROJECT_ROOT") is { Length: > 0 } r ? r : Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", ".."));
-            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
             var only = OS.GetEnvironment("L5R_DECISION_AUDIT_ONLY");
-            foreach (var file in Directory.GetFiles(Path.Combine(root, "replays", "games"), "*.json").Where(f => OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE").Length == 0 && (only.Length == 0 || Path.GetFileName(f) == only)).OrderBy(f => f, StringComparer.Ordinal))
+            foreach (var file in Directory.GetFiles(Path.Combine(root, "replays", "games"), "*.l5r").Where(f => OS.GetEnvironment("L5R_DECISION_AUDIT_FIXTURE").Length == 0 && (only.Length == 0 || Path.GetFileName(f) == only)).OrderBy(f => f, StringComparer.Ordinal))
             {
-                var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllBytes(file), options)!;
+                var replay = ReplayFile.Load(file);
                 var engine = MatchEngine.Setup(replay);
                 foreach (var next in replay.Commands)
                 {

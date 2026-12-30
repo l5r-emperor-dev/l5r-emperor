@@ -36,7 +36,7 @@ Read as:
 
 ## Q17. Two Personalities against five, and the whole hand goes in
 
-`practice-20261209-092756-152.json`, command 52, seat 1 (bot, Plains of the Maiden) v Mendon's The Towers of the Yogo, turn 7. The bot has two Utaku Eun-ju (11 Force), 9 Honor and six cards: Two-Fold
+`practice-20261209-092756-152.l5r`, command 52, seat 1 (bot, Plains of the Maiden) v Mendon's The Towers of the Yogo, turn 7. The bot has two Utaku Eun-ju (11 Force), 9 Honor and six cards: Two-Fold
 Virtue three times, Sneak Attack, Surety of Purpose, Preserving Beauty. Mendon has five Personalities, 1 Honor and eight cards; he defended with four (15 Force) at Strength 7. The bot attacked
 and played all six cards; Hard declares the same attack. The battle ended 0 against 0 with every unit bowed, and the tie destroyed his four Personalities and its two. The bot gained 12 Honor
 from the attack and its cards. He won on turn 14. Options: A, a good attack for an Honor deck; B, a bad attack, it emptied hand and board for a Province it could not take; C, the attack and the
@@ -65,7 +65,7 @@ would have left him one bow short for the three copies. The general reason he gi
 
 ## Q19. Ahead 13 to 10, five cards on the last defender
 
-`practice-20261117-121926.json`, command 143, seat 1 (bot, Steel Soul Dojo) v Mendon's Kyuden Otomo, turn 10. Three unbowed attackers with 13 Force against Kakita Nara alone (2 Force) at Strength 8.
+`practice-20261117-121926.l5r`, command 143, seat 1 (bot, Steel Soul Dojo) v Mendon's Kyuden Otomo, turn 10. Three unbowed attackers with 13 Force against Kakita Nara alone (2 Force) at Strength 8.
 The bot played Overcome Adversity twice, Strength in Terror twice and A Paragon's Strength, all on Nara, then Murderous Intent; Hard starts the same way. He bowed Daigotsu Yutaka with The
 Shadow Court and sent Daigotsu Matsuda home with Sheathing the Sword. The battle ended 3 against 0, the Province held, Nara died, and the bot went from five cards to one. Options: A, pass and
 make him act; B, one card to put Nara at 0 Force, the other four wasted; C, killing the last defender is worth cards, but one Ranged Attack, not five cards. Proposed: A, then B.
@@ -81,7 +81,7 @@ were Force reductions on Nara after she was at 0.
 
 ## Q20. A Ring focused from hand in a duel
 
-`practice-20261206-174344-167.json`, command 87, seat 1 (bot, Pillars of Virtue) v Mendon's The Aerie, turn 9. He attacks with 9 Force; The Aerie has Doji Genshin duel Togashi Rikyou (the loser is
+`practice-20261206-174344-167.l5r`, command 87, seat 1 (bot, Pillars of Virtue) v Mendon's The Aerie, turn 9. He attacks with 9 Force; The Aerie has Doji Genshin duel Togashi Rikyou (the loser is
 bowed and dishonoured). The bot defends with 15 Force at Strength 7; Rikyou has 5 of it. It focused Ring of Air and then Introspection from hand and struck, as Hard does, and lost the duel.
 It ended the battle with no cards and lost the Province 12 against 0. Options: A, no hand focus, losing this duel does not lose the battle; B, a hand focus is fine, the mistake was which
 cards; C, it should focus from hand, each lost duel makes the next worse. Proposed: A.
@@ -96,7 +96,7 @@ changes the most.
 
 ## Q21. A hand card before an ability in play (his attack on the last Province)
 
-`practice-20261208-185754-408.json`, command 182, seat 0 (Mendon, Kyuden Kitsune) v Koshin Keep, turn 11. He attacks the bot's last Province with six units, 55 Force, against three units, 31 Force,
+`practice-20261208-185754-408.l5r`, command 182, seat 0 (Mendon, Kyuden Kitsune) v Koshin Keep, turn 11. He attacks the bot's last Province with six units, 55 Force, against three units, 31 Force,
 Strength 7; the bot has Reconnaissance and had just destroyed Moto Gunso with Ranged Attacks. He played Gripped by Terror on Tsuruchi Yashiro, performed by Thunder Dragon. The bot's choice
 was Thunder Dragon's granted bow on Tsuruchi Yashiro; its search ran over the time limit there, so that is its fallback choice. Options: A, its Ranged Attacks were killing performers, so the
 hand card goes first; B, the Force swing now, the bow kept for later; C, something else. Proposed: A.
@@ -110,7 +110,7 @@ straighten can be answered with another bow. **This battle is not to be used as 
 
 ## Q22. Two abilities in play on the same target
 
-`practice-20261117-121926.json`, command 139, seat 0 (Mendon), turn 10. He defends with Kakita Nara and Doji Dainagon, 13 Force, against six attackers with 31. He used Home Guard (bow a card without
+`practice-20261117-121926.l5r`, command 139, seat 0 (Mendon), turn 10. He defends with Kakita Nara and Doji Dainagon, 13 Force, against six attackers with 31. He used Home Guard (bow a card without
 attachments, gain 2 Honor) on Daigotsu Miki; Hard would use The Shadow Court, performed by Kakita Nara, on the same target. Options: A, the narrower ability first; B, the one that also gains
 Honor first; C, The Shadow Court needs Nara as performer and was kept until he saw what the bot did to her. Proposed: A.
 
@@ -136,7 +136,7 @@ performer can still perform) is not supported here; his Q16 statement of that ex
 
 ## Q24. Destroy or bow
 
-`practice-20261208-185754-408.json`, command 186, seat 0 (Mendon), turn 11, the same attack as Q21, two cards in hand. He played Fury of a Mob (his army has more units; bow two Nonhumans) to destroy
+`practice-20261208-185754-408.l5r`, command 186, seat 0 (Mendon), turn 11, the same attack as Q21, two cards in hand. He played Fury of a Mob (his army has more units; bow two Nonhumans) to destroy
 Yoritomo Nakoshi's unit; Hard would bow Tsuruchi House Guard with Incite the Phantoms. He took the Province 38 against 0 and won the game. Options: A, its condition could stop being true;
 B, remove the most dangerous performer first; C, destroying is simply better than bowing. Proposed: A, then B.
 

@@ -38,7 +38,7 @@ internal static class PreparedReviewTests
         Check(session.CanExportPracticeReplay && !session.BattleValuesReview && session.ExportPracticeReplay() is not null,
             "Starting ordinary practice retained prepared-position restrictions");
         var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(session.ExportPracticeReplay()!, json)!;
+        var replay = ReplayFile.Read(session.ExportPracticeReplay()!);
         var replayed = MatchEngine.Replay(replay);
         Check(JsonSerializer.Serialize(replayed.GetView(0), json) == JsonSerializer.Serialize(session.Snapshot!.View, json),
             "Ordinary practice export did not reproduce its actual initial position");

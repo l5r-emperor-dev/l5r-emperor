@@ -24,9 +24,9 @@ internal static class DescriptorAudit
         foreach (var (name, deck) in pool) yield return (name, deck);
         yield return ("Lion preset", CustomPractice.Preset("Lion")); yield return ("Crane preset", CustomPractice.Preset("Crane"));
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        foreach (var path in Directory.GetFiles(Path.Combine("docs", "bots", "replays"), "*.json").Order())
+        foreach (var path in Directory.GetFiles(Path.Combine("docs", "bots", "replays"), "*.l5r").Order())
         {
-            var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText(path), web);
+            var replay = ReplayFile.Load(path);
             if (replay?.CustomDecks is { Length: 2 } decks) for (var i = 0; i < 2; i++) yield return ($"{Path.GetFileNameWithoutExtension(path)} seat {i}", decks[i]);
         }
     }

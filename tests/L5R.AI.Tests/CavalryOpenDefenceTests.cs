@@ -18,7 +18,7 @@ internal static class CavalryOpenDefenceTests
 
     private static (MatchEngine Game, ReplayRecord Replay) Before(int index)
     {
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText("replays/games/practice-20261124-115409.json"), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var replay = ReplayFile.Load("replays/games/practice-20261124-115409.l5r");
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
         foreach (var command in replay.Commands.Take(index)) Check(game.Execute(command).Accepted, $"the replay is refused before command {index}: {command.Type}");
         return (game, replay);

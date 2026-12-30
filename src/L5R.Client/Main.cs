@@ -77,7 +77,7 @@ public partial class Main : Node
     private string _newMatchServer = MatchSession.HostedServer; // issue #1752: nobody has to type an address; another one lasts only until the game closes
     private string _profile = "default";
     // Issue #1409: a check run (PreloadedDecks.CheckRoot set) keeps its online seat with its decks and settings, never in the player's saved seat.
-    private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.json") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.json");
+    private string SeatPath => PreloadedDecks.CheckRoot is { } checkRoot ? System.IO.Path.Combine(checkRoot, "private-seat.l5r") : ProjectSettings.GlobalizePath($"user://private-seat-{_profile}.l5r");
     /// <summary>Where saved decks live -- plain files in DeckFormat.cs's text format (see #24),
     /// so they can be hand-edited or dropped into another player's local install.</summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -136,7 +136,7 @@ public partial class Main : Node
             var deadline = double.TryParse(System.Environment.GetEnvironmentVariable("L5R_CAPTURE_DEADLINE"), System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds > 0 ? seconds : 900;
             GetTree().CreateTimer(deadline, true, false, true).Timeout += () => { GD.PrintErr($"CAPTURE_DEADLINE: the capture did not finish within {deadline:0} s ({_captureMode})"); GetTree().Quit(124); };
         }
-        if (normalLaunch) _session.AutosavePath = ProjectSettings.GlobalizePath(_profile == "default" ? "user://practice-autosave.json" : $"user://practice-autosave-{_profile}.json"); // issue #1394 (S1): only a normal launch (no argument but --profile) saves, so a capture, probe or perf run never writes into the player's data
+        if (normalLaunch) _session.AutosavePath = ProjectSettings.GlobalizePath(_profile == "default" ? "user://practice-autosave.l5r" : $"user://practice-autosave-{_profile}.l5r"); // issue #1394 (S1): only a normal launch (no argument but --profile) saves, so a capture, probe or perf run never writes into the player's data
         GetWindow().Mode = _captureMode.Contains("fullscreen", StringComparison.Ordinal) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
         if (_capturePath is not null) GetWindow().GrabFocus();
         if (_captureMode == "battle-reference" && _capturePath is not null)

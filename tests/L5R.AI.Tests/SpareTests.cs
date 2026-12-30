@@ -11,9 +11,9 @@ internal static class SpareTests
             foreach (var (name, kept) in new[] { ("Revenge", true), ("Ring of Air", true), ("Discovering a Conspiracy", true), ("Celestial Sword of the Dragon", true), ("Void Tattoo", false) })
                 if (CardCatalog.Cards.Values.First(c => c.Name == name) is var card && TrainingOpponent.WorthMoreThanAFocus(card) != kept) throw new Exception($"{name}: wanted {(kept ? "kept" : "a focus")}");
         }),
-        ("hlSpare: at T18 the lost duel is struck, not focused by the search", () => Expect("practice-20261212-231344-951.json", 127, c => c.Type == "strike", "hlSpare")),
-        ("hlSpare: at T7 the focus comes from the deck", () => Expect("practice-20261206-181003-298.json", 97, c => c is { Type: "focus", Choice: "deck" }, "hlSpare")),
-        ("hlWon: at T12, 9 Force against 2, no card is used up", () => Expect("practice-20261129-232249.json", 158, c => c.Type is "pass" or "passAllBattles", "hlWon")),
+        ("hlSpare: at T18 the lost duel is struck, not focused by the search", () => Expect("practice-20261212-231344-951.l5r", 127, c => c.Type == "strike", "hlSpare")),
+        ("hlSpare: at T7 the focus comes from the deck", () => Expect("practice-20261206-181003-298.l5r", 97, c => c is { Type: "focus", Choice: "deck" }, "hlSpare")),
+        ("hlWon: at T12, 9 Force against 2, no card is used up", () => Expect("practice-20261129-232249.l5r", 158, c => c.Type is "pass" or "passAllBattles", "hlWon")),
     ];
 
     private static void Expect(string name, int at, Func<GameCommand, bool> wanted, params string[] rules)

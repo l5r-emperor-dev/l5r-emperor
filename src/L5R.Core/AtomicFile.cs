@@ -1,10 +1,12 @@
 namespace L5R.Core;
 
-/// <summary>Issue #1394 (D6): writes a whole file so that a crash, a full disk or a power cut leaves either the old file or the new one, never a truncated one: the text goes to a temporary
+/// <summary>Issue #1394 (D6): writes a whole file so that a crash, a full disk or a power cut leaves either the old file or the new one, never a truncated one: the content goes to a temporary
 /// file beside the target, is flushed to disk, and replaces the target by a rename. Every store the player cares about writes through this.</summary>
 public static class AtomicFile
 {
-    public static void WriteAllText(string path, string text, bool overwrite = true)
+    public static void WriteAllText(string path, string text, bool overwrite = true) => WriteAllBytes(path, new System.Text.UTF8Encoding(false).GetBytes(text), overwrite);
+
+    public static void WriteAllBytes(string path, byte[] bytes, bool overwrite = true)
     {
         var full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -12,10 +14,8 @@ public static class AtomicFile
         try
         {
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(stream))
             {
-                writer.Write(text);
-                writer.Flush();
+                stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
             File.Move(temporary, full, overwrite);

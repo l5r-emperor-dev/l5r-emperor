@@ -8,7 +8,7 @@ namespace L5R.Client;
 public partial class Main
 {
     private bool _autosaveCaptureStarted;
-    private string AutosaveCheckPath => ProjectSettings.GlobalizePath($"user://practice-autosave-{_profile}.json");
+    private string AutosaveCheckPath => ProjectSettings.GlobalizePath($"user://practice-autosave-{_profile}.l5r");
 
     private void ProcessAutosaveCapture(double delta)
     {

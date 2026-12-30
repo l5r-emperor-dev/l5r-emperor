@@ -22,7 +22,7 @@ def replay_scores(directory):
     files = set(split["diagnosis"])
     require(not files.intersection(split["heldOut"]), "diagnosis and holdout overlap")
     index = {g["file"]: g for g in json.loads((ROOT / "replays/index.json").read_text())["games"]}
-    paths = {p.stem + ".json": p for p in directory.glob("*.jsonl")}
+    paths = {p.stem + ".l5r": p for p in directory.glob("*.jsonl")}
     require(paths.keys() == files, f"expected only the {len(files)} diagnosis games, got {len(paths)}")
     scores = defaultdict(Counter)
     totals = Counter()

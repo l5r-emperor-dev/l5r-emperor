@@ -17,7 +17,7 @@ internal static class BattleLedgerTests
 
     private static void PassesWhenNothingChanges()
     {
-        var replay = JsonSerializer.Deserialize<ReplayRecord>(File.ReadAllText("replays/games/practice-20261209-092756-152.json"), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var replay = ReplayFile.Load("replays/games/practice-20261209-092756-152.l5r");
         var game = MatchEngine.Setup(replay with { ContentVersion = MatchEngine.ContentVersion });
         foreach (var command in replay.Commands.Take(Q18)) Check(game.Execute(command).Accepted, $"the replay is refused before command {Q18}: {command.Type}");
         Check(game.Phase == Phase.Battle && replay.Commands[Q18].Type == "pass", $"the position moved: {game.Phase} / {replay.Commands[Q18].Type}");

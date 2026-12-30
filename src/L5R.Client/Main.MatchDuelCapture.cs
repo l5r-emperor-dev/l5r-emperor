@@ -91,7 +91,7 @@ public partial class Main
         {
             case 0:
                 Shot("table-before"); _ = _session.BeginDuelDemo();
-                _matchProbeVersion = _session.Snapshot!.View.Version; _matchProbeReplay = _session.ExportPracticeReplay(); break;
+                _matchProbeVersion = _session.Snapshot!.View.Version; _matchProbeReplay = _session.PracticeReplayMark; break;
             case 1:
                 // Issue #1485: the card that started the duel waits small under the menu; clicking it inspects it at full size, and Close returns it.
                 if (_matchProbeChallengeStep == 0 && View.LastDuel?.Challenge?.Source is { } started)
@@ -106,7 +106,7 @@ public partial class Main
                 }
                 if (_matchProbeChallengeStep == 2) Require(screen!.InspectedCard is null && screen.ChallengeCardButton?.IsVisibleInTree() == true, "closing the inspection returns the card to its small size");
                 Require(screen is not null, "challenge opens the shared live-match screen");
-                Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.ExportPracticeReplay() == _matchProbeReplay, "entrance and both portraits submit no game commands");
+                Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.PracticeReplayMark == _matchProbeReplay, "entrance and both portraits submit no game commands");
                 Require(_reducedMotion || screen!.OpeningRuns == 1 && (_skipClicks.Contains("opening") || _matchProbeShots.Contains("opening-challenger") && _matchProbeShots.Contains("opening-answer")), $"both champion introductions play once after table entry (runs {screen!.OpeningRuns}, skips {string.Join(",", _skipClicks)})");
                 Shot("ready");
                 _session.StepPracticeOpponent((v, a) => a.Single(x => x.Command?.Choice == "deck").Command); break;
@@ -130,12 +130,12 @@ public partial class Main
                 Require(screen!.CanContinue, "authoritative verdict held until Continue");
                 Require(_session.Snapshot!.View.LastDuel is { Result.ChallengerTotal: 8, Result.ChallengedTotal: 7 }, "canonical 8–7 result preserved");
                 Require(screen.EndingRuns == 1, "resolution plays exactly once"); Shot("verdict");
-                _matchProbeVersion = _session.Snapshot.View.Version; _matchProbeReplay = _session.ExportPracticeReplay();
+                _matchProbeVersion = _session.Snapshot.View.Version; _matchProbeReplay = _session.PracticeReplayMark;
                 var button = Descendants(screen).OfType<Button>().Single(b => b.Text == "Continue" && b.IsVisibleInTree());
                 Native(button.GetGlobalRect().GetCenter()); break;
             case 6:
                 Require(!MatchDuelOpen && _root.GetParent() == _rootCanvas && _table.GetParent() == this, "returns to original table without reloading or replacing session");
-                Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.ExportPracticeReplay() == _matchProbeReplay, "return changes no commands or rules state");
+                Require(_session.Snapshot!.View.Version == _matchProbeVersion && _session.PracticeReplayMark == _matchProbeReplay, "return changes no commands or rules state");
                 Require(View.PriorityPlayerId == 1 && View.Phase == Phase.Battle && View.PendingDuel is null, "engine priority restored to Lion in the battle");
                 Require(View.Players[1].Discard.Any(c => c.Definition?.Name == "Matsu Hachiro" && c.Zone == Zone.Dead), "loser remains destroyed");
                 Require(_battlePresentationStage == 0, "casualties are not presented twice"); Shot("table-returned");
@@ -178,7 +178,7 @@ public partial class Main
         if (_matchProbeStep == 2)
         {
             if (MatchDuelOpen) return true;
-            if (_session.Snapshot!.View.Version != _matchProbeVersion || _session.ExportPracticeReplay() != _matchProbeReplay || View.PendingDuel is not null && View.WinnerId is null)
+            if (_session.Snapshot!.View.Version != _matchProbeVersion || _session.PracticeReplayMark != _matchProbeReplay || View.PendingDuel is not null && View.WinnerId is null)
                 throw new InvalidOperationException("Scenario return changed authoritative state.");
             GetViewport().GetTexture().GetImage().SavePng(_capturePath + "-table.png");
             if (OS.GetCmdlineUserArgs().Contains("--duel-match-skip-clicks") && !new[] { "entrance", "return" }.All(_skipClicks.Contains))
@@ -211,7 +211,7 @@ public partial class Main
         if (_matchDuel?.CanReturn == true)
         {
             if (_matchProbeScenario == "effects" && _matchProbeOrderStep == 0) throw new InvalidOperationException("The duel ended without a Focus Effect order to arrange");
-            _matchProbeVersion = snapshot.View.Version; _matchProbeReplay = _session.ExportPracticeReplay();
+            _matchProbeVersion = snapshot.View.Version; _matchProbeReplay = _session.PracticeReplayMark;
             if (_matchProbeScenario == "refusal" && snapshot.View.LastDuel!.Result!.Kind != "Refused") throw new InvalidOperationException("Refusal scenario was not refused.");
             GetViewport().GetTexture().GetImage().SavePng(_capturePath + "-result.png");
             Press(_matchProbeScenario == "concede" ? "Return to table" : "Continue"); _matchProbeStep = 2; return true;
