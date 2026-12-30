@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Five practice games added to the replay corpus (2026-12-28 to 2026-12-30), now 205; none retired. The 30 December game carries Mendon's note on the updated Highlander. His Border Keep habits against the bot's are in #1774.",
+  "validation": "check_replays.py: 205 plain exports. ReplayCheck: 205 replays, every card and every move legal.",
+  "remaining": "None for the upload. The bot change proposed in #1774 is not started.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1772",
+  "branch": "claude/1772-practice-replays",
+  "updated": "2026-12-30T18:59:55.436698+00:00"
+}

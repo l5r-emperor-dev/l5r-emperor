@@ -5220,6 +5220,136 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261228-140207-933.json",
+      "sha256": "2482cdf5add5ee19304d16abc12e5d6488bfb26e49fe72b61b347b269008a0cb",
+      "commands": 121,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Waystation of the Path",
+          "cards": 88,
+          "fingerprint": "82d323db3071"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Waystation of the Path",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261228-150609-799.json",
+      "sha256": "d54391441a5abf38f8fdb4f9722ad653016395b438870d881c6032cb37e09532",
+      "commands": 244,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Temple of Purity",
+          "cards": 83,
+          "fingerprint": "755e6cfa1481"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Temple of Purity",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261228-153931-681.json",
+      "sha256": "b4f43e303456a782dd7155263fbfc345d5ab3140ea4e3f51fa90964793972721",
+      "commands": 160,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 85,
+          "fingerprint": "ba31043f6cc4"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261228-174607-857.json",
+      "sha256": "7971ac23a533ac8fdbd231180de2d4603c560d173ec6940659370a99c2abcd3a",
+      "commands": 205,
+      "turns": 11,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 85,
+          "fingerprint": "e72e85c7d7e5"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261230-150359-398.json",
+      "sha256": "72c75454297a5a517c3fe179fa0b09e264bf70043d8875e60847a2054d249fcd",
+      "commands": 128,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Watchful Eye Dojo",
+          "cards": 85,
+          "fingerprint": "e72e85c7d7e5"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "Updated Highlander: too slow to get Personalities into play, and it spent the second Border Keep ability on its first turn instead of keeping it.",
+      "practice": {
+        "yourDeck": "Watchful Eye Dojo",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
