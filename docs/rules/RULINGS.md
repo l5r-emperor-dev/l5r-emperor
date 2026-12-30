@@ -1031,3 +1031,10 @@ Hunger makes its Personality attack if possible. If his unit is Cavalry he may b
 - **Cards/primitives:** Hunger (oracle-l5r-3514), `RequiredAttackers` (AssignmentRules.cs). No rules revision: every assignment legal before stays legal. Tests: `emperor-p4` (HungerObligation), the bots' `assignment-rules`.
 - **Date:** 2026-12-29
 - **Source:** Mendon, in session ("Cavalary Units with Hunger may assign during cavalry maneuvers."). Issue #1743; related readings in the [decision record](../decisions/2026-12-29-bot-assignment-rules.md).
+
+### R-125 — A card under changed control is its controller's, but leaves play for its owner's piles
+The controller of a card plays and uses it as though he were its owner, except where a text says "owner". When it is discarded or destroyed it goes to its owner's discard pile, or is dead there. A change of control in a match never changes a deck list outside it. This is the Comprehensive Rules' "Card ownership", "Card control" and "Discard piles".
+
+- **Cards/primitives:** `TakeControl`, `ReturnCardsOutOfPlayToTheirOwners`, `StillItsPlayers`, `DeckOwnerFromHand` (AttachAction.cs); rules revision 24. Tests: `control-ownership`. What was checked and changed: [decision record](../decisions/2026-12-30-changed-control.md).
+- **Date:** 2026-12-30
+- **Source:** Mendon, in session. Issue #1761.

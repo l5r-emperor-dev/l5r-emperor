@@ -169,13 +169,31 @@ public sealed partial class MatchEngine
         card.OwnerId = owner; card.OriginalOwnerId = null;
     }
 
+    // Issue #1761: a card another player plays from his hand is his until the action has ended, and while its effect lasts (Bonds of Hospitality); only then does it go to its owner's pile.
+    private bool StillItsPlayers(CardInstance card) => _state.RulesRevision >= 24 && card.Zone is Zone.Resolving or Zone.EventInPlay;
+
+    // The player whose deck a card from `holder`'s hand goes to: its owner's, also when it was a gift.
+    private PlayerState DeckOwnerFromHand(CardInstance card, PlayerState holder)
+    {
+        if (_state.RulesRevision < 24) return holder;
+        RestoreOwner(card);
+        return Player(card.OwnerId);
+    }
+
+    // A card that comes back into `holder`'s hand is his to play, whoever owns it (ruling R-076).
+    private void HoldInHand(CardInstance card, int holder)
+    {
+        card.OriginalOwnerId ??= card.OwnerId; card.OwnerId = holder;
+        if (card.OriginalOwnerId == holder) card.OriginalOwnerId = null;
+    }
+
     // The funnel that returns every card that left play by ANY path (destroyed, discarded, removed from the game, returned to hand) to its owner's
     // pile: run once after each command, so no exit path has to remember it. Effects of the exit itself (an Expendable draw, the destruction penalty)
     // have already been resolved for the controller, as they should be.
     private void ReturnCardsOutOfPlayToTheirOwners()
     {
         // A gift in another player's hand (Naoharu's Gift, issue #492 group F) is his to play until it leaves the hand.
-        foreach (var card in _state.Cards.Values.Where(c => c.OriginalOwnerId is not null && !InPlay(c) && c.Zone != Zone.Hand && !P5Borrowed(c))) RestoreOwner(card); // issue #503: Learning's borrowed Strategy
+        foreach (var card in _state.Cards.Values.Where(c => c.OriginalOwnerId is not null && !InPlay(c) && c.Zone != Zone.Hand && !P5Borrowed(c) && !StillItsPlayers(c))) RestoreOwner(card); // issue #503: Learning's borrowed Strategy
         SweepP5Borrowed();
         ApplyControlReturnsAfterCommand();
         SweepRemovedAbilities(); // issue #667 (AbilityRemoval.cs): a card whose abilities were removed has them again once it has left play.
