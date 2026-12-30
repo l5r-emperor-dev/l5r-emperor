@@ -44,7 +44,11 @@ public sealed partial class MatchEngine
         if (_state.ResolutionArea.Count == 0) return;
         _state.ResolutionArea.RemoveAll(e => !_state.Cards.TryGetValue(e.CardId, out var c) || c.Zone != Zone.Resolving);
         if (_state.ResolutionArea.Count == 0 || HasOpenDecisionStateExceptArea()) return;
-        foreach (var entry in _state.ResolutionArea.ToArray()) DiscardFate(Player(entry.OwnerId), Card(entry.CardId));
+        foreach (var entry in _state.ResolutionArea.ToArray())
+        {
+            DiscardFate(Player(entry.OwnerId), Card(entry.CardId));
+            RestoreOwner(Card(entry.CardId)); // issue #1761: this discard comes after the sweep that returns cards to their owners
+        }
         _state.ResolutionArea.Clear();
     }
 

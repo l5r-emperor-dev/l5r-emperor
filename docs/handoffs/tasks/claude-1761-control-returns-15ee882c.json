@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Cards under changed control: a gifted card stays with the player playing it until the action or its lasting effect ends, and goes to its owner's deck from a hand (rules revision 24). Discard, destruction and deck lists checked and already right. Ruling R-125.",
+  "validation": "Windows: all 4872 rules cases in six shards; 200 recorded games replay legally; new control-ownership suite (40 matches, 4400 moves, 247 cards left play).",
+  "remaining": "Two readings await Mendon: a gift shuffled with a hand goes into its owner's deck, which is shuffled too; a card underneath another counts as its owner's.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1761",
+  "branch": "claude/1761-control-returns",
+  "updated": "2026-12-30T13:39:07.620633+00:00"
+}

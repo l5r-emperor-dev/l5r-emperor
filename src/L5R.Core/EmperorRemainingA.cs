@@ -527,15 +527,18 @@ public sealed partial class MatchEngine
 
     private void RemAShuffleHandIntoDeck(PlayerState player, CardInstance? played)
     {
-        var cards = player.Hand.Where(id => id != played?.Id).ToArray();
+        var cards = player.Hand.Where(id => id != played?.Id).ToArray(); var givenBack = false;
         foreach (var id in cards)
         {
             player.Hand.Remove(id);
             var card = Card(id);
             card.Zone = Zone.FateDeck; card.FaceUp = false; card.ProvinceIndex = null;
-            player.FateDeck.Add(id);
+            var owner = DeckOwnerFromHand(card, player);
+            owner.FateDeck.Add(id);
+            givenBack |= owner.Id != player.Id;
         }
         ShuffleDeck(player, SearchDeck.Fate);
+        if (givenBack) ShuffleDeck(Player(1 - player.Id), SearchDeck.Fate); // issue #1761: a gift is shuffled into its owner's deck
         _state.RemAShuffledCount = cards.Length;
         Emit("handShuffled", $"{player.Name} shuffled {cards.Length} card{(cards.Length == 1 ? "" : "s")} from hand into the Fate deck.", player.Id);
     }
