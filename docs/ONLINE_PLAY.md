@@ -208,7 +208,7 @@ Estimates at list price, before tax, from about 250 moves and 1.1 MB of traffic 
 - Storage sits behind a small interface: files for local play and tests, tables on Azure. A return to a virtual machine would change only that and the deployment.
 - .NET 10 is used directly if App Service offers it on Linux, otherwise through the existing container file.
 - **DNS:** the game's subdomain is a CNAME to the app, plus Azure's ownership TXT record, set to DNS only. The free certificate [needs that direct CNAME](https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-certificate).
-- No account names, addresses or keys belong in this repository.
+- The game fills in `https://play.l5r.online` itself (Mendon, 2026-12-30, #1752). That name is public; no other addresses, account names or keys belong in this repository.
 
 ### To measure on B1 before friends are invited
 

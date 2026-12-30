@@ -63,7 +63,7 @@ Malformed JSON and handshake errors use `{type:"error", error:{code,message}, pr
 
 The game reserves its seats with an `X-L5R-Device` header: the id of a device key it has just made (`SealedConnection.KeyId`). Such a seat is played only at `/rooms/{roomCode}/sealed`. The WebSocket there carries a TLS session that ends in this process, and the messages below travel inside it unchanged. The server admits only the seat's device key; the game admits only the referee key it expects.
 
-- `/health` returns `refereeId`. The game trusts it from there only when the server is on the same computer. Other servers must be listed in the game (`MatchSession.KnownReferees`, empty until one is hosted).
+- `/health` returns `refereeId`. The game trusts it from there only when the server is on the same computer. The id of any other server must be listed in the game (`MatchSession.KnownReferees`, issue #1749). The list holds ids and no addresses: the sealed connection proves that the server holds the key.
 - A hosted server is given its key as the secret setting `L5R__RefereeKey`. `dotnet L5R.Server.dll --new-referee-key` prints a new key and its public id. Without the setting, the server makes its own and keeps it as `referee.key` beside the rooms.
 - `/play` is refused when a referee key is configured, when the visitor is on another computer or came through a proxy, and for any seat that names a device key.
 - **Limit:** the seat is still reserved over the outer connection. Whoever ends that connection could swap the device id at that moment. Accounts (#1720) close this.
