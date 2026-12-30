@@ -4,9 +4,9 @@ namespace L5R.AI;
 /// <summary>Small practice policy. Its only inputs are this seat's permitted snapshot and legal commands.</summary>
 public static class DuelOpponent
 {
-    /// <summary>Issue #1677: a bot with rule hlDuel (Highlander) focuses and strikes by that rule, as in the arena; every other bot and every other duel decision keeps this policy.</summary>
+    /// <summary>Issue #1677: a bot with rule hlDuel or hlSpare (Highlander) focuses and strikes by that rule, as in the arena; every other bot and every other duel decision keeps this policy.</summary>
     public static GameCommand? Choose(MatchView view, ActionOption[] actions, BotContext bot) =>
-        view.PendingDuel is { Stage: "Focusing" } && view.PendingChoice is null && bot.Has("hlDuel") ? TrainingOpponent.Choose(view, actions, bot).Command : Choose(view, actions);
+        view.PendingDuel is { Stage: "Focusing" } && view.PendingChoice is null && (bot.Has("hlDuel") || bot.Has("hlSpare")) ? TrainingOpponent.Choose(view, actions, bot).Command : Choose(view, actions);
 
     public static GameCommand? Choose(MatchView view, ActionOption[] actions)
     {

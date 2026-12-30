@@ -41,6 +41,7 @@ public static partial class TrainingOpponent
         // off-plan score (the Contender buys it after, with the Gold left); the Contender's own score still orders a card's own variants (Proclaim). Silent: the Contender decides.
         if (Rule(x, "readF") && action.Type == "purchase" && x.View.Phase == Phase.Dynasty && ReadPurchase(x) is { Choice: { } pick })
             return string.Equals(command.CardId, pick.Id, StringComparison.Ordinal) ? SlateBonus + 300 + Math.Clamp(score, -1000, 1000) * 0.0001 : Math.Min(score, 60);
+        if (SparesWonBattle(x, action, command)) return Math.Min(score, BarredScore); // hlWon (issue #1773, TrainingOpponent.Spare.cs)
         if (CardRuleBars(x, command)) return Math.Min(score, BarredScore); // hlRedraw, hlLoad (issue #1677, TrainingOpponent.CardRules.cs)
         var scored = Contender2Rules(x, action, command, score);
         // keepup (Mendon's Crane game, 2026-11-09): an ability that bows its performer is performed by a unit that cannot straighten others while one that can is offered too; the
@@ -77,7 +78,7 @@ public static partial class TrainingOpponent
             && x.Card(command.TargetId) is { Definition.Type: CardType.Personality } challenged && challenged.OwnerId == x.Opponent.Id
             && DuelStatOf(challenger, duelAbility.DuelStat) - DuelStatOf(challenged, duelAbility.DuelStat) < Knob(x, "doM", 1) - (IsDuelist(challenger) && !IsDuelist(challenged) ? 1 : 0))
             return Math.Min(score, BarredScore);
-        if (Rule(x, "hlDuel") && action.Type is "focus" or "strike" && DuelScore(x, action, command) is { } duelling) return duelling; // hlDuel (issue #1677, TrainingOpponent.Duels.cs)
+        if ((Rule(x, "hlDuel") || Rule(x, "hlSpare")) && action.Type is "focus" or "strike" && DuelScore(x, action, command) is { } duelling) return duelling; // hlDuel (issue #1677, TrainingOpponent.Duels.cs)
         // duelplay (Mendon's Scottish Lion game, 2026-11-09: ahead on the duel stat he struck at once and kept his cards): strike while the bot's total beats the opponent's (its unseen
         // focused cards counted at dsE each), otherwise focus the highest Focus Value.
         if (Rule(x, "duelplay") && action.Type is "focus" or "strike" && x.View.PendingDuel is { Stage: "Focusing" } duel)
