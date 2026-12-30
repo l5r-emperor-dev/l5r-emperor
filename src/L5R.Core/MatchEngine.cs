@@ -439,6 +439,7 @@ public sealed partial class MatchEngine
         // issue #644: a window given back after a Reaction of its own is not offered to a player with nothing to react with. When settling closes it, the window it was set
         // aside over is given back the same way (Meeting the Keepers' search inside the after-action window inside the after-battle battleRecruit window: Mendon, 2026-11-19).
         for (var depth = 0; resumed && depth < 8; depth++) { SettleReactionWindow(); resumed = ResumeIdleSuspendedWindow(); }
+        FinishOwedBattleEnd();
         FinishSpentBeforeBattleItem();
         FinishTwistOfFateAction(twistWasActive);
         OpenAssignedReactionWindow(); // Chrysanthemum Blossom (issue #492 group G): "After this Personality is assigned".
@@ -455,6 +456,14 @@ public sealed partial class MatchEngine
         NormalizeOwnerAnsweredPriority(); // Issue #642 (PendingPriority.cs): a choice answered by its owner gives its owner priority.
         SkipIdleCavalrySegments(); // Issue #627 (CavalrySkip.cs): a Cavalry Maneuvers segment where the acting player has nothing to do but pass.
         ReactionOrderTail(); // Issue #803 (ReactionOrdering.cs): announce, order and resolve the Reactions of a window both players hold one for.
+    }
+    /// <summary>Apply's tail (issue #1751): a battle that has resolved is still owed its end (the units' return, the next battlefield or the Dynasty Phase) when a window opened in its aftermath took
+    /// the place of the one that would have finished it: Effortless Counterattack answering a Ring put into play in the after-battle window. Without this, priority went back to a player in the
+    /// Battle phase with no battle in progress. Any recruit grant still held is offered again on the way (OpenBattleRecruitWindow).</summary>
+    private void FinishOwedBattleEnd()
+    {
+        if (_state.Phase == Phase.Battle && _state.CurrentBattleProvince is null && _state.WinnerId is null && _state.PendingChoice is null && _state.PendingDuel is null && _state.SuspendedWindows.Count == 0)
+            ResumeAfterDeferredWindow(_state.ActivePlayerId);
     }
     /// <summary>Apply's tail (issue #1491): bowed is a state of a card in play. One that left play for a pile bowed is straightened there, whichever effect put it there.
     /// A game recorded before the change keeps the flag as it was recorded (MatchState.RulesRevision).</summary>
@@ -2961,6 +2970,7 @@ public sealed partial class MatchEngine
     // Returns whether the card moved: false only when Kyuden Kitsune negated the movement (the card stays where it was; callers ignore the result unless it matters).
     private bool MoveToBattlefield(CardInstance card, int province)
     {
+        if (!InPlay(card)) return false; // issue #1751: a unit that left play before the action resolved is not brought back by its move
         if ((card.Zone != Zone.Battlefield || card.ProvinceIndex != province) && (MovementLockNegates(card, MovementKinds.ToBattlefield) || MovementToBattlefieldNegated(card, province) || KitsuneNegatesMovement(card, province) || UguluNegatesMovement(card, province))) return false;
         // The Shadow's Embrace pass (issue #476), batch 6: Shieldman "will not move into an attacking army"; Star-Crossed Lovers "will not move to each other's battlefields".
         if ((card.Zone != Zone.Battlefield || card.ProvinceIndex != province) && (ShieldmanNegatesMove(card) || StarCrossedNegatesMove(card, province))) return false; // Goju Asuka (issue #501): "will not move into a defending army".

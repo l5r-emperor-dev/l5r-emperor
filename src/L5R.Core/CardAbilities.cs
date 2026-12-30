@@ -5791,9 +5791,9 @@ public sealed partial class MatchEngine
             // not at the current battlefield" waive only the card's own location, never presence (issue #1382; Comprehensive Rules, Rule of Location): Home or
             // SourceUnitMayBeAway, not Absent.
             var reinforcesFromElsewhere = ability.Absent || ability.MovesToBattle || DojiWaivesFavorPresence(id, player); // Doji's Guidance (Emperor Edition remaining-cards pass, issue #492, group E).
-            // Issue #1294: an action that needs presence needs a battle in progress. Between battles there is no current battlefield to be present at (a Ring's put-into-play in the
-            // after-battle window needs no presence, so it is not refused here).
-            if (!reinforcesFromElsewhere && _state.CurrentBattleProvince is null) return "There is no battle in progress.";
+            // Issue #1294: a Battle action needs a battle in progress, also one that waives presence or moves its unit in (Togashi Rikyou, issue #1751): between battles there is no current
+            // battlefield to be at or to move to. Only a Ring's put-into-play in the after-battle window is taken then.
+            if (_state.CurrentBattleProvince is null && !RingRecruitGrantIds.Contains(id)) return "There is no battle in progress.";
             if (!reinforcesFromElsewhere) { if (!(Army(player.Id, _state.CurrentBattleProvince!.Value).Any() || Wave735WaivesPresence(player.Id))) return "You need a unit at the current battlefield."; }
             if (!reinforcesFromElsewhere && !SourceMayBeAway(ability, source) && !HomeWaivesSourceLocation(ability, source) /* issue #672 (P16): Home */ && source is not null && Definition(source).Type == CardType.Personality)
             { if (!(AtBattle(source) || HasHalls(player.Id) && Keyword(source, "Shugenja"))) return "The performing card must be at this battlefield."; }
