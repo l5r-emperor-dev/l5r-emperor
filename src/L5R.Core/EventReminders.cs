@@ -8,6 +8,7 @@ namespace L5R.Core;
 // the reminder; the reminder is then set aside in Zone.RemovedFromGame, where no view lists it: it was never a card.
 public sealed partial class MatchEngine
 {
+    internal const string DiscardedHalf = "-discarded";
     private void DiscardEventsKeptInPlay()
     {
         foreach (var lasting in _state.Cards.Values.Where(c => c.Zone == Zone.EventInPlay && !c.EffectReminder && Definition(c).Type == CardType.Event).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray())
@@ -27,8 +28,8 @@ public sealed partial class MatchEngine
     // The discarded card's id: the Event's, marked; numbered when that id is taken (the same card discarded, played again and lasting again).
     private string DiscardedId(string eventId)
     {
-        var id = eventId + "-discarded";
-        for (var n = 2; _state.Cards.ContainsKey(id); n++) id = $"{eventId}-discarded{n}";
+        var id = eventId + DiscardedHalf;
+        for (var n = 2; _state.Cards.ContainsKey(id); n++) id = $"{eventId}{DiscardedHalf}{n}";
         return id;
     }
 }

@@ -15,6 +15,7 @@ internal static class KeyedMatchTests
             ("The same key gives the same match and another key another one; a match without a key is unchanged by any of this", KeysDecide),
             ("A keyed match, a mid-game shuffle included, replays exactly with its key and is refused without it or with another", Replays),
             ("The shared deal's values, commitments and key equal an independent implementation's, and every part of it changes the key", SharedDeal),
+            ("A match between two players' own decks is dealt, sealed and replayed with its key, and each deck commitment fits only its own deck, player and game (issue #1759)", OwnDecks),
             ("The key and what is derived from it appear in no state, view or replay", KeyStaysSecret),
         ];
         runner.Run("keyed-match", tests);
@@ -66,6 +67,21 @@ internal static class KeyedMatchTests
         string[] others = [Made("ABCDEFGJ", "starter", 1, 2, 3), Made("ABCDEFGH", "lion-crane-v1", 1, 2, 3), Made("ABCDEFGH", "starter", 4, 2, 3), Made("ABCDEFGH", "starter", 1, 4, 3), Made("ABCDEFGH", "starter", 1, 2, 4), Made("ABCDEFGH", "starter", 1, 3, 2)];
         Eq(others.Append(key).Distinct().Count(), 7, "the room, the decks, each value and whose it is all matter");
         Check(!FairDeal.Opens(FairDeal.Commitment("ABCDEFGH", 0, value), "ABCDEFGH", 1, value), "one player's commitment cannot be passed off as the other's");
+    }
+
+    private static void OwnDecks()
+    {
+        Deck crane = CustomPractice.Preset("Crane"), lion = CustomPractice.Preset("Lion");
+        var engine = MatchEngine.CreateKeyedMatch(Key, crane, lion);
+        Check(Deal(engine) != Deal(MatchEngine.CreateKeyedMatch([.. Key.Reverse()], crane, lion)), "the key decides the deal");
+        Check(engine.State.RngState != 0, "a later shuffle continues the generator instead of repeating the deal's");
+        Check(engine.HasSeals, "the decks are sealed");
+        var replay = engine.ExportReplay();
+        Eq(Json(MatchEngine.Replay(replay, Key).State), Json(engine.State)); Check(Refused(() => MatchEngine.Replay(replay)), "without its key the replay is refused");
+        Eq(Enumerable.Range(0, 16).Select(n => MatchEngine.CreateKeyedMatch([.. Enumerable.Repeat((byte)n, 32)], crane, crane).State.ActivePlayerId).Distinct().Count(), 2, "with equal Honor the key decides who goes first");
+        byte[] salt = FairDeal.DeckSalt(Key, "ABCDEFGH", 0);
+        string Of(string match, int player, Deck deck, byte[] s) => FairDeal.DeckCommitment(match, player, deck, s);
+        Eq(new[] { Of("ABCDEFGH", 0, crane, salt), Of("ABCDEFGH", 0, lion, salt), Of("ABCDEFGH", 1, crane, salt), Of(FairDeal.MatchName("ABCDEFGH", 2), 0, crane, salt), Of("ABCDEFGH", 0, crane, FairDeal.DeckSalt(Key, "ABCDEFGH", 1)) }.Distinct().Count(), 5, "a deck's commitment fits one deck, player and game");
     }
 
     private static void KeyStaysSecret()

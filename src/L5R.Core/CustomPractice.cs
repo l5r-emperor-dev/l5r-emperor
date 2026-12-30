@@ -75,7 +75,8 @@ public static class CustomPractice
 public sealed partial class MatchEngine
 {
     private Deck[]? _customDecks;
-    public static MatchEngine CreateCustomMatch(ulong seed, Deck yourDeck, Deck opponentDeck)
+    public static MatchEngine CreateCustomMatch(ulong seed, Deck yourDeck, Deck opponentDeck) => CreateCustom(seed, yourDeck, opponentDeck, null);
+    private static MatchEngine CreateCustom(ulong seed, Deck yourDeck, Deck opponentDeck, byte[]? matchKey)
     {
         Deck[] supplied = [yourDeck, opponentDeck];
         for (var i = 0; i < 2; i++)
@@ -86,7 +87,7 @@ public sealed partial class MatchEngine
         var decks = supplied.Select(CustomPractice.CopyDeck).ToArray();
         var drafts = decks.Select(CustomPractice.Resolve).ToArray();
         var state = new MatchState { Players = [new() { Id = 0 }, new() { Id = 1 }] };
-        var random = new StableRandom(seed); var nextId = 0; var ids = OpaqueCardIds(seed);
+        var random = OpenRandom(seed, matchKey); var nextId = 0; var ids = OpaqueCardIds(seed, matchKey);
         CardInstance Add(int owner, string id, Zone zone, bool faceUp = false, bool bowed = false)
         {
             _ = CardCatalog.Get(id);
@@ -110,12 +111,13 @@ public sealed partial class MatchEngine
             random.Shuffle(player.DynastyDeck); random.Shuffle(player.FateDeck);
             player.Provinces = Enumerable.Range(0, 4).Select(i => new ProvinceState { Index = i, Strength = stronghold.ProvinceStrength, PrintedStrength = stronghold.ProvinceStrength }).ToList();
         }
+        if (matchKey is not null) state.RngState = random.State; // later shuffles go on from here; practice has always started them afresh, and its replays depend on that
         // Same starting-Honor ordering as the published setup; seeded tie break.
-        state.ActivePlayerId = FirstPlayerAtSetup(state, (int)(seed % 2)); ApplyFootholdStartHonor(state); ApplyImperialSetup(state); // Foothold of the Mad (issue #766, Foothold.cs); Journey's End Keep's Favor (issue #771, Wave771.cs): counts as 39 here, then 0
+        state.ActivePlayerId = FirstPlayerAtSetup(state, matchKey is null ? (int)(seed % 2) : KeyedCoin(matchKey)); ApplyFootholdStartHonor(state); ApplyImperialSetup(state); // Foothold of the Mad (issue #766, Foothold.cs); Journey's End Keep's Favor (issue #771, Wave771.cs): counts as 39 here, then 0
         var second = 1 - state.ActivePlayerId;
         Add(second, drafts[second].Cards.Single(c => c.SetupSlot == "Bamboo Harvesters").Id, Zone.Home, true, true);
         OrderCardsById(state);
-        var engine = new MatchEngine(state, seed, CustomPractice.Scenario) { _customDecks = decks };
+        var engine = new MatchEngine(state, seed, CustomPractice.Scenario, matchKey) { _customDecks = decks };
         foreach (var player in state.Players)
         {
             foreach (var province in player.Provinces) engine.Refill(player, province);

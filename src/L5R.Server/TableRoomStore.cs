@@ -19,7 +19,7 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
     private readonly ConcurrentDictionary<string, Mark> marks = new(StringComparer.Ordinal);
 
     /// <summary>The head as this copy last wrote or read it.</summary>
-    private sealed record Mark(ETag ETag, int Moves, byte[] Data, DateTimeOffset Written);
+    private sealed record Mark(ETag ETag, int Moves, byte[] Data, DateTimeOffset Written, int Game);
     private sealed record Move(GameCommand Command, CommandReceipt Receipt);
 
     public bool Shared => true;
@@ -32,15 +32,15 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
         if (!RoomManager.IsValidCode(code)) throw new InvalidDataException("Invalid room code.");
         var mark = marks.GetValueOrDefault(code);
         var commands = room.Replay.Commands;
-        var added = commands.Length - (mark?.Moves ?? 0);
+        var added = commands.Length - (mark?.Game == room.Game ? mark.Moves : 0);
         if (added < 0 || added >= MaximumBatch || room.Receipts.Length < added) throw new InvalidOperationException($"Room {code} does not follow what was last saved.");
-        var next = new Mark(default, commands.Length, JsonSerializer.SerializeToUtf8Bytes(room with { Replay = room.Replay with { Commands = [] }, Receipts = [] }, Protocol.Json), DateTimeOffset.UtcNow);
+        var next = new Mark(default, commands.Length, JsonSerializer.SerializeToUtf8Bytes(room with { Replay = room.Replay with { Commands = [] }, Receipts = [] }, Protocol.Json), DateTimeOffset.UtcNow, room.Game);
         var head = HeadRow(code, next, "");
         var actions = new List<TableTransactionAction> { mark is null ? new(TableTransactionActionType.Add, head) : new(TableTransactionActionType.UpdateReplace, head, mark.ETag) };
         for (var i = 0; i < added; i++)
         {
             var move = new Move(commands[commands.Length - added + i], room.Receipts[room.Receipts.Length - added + i]);
-            actions.Add(new(TableTransactionActionType.Add, new TableEntity(code, MoveKey(commands.Length - added + i)) { ["Data"] = JsonSerializer.SerializeToUtf8Bytes(move, Protocol.Json) }));
+            actions.Add(new(TableTransactionActionType.Add, new TableEntity(code, MoveKey(room.Game, commands.Length - added + i)) { ["Data"] = JsonSerializer.SerializeToUtf8Bytes(move, Protocol.Json) }));
         }
         try
         {
@@ -105,7 +105,7 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
         {
             var setup = Parse<PersistedRoom>(head);
             if (setup.StorageVersion != 1 || !RoomManager.IsValidCode(setup.RoomCode) || setup.RoomCode != code) throw new InvalidDataException($"Unsupported or invalid room {code}.");
-            var mark = new Mark(head.ETag, head.GetInt32("Moves") ?? throw new InvalidDataException($"Room {code} has no move count."), head.GetBinary("Data"), head.GetDateTimeOffset("Written") ?? setup.CreatedAt);
+            var mark = new Mark(head.ETag, head.GetInt32("Moves") ?? throw new InvalidDataException($"Room {code} has no move count."), head.GetBinary("Data"), head.GetDateTimeOffset("Written") ?? setup.CreatedAt, setup.Game);
             // A match from another version of the game cannot be played here, so it is not taken from a copy that can.
             if (setup.Replay.ContentVersion != Protocol.ContentVersion) { marks[code] = mark; return setup; }
             try
@@ -122,8 +122,8 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
             var moves = new List<Move>();
             await foreach (var row in table.QueryAsync<TableEntity>($"PartitionKey eq '{code}'", cancellationToken: cancellationToken))
             {
-                if (row.RowKey == Head) continue;
-                if (row.RowKey != MoveKey(moves.Count)) throw new InvalidDataException($"Room {code} is missing move {moves.Count}.");
+                if (row.RowKey == Head || !row.RowKey.StartsWith(MovesOf(setup.Game), StringComparison.Ordinal)) continue; // earlier games in this room stay until the room is removed
+                if (row.RowKey != MoveKey(setup.Game, moves.Count)) throw new InvalidDataException($"Room {code} is missing move {moves.Count}.");
                 moves.Add(Parse<Move>(row));
             }
             if (moves.Count != mark.Moves) throw new InvalidDataException($"Room {code} has {moves.Count} moves and should have {mark.Moves}.");
@@ -147,7 +147,9 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
     }
 
     private TableEntity HeadRow(string code, Mark mark, string state) => new(code, Head) { ["Owner"] = owner, ["State"] = state, ["Moves"] = mark.Moves, ["Written"] = mark.Written, ["Data"] = mark.Data };
-    private static string MoveKey(int index) => "m" + index.ToString("D8", CultureInfo.InvariantCulture);
+    /// <summary>What the moves of one game in a room are stored under: "m" for the first, as before there were rematches (issue #1759), then "g2m", "g3m".</summary>
+    private static string MovesOf(int game) => game == 1 ? "m" : string.Create(CultureInfo.InvariantCulture, $"g{game}m");
+    private static string MoveKey(int game, int index) => MovesOf(game) + index.ToString("D8", CultureInfo.InvariantCulture);
     private static T Parse<T>(TableEntity row) => JsonSerializer.Deserialize<T>(row.GetBinary("Data") ?? throw new InvalidDataException($"Row {row.PartitionKey}/{row.RowKey} is empty."), Protocol.Json)
         ?? throw new InvalidDataException($"Row {row.PartitionKey}/{row.RowKey} is empty.");
 

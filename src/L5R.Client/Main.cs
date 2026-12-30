@@ -101,6 +101,7 @@ public partial class Main : Node
             _uiQueue.Enqueue(() =>
             {
                 if (generation != _session.Generation) return;
+                FollowOnlineRoom(); // issue #1759
                 ObserveDecisionSession(snapshot);
                 if (_matchDuelGeneration != generation) { _matchDuelFlow.Reset(); _matchDuelGeneration = generation; }
                 _matchDuelFlow.Observe(snapshot); Render(); if (snapshot is not null) AutoProclaim(snapshot);
@@ -108,6 +109,7 @@ public partial class Main : Node
             });
         };
         _session.Notice += message => _uiQueue.Enqueue(() => { SetNotice(message); if (BarNotice.TryParse(message) is { } bar) ShowBarred(bar); });
+        _session.RoomChanged += room => _uiQueue.Enqueue(() => HearRoom(room));
         _session.SeatCreated += (seat, server) => _uiQueue.Enqueue(() => SaveSeat(seat, server));
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
@@ -150,7 +152,6 @@ public partial class Main : Node
             var review = new CatalogueControlsReview(); AddChild(review); review.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); return;
         }
         LoadSeat();
-        _session.Changed += () => _uiQueue.Enqueue(ForgetFinishedSeat); // issue #1394 (D8)
         _table = new TableArtStage { ReviewMode = false }; AddChild(_table);
         BuildShell();
         InitializeFrontend();
@@ -200,6 +201,7 @@ public partial class Main : Node
         }
         if (_perfScenario is not null) ProcessPerf(delta);
         if (_transitionReview) { try { ProcessTransitionReview(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
+        if (_captureMode == "menu-rematch" && _capturePath is not null) { ProcessRematchCapture(); return; } // issue #1759
         if (_captureMode.StartsWith("menu", StringComparison.Ordinal) && _capturePath is not null) { try { ProcessMenuCapture(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
         if (MatchDuelOpen) { ProcessMatchDuel(delta); ProcessMatchDuelCapture(delta); return; }
         if (ProcessMatchDuelCapture(delta)) return;

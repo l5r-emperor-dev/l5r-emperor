@@ -39,6 +39,7 @@ try
         ("client create/join, typed actions, commands and authenticated actor", () => LivePlay(url)),
         ("online states after the first carry only new events: the table's log equals the whole log a reconnect receives, for far fewer bytes (issue #1394, E1)", () => OnlineEventDeltas(url)),
         ("published match transmits Border Keep ability and restores it on reconnect", () => PublishedPlay(url)),
+        ("two players bring their own decks and play on in the same room: both click at once, one accepts, one declines, new decks, a reconnection between games, and leaving (issue #1759)", () => Rematches(url)),
         ("client disconnect/resume and overlapping reconnects", () => Reconnect(url)),
         ("shown-card history arrives on both seats and survives live reconnect without exposing other deck cards", ShownHistoryReconnect),
         ("a seat is refused by the game when the server is not the referee that issued it (issue #1729)", () => FalseReferee(url)),
@@ -855,6 +856,56 @@ static async Task PublishedPlay(string url)
     var wire = WireGameCommand.FromCore(new GameCommand("useAbility", 1, 1, "source", TargetId: "target", AbilityId: "shinden-choice", PerformerId: "performer", Choice: "honor"));
     var bound = wire.BindToSeat(0, 7);
     Check(bound.AbilityId == "shinden-choice" && bound.PerformerId == "performer" && bound.Choice == "honor" && bound.PlayerId == 0 && bound.ExpectedVersion == 7, "New fields survive wire conversion while actor/version remain authenticated.");
+}
+
+static async Task Rematches(string url)
+{
+    Deck crane = CustomPractice.Preset("Crane"), lion = CustomPractice.Preset("Lion");
+    using var ann = new MatchSession { LocalDisplayName = "Ann" }; using var bo = new MatchSession { LocalDisplayName = "Bo" };
+    var notices = new ConcurrentQueue<string>(); ann.Notice += notices.Enqueue; bo.Notice += notices.Enqueue;
+    RoomStatus? heard = null; ann.RoomChanged += r => { if (r.DeclinedBy is not null) heard = r; };
+    await ann.CreateOrJoin(url, null, deck: crane);
+    await bo.CreateOrJoin(url, ann.Seat!.RoomCode, deck: lion);
+    RoomSeat firstSeat = bo.Seat!;
+    async Task Playing(int game) => await WaitFor(() => new[] { ann, bo }.All(s => s.Seat!.Game == game && s.Snapshot?.View.WinnerId is null && s.Snapshot is not null && !s.NextGameComing && !s.Busy && s.Room?.Names.All(n => n is not null) == true));
+    async Task End(MatchSession loser) { await loser.Submit(new GameCommand("concede", loser.Seat!.PlayerId, loser.Snapshot!.View.Version)); await WaitFor(() => ann.Snapshot!.View.WinnerId is not null && bo.Snapshot!.View.WinnerId is not null && !ann.Busy && !bo.Busy); }
+    await Playing(1);
+    Check(ann.Snapshot!.View.Players[0].Clan == "Crane" && ann.Snapshot.View.Players[1].Clan == "Lion", "Each plays the deck they brought.");
+    Check(ann.OpponentName == "Bo" && ann.Snapshot.View.Players[1].Name == "Bo" && bo.Snapshot!.View.Players[0].Name == "Ann", "Each sees the other's name.");
+
+    // Both click at about the same moment, many times over: the next game always starts, once, and nobody has to answer.
+    var match = ann.MatchKey;
+    for (var game = 1; game <= 6; game++)
+    {
+        await End(game % 2 == 0 ? ann : bo);
+        await Task.WhenAll(Task.Run(() => ann.OfferRematch(false)), Task.Run(() => bo.OfferRematch(false)), Task.Run(() => ann.OfferRematch(false)));
+        await Playing(game + 1);
+        Check(ann.MatchKey != match && ann.Snapshot!.View.TurnNumber == 1 && ann.Snapshot.View.Players[1].Clan == "Lion", "A new game with the same decks."); match = ann.MatchKey;
+    }
+    await End(ann);
+    await ann.OfferRematch(false); await WaitFor(() => bo.Room!.Offers[0] == "same");
+    await bo.DeclineRematch("same"); await WaitFor(() => heard is not null);
+    Check(heard!.DeclinedBy == 1 && ann.Room!.Offers[0] is null && ann.Connected && bo.Connected && ann.Snapshot!.View.WinnerId is not null, "The offer is gone, the player who made it is told, and nobody left the table.");
+
+    await bo.OfferRematch(true); await WaitFor(() => ann.Room!.Offers[1] == "newDeck");
+    await ann.OfferRematch(true); await WaitFor(() => ann.DeckNeeded && bo.DeckNeeded && ann.NextGameComing && bo.NextGameComing);
+    Check(ann.Snapshot!.View.WinnerId is not null, "The finished game stays on the table while the decks are chosen.");
+    await ann.ChooseDeck(lion); await WaitFor(() => !ann.DeckNeeded && !ann.Busy);
+    var seat = bo.Seat!; bo.Disconnect(); await bo.Resume(url, seat); await WaitFor(() => bo.DeckNeeded);
+    await bo.ChooseDeck(lion);
+    await Playing(8);
+    Check(ann.Snapshot!.View.Players.All(p => p.Clan == "Lion"), "Both may choose the same deck.");
+    Check(notices.IsEmpty, "Nothing went wrong on the way: " + string.Join(" / ", notices));
+
+    // The seat a computer saved in the first game still leads back to the room after the game program was restarted.
+    using (var restarted = new MatchSession { LocalDisplayName = "Bo" })
+    {
+        bo.Disconnect(); await restarted.Resume(url, firstSeat); await WaitFor(() => restarted.Snapshot is not null && !restarted.Busy);
+        Check(restarted.Seat!.Game == 8 && restarted.Snapshot!.View.WinnerId is null && restarted.Snapshot.View.Players[1].Hand.Length == bo.Snapshot!.View.Players[1].Hand.Length, "A restarted game returns to the game being played.");
+    }
+    await bo.Resume(url, bo.Seat!); await WaitFor(() => bo.Snapshot is not null && !bo.Busy && ann.Room!.Connected[1]);
+    await End(bo); await bo.LeaveRoom(); await WaitFor(() => ann.Room!.Left[1]);
+    Check(!bo.Online && ann.Connected, "The one who stays is told that the other has left.");
 }
 
 static async Task CustomPlay()

@@ -23,7 +23,7 @@ static class FairDealTests
                 seats[1] = await SealedConnectionTests.Reserve(server, SealedConnection.KeyId(devices[1]), seats[0].RoomCode.ToLowerInvariant());
                 Check(seats[1].RoomCode == seats[0].RoomCode, "A room code typed in lower case joins the room under its own code.");
                 using var second = await Enter(server, seats[1], devices[1]);
-                var deal = await second.Read("deal");
+                var deal = await second.Read("deal", BothCommitted);
                 commitments = deal.GetProperty("refereeCommitment").GetString() + deal.GetProperty("commitments").GetRawText();
                 await first.Reveal();
                 await first.Command(); // answered after the reveal has been dealt with
@@ -86,6 +86,8 @@ static class FairDealTests
         await host.Read("state");
     }
 
+    internal static bool BothCommitted(JsonElement deal) => deal.GetProperty("commitments").EnumerateArray().All(c => c.ValueKind == JsonValueKind.String);
+
     private static async Task<SealedPlayer> Enter(TestServer server, SeatReservation seat, string device, string? commitment = null)
         => await SealedPlayer.Enter(server.Http.BaseAddress!.Port, seat, device, await SealedConnectionTests.RefereeId(server), commitment);
 
@@ -93,17 +95,19 @@ static class FairDealTests
 }
 
 /// <summary>A sealed seat played by hand.</summary>
-sealed class SealedPlayer(WebSocket socket, byte[] value) : IDisposable
+sealed class SealedPlayer(WebSocket socket, byte[] value, int game) : IDisposable
 {
     private readonly StringBuilder heard = new();
     public byte[] Value => value;
     public string HeardSoFar => heard.ToString();
 
-    public static async Task<SealedPlayer> Enter(int port, SeatReservation seat, string device, string refereeId, string? commitment = null)
+    public static async Task<SealedPlayer> Enter(int port, SeatReservation seat, string device, string refereeId, string? commitment = null, string? name = null, int game = 1)
     {
-        var value = FairDeal.PlayerValue(device, seat.RoomCode, seat.PlayerId);
-        var player = new SealedPlayer(await SealedConnectionTests.Connect(port, seat, device, refereeId), value);
-        await player.Send(new ClientHello("hello", Protocol.Version, Protocol.ContentVersion, DealCommitment: commitment ?? FairDeal.Commitment(seat.RoomCode, seat.PlayerId, value)));
+        var match = FairDeal.MatchName(seat.RoomCode, game);
+        var value = FairDeal.PlayerValue(device, match, seat.PlayerId);
+        var player = new SealedPlayer(await SealedConnectionTests.Connect(port, seat, device, refereeId), value, game);
+        await player.Send(new ClientHello("hello", Protocol.Version, Protocol.ContentVersion, PlayerName: name));
+        await player.Send(new ClientCommit("commit", game, commitment ?? FairDeal.Commitment(match, seat.PlayerId, value)));
         return player;
     }
 
@@ -114,10 +118,11 @@ sealed class SealedPlayer(WebSocket socket, byte[] value) : IDisposable
         await Reveal();
     }
 
-    public Task Reveal(byte[]? instead = null) => Send(new ClientReveal("reveal", instead ?? value));
+    public Task Reveal(byte[]? instead = null) => Send(new ClientReveal("reveal", game, instead ?? value));
     public Task Command() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString(), 0, new WireGameCommand("pass")));
+    public Task Concede() => Send(new CommandEnvelope("command", Guid.NewGuid().ToString(), 0, new WireGameCommand("concede")));
     public async Task<string?> Error() => (await Read("error")).GetProperty("error").GetProperty("code").GetString();
-    private Task Send<T>(T message) => socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json), WebSocketMessageType.Text, true, CancellationToken.None);
+    public Task Send<T>(T message) => socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, Protocol.Json), WebSocketMessageType.Text, true, CancellationToken.None);
 
     public async Task<JsonElement> Read(string type, Func<JsonElement, bool>? wanted = null)
     {

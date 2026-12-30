@@ -115,6 +115,12 @@ public static class ServerApplication
         return app;
     }
 
+    private static string? TypeOf(byte[] message)
+    {
+        using var json = JsonDocument.Parse(message);
+        return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
+    }
+
     private static string? DeviceId(HttpContext context) => context.Request.Headers[SealedConnection.DeviceHeader].FirstOrDefault();
 
     private static async Task HandleWebSocketAsync(HttpContext context, string code, RoomManager manager,
@@ -157,7 +163,7 @@ public static class ServerApplication
                     return;
                 }
                 connection.EventDeltas = hello.EventDeltas;
-                connection.DealCommitment = hello.DealCommitment;
+                connection.PlayerName = RoomManager.CleanName(hello.PlayerName);
             }
 
             attached = true; // issue #1394 (V4): set first, so a failed attach is still detached in the finally and never left listed as connected
@@ -167,14 +173,27 @@ public static class ServerApplication
                 var bytes = await ClientConnection.ReceiveAsync(socket, context.RequestAborted);
                 if (bytes is null) break;
                 if (rate.Exceeded()) throw new RoomException("too_many_messages", "This connection sent too many messages. Reconnect to continue.", 429);
-                if (manager.AwaitsDeal(seat))
-                {
-                    ClientReveal? reveal = null;
-                    try { reveal = JsonSerializer.Deserialize<ClientReveal>(bytes, Protocol.Json); } catch (JsonException) { } // a command sent before there are cards is answered below
-                    if (reveal is { Type: "reveal" }) { await manager.RevealAsync(seat, connection, reveal.Value, context.RequestAborted); continue; }
-                }
                 CommandEnvelope? envelope;
-                try { envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json); }
+                try
+                {
+                    T Read<T>() => JsonSerializer.Deserialize<T>(bytes, Protocol.Json) ?? throw new JsonException();
+                    switch (TypeOf(bytes))
+                    {
+                        case "commit": await manager.CommitAsync(seat, connection, Read<ClientCommit>(), context.RequestAborted); continue;
+                        case "reveal": await manager.RevealAsync(seat, connection, Read<ClientReveal>(), context.RequestAborted); continue;
+                        case "leave": Read<ClientLeave>(); await manager.LeaveAsync(seat, connection, context.RequestAborted); continue;
+                        case "deck" or "rematch":
+                            try
+                            {
+                                if (TypeOf(bytes) == "deck") await manager.ChooseDeckAsync(seat, connection, Read<ClientDeck>(), context.RequestAborted);
+                                else await manager.RematchAsync(seat, connection, Read<ClientRematch>(), context.RequestAborted);
+                            }
+                            // The player can choose again, so the connection stays.
+                            catch (RoomException refused) when (refused.StatusCode is 400 or 503) { await connection.SendAsync(new ErrorMessage("error", new ServerError(refused.Code, refused.Message))); }
+                            continue;
+                    }
+                    envelope = JsonSerializer.Deserialize<CommandEnvelope>(bytes, Protocol.Json);
+                }
                 catch (JsonException)
                 {
                     await connection.SendAsync(new ErrorMessage("error", new ServerError("invalid_json",

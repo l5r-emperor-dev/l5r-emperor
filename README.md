@@ -63,7 +63,7 @@ bash tools/run.sh --profile=host
 bash tools/run.sh --profile=guest
 ```
 
-Create a private room in the first, and join its room code in the second. Player seats come from the server; Crane occupies seat 0 and Lion seat 1. Select the published profile when creating a room: Lion goes first at 7 starting Honor, while Crane starts at 6 with bowed Bamboo Harvesters. Reuse the same profile to reconnect to that instance's saved seat. On separate computers, the default profile is sufficient.
+Create a private room in the first, and join its room code in the second. Each player chooses one of their own saved decks first (the same decks as in Practice and the deck builder); the server checks it and never shows the list to the opponent. After a game both can play on in the same room, with the same decks or new ones. Reuse the same profile to reconnect to that instance's saved seat. On separate computers, the default profile is sufficient.
 
 The client permits plaintext HTTP only for loopback development. Internet play uses HTTPS/WSS through a TLS reverse proxy, with a second encrypted connection inside it that ends in the server itself; the game joins only a remote server whose key it already knows, and it knows none yet. [Deployment examples](deploy/compose.yaml) provide a non-root container, persistent room volume, and a localhost-only published port; [the Caddy example](deploy/Caddyfile.example) shows the TLS route. **No hosting, domain, or public service has been deployed.**
 

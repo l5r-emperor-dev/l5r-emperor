@@ -13,6 +13,8 @@ var cases = new (string Name, Func<Task> Test)[]
     ("a false referee, another device's key, a token without its key and unsealed play on a hosted server are refused (issue #1729)", SealedConnectionTests.Refusals),
     ("both players' values make the deal, neither sees the other's before giving their own, and a restart in the middle loses nothing (issue #1717)", FairDealTests.Deals),
     ("a changed commitment, a wrong or early value and a player without a commitment are refused, and nothing is dealt (issue #1717)", FairDealTests.Refusals),
+    ("each player brings a deck of their own: the server checks it, the opponent learns only that it was chosen, and the cards are dealt from both (issue #1759)", RematchTests.OwnDecks),
+    ("a finished game leads to another in the same room when both players want the same one, whoever asks first; a late or outdated answer changes nothing (issue #1759)", RematchTests.Offers),
     ("the server refuses new matches when it is full or at its daily limit, and matches in progress go on (issue #1723)", ServerLimitsTests.NewMatches),
     ("a flood of messages or connections is cut off, by the visitor's own address behind a front end (issue #1723)", ServerLimitsTests.Floods),
     ("matches kept in table storage come back exactly, belong to one copy of the server at a time, and are removed completely (issue #1731)", TableRoomStoreTests.Store),

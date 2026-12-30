@@ -12,8 +12,12 @@ public sealed record SessionSnapshot(MatchView View, ActionOption[] Actions, str
     bool[]? PlayersConnected = null);
 /// <param name="DeviceKey">Issue #1729: the private key this seat was reserved with. Secret, like the token: it stays in the seat file and never reaches a server, log or replay.</param>
 /// <param name="Commitments">Issue #1717: the three commitments this match was dealt from, kept from the moment they were first seen; none may change after that.</param>
+/// <param name="Game">Issue #1759: which game in this room it is; Commitments belong to that one.</param>
 /// <param name="RefereeId">The referee that issued the seat (<see cref="SealedConnection.KeyId"/>).</param>
-public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion, string? DeviceKey = null, string? RefereeId = null, string? Commitments = null);
+public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, int ProtocolVersion, string ContentVersion, string? DeviceKey = null, string? RefereeId = null, string? Commitments = null, int Game = 1);
+
+/// <summary>Issue #1759: who is in the online room and what they offer after a game. Offers are "same", "newDeck" or null.</summary>
+public sealed record RoomStatus(int Game, string?[] Names, bool[] Connected, bool[] Left, string?[] Offers, int? DeclinedBy = null);
 
 /// <summary>The presentation submits intentions here. It never changes engine state.</summary>
 public sealed partial class MatchSession : IDisposable
@@ -44,6 +48,47 @@ public sealed partial class MatchSession : IDisposable
     // Presentation identity only: a fresh practice clears inspection state; reconnecting to the same room preserves it.
     public string MatchKey { get; private set; } = Guid.NewGuid().ToString("N");
     public RoomSeat? Seat { get; private set; }
+
+    /// <summary>Issue #1759: the online room as the server last described it; null until it has.</summary>
+    public RoomStatus? Room { get; private set; }
+    public event Action<RoomStatus>? RoomChanged;
+    public string OpponentName => Seat is { } seat && Room?.Names[1 - seat.PlayerId] is { } name ? name : "Your opponent";
+    /// <summary>The next game in the room has been agreed on and its cards are not dealt yet; the table still shows the finished one.</summary>
+    public bool NextGameComing => Online && Snapshot is not null && Seat is { } seat && seat.Game != _shownGame;
+    /// <summary>The server waits for this player to choose a deck (<see cref="ChooseDeck"/>).</summary>
+    public bool DeckNeeded { get; private set; }
+    private int _shownGame;
+    // The deck this player brought to the room, and the game it was chosen for. A rematch with the same decks keeps it.
+    private Deck? _deck; private int _deckGame;
+
+    /// <summary>Sends the deck for the game being prepared. The server checks it; a refusal comes back as a notice and the deck is needed again.</summary>
+    public async Task ChooseDeck(Deck deck)
+    {
+        if (Seat is not { } seat) return;
+        (_deck, _deckGame, DeckNeeded) = (deck, seat.Game, false);
+        await Send(new { type = "deck", game = seat.Game, deck });
+        Changed?.Invoke();
+    }
+
+    /// <summary>Offers a rematch, or accepts the opponent's by making the same offer. The server starts the next game when both offers match, whichever came first.</summary>
+    public Task OfferRematch(bool newDeck) => Seat is { } seat ? Send(new { type = "rematch", game = seat.Game, choice = newDeck ? "newDeck" : "same" }) : Task.CompletedTask;
+    public Task DeclineRematch(string offer) => Seat is { } seat ? Send(new { type = "rematch", game = seat.Game, choice = "decline", declines = offer }) : Task.CompletedTask;
+
+    /// <summary>Leaves the room for good and tells the opponent, as far as the connection still allows.</summary>
+    public async Task LeaveRoom()
+    {
+        if (Connected && Seat is { } seat)
+        {
+            // Dropping the connection right after sending would lose the message, so this waits until the server has told the room.
+            var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Hear(RoomStatus room) { if (room.Left[seat.PlayerId]) told.TrySetResult(); }
+            RoomChanged += Hear;
+            try { await Send(new { type = "leave" }); await told.Task.WaitAsync(TimeSpan.FromSeconds(2)); }
+            catch (Exception e) when (e is WebSocketException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException or ObjectDisposedException) { }
+            finally { RoomChanged -= Hear; }
+        }
+        LeavePrivateTable();
+    }
     private MatchEngine? _engine;
     // FromTestState review positions have no reconstructible replay initial state.
     // Keep this lifecycle flag in the session, including across hotseat changes.
@@ -55,8 +100,9 @@ public sealed partial class MatchSession : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private int _localSeat, _practiceNameSeat;
     public string LocalDisplayName { get; set; } = "";
-    private MatchView NamedView(MatchView view) => string.IsNullOrWhiteSpace(LocalDisplayName) ? view : view with
-    { Players = view.Players.Select(p => p.Id == (Online ? view.ViewerId : _practiceNameSeat) ? p with { Name = LocalDisplayName } : p).ToArray() };
+    private MatchView NamedView(MatchView view) => NamedOpponent(string.IsNullOrWhiteSpace(LocalDisplayName) ? view : view with
+    { Players = view.Players.Select(p => p.Id == (Online ? view.ViewerId : _practiceNameSeat) ? p with { Name = LocalDisplayName } : p).ToArray() });
+    private MatchView NamedOpponent(MatchView view) => !Online || Room?.Names[1 - view.ViewerId] is not { } name ? view : view with { Players = [.. view.Players.Select(p => p.Id != view.ViewerId ? p with { Name = name } : p)] };
 
     public void StartPractice(bool economy, bool published = false, int seat = 0)
     {
@@ -100,7 +146,7 @@ public sealed partial class MatchSession : IDisposable
     public void LeavePrivateTable()
     {
         if (!Online) return;
-        Generation++; Disconnect(); StopAutosave(); Seat = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
+        Generation++; Disconnect(); StopAutosave(); Seat = null; Room = null; _deck = null; Snapshot = null; _engine = null; _preparedReview = false; Changed?.Invoke();
     }
 
     /// <summary>Scripted UI verification only (issue #303): a real engine state built to put one kind of Gold cost
@@ -450,12 +496,13 @@ public sealed partial class MatchSession : IDisposable
     /// <summary>A room code as the server writes it, from however it was typed or pasted: any case, with spaces or dashes.</summary>
     public static string CleanRoomCode(string? typed) => string.Concat((typed ?? "").Where(char.IsAsciiLetterOrDigit)).ToUpperInvariant();
 
-    public async Task CreateOrJoin(string baseUrl, string? roomCode, bool published = false)
+    /// <param name="deck">This player's own deck. The room's creator decides by giving one that both play their own; without it the room has fixed decks, which only the checks use.</param>
+    public async Task CreateOrJoin(string baseUrl, string? roomCode, bool published = false, Deck? deck = null)
     {
         var uri = ValidateServer(baseUrl);
         var generation = Generation;
         using var client = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(12) };
-        var path = CleanRoomCode(roomCode) is not { Length: > 0 } code ? (published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{code}/join";
+        var path = CleanRoomCode(roomCode) is not { Length: > 0 } code ? (deck is not null ? "rooms?scenario=" + CustomPractice.Scenario : published ? "rooms?scenario=" + PublishedContent.Scenario : "rooms") : $"rooms/{code}/join";
         var refereeId = await RefereeFor(uri, client);
         var deviceKey = SealedConnection.NewKey();
         client.DefaultRequestHeaders.Add(SealedConnection.DeviceHeader, SealedConnection.KeyId(deviceKey));
@@ -467,6 +514,7 @@ public sealed partial class MatchSession : IDisposable
         SeatCreated?.Invoke(seat, uri.ToString());
         // The seat is saved for Reconnect, but a match started while the server answered keeps the table (issue #1103).
         if (Generation != generation) throw new OperationCanceledException("A new match started while connecting. Your seat is saved; use Reconnect to join it.");
+        (_deck, _deckGame) = (deck, 1);
         await Connect(uri, seat);
     }
 
@@ -484,7 +532,11 @@ public sealed partial class MatchSession : IDisposable
         return "Could not enter the room. Check the server address and room code.";
     }
 
-    public Task Resume(string baseUrl, RoomSeat seat) => Connect(ValidateServer(baseUrl), seat);
+    public Task Resume(string baseUrl, RoomSeat seat)
+    {
+        if (Seat?.RoomCode != seat.RoomCode) _deck = null;
+        return Connect(ValidateServer(baseUrl), seat);
+    }
 
     private static Uri ValidateServer(string value)
     {
@@ -508,6 +560,8 @@ public sealed partial class MatchSession : IDisposable
     private static async Task<string> RefereeFor(Uri server, HttpClient client)
     {
         var health = await client.GetFromJsonAsync<JsonElement>("health");
+        if (health.TryGetProperty("protocolVersion", out var version) && version.TryGetInt32(out var spoken) && spoken != MatchEngine.ProtocolVersion)
+            throw new InvalidOperationException(spoken < MatchEngine.ProtocolVersion ? "That server still runs an older version of the game. It has to be updated before you can play here." : "That server runs a newer version of the game. Update your game to play here.");
         if (!health.TryGetProperty("refereeId", out var id) || !SealedConnection.IsKeyId(id.GetString())) throw new InvalidOperationException("That server is from another version of the game.");
         return Trusts(server, id.GetString()) ? id.GetString()!
             : throw new InvalidOperationException("This version of the game does not know that server, so it cannot check that the referee is genuine.");
@@ -522,9 +576,9 @@ public sealed partial class MatchSession : IDisposable
         Disconnect();
         _engine = null;
         _preparedReview = false;
-        Snapshot = null;
-        Seat = seat; _seatServer = server.ToString();
-        MatchKey = server.AbsoluteUri + seat.RoomCode;
+        Snapshot = null; Room = null; DeckNeeded = false;
+        Seat = seat; _seatServer = server.ToString(); _shownGame = seat.Game;
+        MatchKey = server.AbsoluteUri + FairDeal.MatchName(seat.RoomCode, seat.Game);
         var connection = new CancellationTokenSource();
         var token = connection.Token;
         var outer = new ClientWebSocket();
@@ -551,7 +605,7 @@ public sealed partial class MatchSession : IDisposable
                 _socket = inner;
             }
             _onlineEvents = [];
-            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests, dealCommitment = seat.DeviceKey is null ? null : FairDeal.Commitment(seat.RoomCode, seat.PlayerId, FairDeal.PlayerValue(seat.DeviceKey, seat.RoomCode, seat.PlayerId)) }, socket, token);
+            await Send(new { type = "hello", protocolVersion = MatchEngine.ProtocolVersion, contentVersion = MatchEngine.ContentVersion, eventDeltas = !FullEventsForTests, playerName = LocalDisplayName }, socket, token);
             _ = Receive(socket, token);
         }
         catch (Exception e)
@@ -621,6 +675,8 @@ public sealed partial class MatchSession : IDisposable
                             view = view with { Events = [.. _onlineEvents, .. view.Events] };
                         }
                         _onlineEvents = view.Events;
+                        // A rematch: another match at the same table, so whatever was remembered about the last one ends here.
+                        if (Seat is { } playing && playing.Game != _shownGame) { _shownGame = playing.Game; Generation++; MatchKey = _seatServer + FairDeal.MatchName(playing.RoomCode, playing.Game); }
                         var actions = body.GetProperty("actions").Deserialize<ActionOption[]>(Json)!;
                         // Network action templates deliberately omit actor/version. Bind from our authenticated view.
                         actions = actions.Select(a => a with { Command = a.Command is null ? null : a.Command with { PlayerId = view.ViewerId, ExpectedVersion = view.Version } }).ToArray();
@@ -628,6 +684,12 @@ public sealed partial class MatchSession : IDisposable
                             ? presence.Deserialize<bool[]>(Json) : null;
                         Snapshot = new(NamedView(view), actions, "Private room", body.GetProperty("roomCode").GetString(), playersConnected);
                         Busy = false;
+                        Changed?.Invoke();
+                        break;
+                    case "room":
+                        Room = body.Deserialize<RoomStatus>(Json)!;
+                        if (Snapshot is { } shown) Snapshot = shown with { View = NamedView(shown.View) };
+                        RoomChanged?.Invoke(Room);
                         Changed?.Invoke();
                         break;
                     case "result":
@@ -641,6 +703,7 @@ public sealed partial class MatchSession : IDisposable
                         break;
                     case "error":
                         Busy = false;
+                        if (body.GetProperty("error").GetProperty("code").GetString() == "deck_not_ready") { _deck = null; DeckNeeded = true; }
                         Notice?.Invoke(body.GetProperty("error").GetProperty("message").GetString() ?? "The server rejected the request.");
                         Changed?.Invoke();
                         break;
@@ -678,28 +741,39 @@ public sealed partial class MatchSession : IDisposable
         if (Seat is not { } seat) return null;
         var sealedDecks = state.TryGetProperty("seals", out var seals) && seals.ValueKind == JsonValueKind.Array;
         if (!sealedDecks) return seat.DeviceKey is null ? null : "no seals"; // only a seat on this computer may play a match without them
-        if (_sealedTable is null || _sealedSeat != seat.RoomCode + "/" + seat.PlayerId) { _sealedTable = new(seat.RoomCode, seat.PlayerId); _sealedSeat = seat.RoomCode + "/" + seat.PlayerId; }
+        if (state.TryGetProperty("game", out var game) && game.GetInt32() != seat.Game) return "another game";
+        var match = FairDeal.MatchName(seat.RoomCode, seat.Game);
+        if (_sealedTable is null || _sealedSeat != match + "/" + seat.PlayerId) { _sealedTable = new(match, seat.PlayerId); _sealedSeat = match + "/" + seat.PlayerId; }
         return _sealedTable.Problem(seals.Deserialize<DeckSeal[]>(Json), state.TryGetProperty("openings", out var openings) ? openings.Deserialize<CardOpening[]>(Json) : null, state.GetProperty("view"));
     }
 
-    private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values);
+    private sealed record DealProgress(string RefereeCommitment, string?[] Commitments, byte[]?[]? Values, int Game = 1, string?[]? DeckCommitments = null, byte[]? DeckSalt = null);
 
     /// <summary>Issue #1717: this player's part of the shared deal. The game reveals its value only when it has all three commitments, and stops if one of them ever changes: a changed
-    /// commitment would let somebody pick their value after seeing ours.</summary>
+    /// commitment would let somebody pick their value after seeing ours. The two decks are fixed the same way before any value is revealed (issue #1759).</summary>
     private async Task FollowDeal(DealProgress deal, WebSocket socket, CancellationToken token)
     {
         if (Seat is not { DeviceKey: { } deviceKey } seat) throw new InvalidOperationException("This seat takes no part in a deal.");
-        var value = FairDeal.PlayerValue(deviceKey, seat.RoomCode, seat.PlayerId);
-        if (deal.Commitments is not [{ } first, { } second])
+        // The next game may begin only when the last one shown here is over; after a reconnection this game cannot know, and follows the server.
+        var follows = deal.Game == seat.Game || (deal.Game > seat.Game && (Snapshot is null || Snapshot.View.WinnerId is not null));
+        if (follows && deal.Game != seat.Game) { Seat = seat = seat with { Game = deal.Game, Commitments = null }; _onlineEvents = []; }
+        var match = FairDeal.MatchName(seat.RoomCode, seat.Game);
+        var value = FairDeal.PlayerValue(deviceKey, match, seat.PlayerId);
+        var ownDeck = deal.DeckCommitments?[seat.PlayerId];
+        DeckNeeded = follows && deal.DeckCommitments is not null && ownDeck is null && !(_deck is not null && _deckGame == deal.Game);
+        if (follows && (deal.Commitments is not [{ } _, { } _] || deal.DeckCommitments?.Any(d => d is null) == true))
         {
-            Busy = false; // waiting for the other player to join
+            if (deal.Commitments[seat.PlayerId] is null) await Send(new { type = "commit", game = seat.Game, commitment = FairDeal.Commitment(match, seat.PlayerId, value) }, socket, token);
+            if (deal.DeckCommitments is not null && ownDeck is null && !DeckNeeded) await Send(new { type = "deck", game = seat.Game, deck = _deck }, socket, token);
+            Busy = false; // waiting for the other player to join or to choose a deck
             Changed?.Invoke();
             return;
         }
-        var commitments = string.Join('|', deal.RefereeCommitment, first, second);
-        if (!FairDeal.IsCommitment(deal.RefereeCommitment) || !FairDeal.Opens(deal.Commitments[seat.PlayerId], seat.RoomCode, seat.PlayerId, value)
+        var commitments = string.Join('|', [deal.RefereeCommitment, .. deal.Commitments, .. deal.DeckCommitments ?? []]);
+        if (!follows || !FairDeal.IsCommitment(deal.RefereeCommitment) || !FairDeal.Opens(deal.Commitments[seat.PlayerId], match, seat.PlayerId, value)
+            || (ownDeck is not null && _deck is not null && !(deal.DeckSalt is { Length: FairDeal.ValueBytes } salt && ownDeck == FairDeal.DeckCommitment(match, seat.PlayerId, _deck, salt)))
             || (seat.Commitments is { } known && known != commitments)
-            || (deal.Values is { } values && !(values.Length == 2 && FairDeal.Opens(first, seat.RoomCode, 0, values[0]) && FairDeal.Opens(second, seat.RoomCode, 1, values[1]))))
+            || (deal.Values is { } values && !(values.Length == 2 && FairDeal.Opens(deal.Commitments[0], match, 0, values[0]) && FairDeal.Opens(deal.Commitments[1], match, 1, values[1]))))
         {
             Disconnect(); // first, so whoever hears the notice finds the match already left
             Notice?.Invoke("The server changed how this match was dealt, so the game left it. Do not continue this match.");
@@ -707,7 +781,7 @@ public sealed partial class MatchSession : IDisposable
             return;
         }
         if (seat.Commitments is null) { Seat = seat with { Commitments = commitments }; SeatCreated?.Invoke(Seat, _seatServer); } // saved before our value leaves
-        if (deal.Values is null) await Send(new { type = "reveal", value }, socket, token);
+        if (deal.Values is null) await Send(new { type = "reveal", game = seat.Game, value }, socket, token);
     }
 
     public void Disconnect()
