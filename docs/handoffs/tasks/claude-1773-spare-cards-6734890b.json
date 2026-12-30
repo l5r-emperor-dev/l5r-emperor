@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Three Highlander rules, off by default: hlWon (spend nothing on a won battle), hlSpare (cards kept out of duels; lost duels struck; duels no longer overruled by the search), hlBorder (#1774, Border Keep as Mendon uses it). Tool: border-records.",
+  "validation": "check.sh --skip-client passed. Interview decisions 30 of 49 with these and hlCounter (24 without), none lost. Border Keep's second ability on turn 1: same answer as Mendon in 89% of 130 games (19% before). 38 whole games: no stall, illegal move or exception, one 25-minute cutoff.",
+  "remaining": "Strength: arena block 12113 (h-base, h-keep) follows the merge. Buying Personalities sooner (#1774) is not addressed. Turning the rules on is Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1773",
+  "branch": "claude/1773-spare-cards",
+  "updated": "2026-12-30T20:01:13.905446+00:00"
+}

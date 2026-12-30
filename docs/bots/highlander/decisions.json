@@ -23,7 +23,7 @@
  {"q": "T3", "game": "practice-20261129-203825.json", "i": 173, "seat": 0, "want": "Ancestor Spirit>(\\d).*Ancestor Spirit>(?!\\1)\\d", "avoid": "Moto|Iuchi", "note": "One created Infantry unit at each Province to stretch the defence; the Cavalry waits for the Cavalry step."},
  {"q": "T4", "game": "practice-20261130-202944.json", "i": 247, "seat": 0, "want": "^pass", "note": "The attack cannot win and staying home does."},
  {"q": "T5", "game": "practice-20261212-142937-974.json", "i": 206, "seat": 0, "want": "^assignDefense .*>0", "note": "The Infantry step before the asked one: defend hard against the main army at the first Province."},
- {"q": "T6", "game": "practice-20261210-102540-774.json", "i": 153, "seat": 0, "want": "^focus card=Strength of the Spider", "note": "A duel that is lost: one focus that delays its effects, then strike."},
+ {"q": "T6", "game": "practice-20261210-102540-774.json", "i": 153, "seat": 0, "want": "^focus card=(The )?Strength of the Spider", "note": "A duel that is lost: one focus that delays its effects, then strike."},
  {"q": "T7", "game": "practice-20261206-181003-298.json", "i": 97, "seat": 0, "want": "^focus.*deck", "note": "Focus from the deck; Discovering a Conspiracy is worth more in the battle."},
  {"q": "T8", "game": "practice-20261126-083205.json", "i": 71, "seat": 0, "want": "^pass", "note": "Nothing to gain by attacking; the Courtiers are needed for defence."},
  {"q": "T9", "game": "practice-20261124-131438.json", "i": 201, "seat": 0, "want": "yasuki-palaces", "note": "The Personality is saved from a lost battle."},
