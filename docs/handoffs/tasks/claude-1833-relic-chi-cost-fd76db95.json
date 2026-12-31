@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "Cursed Relic: while Gift Armor negates its wielder's Chi penalties, the -1C is not paid (Comprehensive Rules, Costs and changes), so neither of its actions is offered or accepted. Before, both were free and the Ranged 3 Attack had no end.",
+  "validation": "Regression: neither action offered or accepted with Gift Armor, nothing paid, playable again without it. Cursed Relic, Gift Armor and Mara's Touch tests pass; full suite by CI.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1833",
+  "branch": "claude/1833-relic-chi-cost",
+  "updated": "2026-12-31T23:17:42.331840+00:00"
+}
