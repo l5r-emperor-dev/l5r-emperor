@@ -24,7 +24,7 @@ public partial class CardTokenRail : Control
     public PermanentGrantSeal? GrantSeal { get; private set; }
     public CardIcon[] Icons { get; private set; } = [];
     public bool IconHovered => GrantSeal?.IsHovered() == true || Icons.Any(i => i.IsHovered());
-    public static bool HasRail(CardView card) => HasTokens(card) || CardChanges.HasSeal(card) || RestrictionRail.HasEffects(card);
+    public static bool HasRail(CardView card) => HasTokens(card) || CardChanges.HasSeal(card) || RestrictionRail.Groups(card).Length > 0;
     public record Group(string Type, string? Stat, int Amount, CardToken[] Instances);
     public static bool HasTokens(CardView card) => card.FaceUp && card.Definition is not null && card.Zone is Zone.Home or Zone.Battlefield or Zone.Attached or Zone.Stronghold && card.Tokens is { Length: > 0 };
     public static Group[] Groups(CardView card) => !HasTokens(card) ? [] : card.Tokens!

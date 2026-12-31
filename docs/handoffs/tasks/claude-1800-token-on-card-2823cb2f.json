@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Second-Battle banner is on the Personality's card, over the artwork just below the Force (Mendon's mockup A), turns with him, and explains itself on hover. It is a signifier, not a game token.",
+  "validation": "Full local checks passed (tools/check.sh --skip-client). Native: status rails at two sizes, control-warning table check with the real hover, and 12 token, restriction, grant and fallen probes all pass; captures compared with mockup A, upright and bowed.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1800",
+  "branch": "claude/1800-token-on-card",
+  "updated": "2026-12-31T13:27:08.852550+00:00"
+}

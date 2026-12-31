@@ -18,6 +18,8 @@ Mendon reported it from a practice game: Moto Taigo attacked, his battle resolve
 ## What the players see
 
 - The status is public: the engine sends it to both seats as an ordinary card restriction, kind `secondBattle`, and the client draws Mendon's banner for it with the sentence on hover. The online format did not change.
+- The banner is on the card, over the artwork just below the Force and as wide as the Force box (Mendon chose version A of the mockup, issue #1800). It turns with the card. Every other status icon stays beside the card.
+- It is a signifier, not a game token (Mendon, 2026-12-31): the engine keeps it apart from the card's tokens, so nothing targets, counts, moves or removes it. Clicking it selects the Personality.
 - Before a player confirms an action that would move such a unit, the game says it will not move and asks whether to continue. This uses the same question as a refused change of control.
 
 ## The bot
