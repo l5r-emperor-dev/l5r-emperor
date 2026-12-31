@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Card games stage 2: the builder pays with special Gold sources, builds decks round what a card's text asks for, and replaces recorded uses that did nothing. 797 games, 2145 of 2166 abilities. Fixes it found: a Journey's End Keep player could not pay for Masaya or Shinden Shorai's recruit with the Keep's Gold; Masaya was offered below his Honor Requirement; Tsuruchi Yakusho's window opened after he was used. Rules revision 34.",
-  "validation": "4922 engine tests, 31 server checks, 210 recorded games and 797 card games pass.",
+  "summary": "Card games stage 2: the builder pays with special Gold sources, builds decks round what a card's text asks for, and replaces recorded uses that did nothing. 797 games, 2145 of 2166 abilities. Fixes it found: a Journey's End Keep player could not pay for Masaya or Shinden Shorai's recruit with the Keep's Gold; Masaya was offered below his Honor Requirement; Tsuruchi Yakusho's window opened after he was used; online, Deadlands did not refill its province when a Reaction answered its announcement. Rules revision 34.",
+  "validation": "Deadlands: 34 promo tests and both failing games pass in the engine and through the server. Before that fix: 4922 engine tests, 31 server checks, 210 recorded games and 797 card games (engine only) passed; the full set is run again on this commit.",
   "remaining": "21 abilities need rare situations and have their own engine tests. #1834: two cards that may target only enemies, Mendon to read.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1786",
   "branch": "claude/1786-rest-of-abilities",
-  "updated": "2026-12-31T23:17:59.355922+00:00"
+  "updated": "2026-12-31T23:36:25.038299+00:00"
 }

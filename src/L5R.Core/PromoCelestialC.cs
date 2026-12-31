@@ -46,6 +46,13 @@ public sealed partial class MatchEngine
     // Deadlands' province, read from the Region before it is discarded as the cost (-1: none).
     private int _pccDeadlandsProvince = -1;
 
+    // Read as the action resolves, never as it is checked: a Reaction to its announcement comes between the two, and the server resolves it on another copy of the match (issue #1786).
+    private void CaptureBeforeCostsForPromoCelestialC(string id, GameCommand command, CardInstance? source)
+    {
+        if (id != PromoCelestialCAbilities.DeadlandsRefill) return;
+        _pccDeadlandsProvince = Player(command.PlayerId).Provinces.FirstOrDefault(p => !p.Destroyed && source is not null && p.RegionId == source.Id)?.Index ?? -1;
+    }
+
     // ---- validation -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     private void ValidatePromoCelestialC(string id, GameCommand command, PlayerState player, CardInstance? source)
@@ -56,7 +63,6 @@ public sealed partial class MatchEngine
                 {
                     var province = source is { ProvinceIndex: int index } ? player.Provinces.FirstOrDefault(p => p.Index == index && p.RegionId == source.Id) : null;
                     Require(province is { Destroyed: false, CardId: not null }, "There are no cards in this province.");
-                    _pccDeadlandsProvince = province!.Index;
                     break;
                 }
             case PromoCelestialCAbilities.WarRavagedDestroy:
