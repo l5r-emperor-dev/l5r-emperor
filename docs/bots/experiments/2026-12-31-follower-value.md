@@ -39,3 +39,13 @@ The bot's rules, without the Action search, asked at each of his Action-phase tu
 | Two or more Personalities, both attach: the same one | 74 of 145 | 84 of 146 | 78 of 137 | 75 of 133 |
 
 The bot attaches at far fewer of his attaching turns than he does because it often plays another action first; the rules change that little.
+
+## Time-limit check
+
+`rule-fallback-check`, the three rules together, 10 side by side, 43 turns reached: **READY**. The rules change about 9.5 decisions a game and no sampled game would be played as without them. 8 of 41 changes were hidden by the cut-off (20%, range 5% to 32%), 1 was false. Thinking a game: 12.5 minutes with the rules, 13.0 without; searches cut off: 39 against 47. Because the range crosses 20%, the check is run once more with another seed before the arena.
+
+## Arena, planned before the run
+
+Block 12114, one seed, Highlander with and without `hlSpread,hlMore,hlFavor` against `hard` (Conan), Release build of the newest main, two arms together with 4 workers each, a 25-minute cutoff and the fixed mixed order (`L5R_TOURN_SHUFFLE=1`). The decks are Mendon's own local decks as they are at the start, not the built-in pool, because his complaint is about them; ten cyclic offsets keep it near the usual 684 games an arm. Looks and stopping rule as on block 12113 (`tools/bots/interim.py`, p below 0.0221). Read beside the wins: Personalities in play at turns 3 to 6, and attachments on a unit that already has three.
+
+It cannot say which of the three rules did it. Adoption is Mendon's decision.
