@@ -232,6 +232,8 @@ public static class RuleRegistry
         K("hlRaceR", "search", "hlRace's rounds (3)"),
         K("hlActN", "search", "Highlander: an Action-phase search in which no move spends anything plays this many samples (off: lkN)"),
         K("lkTD", "search", "a defence search's time limit in seconds (lkT)"),
+        K("lkTA", "search", "an Action-phase search's time limit in seconds (lkT)"),
+        K("lkTP", "search", "a purchase search's time limit in seconds (lkT)"),
         R("hlDefPass", "search", "Highlander: not defending is always one of the defences searched"),
         R("hlDefFar", "search", "Highlander: defence playouts run through the bot's next attack"),
         R("hlDefOne", "search", "Highlander: with lkVar, a defence shape of one defender to each threatened Province"),

@@ -28,8 +28,10 @@ public static partial class TrainingOpponent
         if (memory.Has("read")) memory.NoteRead(view); // issue #1206: the Read in shadow mode (docs/bots/CONAN_STRATEGY_BRIEF.md section 4); it drives nothing
         var x = NewCtx(view, actions, memory);
         memory.Consulted = memory.CountFires ? new HashSet<string>(StringComparer.Ordinal) : null; // issue #1206 (fire counters): the rules this decision consults
+        var cut = memory.SearchesCut; memory.Unhurried = null;
         if (Decide(x) is not { } decided) { memory.Consulted = null; return new(null, "No complete legal action was supplied for this decision."); }
         if (memory.CountFires) CountFires(x, memory, decided.Chosen.Command);
+        if (memory.SecondLook > 1 && memory.SearchesCut > cut) LookAgain(x, memory);
         var candidates = decided.Candidates; var chosen = decided.Chosen; x = decided.X;
         Remember(x, chosen.Command);
         if (chosen.Command.Type is "useAbility" or "playStrategy" or "equip") memory.NoteUse(view.TurnNumber, chosen.Command.AbilityId, chosen.Command.CardId);
@@ -117,7 +119,7 @@ public static partial class TrainingOpponent
         foreach (var rule in consulted)
         {
             if (memory.Deadline is { } cutoff && DateTime.UtcNow >= cutoff) { memory.FiresCut++; break; }
-            memory.Masked = rule; memory.Restore(snapshot); memory.ForgetPlan(); memory.ReadAnswersCache = null; memory.ReadDefencePlan = null; memory.ReadFightPlan = null; memory.ReadGuardPlan = null; memory.ReadForkPlan = null; memory.ReadPurchasePlan = null;
+            memory.Masked = rule; memory.Restore(snapshot); Forget(memory);
             try
             {
                 if (Decide(x) is not { } again || System.Text.Json.JsonSerializer.Serialize(again.Chosen.Command) != want) memory.Fires[rule] = memory.Fires.GetValueOrDefault(rule) + 1;
@@ -126,6 +128,21 @@ public static partial class TrainingOpponent
             finally { memory.Masked = null; }
         }
         memory.Restore(snapshot);
+    }
+
+    private static void Forget(BotContext memory)
+    {
+        memory.ForgetPlan(); memory.ReadAnswersCache = null; memory.ReadDefencePlan = null; memory.ReadFightPlan = null; memory.ReadGuardPlan = null; memory.ReadForkPlan = null; memory.ReadPurchasePlan = null;
+    }
+
+    /// <summary>Issue #1811: the decision once more with <see cref="BotContext.SecondLook"/> times the search's time, for the fallback check. What it touches in memory is put back.</summary>
+    private static void LookAgain(Ctx x, BotContext memory)
+    {
+        var snapshot = memory.Save(); var cut = memory.SearchesCut; var consulted = memory.Consulted;
+        memory.Consulted = null; memory.LimitScale = memory.SecondLook; Forget(memory);
+        try { var again = Decide(x); memory.Unhurried = new(again?.Chosen.Command, memory.SearchesCut > cut); }
+        catch (BotDeadlineException) { memory.Unhurried = new(null, true); }
+        finally { memory.LimitScale = 1; memory.SearchesCut = cut; memory.Consulted = consulted; memory.Restore(snapshot); }
     }
 
     /// <summary>Issue #1206 (family E): the Fight's plan at the viewer's own Battle priority (no pending choice): the offered Battle actions it can read (an ability or Strategy with a Battle

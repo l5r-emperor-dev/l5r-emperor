@@ -317,6 +317,16 @@ public sealed class BotContext
     public int CountedDecisions { get; set; }
     /// <summary>Decisions whose counting the deadline cut short (their later rules are uncounted).</summary>
     public int FiresCut { get; set; }
+    // ---- Issue #1811 (the fallback check, tests/L5R.AI.Tests/RuleFallback.cs): with SecondLook above 1, a decision whose search passed its time limit is decided once more with that many
+    // times the limit. Nothing in play sets it; the decision played, and what the bot remembers of it, stay the first one's.
+    public double SecondLook { get; set; }
+    internal double LimitScale { get; set; } = 1;
+    /// <summary>Searches stopped by a limit, whether abandoned or (lkAny) decided on the samples finished.</summary>
+    public int SearchesCut { get; internal set; }
+    /// <summary>Every search, when a check sets the list: what was searched, how long it took and how far it got.</summary>
+    public List<SearchRecord>? Searches { get; set; }
+    /// <summary>What the last decision would have been with SecondLook's time; null when its search was not cut off.</summary>
+    public UnhurriedDecision? Unhurried { get; internal set; }
     private bool Flag(string name, bool on) { if (!on) return false; if (Rules.Contains(name)) { if (name == Masked) return false; Consulted?.Add(name); } return true; }
     private bool NegFlag(string name, bool on) { if (on) return true; if (Rules.Contains(name)) { if (name == Masked) return true; Consulted?.Add(name); } return false; }
     /// <summary>What a re-decision may change and the real decision must keep: the plan and its history, the planned attack, the Read's per-version caches, the logs' lengths.</summary>
@@ -531,5 +541,9 @@ public sealed class BotContext
     }
 }
 
+/// <summary>Issue #1811: one search. SecondLook marks the repeat with more time.</summary>
+public sealed record SearchRecord(Phase Phase, double Seconds, int Options, int Rounds, int Samples, bool Cut, bool SecondLook);
+/// <summary>Issue #1811: the choice with more time, and whether that too was cut off.</summary>
+public sealed record UnhurriedDecision(GameCommand? Command, bool Cut);
 /// <summary>Issue #1206: thrown when a bot runs past <see cref="BotContext.Deadline"/>.</summary>
 public sealed class BotDeadlineException(string message) : Exception(message);
