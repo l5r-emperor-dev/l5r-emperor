@@ -44,3 +44,18 @@ Block 12113, one seed, 684 games an arm against `hard`, Release build, two arms 
 | `h-keep` | `hlCounter,hlWon,hlSpare,hlBorder` |
 
 Looks after one third, two thirds and all of the games (`tools/bots/interim.py`): a **clear result** is p below 0.0221 two-sided on the games whose winner changed; from the second look the run also stops when the chance of a clear result at the end is below 10%. It finds a gain of about 7 points in 98% of runs and one of about 3 points in 44%. It cannot say which of the four rules did it. Adoption is Mendon's decision.
+
+## Arena result: no clear difference, stopped at the second look (2026-12-31)
+
+| Look | Decided in both arms | `h-base` won | `h-keep` won | Changed to a win / a loss | p | Rule says |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 219 of 228 | 130 | 136 | 30 / 24 | 0.497 | continue (chance of a clear result 14%) |
+| 2 | 439 of 456 | 258 (58.8%) | 271 (61.7%) | 64 / 51 | 0.263 | stop (chance of a clear result 8%) |
+
+The bundle gained 3.0 points, with a 95% range of about -1.8 to +7.7 (not corrected for the two looks). A large loss is unlikely and a large gain is not shown. This is not proof of no effect: the design finds a true 3-point gain in fewer than half of runs. It says nothing about any one of the four rules.
+
+In the 456 games of each arm that count, every error was the 25-minute cutoff (16 in `h-base`, 11 in `h-keep`). Over all the games finished, the engine refused 20 choices in `h-base` and 13 in `h-keep`. The run was stopped by hand after the second look, so later games are partial and are not used.
+
+Attack agreement, the standing check, was run after the arena rather than before it as `docs/bots/README.md` asks: with the four rules or without, 58 of 96 infantry steps and 35 of 53 Cavalry steps match Mendon's targets (106 games, none newer than the ones the targeting rules were tuned on).
+
+The four rules stay off by default. Whether to turn them on is Mendon's decision.
