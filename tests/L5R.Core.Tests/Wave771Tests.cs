@@ -21,6 +21,7 @@ internal static class Wave771Tests
         ("Setup: a Journey's End Keep player begins with the Imperial Favor unless the other player's Stronghold has the Imperial keyword; both setup paths call it", FavorAtSetup),
         ("Gold lock: JEK paying a 3 Gold Holding spends all 5 of its Gold, so Personalities may be recruited at once", LockLiftedByExcess),
         ("Gold lock: after JEK pays for a Personality no other can be recruited until the phase ends or 5 Gold is spent on non-Recruit costs", LockHeldUntilSpent),
+        ("Gold lock: JEK may pay for a Personality an ability recruits (Masaya), and the lock then stands for the next", LockAndAbilityRecruit),
         ("Gold lock: it lapses with the phase, never binds the other player, and a player without JEK never opens one", LockLapses),
     ]);
 
@@ -179,6 +180,24 @@ internal static class Wave771Tests
         Eq(e.State.Wave771Locks![0][2], 5, "all 5 Gold counts as spent: the 3 for the Holding and the 2 of excess");
         var quote = e.QuotePurchase(0, first.Id);
         Check(quote.Error is null, "Personalities may be recruited thereafter: " + quote.Error);
+    }
+
+    private static void LockAndAbilityRecruit()
+    {
+        MatchEngine At(int honor, out CardInstance masaya, out CardInstance other)
+        {
+            var s = JekTable(Phase.Action); s.PriorityPlayerId = 0; s.Players[0].Honor = honor;
+            masaya = Province(s, 0, 1, CardCatalog.Cards.Values.Single(c => c.Abilities?.Contains(SearchPlayAbilities.MasayaRecruit) == true).Id); other = Province(s, 0, 2, Suikihime);
+            for (var i = 0; i < 4; i++) Add(s, Marketplace, 0, Zone.Home);
+            return MatchEngine.FromTestState(s);
+        }
+        var e = At(30, out var masaya, out var other);
+        var option = e.QueryActions(0).First(o => o.Command?.AbilityId == SearchPlayAbilities.MasayaRecruit && o.Enabled);
+        Accept(e, option.Command! with { SourceIds = [e.State.Players[0].StrongholdId, .. e.State.Cards.Values.Where(c => c.DefinitionId == Marketplace).Take(1).Select(c => c.Id)] });
+        Eq(e.State.Cards[masaya.Id].Zone, Zone.Home, "JEK's Gold recruits him");
+        Check(e.QuotePurchase(0, other.Id).Error?.Contains("Journey's End Keep", StringComparison.Ordinal) == true, "and no other Personality may be recruited");
+        var poor = At(-15, out _, out _).QueryActions(0).Where(o => o.Command?.AbilityId == SearchPlayAbilities.MasayaRecruit && o.Enabled && !o.Command.ClanAllegiance);
+        Check(!poor.Any(), "below his Honor Requirement he is not offered");
     }
 
     private static void LockHeldUntilSpent()

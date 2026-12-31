@@ -165,6 +165,18 @@ internal static class PromoCelestialCTests
         Eq(e1.State.Cards[old1.Id].Zone, Zone.DynastyDiscard, "the province's card was discarded");
         Eq(e1.State.Cards[region1.Id].Zone, Zone.DynastyDiscard, "the Region was discarded as the cost"); Check(province.RegionId is null, "and left its province");
         Eq(Honor(e1, 0), honor1, "no Honor cost for the action");
+        // A Reaction to the announcement (Kalani's Landing) comes first, and another copy of the match resolves the action, as on the server (issue #1786).
+        var sr = Setup(out var regionR, out _, out var undeadR);
+        Add(sr, CardCatalog.Cards.Values.First(c => c.Abilities?.Contains("w816-kalani-reduce") == true).Id, 0, Zone.Home);
+        var er = MatchEngine.FromTestState(sr);
+        Accept(er, Offer(er, 0, "pcc-deadlands-refill", regionR.Id, undeadR.Id));
+        Eq(er.State.Cards[regionR.Id].Zone, Zone.Region, "the action waits for the Reaction");
+        for (var i = 0; i < 4 && er.State.Cards[regionR.Id].Zone == Zone.Region; i++)
+        {
+            er = er.Clone();
+            Accept(er, Enumerable.Range(0, 2).SelectMany(seat => er.QueryActions(seat)).First(o => o.Enabled && o.Command?.Type == "declineReaction").Command!);
+        }
+        Eq(er.State.Players[0].Provinces[1].CardId, undeadR.Id, "and still refills the province");
         // A discarded Personality without Undead is not a target.
         var s2 = Setup(out var region2, out _, out var plain, undeadKeyword: false);
         var e2 = MatchEngine.FromTestState(s2);

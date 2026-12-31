@@ -76,7 +76,7 @@ public sealed partial class MatchEngine
         var record = AnnounceRecord(command);
         var inPlay = _state.Cards.Values.Where(c => c.OwnerId == command.PlayerId && InPlay(c) && !c.Bowed && !record.Asked.Contains(c.Id)
             && AbilityIdsOf(c).Any(a => AbilityCatalog.All.TryGetValue(a, out var d) && d.Timing == "Reaction"
-                && (ranged && d.Trigger == "own-ranged-action-announced" && (AtBattle(c) || a == TfGearAbilities.LookoutDestroy /* issue #622: Lookout reacts from anywhere in play */) || thunder && d.Trigger == TorchAnnounceTrigger && Unspent(c, a))))
+                && (ranged && d.Trigger == "own-ranged-action-announced" && (AtBattle(c) || a == TfGearAbilities.LookoutDestroy /* issue #622: Lookout reacts from anywhere in play */) && (_state.RulesRevision < SpentAnnounceRevision || Unspent(c, a)) || thunder && d.Trigger == TorchAnnounceTrigger && Unspent(c, a))))
             .OrderBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         if (inPlay is not null) record.Asked.Add(inPlay.Id);
         return inPlay;

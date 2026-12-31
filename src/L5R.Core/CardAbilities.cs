@@ -7834,6 +7834,7 @@ public sealed partial class MatchEngine
         }
         // The declared non-Gold costs (issue #351, AbilityCosts.cs), paid together and just before the effects: the same list a negated action pays.
         CaptureBeforeCostsRemainingF(id, command); // Emperor Edition remaining-cards pass (issue #492), group F: Refuge of the Three Sisters' performer's Chi.
+        CaptureBeforeCostsForPromoCelestialC(id, command, source); // Deadlands' province.
         CaptureBeforeCostsForBatch1(id, command); // Forgotten Legacy pass (issue #467), batch 1: what a cost is about to remove (Iuchi Abodan's chosen Personality).
         CaptureBeforeCostsForEmperorProxyX(id, command); // Emperor Edition proxy pass (issue #492), group X: Suiteiru no Oni's Chi.
         CaptureBeforeCostsForEmperorRemainingE(id, command); // Emperor Edition remaining-cards pass (issue #492), group E: I Give You My Name's Human.
