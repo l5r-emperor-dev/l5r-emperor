@@ -99,7 +99,8 @@ public sealed class SealedTable(string room, int player)
             var halved = false; // the card of an Event whose effect lasts is proved by the Event it was
             if (!opened.TryGetValue(id, out var opening) && !(halved = opened.TryGetValue(DeckSealing.WholeEvent(id), out opening))) return $"{id} was shown without its proof";
             if (opening!.Definition != definition) return $"{id} was sealed as {opening.Definition} and shown as {definition}";
-            if (!halved && zone == Zone.Hand && owner == player && opening.Seal > 0 && opening.Position is null) return $"{id} was drawn without saying where it lay";
+            // A card of the opponent's deck in this player's hand is a gift they took (issue #1783). It was shown to them, and the server may not say when the opponent drew it.
+            if (!halved && zone == Zone.Hand && owner == player && opening.Seal > 0 && seals[opening.Seal].Player == player && opening.Position is null) return $"{id} was drawn without saying where it lay";
         }
         // While an order is the latest of its deck, only its top cards have left it.
         var latest = seals.Values.Where(s => s.Number > 0).GroupBy(s => (s.Player, s.Deck)).ToDictionary(g => g.Max(s => s.Number), g => g.MaxBy(s => s.Number)!);
@@ -124,8 +125,8 @@ public sealed partial class MatchEngine
 
     private sealed record DeckOrder(DeckSeal Seal, string[] Ids, string[] Names, byte[][][] Order, byte[][][] Cards, int[] Sorted);
     private readonly record struct Shuffled(int Player, string Deck, string[] Ids, int Event);
-    // Never changed in place, so a clone may share it.
-    private sealed record SealedMatch(DeckOrder[] Orders, Dictionary<string, (int Event, string Name)[]> Names, Dictionary<string, string> Ids, int NextName);
+    // Never changed in place, so a clone may share it. Left is how many cards each deck had after the last command, and under which seal.
+    private sealed record SealedMatch(DeckOrder[] Orders, Dictionary<string, (int Event, string Name)[]> Names, Dictionary<string, string> Ids, int NextName, (int Seal, int Cards)[] Left);
     private SealedMatch? _sealed;
     private readonly List<Shuffled> _shuffled = [];
 
@@ -181,13 +182,14 @@ public sealed partial class MatchEngine
     /// <summary>Seals the decks as they lie before the first card is drawn, and the cards that start on the table.</summary>
     private void SealFirstDecks()
     {
-        _sealed = new([], [], [], 1);
+        _sealed = new([], [], [], 1, new (int, int)[2 * _state.Players.Length]);
         var decks = _state.Players.SelectMany(p => p.DynastyDeck.Concat(p.FateDeck)).ToHashSet(StringComparer.Ordinal);
         AddOrder(0, "", [.. _state.Cards.Keys.Where(id => !decks.Contains(id)).Order(StringComparer.Ordinal)], 0);
         foreach (var player in _state.Players) { AddOrder(player.Id, SearchDeck.Dynasty, [.. player.DynastyDeck], 0); AddOrder(player.Id, SearchDeck.Fate, [.. player.FateDeck], 0); }
     }
 
-    /// <summary>After an accepted command: seals each shuffle it made, and any deck whose remaining cards are no longer the end of its sealed order.</summary>
+    /// <summary>After an accepted command: seals each shuffle it made, and any deck whose remaining cards are no longer the end of its sealed order or that has more cards than before. A
+    /// card put back on top (issue #1783) may lie just where it was drawn from; the deck is sealed again all the same, or the missing seal would say that it was the last card drawn.</summary>
     private void SealDecks()
     {
         if (_sealed is null) { _shuffled.Clear(); return; }
@@ -199,12 +201,16 @@ public sealed partial class MatchEngine
         }
         foreach (var shuffle in _shuffled) AddOrder(shuffle.Player, shuffle.Deck, shuffle.Ids, shuffle.Event);
         _shuffled.Clear();
+        var left = _sealed.Left.ToArray(); var place = 0;
         foreach (var player in _state.Players)
             foreach (var (deck, ids) in new[] { (SearchDeck.Dynasty, player.DynastyDeck), (SearchDeck.Fate, player.FateDeck) })
             {
                 var order = _sealed.Orders.Last(o => o.Seal.Number > 0 && o.Seal.Player == player.Id && o.Seal.Deck == deck);
-                if (ids.Count > order.Ids.Length || !order.Ids.AsSpan(order.Ids.Length - ids.Count).SequenceEqual(ids.ToArray())) AddOrder(player.Id, deck, [.. ids], null);
+                var grew = left[place].Seal == order.Seal.Number && ids.Count > left[place].Cards;
+                if (grew || ids.Count > order.Ids.Length || !order.Ids.AsSpan(order.Ids.Length - ids.Count).SequenceEqual(ids.ToArray())) AddOrder(player.Id, deck, [.. ids], null);
+                left[place++] = (_sealed.Orders.Last(o => o.Seal.Number > 0 && o.Seal.Player == player.Id && o.Seal.Deck == deck).Seal.Number, ids.Count);
             }
+        _sealed = _sealed with { Left = left };
     }
 
     // Test seam (L5R.Core.Tests has InternalsVisibleTo): seals the decks as a test has arranged them, after shuffling one if asked.
@@ -222,7 +228,7 @@ public sealed partial class MatchEngine
             new KeyedRandom(_matchKey!, "names " + number, 0).Shuffle(given);
             for (var i = 0; i < ids.Length; i++) { names[ids[i]] = [.. names.GetValueOrDefault(ids[i]) ?? [], (from, given[i])]; known[given[i]] = ids[i]; }
         }
-        _sealed = new([.. match.Orders, Seal(_sealedRoom ?? "", number, player, deck, ids, [.. ids.Select(id => names[id][^1].Item2)])], names, known, next);
+        _sealed = new([.. match.Orders, Seal(_sealedRoom ?? "", number, player, deck, ids, [.. ids.Select(id => names[id][^1].Item2)])], names, known, next, match.Left);
     }
 
     private DeckOrder Seal(string room, int number, int player, string deck, string[] ids, string[] names)

@@ -15,6 +15,8 @@ internal static class SealedDeckTests
             ("Every card either player sees in whole matches opens against its seal, and the seals say nothing more", WholeMatches),
             ("A swapped card, a moved card, a missing proof, a changed seal and a skipped card are each caught", Cheating),
             ("Whole matches between real decks are proved too: an Event whose effect lasts becomes two cards, and both, and a created card, may be shuffled into a deck (issue #1759)", RealDecks),
+            ("A gift the opponent takes, from Naoharu's Gift or Sadahako's Artistry, is proved to both players and does not say when it was drawn (issue #1783)", Gifts),
+            ("A card put back on top of its deck by Sandalwood Incense is sealed there again, whichever card was drawn last (issue #1783)", PutBack),
             ("Every salt is used once", Salts),
         ];
         runner.Run("sealed-decks", tests);
@@ -163,6 +165,90 @@ internal static class SealedDeckTests
             for (var i = 0; i < count; i++)
                 for (var j = 0; j < count; j++)
                     Eq(DeckSealing.Verify(DeckSealing.Root(tree), count, j, leaves[i], DeckSealing.Path(tree, i)), i == j, $"leaf {i} of {count} opens only at its own place, not at {j}");
+        }
+    }
+
+    /// <summary>A card the match made itself, so that a test may lay it where it likes: it needs no proof.</summary>
+    private static CardInstance Made(MatchState s, int number, string definition, int owner, Zone zone, int? province = null)
+    {
+        var card = new CardInstance { Id = $"created-{number:D4}", DefinitionId = definition, OwnerId = owner, Zone = zone, ProvinceIndex = province, FaceUp = zone != Zone.Province };
+        s.Cards.Add(card.Id, card);
+        return card;
+    }
+
+    private static void SeeBoth(Seat[] seats, MatchEngine match, string when) { foreach (var seat in seats) Eq(seat.See(match), null, when); }
+
+    private static void Gifts()
+    {
+        void Taken(string card, Action<MatchState, int> arrange, Action<MatchEngine, int, string> offer)
+        {
+            var match = MatchEngine.CreateKeyedMatch("starter", Key(3)); Seat[] seats = [new(0), new(1)];
+            SeeBoth(seats, match, card + ": the first state");
+            var giver = match.State.ActivePlayerId;
+            match.SealDecksForTests(s => arrange(s, giver));
+            var gift = match.State.Players[giver].Hand[0]; var name = match.NamesOutside(gift);
+            offer(match, giver, gift);
+            Check(match.State.Players[1 - giver].Hand.Contains(gift), card + ": the gift was taken");
+            SeeBoth(seats, match, card + ": the gift is in the other player's hand");
+            var back = new Seat(1 - giver); Eq(back.See(match), null, card + ": the taker comes back with the gift in hand");
+            Check(back.Openings.Single(o => o.Card == name) is { Position: null, PositionSalt: null, PositionPath: null }, card + ": the taker is not told when it was drawn");
+            // What the taker drew himself still has to say where it lay.
+            var own = back.Openings.First(o => o.Position is not null && DeckSealing.ShownCards(back.View).Any(c => c.Id == o.Card && c.Zone == Zone.Hand)).Card;
+            var bare = back.Openings.Select(o => o.Card == own ? o with { Position = null } : o).ToArray();
+            Eq(new SealedTable(Room, 1 - giver).Problem(back.Seals, bare, back.View), own + " was drawn without saying where it lay", card + ": a drawn card without its place");
+        }
+        Taken("Sadahako's Artistry", (s, giver) => Made(s, 901, Wave821Abilities.Sadahako, giver, Zone.Celestial), (match, giver, gift) =>
+        {
+            Batch336Support.RunUntil(match, () => Batch336Support.CanUse(match, giver, Wave821Abilities.SadahakoGift, "created-0901"));
+            Accept(match, Batch336Support.Use(match, giver, Wave821Abilities.SadahakoGift, "created-0901", gift));
+            Accept(match, match.QueryActions(1 - giver).Single(a => a.Label.StartsWith("Put ", StringComparison.Ordinal)).Command!);
+        });
+        Taken("Naoharu's Gift", (s, giver) =>
+        {
+            Made(s, 902, "oracle-l5r-5510", giver, Zone.Province, 3);
+            var province = s.Players[giver].Provinces[3];
+            if (province.CardId is { } old) { s.Cards[old].Zone = Zone.DynastyDiscard; s.Cards[old].ProvinceIndex = null; }
+            province.CardId = "created-0902";
+        }, (match, giver, gift) =>
+        {
+            Batch336Support.RunUntil(match, () => match.State.PendingChoice?.Type == "eventChoice");
+            void Answer(string? target, string? choice) => Accept(match, new GameCommand("eventChoice", match.PriorityPlayerId, match.Version, TargetId: target, Choice: choice));
+            Answer(gift, null); Answer(null, "yes");
+        });
+    }
+
+    private static void PutBack()
+    {
+        const string Incense = "oracle-l5r-10123";
+        var preset = CustomPractice.Preset("Crane"); var deck = preset with { Entries = [.. preset.Entries, new(CardCatalog.Get(Incense).Name, 1)] };
+        foreach (var drawnAfter in new[] { 0, 1 })
+        {
+            var match = MatchEngine.CreateKeyedMatch(Key(4), deck, deck); Seat[] seats = [new(0), new(1)]; var player = match.State.ActivePlayerId;
+            var incense = match.State.Cards.Values.Single(c => c.DefinitionId == Incense && c.OwnerId == player).Id;
+            void Draw(string? wanted = null) => match.SealDecksForTests(s =>
+            {
+                var drawn = s.Players[player].FateDeck[0]; if (wanted is not null) Eq(drawn, wanted, "the top card");
+                s.Players[player].FateDeck.RemoveAt(0); s.Players[player].Hand.Add(drawn); s.Cards[drawn].Zone = Zone.Hand;
+            });
+            match.SealDecksForTests(s => { var p = s.Players[player]; p.Hand.Remove(incense); p.FateDeck.Remove(incense); p.FateDeck.Insert(0, incense); s.Cards[incense].Zone = Zone.FateDeck; });
+            SeeBoth(seats, match, "the first state");
+            Draw(incense); for (var i = 0; i < drawnAfter; i++) Draw();
+            SeeBoth(seats, match, "the Incense is drawn");
+            match.SealDecksForTests(s =>
+            {
+                var wielder = Made(s, 903, "training-crane-samurai", player, Zone.Home); wielder.Bowed = true;
+                s.Players[player].Hand.Remove(incense); s.Cards[incense].Zone = Zone.Attached; s.Cards[incense].AttachedTo = wielder.Id;
+            });
+            Batch336Support.RunUntil(match, () => Batch336Support.CanUse(match, player, "sandalwood-incense-straighten", incense));
+            SeeBoth(seats, match, "the Incense is in play");
+            var seals = match.SealsFrom(Room, 0).Length;
+            Accept(match, Batch336Support.Enabled(match, player, "sandalwood-incense-straighten", incense).Command!);
+            Eq(match.State.Players[player].FateDeck[0], incense, "it is on top of the deck");
+            Eq(match.SealsFrom(Room, 0).Length, seals + 1, $"the deck is sealed again, which does not say whether the card was drawn last ({drawnAfter} drawn after it)");
+            SeeBoth(seats, match, "the Incense is back on top of the deck");
+            Draw(incense); SeeBoth(seats, match, "and drawn again"); Draw(); SeeBoth(seats, match, "and the card under it");
+            Eq(match.SealsFrom(Room, 0).Length, seals + 1, "drawing seals nothing");
+            Eq(new Seat(player).See(match), null, "the player comes back"); Eq(new Seat(1 - player).See(match), null, "the opponent comes back");
         }
     }
 
