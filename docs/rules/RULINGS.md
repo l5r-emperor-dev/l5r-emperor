@@ -1052,3 +1052,10 @@ Comprehensive Rules, Second-Battle Rule: "If a unit was in an attacking army at 
 - **Cards/primitives:** every move, switch or assignment to a battlefield; `SecondBattle.cs` (`NoteSecondBattleAttackers`, `SecondBattleStopsMove`), `CardInstance.FoughtThisAttackPhase`, status kind `secondBattle`. Rules revision 26; a game recorded before replays as it was played. Tests: `second-battle` (engine and bot).
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("Build the engine rule, build the bot rules. Add a status token to attacking personalities that cannot be moved or assigned to new battles"; "Build them all."). Issue #1796; card by card in the [decision record](../decisions/2026-12-31-second-battle-rule.md).
+
+### R-128 — A Follower may be "your performing Scout", Ninja, Monk, Spirit, Nonhuman or Battle Maiden
+R-119's reading holds for every keyword: a card that names no card type lets a Personality or a Follower with the keyword perform. A card that prints "Scout Personality" still needs a Personality.
+
+- **Cards/primitives:** the 48 abilities in `KeywordPerformers.cs`; `AbilityDefinition.FollowerMayPerform`, `MayPerformByType`. Rules revision 27; a game recorded before keeps Personalities only. Tests: `keyword-performers`, one of which reads every card's text.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("Kyuden Hida Survivors are Scouts and have the Keyword. However, Disrupting Communication does not offer them as a viable Scout"; "Yes" to the fix for all the keywords). Issue #1797; readings in the [decision record](../decisions/2026-12-31-keyword-follower-performers.md).

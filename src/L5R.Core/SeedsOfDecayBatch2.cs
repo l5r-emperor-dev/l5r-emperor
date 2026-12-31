@@ -164,7 +164,7 @@ public sealed partial class MatchEngine
         foreach (var watch in due)
         {
             if (!_state.Cards.TryGetValue(watch.SpiritId, out var spirit)) continue;
-            if (spirit.OpposedTurn == _state.TurnNumber) GainHonor(watch.PlayerId, 2, "Sentinel Spirit", spirit);
+            if (Card(UnitHostId(spirit)).OpposedTurn == _state.TurnNumber) GainHonor(watch.PlayerId, 2, "Sentinel Spirit", spirit);
             var anyAssignedToAttack = _state.Cards.Values.Any(c => c.OwnerId == _state.ActivePlayerId && c.AssignedToAttackTurn == _state.TurnNumber);
             var lowest = _state.Players.Where(p => p.Id != watch.PlayerId).All(p => Player(watch.PlayerId).Honor < p.Honor);
             if (!anyAssignedToAttack && lowest) GainHonor(watch.PlayerId, 3, "Sentinel Spirit", spirit);

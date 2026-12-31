@@ -215,7 +215,7 @@ public sealed partial class MatchEngine
         {
             "rd-opposed-unit" => OpposedUnit(target),
             // The Serpent's Deception: "an enemy Personality whose unit has lower total Force than your Monk's unit".
-            "rd-enemy-personality-unit-force-lt-performer" => personality && target.OwnerId != player.Id && command.PerformerId is not null && UnitTotalForce(target) < UnitTotalForce(Card(command.PerformerId)),
+            "rd-enemy-personality-unit-force-lt-performer" => personality && target.OwnerId != player.Id && command.PerformerId is not null && UnitTotalForce(target) < UnitTotalForce(Card(UnitHostId(Card(command.PerformerId)))),
             _ => false
         };
     }
