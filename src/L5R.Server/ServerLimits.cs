@@ -1,7 +1,7 @@
 namespace L5R.Server;
 
 /// <summary>Issue #1723: what the server allows itself, because the hosting budget only warns and never stops spending. At a limit it refuses new matches; matches in progress finish.
-/// <para>The defaults keep storage and traffic under the free or near-free amounts for a month of full days: 200,000 saves a day is about $0.22 a month, and 3 GB a day stays inside the
+/// <para>The defaults keep storage and traffic under the free or near-free amounts for a month of full days: 600,000 saves a day is about $0.66 a month, and 3 GB a day stays inside the
 /// first 100 GB a month, which are free. The day's counts start again when the server restarts.</para></summary>
 public sealed class ServerLimits(IConfiguration configuration, ILogger<ServerLimits> logger, TimeProvider? clock = null)
 {
@@ -11,9 +11,9 @@ public sealed class ServerLimits(IConfiguration configuration, ILogger<ServerLim
     private long saves, sentBytes;
 
     /// <summary>Matches with a player connected, or created in the last few minutes.</summary>
-    public int MatchesInPlay { get; } = configuration.GetValue("L5R:MaxMatchesInPlay", 40);
+    public int MatchesInPlay { get; } = configuration.GetValue("L5R:MaxMatchesInPlay", 100);
     public int MatchesKept { get; } = configuration.GetValue("L5R:MaxMatchesKept", 2000);
-    public long SavesPerDay { get; } = configuration.GetValue("L5R:MaxSavesPerDay", 200_000L);
+    public long SavesPerDay { get; } = configuration.GetValue("L5R:MaxSavesPerDay", 600_000L);
     public long BytesPerDay { get; } = configuration.GetValue("L5R:MaxBytesPerDay", 3_000_000_000L);
     /// <summary>Messages one connection may send in ten seconds. A player acting as fast as the table allows sends far fewer.</summary>
     public int MessagesPerTenSeconds { get; } = configuration.GetValue("L5R:MaxMessagesPerTenSeconds", 100);

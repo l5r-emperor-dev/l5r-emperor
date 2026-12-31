@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online: accepting a gift (Naoharu's Gift, Sadahako's Artistry) or putting a card back on top of its deck (Sandalwood Incense) no longer ends the match. Server defaults: 100 matches in play, 600,000 saves a day, TieredPGO off.",
+  "validation": "Core 4890 of 4890, server 30 of 30, transport 37 of 37; the two new cases fail without the fix. 300 random games over the whole card pool with both players' checks on: 0 ended wrongly (before: 14 of the first 150). The released game plays a whole match on the new server.",
+  "remaining": "The hosted server still has to be updated, then load tested there. Installed games need this version for the gift fix.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1783",
+  "branch": "claude/1783-seal-gifts",
+  "updated": "2026-12-31T05:23:13.514965+00:00"
+}

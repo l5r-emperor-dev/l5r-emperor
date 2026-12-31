@@ -4,6 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Issue #1783: on the one processor the server has, .NET measuring and rewriting its own code makes moves two to three times slower for minutes after every restart. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../L5R.Core/L5R.Core.csproj" />
