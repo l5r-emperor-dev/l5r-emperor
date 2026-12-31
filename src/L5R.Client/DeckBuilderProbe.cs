@@ -44,6 +44,15 @@ public partial class DeckBuilderProbe : Node
             var entries = all.GroupBy(id => id).Select(g => new DeckEntry(_screen.Data.Cards.Single(c => c.Id == g.Key).Name, g.Count())).ToArray();
             var path = _screen.Store.Save("Crane — Court and Steel", new Deck("Emperor", entries)); Check(_screen.OpenFile(path), "published deck loads into builder"); await Wait(5); await Capture("mat");
             await CheckIdleArt();
+            // Issue #1822 (Mendon): while a Stronghold, Border Keep or Bamboo Harvesters is being chosen, the header's button (and Escape) goes back to the deck, not out of it.
+            var openedDeck = string.Join(",", _screen.Draft.Cards.Select(c => c.Id + "=" + _screen.Draft.Count(c.Id)));
+            foreach (var (slot, escape) in new[] { ("Stronghold", false), ("Border Keep", false), ("Bamboo Harvesters", false), ("Stronghold", true) })
+            {
+                Click(Walk(_screen).OfType<Button>().Single(b => b.AccessibilityName == "Choose " + slot && b.IsVisibleInTree())); await Wait(.4);
+                Check(!_screen.Collection.Visible && !Walk(_screen).OfType<Button>().Any(b => b.Text == "‹ My decks" && b.IsVisibleInTree()), "choosing a " + slot + " offers Back in place of My decks"); if (slot == "Stronghold") await Capture("setup-back");
+                if (escape) KeyPress(Key.Escape); else Click(Button("‹ Back")); await Wait(.4);
+                Check(_screen.Page == "editor" && _screen.Collection.Visible && Button("‹ My decks").IsVisibleInTree() && openedDeck == string.Join(",", _screen.Draft.Cards.Select(c => c.Id + "=" + _screen.Draft.Count(c.Id))), (escape ? "Escape" : "Back") + " from choosing a " + slot + " returns to the same deck");
+            }
             Check(!_screen.Collection.Rows && _screen.Collection.Size.X > _screen.Mat.Size.X, "collection displays full faces beside deck panel");
             // Deck views, Focus/Action filters and full-size hover (#580)
             var browser = _screen.Browser;

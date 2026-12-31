@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Deck builder: while a Stronghold, Border Keep or Bamboo Harvesters is being chosen, the header button reads Back and returns to the open deck; Escape does the same. In the deck itself it is still My decks.",
+  "validation": "Native deck builder check passes, with new checks for all three choices and Escape (same page, same deck); client builds with 0 warnings; format check clean.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1822",
+  "branch": "claude/1822-setup-back",
+  "updated": "2026-12-31T18:49:10.381297+00:00"
+}
