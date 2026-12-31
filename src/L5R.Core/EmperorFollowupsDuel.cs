@@ -81,22 +81,26 @@ public sealed partial class MatchEngine
 
     private IEnumerable<RendTheSoulMark> CurrentRendMarks() => _state.RendTheSoulMarks.Where(m => m.Battle == _state.BattleNumber);
 
-    /// <summary>ContinueResolveBattle's hook, right after the totals are compared: true when a marked Personality is in the army that would win, so the battle is tied instead.</summary>
+    /// <summary>The mark on a Personality in <paramref name="winning"/>, the army that would win, or null: with one, the battle is tied instead. Only a question, so the battle forecast (BattleValues.cs) may ask it.</summary>
+    private RendTheSoulMark? RendTheSoulTieMark(CardInstance[] winning) => CurrentRendMarks().FirstOrDefault(m => winning.Any(c => c.Id == m.PersonalityId));
+
+    /// <summary>ContinueResolveBattle's hook, right after the totals are compared: true, and announced, when a marked Personality is in the army that would win, so the battle is tied instead.</summary>
     private bool RendTheSoulTiesBattle(CardInstance[] attackers, CardInstance[] defenders, bool attackerWins, bool defenderWins)
     {
         if (!attackerWins && !defenderWins) return false;
-        var winning = attackerWins ? attackers : defenders;
-        var mark = CurrentRendMarks().FirstOrDefault(m => winning.Any(c => c.Id == m.PersonalityId));
-        if (mark is null) return false;
+        if (RendTheSoulTieMark(attackerWins ? attackers : defenders) is not { } mark) return false;
         var marked = Card(mark.PersonalityId);
         Emit("battleTiedInstead", $"Rend the Soul: the army {Definition(marked).Name} is in would win this battle's resolution, so the battle is tied instead.", mark.PlayerId, marked.Id);
         return true;
     }
 
-    /// <summary>"You will not destroy the province in this battle's resolution": true when <paramref name="attacker"/> marked a Personality with Rend the Soul in this battle.</summary>
-    private bool RendBarsProvinceDestruction(int attacker)
+    /// <summary>"You will not destroy the province in this battle's resolution": true when <paramref name="attacker"/> marked a Personality with Rend the Soul in this battle. Only a question, so the battle forecast may ask it.</summary>
+    private bool RendBarsProvinceDestruction(int attacker) => CurrentRendMarks().Any(m => m.PlayerId == attacker);
+
+    /// <summary>ContinueResolveBattle's hook when the province would otherwise be destroyed: <see cref="RendBarsProvinceDestruction"/>, announced.</summary>
+    private bool RendSparesProvince(int attacker)
     {
-        if (!CurrentRendMarks().Any(m => m.PlayerId == attacker)) return false;
+        if (!RendBarsProvinceDestruction(attacker)) return false;
         Emit("provinceDestructionBarred", $"Rend the Soul: {Player(attacker).Name} will not destroy the province in this battle's resolution.", attacker);
         return true;
     }

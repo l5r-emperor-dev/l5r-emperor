@@ -1830,7 +1830,7 @@ public sealed partial class MatchEngine
             destroyedByPlayer[attacker] = destroyedDefenders; losers.Add(defender);
             if (GainResolutionHonor(attacker, a, ResolutionHonor(attacker, defender, destroyedDefenders * 2), "Battle victory")) CheckEarthFlowsBonus(attacker, a);
             var province = battleProvince;
-            var destroyedProvince = province is not null && !aramasuSpares && !PerfectMomentBarsDestruction(attacker) && af > df + EffectiveProvinceStrength(province) && !RendBarsProvinceDestruction(attacker); // Rend the Soul (issue #498): "You will not destroy the province in this battle's resolution"
+            var destroyedProvince = province is not null && !aramasuSpares && !PerfectMomentBarsDestruction(attacker) && af > df + EffectiveProvinceStrength(province) && !RendSparesProvince(attacker); // Rend the Soul (issue #498): "You will not destroy the province in this battle's resolution"
             if (destroyedProvince && Wave829JizoReplacesDestruction(attacker, provinceIndex)) destroyedProvince = false;
             if (destroyedProvince) { DestroyProvince(defender, province!); NotePerfectMomentDestruction(attacker); }
             if (destroyedProvince) AfterProvinceDestroyedByResolution(attacker, defender, province!, a); // Alter History, Boastful Proclamation (issue #492, group F).

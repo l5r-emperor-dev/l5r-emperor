@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Rend the Soul: the battle forecast no longer writes to the event log. The two questions (does it bar the province's destruction, does it tie the battle) are separate from their announcements, which only the battle's resolution makes.",
+  "validation": "New regression RendForecastIsSilent fails without the fix (4 looks at the table added 4 log lines) and passes with it; the 3 Rend the Soul battle cases pass. The full check.sh --skip-client run was in progress when this was written; its result is on the PR.",
+  "remaining": "None; ready to merge once the full checks and CI pass.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1781",
+  "branch": "claude/1781-rend-log",
+  "updated": "2026-12-31T00:57:51.876543+00:00"
+}
