@@ -172,7 +172,11 @@ internal static class StraightenHoldTests
         var bambooId = g.State.Cards.Values.Single(c => c.DefinitionId == Bamboo).Id;
         var jinnOption = g.QueryActions(1).Single(a => a.Type == "useAbility" && a.Command?.AbilityId == "jinn-kuen-straighten");
         Check(jinnOption.Enabled && !jinnOption.TargetIds!.Contains(bambooId), "Jinn-Kuen may not straighten it in its controller's first turn");
-        Check(g.State.Cards[bambooId].StraightenHolds is [{ Owner: 1, Until: StraightenPoint.TurnBegins, Skip: 0 }], "the hold stands until the second turn begins");
+        Check(ViewOf(g, bambooId).StraightenBlocked && g.State.Cards[bambooId].StraightenHolds.Count == 0, "the hold is shown, and reading the choices writes nothing on the card (issue #1791)");
+        Passing(g, x => x.State.ActivePlayerId == 0 && x.State.Phase == Phase.Action);
+        Check(g.State.Cards[bambooId].Bowed, "the hold stands until the second turn begins");
+        Passing(g, x => x.State.ActivePlayerId == 1 && x.State.Phase == Phase.Action);
+        Check(!g.State.Cards[bambooId].Bowed, "and is released as it begins");
         var h = Jinn(2);
         var later2 = h.QueryActions(1).Single(a => a.Type == "useAbility" && a.Command?.AbilityId == "jinn-kuen-straighten");
         Check(later2.TargetIds!.Contains(h.State.Cards.Values.Single(c => c.DefinitionId == Bamboo).Id), "from the second turn it is an ordinary candidate");

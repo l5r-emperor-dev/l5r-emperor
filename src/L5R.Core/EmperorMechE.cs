@@ -227,6 +227,9 @@ public sealed partial class MatchEngine
     // The most the tokens can add to one payment: each card's best token.
     private int MaxPaymentTokenProduction(int playerId, PaymentSubject? paying) => PaymentTokens(playerId, paying).Where(t => t.Amount > 0 /* issue #667: Profits' reduction produces less */).GroupBy(t => t.Card.Id).Sum(g => g.Max(t => t.Amount) - TfAltOverlap(g, playerId, paying));
 
+    // The cards these tokens destroy or remove from the game.
+    private static string[] PaymentTokenSubjects(string[] ids) => ids.Where(id => IsPaymentToken(id) && id.Contains(':')).Select(id => id[(id.IndexOf(':') + 1)..]).ToArray();
+
     // One token of a card per payment; two tokens never destroy or remove the same card; a card another of the action's costs bows or destroys is not destroyed again.
     private void RequirePaymentTokens(string[] ids, IReadOnlySet<string>? exclude)
     {
@@ -234,7 +237,7 @@ public sealed partial class MatchEngine
         Require(tokens.GroupBy(PaymentTokenCardId).All(g => g.Count() == 1), "A card's Reaction produces Gold only once in a payment.");
         RequirePromoPaymentSources(ids); // Coin Pouch (issue #667, PromoPaymentSources.cs): only beside a Holding bowed in the same payment
         RequireTfAltExclusive(ids, exclude); // Jade Mine, Slave Pits (issue #622, TfHoldings.cs): a second way to bow is chosen instead of the card's own
-        var subjects = tokens.Where(t => t.Contains(':')).Select(t => t[(t.IndexOf(':') + 1)..]).ToArray();
+        var subjects = PaymentTokenSubjects(tokens);
         Require(subjects.Distinct(StringComparer.Ordinal).Count() == subjects.Length, "A card can be destroyed or removed only once in a payment.");
         Require(exclude is null || !subjects.Any(exclude.Contains), "A card bowed or destroyed as part of the action's cost cannot also be destroyed for its Gold.");
     }

@@ -21,6 +21,8 @@ internal static class OtosanUchiPlainsTests
         ("The reveal-order choice goes to the player it belongs to even when the other player held priority; the other player is never offered it (bot soak, issue #642)", RevealOrderTakesPriority),
         ("Destroying the province loses 10 Honor and discards both slots and the Region", DestructionHonorLoss),
         ("Purchasing the card in the second slot refills the second slot, not the first", PurchaseFromSecondSlot),
+        ("Both of the province's cards are offered in the Dynasty Phase: the second one is bought, and discarded, by the offered choice (issue #1794)", SecondSlotIsOffered),
+        ("Border Keep: two face-down cards in one province are named apart, both are offered, and each slot is refilled face up (issue #1794)", BorderKeepBothCards),
         ("An action that recruits a card from the province's SECOND slot (Masaya; a province Holding) takes it from that slot and refills that slot, instead of crashing (bot soak, issue #768)", AbilityRecruitFromSecondSlot),
         ("Shosuro Toson: two candidates ask which to discard, each face-up card's own title replacing Left/Right", TosonDisambiguation),
         ("Every rule that takes a named card out of a province takes it from the SECOND slot too, and refills that slot (Kharmic, Bayushi's Guidance, Aramoro's Promise, Rise of the Dark Naga, a Sensei, an Overlay, the Dynasty discard; issue #1789)", SecondSlotCardLeaves),
@@ -221,6 +223,55 @@ internal static class OtosanUchiPlainsTests
         Check(after.CardId2 is not null, "slot 2 refilled");
         Eq(e.State.Cards[after.CardId2!].DefinitionId, "training-lion-courtier", "slot 2's fresh card");
         Eq(e.State.Cards[recruit.Id].Zone, Zone.Home, "the recruited card entered play");
+    }
+
+    // A two-card province 0 of player 0, both cards face up or both face down, at the start of an empty Dynasty Phase or Action Phase.
+    private static MatchState TwoCards(Phase phase, bool faceUp, string first, string second, out string firstId, out string secondId)
+    {
+        var s = Start();
+        var province = s.Players[0].Provinces[0];
+        if (province.CardId is string old) s.Cards.Remove(old);
+        var region = Put(s, RegionDef, 0, Zone.Region, province: 0); province.RegionId = region.Id;
+        var a = Put(s, first, 0, Zone.Province, province: 0); a.FaceUp = faceUp; province.CardId = firstId = a.Id;
+        var b = Put(s, second, 0, Zone.Province, province: 0); b.FaceUp = faceUp; province.CardId2 = secondId = b.Id;
+        Deck(s, 0, Zone.DynastyDeck, "training-lion-courtier", "training-lion-samurai", "training-farm", "training-farm", "training-farm", "training-farm");
+        s.Phase = phase; s.ActivePlayerId = 0; s.PriorityPlayerId = 0;
+        return s;
+    }
+
+    private static void SecondSlotIsOffered()
+    {
+        foreach (var type in new[] { "purchase", "discardProvince" })
+        {
+            var s = TwoCards(Phase.Dynasty, true, "training-farm", "training-mitsu", out var first, out var second);
+            var e = Engine(s);
+            Check(e.QueryActions(0).Any(o => o.Type == type && o.CardId == first), $"{type}: the first card is offered");
+            var offer = e.QueryActions(0).FirstOrDefault(o => o.Type == type && o.CardId == second && o.Enabled);
+            Check(offer is not null, $"{type}: the second card is offered too");
+            Accept(e, offer!.Command!);
+            Eq(e.State.Cards[second].Zone, type == "purchase" ? Zone.Home : Zone.DynastyDiscard, $"{type}: the second card was the one");
+            var after = e.State.Players[0].Provinces[0];
+            Check(after.CardId == first && after.CardId2 is not null && after.CardId2 != second, $"{type}: only the second slot was refilled");
+        }
+    }
+
+    private static void BorderKeepBothCards()
+    {
+        var s = TwoCards(Phase.Action, false, "training-farm", "training-mitsu", out var first, out var second);
+        var keep = Put(s, CardCatalog.Cards.Values.First(c => !c.ScenarioOnly && c.Abilities?.Contains("border-game") == true).Id, 0, Zone.Home);
+        var e = Engine(s);
+        var shown = e.GetView(0).Players[0].Provinces[0].DynastySlots!.Select(x => x.Card!.Id).ToArray();
+        Check(shown.Distinct().Count() == 2, "the view names two face-down cards of one province apart: " + string.Join(", ", shown));
+        var offer = Enabled(e, 0, "border-game", keep.Id);
+        Check(shown.All(offer.TargetIds!.Contains) && !offer.TargetIds!.Contains(first) && !offer.TargetIds.Contains(second), "both are offered by those names, never by a hidden card's own");
+        // The second alone, then the whole province.
+        var one = Engine(s); Accept(one, offer.Command! with { CardIds = [shown[1]] });
+        var after = one.State.Players[0].Provinces[0];
+        Check(after.CardId == first && !one.State.Cards[first].FaceUp && one.State.Cards[second].Zone == Zone.DynastyDeck, "naming the second card sends only the second to the deck");
+        Check(after.CardId2 is { } fresh && one.State.Cards[fresh].FaceUp, "and its slot is refilled face up");
+        Accept(e, offer.Command! with { CardIds = shown });
+        after = e.State.Players[0].Provinces[0];
+        Check(after.CardId is { } x1 && after.CardId2 is { } x2 && e.State.Cards[x1].FaceUp && e.State.Cards[x2].FaceUp && x1 != first && x2 != second, "naming both refills both slots face up");
     }
 
     private static void AbilityRecruitFromSecondSlot()

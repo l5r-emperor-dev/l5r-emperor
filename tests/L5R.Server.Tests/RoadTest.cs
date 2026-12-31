@@ -68,8 +68,6 @@ internal static class RoadTest
 
     private static void SameTables(PersistedRoom record, MatchEngine match, Ends plain, Ends shared, bool secondFirst, Tally tally, string where)
     {
-        // Reading the actions once notes a printed "will not straighten" on its card, which rewords that restriction (PrintedHoldsSeeded). It is noted first here, so both ways start alike.
-        for (var seat = 0; seat < 2; seat++) match.QueryActions(seat);
         var before = Position(match);
         var expected = new[] { plain.Send(record, match, 0), plain.Send(record, match, 1) }; var got = new byte[2][];
         using (match.ShareTables()) foreach (var seat in secondFirst ? new[] { 1, 0 } : [0, 1]) got[seat] = shared.Send(record, match, seat);

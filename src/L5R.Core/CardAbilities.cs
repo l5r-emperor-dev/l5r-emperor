@@ -6336,9 +6336,9 @@ public sealed partial class MatchEngine
                 {
                     if (!(command.TargetId is null)) return "Select province cards together.";
                     var ids = OwnProvinceCardIds(player, command.CardIds ?? []); // a face-down card is named by its place, "hidden-p{owner}-province{n}" (issue #586)
-                    if (!(ids.Length is >= 1 and <= 4 && ids.Distinct().Count() == ids.Length)) return "Choose one or more different province cards.";
+                    if (!(ids.Length >= 1 && ids.Distinct().Count() == ids.Length)) return "Choose one or more different province cards.";
                     if (!(ids.All(id => _state.Cards.TryGetValue(id, out var c) && c.OwnerId == player.Id && c.Zone == Zone.Province &&
-                        player.Provinces.Any(p => !p.Destroyed && p.CardId == id)))) return "Choose cards in your provinces.";
+                        player.Provinces.Any(p => !p.Destroyed && (p.CardId == id || p.CardId2 == id))))) return "Choose cards in your provinces.";
                 }
                 // Reconnaissance is granted at a specific province, not a card -- selected by index
                 // (GameCommand.Province, already used by selectBattle) rather than TargetId/CardIds.
@@ -7482,6 +7482,11 @@ public sealed partial class MatchEngine
     /// </summary>
     private void RequireOpposedForConditionalMove(GameCommand command)
     {
+        Require(ConditionalMoveRefusal(command) is var message && message is null, message!);
+    }
+
+    private string? ConditionalMoveRefusal(GameCommand command)
+    {
         var message = command.AbilityId switch
         {
             "michi-move" => "Michi may only reinforce a battlefield where he would be opposed.",
@@ -7489,8 +7494,7 @@ public sealed partial class MatchEngine
             "rikyou-move" => "Rikyou may only reinforce a battlefield with enemy units present.",
             _ => null
         };
-        if (message is null || _state.CurrentBattleProvince is not int province) return;
-        Require(Army(1 - command.PlayerId, province).Any(), message);
+        return message is null || _state.CurrentBattleProvince is not int province || Army(1 - command.PlayerId, province).Any() ? null : message;
     }
 
     private void FizzleMove(PlayerState player, CardInstance source) =>
@@ -11068,26 +11072,25 @@ public sealed partial class MatchEngine
 
     // A face-down province card is named by the id every view gives it ("hidden-p{owner}-province{n}", EmperorP5Hidden.cs), never its real id (issue #586: Border Keep's refresh,
     // Doubts of Refill). A face-up card keeps its own id; a real id is still accepted, so a caller that already holds one is unchanged.
-    private string OwnProvinceTargetId(PlayerState player, ProvinceState province) =>
-        _state.Cards.TryGetValue(province.CardId!, out var held) && !held.FaceUp ? HiddenProvinceId(player.Id, province.Index) : province.CardId!;
+    private string OwnProvinceTargetId(CardInstance card) => card.FaceUp ? card.Id : HiddenProvinceId(card);
     private string[] OwnProvinceCardIds(PlayerState player, string[] ids) =>
-        ids.Select(id => player.Provinces.FirstOrDefault(p => !p.Destroyed && p.CardId is not null && _state.Cards.TryGetValue(p.CardId, out var held) && !held.FaceUp && HiddenProvinceId(player.Id, p.Index) == id)?.CardId ?? id).ToArray();
+        ids.Select(id => player.Provinces.Where(p => !p.Destroyed).SelectMany(ProvinceCardCandidates).FirstOrDefault(c => !c.FaceUp && HiddenProvinceId(c) == id)?.Id ?? id).ToArray();
 
     private void CycleProvinces(PlayerState player, string[] ids)
     {
         ids = OwnProvinceCardIds(player, ids);
         // The submitted order is the bottom-of-deck order; replacements are revealed together.
-        var provinces = ids.Select(id => player.Provinces.Single(p => p.CardId == id)).ToArray();
+        var slots = ids.Select(id => FindProvinceSlot(player, id)).ToArray(); // either card of a two-card province (issue #1794)
         foreach (var id in ids)
         {
             var card = Card(id); card.Zone = Zone.DynastyDeck; card.FaceUp = false; card.ProvinceIndex = null;
             player.DynastyDeck.Add(id);
         }
-        foreach (var province in provinces) province.CardId = null;
-        foreach (var province in provinces.OrderBy(p => p.Index))
+        foreach (var (province, slot) in slots) ClearProvinceSlot(province, slot);
+        foreach (var (province, slot) in slots.OrderBy(s => s.Province.Index).ThenBy(s => s.Slot))
         {
-            Refill(player, province);
-            if (province.CardId is string id) { Card(id).FaceUp = true; Emit("provinceRevealed", $"{player.Name} revealed {Definition(Card(id)).Name} in province {province.Index + 1}.", player.Id, id); }
+            RefillProvinceSlot(player, province, slot);
+            if (ProvinceSlotCard(province, slot) is string id) { Card(id).FaceUp = true; Emit("provinceRevealed", $"{player.Name} revealed {Definition(Card(id)).Name} in province {province.Index + 1}.", player.Id, id); }
         }
     }
 
@@ -11710,7 +11713,7 @@ public sealed partial class MatchEngine
                             foreach (var deckPosition in id == "goju-house-guard-return" ? new string?[] { "Top", "Bottom" } : new string?[] { null }) // the card asks where on its owner's Fate deck it goes (issue #833): one offered action per end, each carrying the choice
                                 foreach (var (compareChoice, clanMode) in compareChoices.SelectMany(c => RecruitClanModes(id).Select(m => (c, m)))) // issue #1230: also one offered option per way to pay (At Any Cost's Clan discount / allegiance)
                                 {
-                                    var provinces = player.Provinces.Where(p => !p.Destroyed && p.CardId is not null).Select(p => OwnProvinceTargetId(player, p)).ToArray(); // a face-down card by its place (issue #586)
+                                    var provinces = player.Provinces.Where(p => !p.Destroyed).SelectMany(ProvinceCardCandidates).Select(OwnProvinceTargetId).ToArray(); // a face-down card by its place (issue #586)
                                     var armyIds = _state.CurrentBattleProvince is int currentProvince ? Army(playerId, currentProvince).Select(a => a.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray() : [];
                                     var prototype = new GameCommand("useAbility", playerId, _state.Version, source?.Id, null,
                                         CardIds: ability.Target == "provinces" ? provinces : shownChoice is null ? null : [shownChoice], AbilityId: id, PerformerId: performer, DeckPosition: deckPosition, CostOption: costOption?.Id, CreatedCard: createChoice?.Id, Choice: compareChoice,

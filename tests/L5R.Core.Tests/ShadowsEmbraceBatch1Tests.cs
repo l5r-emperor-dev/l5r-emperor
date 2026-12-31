@@ -484,6 +484,14 @@ internal static class ShadowsEmbraceBatch1Tests
         var moved = e.State.Cards[target.Id];
         Check(moved.Zone == Zone.Province && !moved.FaceUp && e.State.Players[1].Provinces[0].CardId == target.Id, "the target refills the province face-down");
         Eq(e.State.Cards[holdingId].Zone, Zone.Province, "the other province cards stay");
+        // Issue #1794: the second card of a two-card province is turned face-up and offered too, and the target takes its slot.
+        var pair = Setup(out var bunoro2, out var target2, out _, out var veteran2, out _);
+        var spare = Add(pair, Veteran, 1, Zone.Province, province: 0); spare.FaceUp = false; pair.Players[1].Provinces[0].CardId2 = spare.Id;
+        var p2 = MatchEngine.FromTestState(pair);
+        Accept(p2, Offer(p2, 0, "bunoro-displace", bunoro2.Id, target2.Id));
+        Check(p2.State.Cards[spare.Id].FaceUp, "the second card is face-up");
+        Accept(p2, Choices(p2, 0).Single(c => c.Choice == spare.Id));
+        Check(p2.State.Players[1].Provinces[0].CardId == veteran2 && p2.State.Players[1].Provinces[0].CardId2 == target2.Id, "the target refills the slot the second card left");
         // Declining leaves the target where he is (the cards stay face-up).
         var d = MatchEngine.FromTestState(Setup(out var b2, out var t2, out _, out var v2, out _));
         Accept(d, Offer(d, 0, "bunoro-displace", b2.Id, t2.Id));

@@ -14,6 +14,7 @@ public sealed partial class MatchEngine
         if (!card.FaceUp || !InPlay(card)) return null;
         var rows = new List<CardRestrictionView>();
         string RelationName(string? id, string fallback) => id is not null && _state.Cards.TryGetValue(id, out var related) && PublicRestrictionSource(related) ? Definition(related).Name : fallback;
+        CardRestrictionView PrintedHoldRow(CardInstance held) => Row("straighten", "Will not straighten", $"Before controller's turn {PrintedStraightenTurn(Definition(held))}", held.Id);
         CardRestrictionView Row(string kind, string label, string duration, string? source = null, int? by = null, bool protection = false)
         {
             // Source strings in older effects may be instance ids, ability ids or public names.
@@ -38,9 +39,10 @@ public sealed partial class MatchEngine
         if (card.StraightenBlockedTurn == _state.TurnNumber) rows.Add(Row("straighten", "Next straightening is negated", "Next attempt this turn"));
         if (card.StraightenLockedTurn == _state.TurnNumber) rows.Add(Row("straighten", "Cannot be straightened by effects", "Until turn ends"));
         foreach (var hold in card.StraightenHolds.Where(h => h.WhileInPlay is not { } source || _state.Cards.TryGetValue(source, out var held) && KeptInPlay(held)))
-            rows.Add(Row("straighten", "Will not straighten", hold.WhileInPlay is not null ? "While the source remains in play" : "Until " + DescribePoint(hold.Until, hold.Owner) + (hold.Skip > 0 ? $" ({hold.Skip} earlier occurrence(s) remaining)" : ""), hold.Source));
+            if (PrintedHold(card, hold)) rows.Add(PrintedHoldRow(card)); // issue #1791: the same words and source whether or not the hold has been noted on the card
+            else rows.Add(Row("straighten", "Will not straighten", hold.WhileInPlay is not null ? "While the source remains in play" : "Until " + DescribePoint(hold.Until, hold.Owner) + (hold.Skip > 0 ? $" ({hold.Skip} earlier occurrence(s) remaining)" : ""), hold.Source));
         if (!card.PrintedHoldsSeeded && PrintedStraightenTurn(Definition(card)) is > 0 and var printedTurn && printedTurn - 1 - Player(card.OwnerId).TurnsTaken >= 0)
-            rows.Add(Row("straighten", "Will not straighten", $"Before controller's turn {printedTurn}", card.Id));
+            rows.Add(PrintedHoldRow(card));
         // Exact registered rule kinds and arguments, not interpretations of printed text.
         foreach (var rule in RestrictionsOn(card))
         {
