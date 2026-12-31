@@ -13,7 +13,7 @@ public partial class Main
         _opponentClock = 0;
         if (!MenuVisible) Render();
     }
-    /// <summary>Issue #1214: one decision of a Moderate or Hard opponent, on a worker thread. <paramref name="copy"/> is a private copy of the match: the sampler redeals every card hidden from the bot's seat on it, so the bot
+    /// <summary>Issue #1214: one decision of a practice opponent, on a worker thread. <paramref name="copy"/> is a private copy of the match: the sampler redeals every card hidden from the bot's seat on it, so the bot
     /// reasons about worlds consistent with what it could see, never the real hidden cards. A failure plays the Contender's move, without a search, instead, so the opponent always acts.</summary>
     private static GameCommand? ChooseSearching(MatchView view, ActionOption[] actions, MatchEngine copy, BotContext memory)
     {

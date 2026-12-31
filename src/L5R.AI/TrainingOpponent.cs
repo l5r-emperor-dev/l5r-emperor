@@ -89,6 +89,7 @@ public static partial class TrainingOpponent
             .OrderByDescending(p => p.Score).ThenBy(p => p.Action.Type, StringComparer.Ordinal)
             .ThenBy(p => p.Command.CardId, StringComparer.Ordinal).ThenBy(p => p.Command.AbilityId, StringComparer.Ordinal).ToArray();
         if (candidates.Length == 0) return null;
+        candidates = WithoutUselessActions(x, candidates); // issue #1816
         var chosen = candidates[0];
         if (LookAhead(x, candidates) is { } looked) chosen = (looked.Action, looked.Command, chosen.Score);
         if (LoyalDiscard(x, candidates, chosen.Command) is { } loyal) chosen = loyal; // issue #1374: every level, after the look-ahead

@@ -7,7 +7,7 @@ internal static class BotLevelTests
 {
     public static readonly (string Name, Action Test)[] Tests =
     [
-        ("Difficulty levels (issue #1214): Easy is the Contender, Moderate Conan, Hard Highlander (issue #1685); Moderate and Hard need a sampler", Mapping),
+        ("Difficulty levels (issue #1214): Easy is the Contender, Moderate Conan, Hard Highlander (issue #1685)", Mapping),
         ("Hard (issue #1214): decides on a private copy of the match, searches its Battle decisions on redealt worlds, plays legal moves, and leaves the real match as it was", HardOnACopy),
     ];
 
@@ -23,7 +23,6 @@ internal static class BotLevelTests
         var less = BotContext.Highlander(["-hlAct", "-lkT", "hlLedger"]);
         Check(!less.Has("hlAct") && less.Has("hlActFar") && less.Has("hlLedger") && less.Knob("lkT", 10) == 10 && less.Knob("lkTD", 0) == 22,
             "a Highlander arm can take a rule or a knob out of the bundle (issue #1594) and add another");
-        Check(new[] { BotLevel.Easy, BotLevel.Moderate, BotLevel.Hard }.Select(l => l.NeedsSampler()).SequenceEqual([false, true, true]), "Moderate and Hard need a sampler");
         Check(BotLevels.Parse("Hard") == BotLevel.Hard && BotLevels.Parse("moderate") == BotLevel.Moderate && BotLevels.Parse("") == BotLevel.Easy && BotLevels.Parse("9") == BotLevel.Easy, "a saved level is read back; anything else is Easy");
     }
 
