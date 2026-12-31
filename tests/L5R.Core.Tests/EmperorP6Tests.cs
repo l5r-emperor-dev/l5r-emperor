@@ -461,6 +461,13 @@ internal static class EmperorP6Tests
         Eq(e.State.Players[0].Provinces[2].CardId, refilled, "the refilled card moved to the other province");
         Eq(e.State.Cards[refilled].ProvinceIndex, 2); Eq(e.State.Cards[other].ProvinceIndex, 0);
         Eq(e.State.PriorityPlayerId, 1, "the battle carries on with the priority the recruit left (the other player's)");
+        // Issue #1794: the second card of a two-card province may be the one he switches with, and it is that slot the refilled card goes to.
+        var two = IetsunoTable(true, out var r4); string second = "";
+        two = Edit(two, st => { var c = Add(st, "training-lion-courtier", 0, Zone.Province, province: 2); c.FaceUp = true; st.Players[0].Provinces[2].CardId2 = second = c.Id; });
+        RecruitReserve(two, r4.Id);
+        var first = two.State.Players[0].Provinces[2].CardId; var newcomer = two.State.Players[0].Provinces[0].CardId!;
+        Accept(two, EventChoices(two, 1).Single(c => c.TargetId == second));
+        Check(two.State.Players[0].Provinces[0].CardId == second && two.State.Players[0].Provinces[2].CardId == first && two.State.Players[0].Provinces[2].CardId2 == newcomer, "the second card and the refilled card changed places");
         // Declining keeps the cards where they are.
         var d = IetsunoTable(true, out var r2);
         RecruitReserve(d, r2.Id);

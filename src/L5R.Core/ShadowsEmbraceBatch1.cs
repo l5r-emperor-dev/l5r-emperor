@@ -169,15 +169,15 @@ public sealed partial class MatchEngine
             case "bunoro-displace":
                 {
                     var owner = Player(target!.OwnerId);
-                    foreach (var province in owner.Provinces.Where(p => !p.Destroyed && p.CardId is not null))
+                    var both = _state.RulesRevision >= OfferedChoicesRevision; // issue #1794: both cards of a two-card province
+                    foreach (var (province, card) in owner.Provinces.Where(p => !p.Destroyed).SelectMany(p => ProvinceCardCandidates(p).Where(c => both || c.Id == p.CardId).Select(c => (p, c))).ToArray())
                     {
-                        var card = Card(province.CardId);
                         if (card.FaceUp) continue;
                         card.FaceUp = true;
                         Emit("provinceRevealed", $"{name}: {Definition(card).Name} in {owner.Name}'s province {province.Index + 1} is turned face-up.", player.Id, card.Id);
                     }
                     if (!InPlay(target)) return false;
-                    var overlays = owner.Provinces.Where(p => !p.Destroyed && p.CardId is not null).Select(p => Card(p.CardId)).Where(c => BunoroMayOverlay(c, target)).ToArray();
+                    var overlays = owner.Provinces.Where(p => !p.Destroyed).SelectMany(p => ProvinceCardCandidates(p).Where(c => both || c.Id == p.CardId)).Where(c => BunoroMayOverlay(c, target)).ToArray();
                     if (overlays.Length == 0) return false;
                     var options = overlays.Select(c => new EffectOption(c.Id, $"Overlay {Definition(c).Name} on {Definition(target).Name}", [Se1OverlayEffect + c.Id]))
                         .Append(new EffectOption("decline", "Do not overlay", [Se1DeclineEffect])).ToArray();
@@ -254,13 +254,13 @@ public sealed partial class MatchEngine
     {
         if (!InPlay(target) || !BunoroMayOverlay(replacement, target)) return;
         var owner = Player(target.OwnerId);
-        var province = owner.Provinces.Single(p => p.CardId == replacement.Id);
-        province.CardId = null;
+        var (province, slot) = FindProvinceSlot(owner, replacement.Id);
+        ClearProvinceSlot(province, slot);
         QueueOverconfidentDraw(target); // he leaves play
         TransferOverlayState(target, replacement);
         // "refilling the province with the target": he fills it the way a province is refilled, face-down.
         target.Zone = Zone.Province; target.ProvinceIndex = province.Index; target.FaceUp = false; target.AttachedTo = null;
-        province.CardId = target.Id;
+        if (slot == OtosanSlotPrimary) province.CardId = target.Id; else province.CardId2 = target.Id;
         Emit("personalityOverlayed", $"{sourceName}: {Definition(replacement).Name} is overlaid on {Definition(target).Name}, who refills {owner.Name}'s province {province.Index + 1}.",
             owner.Id, replacement.Id);
     }

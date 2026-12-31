@@ -1209,6 +1209,7 @@ public sealed partial class MatchEngine
         }
         return byTotal.Where(p => p.Key >= cost).SelectMany(p => p.Value.Select(ids => new PaymentOption(ids, p.Key, cost, p.Key - cost)))
             // Issue #667: the Coin Pouch is never suggested without its Holding; Near Miss, Profits and the Pouch are suggested only when nothing else pays as well (PromoPaymentSources.cs). Issue #695: nor is a token whose RequiresOtherSources the other sources fail (PaymentHooks695.cs).
+            .Where(p => PaymentTokenSubjects(p.SourceIds) is var subjects && subjects.Distinct(StringComparer.Ordinal).Count() == subjects.Length) // issue #1790: two sources that destroy the same card are never suggested together
             .Where(p => PromoPaymentOptionValid(p.SourceIds) && PaymentTokenConditionError(p.SourceIds, playerId, availableTokens) is null)
             // Zlkyt's destruction of a Holding (issue #501) is suggested only when nothing else pays.
             .OrderBy(p => p.SourceIds.Count(IsDestroyingPaymentToken)).ThenBy(p => PromoOptionalSourceCount(p.SourceIds))
@@ -3229,7 +3230,8 @@ public sealed partial class MatchEngine
         // through CreateToken so its own existing Chi<=0 death check (shared with every other
         // Chi-token path) still fires immediately if this brings the host to 0 or below.
         foreach (var infiltrator in _state.Cards.Values.Where(c => InPlay(c) && Definition(c).Effect == "cultist-infiltrator").ToArray())
-            CreateToken(Card(infiltrator.AttachedTo!), "Cultist", infiltrator.Id, "Chi", -1);
+            if (InPlay(infiltrator) && infiltrator.AttachedTo is { } host) // a second one on the same Personality left play with him when the first one's token destroyed him (issue #1790: no turn could begin)
+                CreateToken(Card(host), "Cultist", infiltrator.Id, "Chi", -1);
         _w827StraightenPhase = false;
         if (TutorialHold(Phase.Straighten, player.Id, () => EventsPhase(player))) return; // the tutorial's table can stop on the Straighten phase
         EventsPhase(player);

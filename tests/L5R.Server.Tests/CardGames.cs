@@ -265,26 +265,22 @@ internal static class CardGames
         return tables;
     }
 
-    /// <summary>The same table. One wording is let through: a printed "will not straighten" reads otherwise, and names no source card, once the choices have been worked out, so it depends on who looked first (issue #1791).</summary>
+    /// <summary>The same table.</summary>
     private static bool Alike(WireNode? a, WireNode? b)
     {
         if (WireNode.Same(a, b)) return true;
         return (a, b) switch
         {
-            (WireObject x, WireObject y) => x.Names.AsSpan().SequenceEqual(y.Names) && Enumerable.Range(0, x.Names.Length).All(i => Alike(x.Values[i], y.Values[i]) || x.Names[i] is "duration" or "sourceCardId" && Hold(x["duration"], y["duration"])),
+            (WireObject x, WireObject y) => x.Names.AsSpan().SequenceEqual(y.Names) && Enumerable.Range(0, x.Names.Length).All(i => Alike(x.Values[i], y.Values[i])),
             (WireList x, WireList y) => x.Items.Length == y.Items.Length && x.Items.Zip(y.Items).All(v => Alike(v.First, v.Second)),
             _ => false,
         };
     }
 
-    private static bool Hold(WireNode? a, WireNode? b) => a is WireText x && b is WireText y && (First(x.Text) && Later(y.Text) || Later(x.Text) && First(y.Text));
-    private static bool First(string text) => text.StartsWith("Before controller's turn ", StringComparison.Ordinal);
-    private static bool Later(string text) => text.StartsWith("Until ", StringComparison.Ordinal) && text.Contains(" next turn begins", StringComparison.Ordinal);
-
     /// <summary>The first place where two tables differ, with both values.</summary>
     private static string Unlike(WireNode? got, WireNode? expected, string where)
     {
-        if (got is WireObject a && expected is WireObject b && a.Names.AsSpan().SequenceEqual(b.Names)) { for (var i = 0; i < a.Names.Length; i++) if (!Alike(a.Values[i], b.Values[i]) && !(a.Names[i] is "duration" or "sourceCardId" && Hold(a["duration"], b["duration"]))) return Unlike(a.Values[i], b.Values[i], $"{where}.{a.Names[i]}"); }
+        if (got is WireObject a && expected is WireObject b && a.Names.AsSpan().SequenceEqual(b.Names)) { for (var i = 0; i < a.Names.Length; i++) if (!Alike(a.Values[i], b.Values[i])) return Unlike(a.Values[i], b.Values[i], $"{where}.{a.Names[i]}"); }
         else if (got is WireList x && expected is WireList y && x.Items.Length == y.Items.Length) { for (var i = 0; i < x.Items.Length; i++) if (!Alike(x.Items[i], y.Items[i])) return Unlike(x.Items[i], y.Items[i], $"{where}[{i}]"); }
         static string Say(WireNode? node) => node switch { WireText t => $"\"{t.Text}\"", WireNumber n => $"{n.Value}", WireList l => $"a list of {l.Items.Length}", WireObject o => $"{{{string.Join(", ", o.Names)}}}", null => "nothing", _ => node.GetType().Name };
         return $" {where} was {Say(got)}, expected {Say(expected)}";

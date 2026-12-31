@@ -565,10 +565,11 @@ public sealed partial class MatchEngine
         foreach (var (owner, province, slot) in emptied)
         {
             if (slot == OtosanSlotPrimary) { RefillProvinceFaceUp(owner, province); continue; }
-            RefillSecondSlot(owner, province);
+            RefillSecondSlot(owner, province, report: false);
             if (province.CardId2 is not string refillId) continue;
             Card(refillId).FaceUp = true;
             Emit("provinceRefilledFaceUp", $"{owner.Name} refilled the second card of province {province.Index + 1} face up with {Definition(Card(refillId)).Name}.", owner.Id, refillId);
+            if (_state.RulesRevision >= OfferedChoicesRevision) AfterProvinceRefilledP6(owner, province, faceUp: true, refillId); // issue #1794
         }
     }
 

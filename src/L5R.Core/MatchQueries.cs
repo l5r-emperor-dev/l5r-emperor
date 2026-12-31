@@ -118,7 +118,7 @@ public sealed partial class MatchEngine
     private CardView BuildCardView(CardInstance card, bool visible)
     {
         if (!visible)
-            return new($"hidden-p{card.OwnerId}-province{card.ProvinceIndex}", null, card.OwnerId, card.Zone, false, false, card.ProvinceIndex, null, 0);
+            return new(HiddenProvinceId(card), null, card.OwnerId, card.Zone, false, false, card.ProvinceIndex, null, 0);
         var def = Definition(card);
         List<CurrentValueView>? sources = null; // issue #1801 (StatSources.cs): who gives a card in play the Force and Chi that are not on it as a modifier or a token
         var named = card.FaceUp && InPlay(card);
@@ -458,7 +458,7 @@ public sealed partial class MatchEngine
                 foreach (var reactionId in AbilityIdsOf(watcher).Where(a => AbilityCatalog.All.TryGetValue(a, out var def) && def.Timing == "Reaction" && def.Trigger == "moved-enemy-infantry-to-own-battlefield"))
                 {
                     var used = AbilityUseSpent(watcher.AbilityUses, AbilityCatalog.All[reactionId], AbilityCatalog.All[reactionId].UsageKey ?? reactionId);
-                    AddReaction(watcher, reactionId, used ? "This reaction has already been used." : null);
+                    AddReaction(watcher, reactionId, used ? "This reaction has already been used." : null, validate: _state.RulesRevision >= OfferedChoicesRevision); // issue #1790: bowed, it was offered and refused
                 }
             }
             Add("declineReaction", "Pass reaction", Command("declineReaction"));
@@ -816,7 +816,7 @@ public sealed partial class MatchEngine
                         && !RestrictionBarsAssignment(c, _state.Phase is Phase.DefenseAssignment or Phase.CavalryDefense) // P11 (CardRestrictions.cs): may not attack / defend
                         && !(_state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration && MayNotBeAssignedToAttack(c)) // issue #1644 (AttackBars.cs): Shieldman, Delayed Arrival, Hotei, assign locks
                         && !(_state.Phase is Phase.DefenseAssignment or Phase.CavalryDefense && IsGojuAsuka(c))
-                        && !(cavalrySegment && CavalryAssignmentBarredP6()) && !SuikihimeMovementLocked(c, MovementKinds.Assign) && !PromoMovementLocked(c, MovementKinds.Assign)).Select(c => c.Id).ToArray(); // issue #503: Incredible Tragedy, Otomo Suikihime; Fudo's Charging tokens (issue #653) // Delayed Arrival (issue #492, group F); Goju Asuka never defends (issue #501)
+                        && !AssignmentLockedNow(c) && !(cavalrySegment && CavalryAssignmentBarredP6()) && !SuikihimeMovementLocked(c, MovementKinds.Assign) && !PromoMovementLocked(c, MovementKinds.Assign)).Select(c => c.Id).ToArray(); // issue #503: Incredible Tragedy, Otomo Suikihime; Fudo's Charging tokens (issue #653) // Delayed Arrival (issue #492, group F); Goju Asuka never defends (issue #501)
                     var attack = _state.Phase is Phase.InfantryDeclaration or Phase.CavalryDeclaration;
                     // Defenders are offered only the battlefields AssignDefense accepts.
                     var provinces = Player(1 - _state.ActivePlayerId).Provinces
@@ -855,7 +855,7 @@ public sealed partial class MatchEngine
                     break;
                 case Phase.BattleSelection:
                     foreach (var province in _state.UnresolvedBattlefields) Add("selectBattle", $"Fight at {BattlefieldLabel(province)}", Command("selectBattle", province: province));
-                    if (!_state.PassAllBattles[playerId] && _state.UnresolvedBattlefields.Count > 0) Add("passAllBattles", "Pass all battles", Command("passAllBattles")); // issue #628
+                    if (!_state.PassAllBattles[playerId] && _state.UnresolvedBattlefields.Count > 0 && MayPassAllBattlesNow()) Add("passAllBattles", "Pass all battles", Command("passAllBattles")); // issue #628
                     break;
                 case Phase.Battle:
                     // A published Terrain is played through this same command (the generic Terrain rule -- it prints no Battle ability of its own), so it is listed
@@ -888,7 +888,7 @@ public sealed partial class MatchEngine
                     // player's own required, only a battlefield at the card's own province with enemy
                     // presence there. Offered across every one of the player's own provinces, not just the
                     // currently-resolving battlefield.
-                    foreach (var card in player.Provinces.Where(p => p.CardId is not null).Select(p => Card(p.CardId)).Where(c => c.FaceUp && Definition(c).Type == CardType.Personality && IsReserveRecruitable(c)))
+                    foreach (var card in player.Provinces.SelectMany(ProvinceCardCandidates).Where(c => c.FaceUp && Definition(c).Type == CardType.Personality && IsReserveRecruitable(c))) // both cards of Plains of Otosan Uchi (issue #1794)
                     {
                         var def = Definition(card);
                         var provinceIndex = card.ProvinceIndex!.Value;
@@ -907,12 +907,12 @@ public sealed partial class MatchEngine
                     // A Battle-timing equip granted by a card in play (Foothills Keep, TimingGrants.cs): a Weapon from hand to a Personality at the battlefield.
                     result.AddRange(EquipActions(playerId));
                     Add("pass", "Pass battle action", Command("pass"));
-                    if (!_state.PassAllBattles[playerId]) Add("passAllBattles", "Pass all battles", Command("passAllBattles")); // issue #628
+                    if (!_state.PassAllBattles[playerId] && MayPassAllBattlesNow()) Add("passAllBattles", "Pass all battles", Command("passAllBattles")); // issue #628
                     if (MayDeclineAdditionalAction(playerId)) Add("declineAdditionalAction", "Decline the additional action", Command("declineAdditionalAction")); // Mendon's item 2 (issue #501)
                     break;
                 case Phase.Dynasty:
                 case Phase.DynastyDiscard:
-                    foreach (var card in player.Provinces.Where(p => p.CardId is not null).Select(p => Card(p.CardId)).Where(c => c.FaceUp))
+                    foreach (var card in player.Provinces.SelectMany(ProvinceCardCandidates).Where(c => c.FaceUp)) // both cards of Plains of Otosan Uchi (issue #1794)
                     {
                         var def = Definition(card);
                         if (_state.Phase == Phase.Dynasty)
@@ -947,6 +947,6 @@ public sealed partial class MatchEngine
         Add("concede", "Concede", Command("concede"));
         // Unfortunate Hesitation (issue #338): what a player who owes a pass cannot do at this opportunity is listed disabled.
         // Urgency (issue #453, batch 2): past the allowance, every non-Reaction action is listed disabled too.
-        return ApplyActionAllowanceToOptions(playerId, ApplySearchPlayToOptions(playerId, ApplyForcedPassToOptions(playerId, result))); // issue #667 (SearchPlayGozu.cs): while the Terrain Gozu found is owed, only its play is offered enabled
+        return ApplyActionAllowanceToOptions(playerId, ApplySearchPlayToOptions(playerId, ApplyForcedPassToOptions(playerId, ApplyOfferRefusals(playerId, result)))); // issue #667 (SearchPlayGozu.cs): while the Terrain Gozu found is owed, only its play is offered enabled
     }
 }

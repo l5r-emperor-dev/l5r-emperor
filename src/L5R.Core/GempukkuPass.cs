@@ -45,6 +45,6 @@ public sealed partial class MatchEngine
         if (slot == OtosanSlotPrimary) province.CardId = refillId; else province.CardId2 = refillId;
         refill.Zone = Zone.Province; refill.ProvinceIndex = province.Index; refill.FaceUp = true;
         Emit("provinceRefilled", $"{owner.Name} refilled province {province.Index + 1} face up with {Definition(refill).Name}.", owner.Id, refillId);
-        AfterProvinceRefilledP6(owner, province, faceUp: true); // issue #503: Shosuro Ietsuno
+        AfterProvinceRefilledP6(owner, province, faceUp: true, _state.RulesRevision >= OfferedChoicesRevision ? refillId : null); // issue #503: Shosuro Ietsuno; the card that refilled it, whichever slot (issue #1794)
     }
 }

@@ -60,6 +60,10 @@ public sealed partial class MatchEngine
         if (skip >= 0) card.StraightenHolds.Add(new StraightenHold { Source = Definition(card).Name, Owner = card.OwnerId, Until = StraightenPoint.TurnBegins, Skip = skip });
     }
 
+    // The hold SeedPrintedStraightenHolds notes for the card's own printed text.
+    private bool PrintedHold(CardInstance card, StraightenHold hold) =>
+        hold.WhileInPlay is null && hold.Until == StraightenPoint.TurnBegins && hold.Source == Definition(card).Name && PrintedStraightenTurn(Definition(card)) > 0;
+
     private bool StraightenHeld(CardInstance card)
     {
         SeedPrintedStraightenHolds(card);
@@ -68,7 +72,8 @@ public sealed partial class MatchEngine
     }
 
     // A card the effect cannot straighten right now: for the legality of an action that would only straighten it.
-    private bool StraightenRefused(CardInstance card) => card.StraightenLockedTurn == _state.TurnNumber || StraightenHeld(card) || IsTerrainCard(card); // issue #492 (ruling R5): a Terrain may not be straightened
+    // A read: it notes nothing on the card (issue #1791).
+    private bool StraightenRefused(CardInstance card) => StraightenRefusedInView(card); // issue #492 (ruling R5): a Terrain may not be straightened
 
     // The same for the view, which must not change the state: a printed hold not yet seeded counts when it would be created standing.
     private bool StraightenRefusedInView(CardInstance card) =>

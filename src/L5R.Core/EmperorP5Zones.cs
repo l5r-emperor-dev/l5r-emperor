@@ -402,21 +402,22 @@ public sealed partial class MatchEngine
                 return false;
             case EmperorP5ZoneAbilities.DoubtsRefill:
                 {
-                    var emptied = new List<ProvinceState>();
+                    var emptied = new List<(ProvinceState Province, int Slot)>();
                     foreach (var card in OwnProvinceCardIds(player, command.CardIds ?? []).Select(Card).ToArray())
                     {
                         if (card.Zone != Zone.Province) continue;
-                        var province = player.Provinces.Single(p => p.CardId == card.Id);
-                        card.Zone = Zone.DynastyDiscard; card.ProvinceIndex = null; card.FaceUp = true; province.CardId = null;
+                        var (province, slot) = FindProvinceSlot(player, card.Id); // either card of a two-card province (issue #1794)
+                        card.Zone = Zone.DynastyDiscard; card.ProvinceIndex = null; card.FaceUp = true; ClearProvinceSlot(province, slot);
                         Emit("provinceDiscard", $"{Definition(card).Name} was discarded from {player.Name}'s province {province.Index + 1} ({Definition(source!).Name}).", player.Id, card.Id);
-                        emptied.Add(province);
+                        emptied.Add((province, slot));
                     }
-                    foreach (var province in emptied)
+                    foreach (var (province, slot) in emptied)
                     {
-                        if (province.Destroyed || province.CardId is not null || player.DynastyDeck.Count == 0) continue;
+                        if (province.Destroyed || ProvinceSlotCard(province, slot) is not null || player.DynastyDeck.Count == 0 || slot == OtosanSlotSecond && !GrantsSecondDynastySlot(province)) continue;
                         var refillId = player.DynastyDeck[^1]; player.DynastyDeck.RemoveAt(player.DynastyDeck.Count - 1);
                         var refill = Card(refillId);
-                        province.CardId = refillId; refill.Zone = Zone.Province; refill.ProvinceIndex = province.Index; refill.FaceUp = true;
+                        if (slot == OtosanSlotPrimary) province.CardId = refillId; else province.CardId2 = refillId;
+                        refill.Zone = Zone.Province; refill.ProvinceIndex = province.Index; refill.FaceUp = true;
                         Emit("provinceRefilled", $"{Definition(source!).Name}: {player.Name} refilled province {province.Index + 1} face up from the bottom of his deck with {Definition(refill).Name}.", player.Id, refillId);
                     }
                     return false;
