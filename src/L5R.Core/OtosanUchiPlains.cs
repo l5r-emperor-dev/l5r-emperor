@@ -23,11 +23,10 @@ namespace L5R.Core;
 //     the two: DiscardCurrentProvinceCard (EffectChoice.cs) and its own identity-aware callers open "provinceCardChoice"
 //     (Left/Right, or the face-up card's own title) whenever a province holds two candidates.
 //
-// Scope note: FindProvinceSlot below covers the two common card->play paths named in the #554 blocker note (Purchase,
-// RecruitReserve). The ~14 far narrower card-specific "the province whose CardId is this card" lookups elsewhere in
-// the codebase (Gempukku Pass, several Emperor Edition remaining-cards effects, ...) are untouched: on the rare
-// combo where one of THOSE names a card that happens to sit in Otosan Uchi's second slot, they throw (Single() finds
-// no match) rather than silently doing the wrong thing. A documented limitation, not a silent one.
+// Scope note: a rule that takes a named card out of a province finds it with FindProvinceSlot below, whichever slot it is
+// in (issue #1789 moved the last seven that could be handed a second card). The `Provinces.Single(p => p.CardId == ...)`
+// lookups that remain are only ever given first-slot cards: the provinces choice of Border Keep and Doubts, Ietsuno's
+// switch, Goju Bunoro's overlay, and a revealed Event (swapped into the first slot while it resolves, below).
 public static class OtosanUchiPlains
 {
     public const string Effect = "otosan-uchi-plains";
@@ -56,8 +55,7 @@ public sealed partial class MatchEngine
 
     private static void SwapProvinceSlots(ProvinceState province) => (province.CardId, province.CardId2) = (province.CardId2, province.CardId);
 
-    // The province and slot (0 = CardId, 1 = CardId2) a given card currently sits in. See the scope note above:
-    // Purchase and RecruitReserve use this; most other card-specific province lookups do not.
+    // The province and slot (0 = CardId, 1 = CardId2) a given card currently sits in.
     private (ProvinceState Province, int Slot) FindProvinceSlot(PlayerState player, string cardId)
     {
         foreach (var province in player.Provinces)
@@ -67,6 +65,7 @@ public sealed partial class MatchEngine
         }
         throw new InvalidOperationException($"No province holds card '{cardId}'.");
     }
+    private static string? ProvinceSlotCard(ProvinceState province, int slot) => slot == OtosanSlotPrimary ? province.CardId : province.CardId2;
     private static void ClearProvinceSlot(ProvinceState province, int slot) { if (slot == OtosanSlotPrimary) province.CardId = null; else province.CardId2 = null; }
     private void RefillProvinceSlot(PlayerState player, ProvinceState province, int slot) { if (slot == OtosanSlotPrimary) Refill(player, province); else RefillSecondSlot(player, province); }
 

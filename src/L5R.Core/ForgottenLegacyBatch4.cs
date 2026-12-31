@@ -76,9 +76,9 @@ public sealed partial class MatchEngine
     {
         var quote = QuotePurchase(player.Id, recruit.Id, command.ClanDiscount, command.ClanAllegiance); // issue #1232: the way to pay the player chose
         Require(quote.Error is null && Definition(recruit).Type == CardType.Personality, quote.Error ?? "");
-        var province = player.Provinces.Single(p => p.CardId == recruit.Id);
+        var (province, slot) = FindProvinceSlot(player, recruit.Id); // either of a two-card province's slots (issue #1789)
         var opened = BringProvincePersonalityIntoPlay(player, recruit, quote, null, "Rise of the Dark Naga", proclaimResumesTo: 1 - player.Id);
-        if (province.CardId is string refilled && !Card(refilled).FaceUp)
+        if (ProvinceSlotCard(province, slot) is string refilled && !Card(refilled).FaceUp)
         {
             Card(refilled).FaceUp = true;
             Emit("provinceRefilledFaceUp", $"{player.Name} refilled province {province.Index + 1} face-up with {Definition(Card(refilled)).Name}.", player.Id, refilled);

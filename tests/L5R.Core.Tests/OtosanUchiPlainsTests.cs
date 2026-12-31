@@ -23,6 +23,7 @@ internal static class OtosanUchiPlainsTests
         ("Purchasing the card in the second slot refills the second slot, not the first", PurchaseFromSecondSlot),
         ("An action that recruits a card from the province's SECOND slot (Masaya; a province Holding) takes it from that slot and refills that slot, instead of crashing (bot soak, issue #768)", AbilityRecruitFromSecondSlot),
         ("Shosuro Toson: two candidates ask which to discard, each face-up card's own title replacing Left/Right", TosonDisambiguation),
+        ("Every rule that takes a named card out of a province takes it from the SECOND slot too, and refills that slot (Kharmic, Bayushi's Guidance, Aramoro's Promise, Rise of the Dark Naga, a Sensei, an Overlay, the Dynasty discard; issue #1789)", SecondSlotCardLeaves),
         ("Errata: destroying the Region alone leaves the second slot's card in place, but it is not refilled again", RegionDestroyedAloneErrata),
     ]);
 
@@ -256,6 +257,90 @@ internal static class OtosanUchiPlainsTests
         var ma = me.State.Players[0].Provinces[0];
         Check(ma.CardId2 is not null && ma.CardId2 != masaya, "Masaya's slot refilled");
         Check(me.State.Cards[masaya].Zone != Zone.Province, "Masaya left the province");
+    }
+
+    private static void SecondSlotCardLeaves()
+    {
+        // Player `owner`'s first province holds two face-up cards, `second` in the second slot, and one card is left in that player's Dynasty deck.
+        (MatchState S, CardInstance First, CardInstance Second, CardInstance Next) Fixture(string second, Phase phase = Phase.Action, int owner = 0, string first = "training-farm")
+        {
+            var s = Start();
+            s.Phase = phase;
+            foreach (var p in s.Players) { foreach (var id in p.Hand.ToArray()) s.Cards.Remove(id); p.Hand.Clear(); }
+            var province = s.Players[owner].Provinces[0];
+            if (province.CardId is string old) s.Cards.Remove(old);
+            province.RegionId = Put(s, RegionDef, owner, Zone.Region, province: 0).Id;
+            var a = Put(s, first, owner, Zone.Province, province: 0); province.CardId = a.Id;
+            var b = Put(s, second, owner, Zone.Province, province: 0); province.CardId2 = b.Id;
+            return (s, a, b, Put(s, "training-lion-courtier", owner, Zone.DynastyDeck));
+        }
+        void Refilled(string what, MatchEngine e, CardInstance first, CardInstance gone, Zone to, CardInstance next, bool faceUp, int owner = 0)
+        {
+            var after = e.State.Players[owner].Provinces[0];
+            Eq(after.CardId, first.Id, $"{what}: the first slot is untouched");
+            Eq(e.State.Cards[gone.Id].Zone, to, $"{what}: where the second card went");
+            Eq(after.CardId2, next.Id, $"{what}: the second slot was refilled");
+            Check(e.State.Cards[next.Id] is { Zone: Zone.Province, ProvinceIndex: 0 } card && card.FaceUp == faceUp, $"{what}: the refill is {(faceUp ? "face up" : "face down")}");
+        }
+
+        var (k, k1, k2, k3) = Fixture("training-kharmic-dynasty");
+        k.Cards[k.Players[0].StrongholdId].DefinitionId = "oracle-l5r-1218"; // player abilities need a published Stronghold
+        var e = Engine(k);
+        Accept(e, new("useAbility", 0, e.Version, TargetId: k2.Id, AbilityId: "kharmic-discard", SourceIds: e.PaymentOptions(0, 2).First().SourceIds));
+        Refilled("Kharmic", e, k1, k2, Zone.DynastyDiscard, k3, faceUp: true);
+
+        // Bayushi's Guidance, the second card alone and then both cards of the province.
+        foreach (var both in new[] { false, true })
+        {
+            var (g, g1, g2, g3) = Fixture("training-lion-samurai", first: "training-crane-samurai");
+            g.Players[0].Clan = "Scorpion";
+            var g4 = Put(g, "training-farm", 0, Zone.DynastyDeck);
+            var guidance = Put(g, "oracle-l5r-934", 0, Zone.Celestial);
+            e = Engine(g);
+            Accept(e, Batch336Support.Use(e, 0, "bayushi-guidance-return", guidance.Id, null, null, Batch336Support.Pick("personalities", both ? [g2.Id, g1.Id] : [g2.Id])));
+            if (!both) { Refilled("Bayushi's Guidance", e, g1, g2, Zone.DynastyDeck, g3, faceUp: true); continue; }
+            var filled = e.State.Players[0].Provinces[0];
+            Check(filled.CardId2 == g3.Id && filled.CardId == g4.Id && e.State.Cards[g3.Id].FaceUp && e.State.Cards[g4.Id].FaceUp, "Bayushi's Guidance on both cards: each slot was refilled face up");
+            Check(e.State.Players[0].DynastyDeck.SequenceEqual([g2.Id, g1.Id]), "both went under the deck in the order named");
+        }
+
+        var (r, r1, r2, r3) = Fixture("training-lion-samurai", owner: 1); // the other player's province
+        var promise = Put(r, "oracle-l5r-424", 0, Zone.Hand);
+        var ninja = Put(r, "training-crane-samurai", 0, Zone.Home); ninja.GrantedKeywords.Add(new("Ninja", "test-fixture", GrantDuration.Permanent));
+        e = Engine(r);
+        Accept(e, Batch336Support.Offer(e, 0, "aramoro-discard", promise.Id, r2.Id));
+        Refilled("Aramoro's Promise", e, r1, r2, Zone.DynastyDiscard, r3, faceUp: false, owner: 1);
+
+        var (n, n1, n2, n3) = Fixture("training-nonhuman-personality");
+        var rise = Put(n, "oracle-l5r-6343", 0, Zone.Hand);
+        Put(n, "training-nonhuman-personality", 0, Zone.Home); Put(n, "training-nonhuman-personality", 0, Zone.Home);
+        e = Engine(n);
+        Accept(e, Batch336Support.Offer(e, 0, "dark-naga-rise-recruit", rise.Id, n2.Id));
+        Refilled("Rise of the Dark Naga", e, n1, n2, Zone.Home, n3, faceUp: true);
+
+        var (t, t1, t2, t3) = Fixture("training-lion-samurai", Phase.Dynasty);
+        t2.GrantedKeywords.Add(new("Sensei", "test-fixture", GrantDuration.Permanent));
+        var sensei = t.Cards[t.Players[0].Provinces[1].CardId!]; sensei.DefinitionId = "training-sensei-entry"; sensei.FaceUp = true;
+        t.Players[0].DynastyDeck.Add(Put(t, "training-farm", 0, Zone.Home).Id); // the entering Sensei's own province refills too
+        var spare = t.Cards[t.Players[0].DynastyDeck[^1]]; spare.Zone = Zone.DynastyDeck; spare.FaceUp = false;
+        e = Engine(t);
+        var buy = e.QueryActions(0).First(a => a.Type == "purchase" && a.Enabled && a.CardId == sensei.Id);
+        Accept(e, buy.Command!);
+        var left = e.State.Players[0].Provinces[0];
+        Check(left.CardId == t1.Id && e.State.Cards[t2.Id].Zone == Zone.DynastyDiscard, "a Sensei entering play discards the one in the second slot");
+        Check(left.CardId2 is { } fresh && (fresh == t3.Id || fresh == spare.Id), "and that slot was refilled");
+
+        var (o, o1, o2, o3) = Fixture("training-lion-samurai", Phase.Dynasty);
+        o2.GrantedKeywords.Add(new("Experienced", "test-fixture", GrantDuration.Permanent));
+        var under = Put(o, "training-lion-samurai", 0, Zone.Home);
+        e = Engine(o);
+        Accept(e, new("overlay", 0, e.Version, CardId: o2.Id, TargetId: under.Id, SourceIds: []));
+        Refilled("an Overlay", e, o1, o2, Zone.Home, o3, faceUp: false);
+
+        var (d, d1, d2, d3) = Fixture("training-lion-samurai", Phase.Dynasty);
+        e = Engine(d);
+        Accept(e, new("discardProvince", 0, e.Version, CardId: d2.Id));
+        Refilled("the Dynasty discard", e, d1, d2, Zone.DynastyDiscard, d3, faceUp: false);
     }
 
     private static void TosonDisambiguation()

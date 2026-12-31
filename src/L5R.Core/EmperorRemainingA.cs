@@ -516,11 +516,11 @@ public sealed partial class MatchEngine
     private void DiscardProvinceCard(CardInstance card)
     {
         var owner = Player(card.OwnerId);
-        var province = owner.Provinces.Single(p => p.CardId == card.Id);
+        var (province, slot) = FindProvinceSlot(owner, card.Id); // either of a two-card province's slots (issue #1789)
         card.Zone = Zone.DynastyDiscard; card.ProvinceIndex = null; card.FaceUp = true;
-        province.CardId = null;
+        ClearProvinceSlot(province, slot);
         Emit("provinceDiscard", $"{Definition(card).Name} was discarded from {owner.Name}'s province {province.Index + 1}.", owner.Id, card.Id);
-        Refill(owner, province);
+        RefillProvinceSlot(owner, province, slot);
     }
 
     // ---- Face of Ninube's cost --------------------------------------------------------------------------------------------------------------------------------
