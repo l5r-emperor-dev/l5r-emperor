@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-128, rules revision 27: a Follower with the keyword may perform the 48 abilities that ask for a performing Scout, Ninja, Monk, Spirit, Nonhuman or Battle Maiden without printing Personality (Kyuden Hida Survivor and Disrupting Communication).",
+  "validation": "tools/check.sh --skip-client passed. 205 practice replays and 633 recorded card games play as before. New suite keyword-performers (6 cases): reads every card's text, and compares a Follower with a Personality for all 48 abilities.",
+  "remaining": "Mendon has not yet confirmed the six readings in docs/decisions/2026-12-31-keyword-follower-performers.md. No new native client check: the client already highlights Followers as performers (#1692). The live server needs an update.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1797",
+  "branch": "claude/1797-follower-performers",
+  "updated": "2026-12-31T13:10:10.175038+00:00"
+}
