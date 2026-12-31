@@ -414,6 +414,20 @@ internal static class ForgottenLegacyBatch5Tests
         Add(s2, "training-nonhuman-personality", 0, Zone.Battlefield, province: 0);
         var e2 = MatchEngine.FromTestState(s2);
         Check(!Listed(e2, 1, "cursed-relic-attack").Any(a => a.Enabled && a.CardId == relic2.Id), "no Chi to lose: the cost cannot be paid");
+        // Gift Armor negates the penalty, so it was never paid (issue #1833): neither action, until the Armor is gone.
+        var s3 = Table(Phase.Battle, 1);
+        var armored = Add(s3, "training-lion-samurai", 1, Zone.Battlefield, province: 0); var relic3 = Add(s3, CursedRelic, 1, Zone.Attached, province: 0, parent: armored.Id);
+        var armor = Add(s3, "oracle-l5r-2798", 1, Zone.Attached, province: 0, parent: armored.Id); var enemy = Add(s3, "training-nonhuman-personality", 0, Zone.Battlefield, province: 0);
+        var e3 = MatchEngine.FromTestState(s3);
+        foreach (var id in new[] { "cursed-relic-attack", "cursed-relic-remove" })
+        {
+            Check(!Listed(e3, 1, id).Any(a => a.Enabled && a.CardId == relic3.Id), id + ": Gift Armor negates the cost, so it is not offered");
+            var refused = e3.Execute(new GameCommand("useAbility", 1, e3.Version, CardId: relic3.Id, AbilityId: id, TargetId: enemy.Id));
+            Check(!refused.Accepted && (refused.Error ?? "").Contains("negated"), id + ": refused because the penalty is negated: " + refused.Error);
+        }
+        Eq(e3.PersonalityChiForTest(armored.Id), 3, "nothing was paid");
+        e3 = Edit(e3, st => { st.Cards[armor.Id].Zone = Zone.FateDiscard; st.Cards[armor.Id].AttachedTo = null; });
+        Accept(e3, Offer(e3, 1, "cursed-relic-attack", relic3.Id, enemy.Id)); Eq(e3.PersonalityChiForTest(armored.Id), 2, "without the Armor the cost is paid again");
     }
 
     // ---- Region ---------------------------------------------------------------------------------------------------------------------------------
