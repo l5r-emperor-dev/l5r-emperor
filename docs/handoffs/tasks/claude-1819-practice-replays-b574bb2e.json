@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 3 practice games from 2026-12-30 and 2026-12-31 (Journey's End Keep mirror, Kyuden Hida, The False Path, all against Hard), Mendon's notes on two of them, and the Highlander held-out list refreshed. His reading of the bot (too few Personalities, too many Followers on each) is measured in https://github.com/l5r-emperor-dev/l5r-emperor/issues/1820.",
+  "validation": "ReplayCheck: 208 replays rebuilt, every card and every move legal; none retired. Exports copied byte for byte.",
+  "remaining": "None; the bot rule is a separate issue (https://github.com/l5r-emperor-dev/l5r-emperor/issues/1820).",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1819",
+  "branch": "claude/1819-practice-replays",
+  "updated": "2026-12-31T18:44:20.367186+00:00"
+}
