@@ -2639,7 +2639,7 @@ public sealed partial class MatchEngine
     // Deep Roots (The Shadow's Embrace pass, issue #476 batch 3): "He contributes Force even while bowed" (DeepRooted, ShadowsEmbraceBatch3.cs).
     private int PersonalityBattleContribution(CardInstance card) => card.Bowed && !EliteEffect(card) && !DeepRooted(card) || ForceContributionNegated(card) ? 0 : PersonalityForce(card);
     private int FollowerBattleContribution(CardInstance card) => Attachments(card.Id)
-        .Where(c => (!c.Bowed || EliteEffect(c)) && !ForceContributionNegated(c) && Definition(c).Type == CardType.Follower)
+        .Where(c => (!c.Bowed || EliteEffect(c) || DeepRooted(c)) && !ForceContributionNegated(c) && Definition(c).Type == CardType.Follower)
         .Sum(FollowerForce);
     private int BattleForce(CardInstance card) => PersonalityBattleContribution(card) + FollowerBattleContribution(card);
     // Force redirection (issue #216, Togashi Noboru): each army's own total, honoring any active

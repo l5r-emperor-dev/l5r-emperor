@@ -65,6 +65,8 @@ public sealed record AbilityDefinition(string Timing, string Label, string Targe
     // this is the general tag a "was that a [keyword] action?" check reads (MatchEngine.ActionCarriesKeyword, which
     // also honours the rule that an ability inherits its card's keywords). Null for an untagged ability.
     string[]? ActionKeywords = null,
+    // "Your performing Scout": a Follower with the keyword may perform it too, where Performer is one of the "...personality...with-keyword" categories (issue #1797, KeywordPerformers.cs).
+    bool FollowerMayPerform = false, bool FollowerOnlyAtBattle = false,
     // Discipline (Aftermath supplement; issue #331): an additional way to PLAY the card's own printed action, never a
     // Timing of its own -- Timing stays the printed verb ("Battle", "Battle/Open", ...) so its phase, presence and
     // target rules are exactly what the card prints. The flag adds one source zone and one price: from a DISCARD
@@ -164,7 +166,7 @@ public sealed record AbilityDefinition(string Timing, string Label, string Targe
 
 public static class AbilityCatalog
 {
-    public static IReadOnlyDictionary<string, AbilityDefinition> All { get; } = new ReadOnlyDictionary<string, AbilityDefinition>(PrintedActions.Mark(EngineHooks.ExtendAbilities(new Dictionary<string, AbilityDefinition>
+    public static IReadOnlyDictionary<string, AbilityDefinition> All { get; } = new ReadOnlyDictionary<string, AbilityDefinition>(KeywordPerformers.Mark(PrintedActions.Mark(EngineHooks.ExtendAbilities(new Dictionary<string, AbilityDefinition>
     {
         ["border-first"] = new("Limited", "First-turn province refresh", "provinces"),
         ["border-game"] = new("Limited", "Once-per-game province refresh", "provinces", OncePerGame: true),
@@ -3927,7 +3929,7 @@ public static class AbilityCatalog
         // Tamori Kusugi (oracle-l5r-7780): "Battle: Even if Kusugi is not at the current battlefield, bow him: Raise or lower the current battlefield's province's strength by 4."
         ["kusugi-raise"] = new("Battle", "Even if Kusugi is not at the current battlefield, bow him: Raise the current battlefield's province's strength by 4", "none", UsageKey: "kusugi-province", Costs: ActionCost.BowSource, SourceUnitMayBeAway: true),
         ["kusugi-lower"] = new("Battle", "Even if Kusugi is not at the current battlefield, bow him: Lower the current battlefield's province's strength by 4", "none", UsageKey: "kusugi-province", Costs: ActionCost.BowSource, SourceUnitMayBeAway: true),
-    })));
+    }))));
 }
 
 public sealed partial class MatchEngine
@@ -6105,15 +6107,15 @@ public sealed partial class MatchEngine
                 // from Home, no presence at all), exactly The Weakness of Man's own printed shape. For
                 // every existing "Battle"-only card this is unconditionally identical to the old
                 // AtBattle(performer) check, since actingAsBattle is always true when Timing=="Battle".
-                "own-unbowed-personality-at-battle-with-keyword" => Definition(performer).Type == CardType.Personality && !performer.Bowed &&
+                "own-unbowed-personality-at-battle-with-keyword" => MayPerformByType(performer, ability) && !performer.Bowed &&
                     HasKeywords(performer, ability.RequiredKeywords) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(performer)),
                 // "At any location" (issue #267, Improved Defenses): a printed exemption from the
                 // ordinary at-THIS-battlefield requirement, broadened instead of removed -- see
                 // AtAnyLocation's own doc comment (Home, the current battlefield, or another
                 // battlefield that has not yet resolved this Battle phase). Only meaningful while
                 // actingAsBattle; an Open-timed use has no presence requirement at all regardless.
-                "own-unbowed-personality-with-keyword-at-any-location" => Definition(performer).Type == CardType.Personality && !performer.Bowed &&
-                    HasKeywords(performer, ability.RequiredKeywords) && (!actingAsBattle || AtAnyLocation(performer)),
+                "own-unbowed-personality-with-keyword-at-any-location" => MayPerformByType(performer, ability) && !performer.Bowed &&
+                    HasKeywords(performer, ability.RequiredKeywords) && (!actingAsBattle || AtAnyLocation(Card(UnitHostId(performer)))),
                 // Hibernation: "your performing Nonhuman" -- an unbowed Personality or Follower in play with the keyword, wherever it is.
                 // "Your performing Yojimbo" (issue #1692): a keyword with no card type named. Only Personalities and Followers perform actions (CR, Perform), so either may be
                 // chosen; a card that prints "Yojimbo Personality" keeps the Personality categories. The listing twins are in the performer listing below.
@@ -6137,7 +6139,7 @@ public sealed partial class MatchEngine
                 // Again!'s shape: also no "unbowed" qualifier -- the whole point is straightening an
                 // already-bowed Kensai. Generic on RequiredKeywords like the unbowed variant above.
                 // Same actingAsBattle generalization as own-unbowed-personality-at-battle-with-keyword.
-                "own-personality-with-keyword-at-battle" => Definition(performer).Type == CardType.Personality &&
+                "own-personality-with-keyword-at-battle" => MayPerformByType(performer, ability) &&
                     HasKeywords(performer, ability.RequiredKeywords) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(performer)),
                 // Bishamon's Tower (The Shadow's Embrace pass, issue #476 batch 6): "your performing Berserker or unbowed Personality" -- a Personality with the RequiredKeywords
                 // (bowed or not), or any unbowed one, at the battle.
@@ -6211,7 +6213,7 @@ public sealed partial class MatchEngine
                     || Definition(performer).Type == CardType.Spell && performer.Zone == Zone.Attached && performer.AttachedTo == source.Id && !performer.Bowed,
                 "own-personality" => Definition(performer).Type == CardType.Personality,
                 // Skipping the Puddle (issue #420): "choose your performing Water Shugenja" -- wherever he is (he is moving to the battle), bowed or not.
-                "own-personality-with-keyword" => Definition(performer).Type == CardType.Personality && HasKeywords(performer, ability.RequiredKeywords),
+                "own-personality-with-keyword" => MayPerformByType(performer, ability) && HasKeywords(performer, ability.RequiredKeywords),
                 // Help from the Shadows (oracle-l5r-3055, issue #460): "your performing Personality in a Ninja unit" -- a UNIT-membership keyword check
                 // (the Personality himself, or any of his attached Followers, carries Ninja), not a keyword on the Personality alone.
                 "own-personality-in-ninja-unit" => Definition(performer).Type == CardType.Personality && (Keyword(performer, "Ninja") || Attachments(UnitHostId(performer)).Any(a => Keyword(a, "Ninja"))),
@@ -6219,10 +6221,10 @@ public sealed partial class MatchEngine
                 // battlefield to the current one if he has a Weapon attached"; Seeking the Truth: "your performing unbowed Scout at the current battlefield" on a Reaction
                 // (never acting as Battle, so the location is checked explicitly).
                 "own-unbowed-personality-with-keyword-at-battle-or-adjacent-with-weapon" => AtBattleOrAdjacentWithWeapon(performer, ability),
-                "own-unbowed-personality-with-keyword-explicitly-at-battle" => Definition(performer).Type == CardType.Personality && !performer.Bowed && AtBattle(performer) && HasKeywords(performer, ability.RequiredKeywords),
+                "own-unbowed-personality-with-keyword-explicitly-at-battle" => MayPerformByType(performer, ability) && !performer.Bowed && AtBattle(performer) && HasKeywords(performer, ability.RequiredKeywords),
                 // The Shadow's Embrace pass (issue #476), batch 4. Watchers in the Dark: "your performing Scout at the current battlefield" on a Reaction, any bow state;
                 // Thuggish Techniques: "your performing Personality or Follower" (unbowed: bowing it is the cost), wherever it stands (a Limited action).
-                "own-personality-with-keyword-explicitly-at-battle" => Definition(performer).Type == CardType.Personality && AtBattle(performer) && HasKeywords(performer, ability.RequiredKeywords),
+                "own-personality-with-keyword-explicitly-at-battle" => MayPerformByType(performer, ability) && AtBattle(performer) && HasKeywords(performer, ability.RequiredKeywords),
                 "own-unbowed-personality-or-follower" => (Definition(performer).Type == CardType.Personality || Definition(performer).Type == CardType.Follower && performer.Zone == Zone.Attached) && !performer.Bowed,
                 // Hiruma Akio - exp: "Bow your performing Personality or Follower" -- an unbowed unit card of the player's at the current battlefield.
                 "own-unbowed-unit-at-battle" => Definition(performer).Type is CardType.Personality or CardType.Follower && !performer.Bowed && AtBattle(performer),
@@ -9173,7 +9175,7 @@ public sealed partial class MatchEngine
             case "sound-of-thunder-move":
                 {
                     var maiden = Card(command.PerformerId!); var maidenWasThere = AtBattle(maiden);
-                    MoveToBattlefield(maiden, _state.CurrentBattleProvince!.Value);
+                    if (maiden.Zone != Zone.Attached) MoveToBattlefield(maiden, _state.CurrentBattleProvince!.Value);
                     if (!maidenWasThere && AtBattle(maiden)) Straighten(maiden);
                     ApplyModifier(target!, source!.Id, id, "Force", -3);
                     break;
@@ -11569,9 +11571,9 @@ public sealed partial class MatchEngine
                 "own-unbowed-attacking-personality-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && !c.Bowed && AtBattle(c) && IsAttacking(c)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-samurai-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && !c.Bowed && AtBattle(c) && Keyword(c, "Samurai")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-personality-at-battle-with-keyword" =>
-                    _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && !c.Bowed && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                    _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && MayPerformByType(c, ability) && !c.Bowed && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-personality-with-keyword-at-any-location" =>
-                    _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && !c.Bowed && (!actingAsBattle || AtAnyLocation(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                    _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && MayPerformByType(c, ability) && !c.Bowed && (!actingAsBattle || AtAnyLocation(Card(UnitHostId(c)))) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unit-card-with-keyword" or "own-unit-card-with-keyword-at-battle" or "own-unbowed-unit-card-with-keyword-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId
                     && IsUnitCardWithKeywords(c, ability) && (ability.Performer != "own-unbowed-unit-card-with-keyword-at-battle" || !c.Bowed)
                     && (ability.Performer == "own-unit-card-with-keyword" || !actingAsBattle || AtBattle(c))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
@@ -11601,14 +11603,14 @@ public sealed partial class MatchEngine
                     : HasKeywords(Card(source.AttachedTo), ability.RequiredKeywords)
                     ? new[] { Card(source.AttachedTo).Id, source.Id } : new[] { Card(source.AttachedTo).Id },
                 "own-personality" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
-                "own-personality-with-keyword" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-personality-with-keyword" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && MayPerformByType(c, ability) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 // Help from the Shadows (issue #460): mirrors the Performer validation switch's own own-personality-in-ninja-unit above.
                 "own-personality-in-ninja-unit" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && Definition(c).Type == CardType.Personality && (Keyword(c, "Ninja") || Attachments(UnitHostId(c)).Any(a => Keyword(a, "Ninja")))).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 // Forgotten Legacy pass (issue #467), batch 4: the listing twins of the two Performer categories above.
                 "own-unbowed-personality-with-keyword-at-battle-or-adjacent-with-weapon" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && AtBattleOrAdjacentWithWeapon(c, ability)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
-                "own-unbowed-personality-with-keyword-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && !c.Bowed && AtBattle(c) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-unbowed-personality-with-keyword-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && MayPerformByType(c, ability) && !c.Bowed && AtBattle(c) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 // The Shadow's Embrace pass (issue #476), batch 4: the listing twins of its two Performer categories above.
-                "own-personality-with-keyword-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && AtBattle(c) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-personality-with-keyword-explicitly-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && MayPerformByType(c, ability) && AtBattle(c) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-personality-or-follower" => _state.Cards.Values.Where(c => c.OwnerId == playerId && InPlay(c) && !c.Bowed
                     && (Definition(c).Type == CardType.Personality || Definition(c).Type == CardType.Follower && c.Zone == Zone.Attached)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-unbowed-weapon-of-source" => _state.Cards.Values.Where(c => c.OwnerId == playerId && c.Zone == Zone.Attached && c.AttachedTo == source?.Id && !c.Bowed && Definition(c).Type == CardType.Item && Keyword(c, "Weapon")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
@@ -11624,7 +11626,7 @@ public sealed partial class MatchEngine
                 "own-tactician-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && (actingAsBattle ? AtBattle(c) : InPlay(c)) && Keyword(c, "Tactician")).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 // Kitsu Fukui / Fading Shadows (issue #337): the generic "performing [Keyword] Personality", bowed or not. It was missing from
                 // this listing, so an ability that used it (Again!'s shape) could only be played by a hand-built command.
-                "own-personality-with-keyword-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
+                "own-personality-with-keyword-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && MayPerformByType(c, ability) && (!(actingAsBattle || PerformerMustBeAtCurrentBattlefield(id)) || AtBattle(c)) && HasKeywords(c, ability.RequiredKeywords)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 "own-personality-with-keyword-or-unbowed-at-battle" => _state.Cards.Values.Where(c => c.OwnerId == playerId && Definition(c).Type == CardType.Personality && (!actingAsBattle || AtBattle(c))
                     && (HasKeywords(c, ability.RequiredKeywords) || !c.Bowed)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (string?)c.Id).ToArray(),
                 // Hiruma Tensin (issue #337): the unbowed Followers of the source's own unit.

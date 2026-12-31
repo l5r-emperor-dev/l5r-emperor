@@ -52,7 +52,8 @@ public sealed partial class MatchState
     /// 23: Stockpiled Resources and Surrounded! need a performer at the current battlefield (issue #1712, CardAbilities.cs).
     /// 24: a card given to another player stays his while it is being played or its effect lasts, and goes to its owner's deck, not his (issue #1761, AttachAction.cs).
     /// 25: every way of attaching a card charges the Equip price, all discounts included, and Cultist Infiltrator is offered on an opponent's Personality (issue #1766, GoldQuotes.cs, TimingGrants.cs).
-    /// 26: the Second-Battle Rule: a unit that attacked in a battle that resolved does not move or assign to another in the same Attack Phase (issue #1796, SecondBattle.cs).</summary>
+    /// 26: the Second-Battle Rule: a unit that attacked in a battle that resolved does not move or assign to another in the same Attack Phase (issue #1796, SecondBattle.cs).
+    /// 27: "your performing Scout" (Ninja, Monk, Spirit, Nonhuman, Battle Maiden) includes a Follower with the keyword (issue #1797, KeywordPerformers.cs).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -60,7 +61,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 26;
+    public const int CurrentRulesRevision = 27;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

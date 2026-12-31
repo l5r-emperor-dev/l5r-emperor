@@ -161,3 +161,4 @@ interpretation this register's decision docs already settled.
 - [Telling online versions apart](2026-12-30-online-versions.md) — what each version number means, when to raise it, and who is refused.
 - [The compact online format (#1718)](2026-12-30-compact-online-format.md) — one binary form for every message, no JSON, no older versions, and recorded sizes that a check holds messages to.
 - [The Second-Battle Rule (#1796, ruling R-127)](2026-12-31-second-battle-rule.md) — who is marked and for how long, what the players see, and what the bot does.
+- [Followers as keyword performers (#1797, ruling R-128)](2026-12-31-keyword-follower-performers.md) — which cards let a Follower perform, and what happens when they move, straighten or measure him.

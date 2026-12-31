@@ -96,6 +96,7 @@ public sealed partial class MatchEngine
 
     private bool MoveByRule(CardInstance card, MoveSpec move, int? battlefield)
     {
+        if (card.Zone == Zone.Attached) return false; // Comprehensive Rules, Move: an effect that would move an attached card alone fails, and his Personality does not move (a performing Follower, issue #1797)
         if (move.Destination == MoveSpec.Home)
         {
             var before = card.Zone;
