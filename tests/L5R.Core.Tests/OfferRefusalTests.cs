@@ -13,6 +13,7 @@ internal static class OfferRefusalTests
         ("Pass all battles is not offered while a discard is still owed", PassAllWhileOwed),
         ("A Terrain is listed disabled while a named Personality must take the battle's first action", FirstAction),
         ("Two Cultist Infiltrators on one Personality with 1 Chi: the first token destroys him and the next turn begins", TwoInfiltrators),
+        ("A second copy of a Unique attachment is listed disabled, and an attack by a player who may not declare one", UniqueAndNoAttack),
         ("A game recorded before the change is offered what it was offered then", EarlierGames),
     ]);
 
@@ -29,6 +30,26 @@ internal static class OfferRefusalTests
             var e = MatchEngine.FromTestState(s);
             Accept(e, Options(e, 0, ability, mover.Id).Single(o => o.Enabled).Command!);
         }
+    }
+
+    private static void UniqueAndNoAttack()
+    {
+        ActionOption Equip(bool copyInPlay)
+        {
+            var s = Table(Phase.Action, 0); s.PriorityPlayerId = 0; for (var i = 0; i < 4; i++) Batch336Support.Add(s, "training-marketplace", 0, Zone.Home);
+            var mantle = CardCatalog.Cards.Values.First(c => !c.ScenarioOnly && c.Name == "Mantle of the Jade Champion").Id;
+            var host = Batch336Support.Add(s, "training-lion-samurai", 0, Zone.Home); Batch336Support.Add(s, "training-lion-samurai", 0, Zone.Home);
+            if (copyInPlay) Batch336Support.Add(s, mantle, 0, Zone.Home).AttachedTo = host.Id;
+            var held = Batch336Support.Add(s, mantle, 0, Zone.Hand);
+            return MatchEngine.FromTestState(s).QueryActions(0).First(o => o.Type == "equip" && o.Command?.CardId == held.Id);
+        }
+        Batch336Support.Check(Equip(false).Enabled, "the first copy may be attached: " + Equip(false).Reason);
+        Batch336Support.Check(Equip(true) is { Enabled: false, Reason: "You already control this Unique card." }, "the second is not: " + Equip(true).Reason);
+
+        var t = Table(Phase.InfantryDeclaration, 0); t.PriorityPlayerId = 0; Batch336Support.Add(t, "training-lion-samurai", 0, Zone.Home);
+        Batch336Support.Check(MatchEngine.FromTestState(t).QueryActions(0).Any(o => o.Type == "attack" && o.Enabled), "an attack is offered");
+        t.Players[0].MayNotAttackThisTurn = true;
+        Batch336Support.Check(!MatchEngine.FromTestState(t).QueryActions(0).Any(o => o.Type == "attack" && o.Enabled && o.Command?.Assignments?.Count > 0), "and is not once he may not declare one");
     }
 
     private static void LockedDefender()

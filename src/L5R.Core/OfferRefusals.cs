@@ -30,6 +30,10 @@ public sealed partial class MatchEngine
             return command.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var ability) && ability.Timing == "Reaction" && ability.UsesPerTurn == 1
                 && ReactionTriggerKey(command.CardId, id) is { } key && _state.ReactionsTakenThisTrigger.Contains(key) ? "This card has already taken this Reaction to this trigger." : null;
         }
+        // "You may not declare an attack this turn" also refuses the assignment (AssignAttackers); an empty one is still taken.
+        if (command.Type == "attack" && command.Assignments?.Count > 0 && (Player(playerId).MayNotAttackThisTurn || AttackLockedByEvent(playerId))) return "You may not declare an attack this turn.";
+        if (command.Type == "equip" && command.CardId is { } worn && Card(worn) is var copy && (Keyword(copy, "Unique") || Keyword(copy, "Singular"))
+            && ControlsCopyOf(playerId, Definition(copy).Name, ExperienceLevel(copy))) return $"You already control this {(Keyword(copy, "Unique") ? "Unique" : "Singular")} card.";
         if (_state.Phase != Phase.Battle || _state.PendingChoice is not null || command.Type is not ("playStrategy" or "recruitReserve" or "equip")) return null;
         // The first action of the battle that a named Personality must perform, or that must carry a keyword (ApplyCore).
         if (_state.FirstActionRestriction is { } limit && limit.PlayerId == playerId
