@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Mendon (2026-12-31, asked whether to turn on all four new rules): Yes. hlCounter, hlWon, hlSpare and hlBorder are in the Hard practice bot. Decision, notes and level test updated; the hlDuel test's comparison bot leaves hlSpare out.",
+  "validation": "check.sh --skip-client: every stage passed but ai-1, where the hlDuel test's baseline was stale; fixed, and ai-1 rerun passes (133 of 133). Attack agreement unchanged. Arena block 12113: 271 to 258 of 439, no clear difference.",
+  "remaining": "None; ready for merge.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1773",
+  "branch": "claude/1773-rules-on",
+  "updated": "2026-12-31T06:09:36.145258+00:00"
+}
