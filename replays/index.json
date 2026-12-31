@@ -5350,6 +5350,84 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261230-194231-602.l5r",
+      "sha256": "9d899fee92046a52a1f79a6644d1e0b1ef03f93201434b752477ae52eb978da9",
+      "commands": 163,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Journey's End Keep",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261231-164152-610.l5r",
+      "sha256": "4964b3c54cdff5a1a88faa23e9a66f4082683139de6a76d6f8ad1cdcc9c24c8c",
+      "commands": 163,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Kyuden Hida",
+          "cards": 83,
+          "fingerprint": "b054bccb0d7b"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "Decent Crab deck against a pretty good Unicorn deck. Hard (Highlander) plays better but still under expectations: it buys too few Personalities and overloads single ones with Followers. Spread over more Personalities, Followers with abilities give more options in battle, as an opponent can usually deal with only one unit at a time. Crab won at the end by passing the Followers and shooting the Personality, which destroyed the whole unit.",
+      "practice": {
+        "yourDeck": "Kyuden Hida",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261231-165510-849.l5r",
+      "sha256": "c3ba2f9220a9bcc396435f667f7f7d9ddc6c57ff94a1eae4c86d9266d0844486",
+      "commands": 118,
+      "turns": 9,
+      "winner": 1,
+      "decks": [
+        {
+          "stronghold": "The False Path",
+          "cards": 84,
+          "fingerprint": "34f47db9dc74"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "The False Path deck had very few good options: most hand cards needed cards that are not in the deck, and it needs a substantial revision. The bot won, but on the weakness of this deck rather than its own play: it again overloaded its Personalities with Followers, open to a costly single loss that this deck had no counter to deal.",
+      "practice": {
+        "yourDeck": "The False Path",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
