@@ -9605,13 +9605,13 @@ public sealed partial class MatchEngine
                     }
                     else
                     {
-                        var province = player.Provinces.Single(p => p.CardId == target.Id);
+                        var (province, slot) = FindProvinceSlot(player, target.Id); // either of a two-card province's slots (issue #1789)
                         target.Zone = Zone.DynastyDiscard; target.FaceUp = true; target.ProvinceIndex = null;
-                        province.CardId = null;
-                        Refill(player, province);
+                        ClearProvinceSlot(province, slot);
+                        RefillProvinceSlot(player, province, slot);
                         // Unlike a normal end-of-turn refill (stays face down until the next Events Phase),
                         // Kharmic's own replacement is immediately face up.
-                        if (province.CardId is string newId) Card(newId).FaceUp = true;
+                        if (ProvinceSlotCard(province, slot) is string newId) Card(newId).FaceUp = true;
                     }
                     break;
                 }

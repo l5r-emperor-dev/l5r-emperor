@@ -643,10 +643,10 @@ public sealed partial class MatchEngine
         {
             if (other.Zone == Zone.Province)
             {
-                var province = Player(playerId).Provinces.Single(p => p.CardId == other.Id);
-                other.Zone = Zone.DynastyDiscard; other.ProvinceIndex = null; province.CardId = null;
+                var (province, slot) = FindProvinceSlot(Player(playerId), other.Id); // either of a two-card province's slots (issue #1789)
+                other.Zone = Zone.DynastyDiscard; other.ProvinceIndex = null; ClearProvinceSlot(province, slot);
                 Emit("provinceDiscard", $"{Player(playerId).Name} discarded {Definition(other).Name} from a province (Sensei).", playerId, other.Id);
-                Refill(Player(playerId), province);
+                RefillProvinceSlot(Player(playerId), province, slot);
             }
             else
             {
@@ -850,8 +850,8 @@ public sealed partial class MatchEngine
 
         var player = Player(command.PlayerId);
         player.DynastyActionTaken = true;
-        var province = player.Provinces.Single(p => p.CardId == card.Id);
-        province.CardId = null;
+        var (province, slot) = FindProvinceSlot(player, card.Id); // either of a two-card province's slots (issue #1789)
+        ClearProvinceSlot(province, slot);
         _state.LastProvinceEntryCardId = card.Id; _state.LastProvinceEntryProvinceIndex = province.Index; // an overlay recruit enters play from a province too (Kaiu Village, issue #492 ruling R3)
 
         // The old Personality leaves play and the new one enters. Queue keyword triggers while each
@@ -861,7 +861,7 @@ public sealed partial class MatchEngine
         RemoveFromGame(target);
         Emit("personalityOverlayed", $"{player.Name} overlayed {Definition(target).Name} with Experience Level {quote.HigherLevel}.", player.Id, card.Id, quote.HigherLevel);
         QueueOverconfidentDraw(card);
-        Refill(player, province);
+        RefillProvinceSlot(player, province, slot);
         P3NoteOverlay(card); // Easy Persuasion (issue #503): an overlay is not an entry
         if (!OpenEntryReactionWindow(player.Id, card)) OpenOverconfidentDrawWindow(player.Id);
     }
@@ -1414,12 +1414,12 @@ public sealed partial class MatchEngine
         Require(_state.Phase is Phase.Dynasty or Phase.DynastyDiscard, "Only discard provinces at the end of the Dynasty Phase.");
         var card = Card(command.CardId);
         Require(card.OwnerId == command.PlayerId && card.Zone == Zone.Province && card.FaceUp, "Choose your face-up province card.");
-        var province = Player(command.PlayerId).Provinces.Single(p => p.CardId == card.Id);
+        var (province, slot) = FindProvinceSlot(Player(command.PlayerId), card.Id); // either of a two-card province's slots (issue #1789)
         card.Zone = Zone.DynastyDiscard; card.ProvinceIndex = null;
-        province.CardId = null;
+        ClearProvinceSlot(province, slot);
         Player(command.PlayerId).DynastyActionTaken = true;
         Emit("provinceDiscard", $"{Player(command.PlayerId).Name} discarded {Definition(card).Name} from a province.", command.PlayerId, card.Id);
-        Refill(Player(command.PlayerId), province);
+        RefillProvinceSlot(Player(command.PlayerId), province, slot);
         SetPhase(Phase.DynastyDiscard, command.PlayerId);
     }
 

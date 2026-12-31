@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Plains of Otosan Uchi: seven rules that take a named card out of a province (Kharmic, Bayushi's Guidance, Aramoro's Promise, Rise of the Dark Naga, Sensei discard, Overlay, Dynasty discard) now find a province's second card and refill that slot, instead of failing.",
+  "validation": "New test covers all seven; it fails on the old code. check.sh --skip-client passed. All 633 card games replay unchanged through the engine and a server.",
+  "remaining": "Second cards are still never offered to buy, overlay or discard: #1794.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1789",
+  "branch": "claude/1789-second-province-card",
+  "updated": "2026-12-31T11:07:44.927535+00:00"
+}

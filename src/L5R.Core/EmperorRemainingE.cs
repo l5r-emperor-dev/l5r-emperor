@@ -551,18 +551,25 @@ public sealed partial class MatchEngine
     // Bayushi's Guidance: each chosen face-up Personality leaves its province for the bottom of its owner's deck, in the order they were named; then every emptied province is refilled face-up.
     private void BayushisGuidanceReturn(GameCommand command, CardInstance source)
     {
-        var emptied = new List<(PlayerState Owner, ProvinceState Province)>();
+        var emptied = new List<(PlayerState Owner, ProvinceState Province, int Slot)>();
         foreach (var card in SlotCards(command, "personalities").ToArray())
         {
             if (card.Zone != Zone.Province) continue;
             var owner = Player(card.OwnerId);
-            var province = owner.Provinces.Single(p => p.CardId == card.Id);
-            province.CardId = null; card.ProvinceIndex = null;
+            var (province, slot) = FindProvinceSlot(owner, card.Id); // either of a two-card province's slots (issue #1789)
+            ClearProvinceSlot(province, slot); card.ProvinceIndex = null;
             Emit("provinceCardRemoved", $"{Definition(card).Name} left {owner.Name}'s province {province.Index + 1} ({Definition(source).Name}).", owner.Id, card.Id);
             ToOwnerDeck(card, "Bottom");
-            emptied.Add((owner, province));
+            emptied.Add((owner, province, slot));
         }
-        foreach (var (owner, province) in emptied) RefillProvinceFaceUp(owner, province);
+        foreach (var (owner, province, slot) in emptied)
+        {
+            if (slot == OtosanSlotPrimary) { RefillProvinceFaceUp(owner, province); continue; }
+            RefillSecondSlot(owner, province);
+            if (province.CardId2 is not string refillId) continue;
+            Card(refillId).FaceUp = true;
+            Emit("provinceRefilledFaceUp", $"{owner.Name} refilled the second card of province {province.Index + 1} face up with {Definition(Card(refillId)).Name}.", owner.Id, refillId);
+        }
     }
 
     // The top of the owner's Dynasty deck fills the province face-up (a destroyed province, or an empty deck, refills nothing).
