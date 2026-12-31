@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Three bot rules for every deck, off until measured: hlSpread (an attachment goes to the least loaded Personality), hlMore (one more attachment is weighed against the next Personality), hlFavor (the only unit that beats a Province is not bowed for the Favor).",
+  "validation": "406 bot tests pass, 3 of them new positions from Mendon's game; on 166 of his games the bot attaches where he stopped 45 times against 104; rule-fallback-check READY.",
+  "remaining": "Second time-limit check, then the arena on block 12114. Adoption is Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1820",
+  "branch": "claude/1820-follower-value",
+  "updated": "2026-12-31T22:12:44.280229+00:00"
+}

@@ -570,6 +570,7 @@ public static partial class TrainingOpponent
                 }
                 ordered = ordered.OrderBy(Load).ThenBy(c => c.Bowed).ThenByDescending(c => c.Force);
             }
+            if (Rule(x, "hlSpread") && action.Type == "equip") ordered = SpreadOrder(x, targetCards, x.Card(command.CardId)); // issue #1820
             // Issue #1185 tuning (spread): a unit that already beats the strongest Province and every defender gains nothing more; the attachment goes to the next unit, so two armies can raze.
             if (Rule(x, "spread") && action.Type == "equip" && targetCards.Length > 1 && targetCards.Where(c => c.OwnerId == self.Id).ToArray() is { Length: > 1 } mine)
             {

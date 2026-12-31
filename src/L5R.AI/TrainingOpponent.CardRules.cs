@@ -12,7 +12,8 @@ namespace L5R.AI;
 public static partial class TrainingOpponent
 {
     private static bool CardRuleBars(Ctx x, GameCommand command) =>
-        Rule(x, "hlRedraw") && BarsRedraw(x, command) || Rule(x, "hlLoad") && BarsLoad(x, command);
+        Rule(x, "hlRedraw") && BarsRedraw(x, command) || Rule(x, "hlLoad") && BarsLoad(x, command)
+        || Rule(x, "hlMore") && BarsOneMore(x, command) || Rule(x, "hlFavor") && BarsBowingTheAttacker(x, command); // TrainingOpponent.Attachments.cs (issue #1820)
 
     private static bool BarsRedraw(Ctx x, GameCommand command)
     {
