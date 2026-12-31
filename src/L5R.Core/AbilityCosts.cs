@@ -167,8 +167,12 @@ public sealed partial class MatchEngine
             if (cost.Verb == CostVerb.Bow && !CostExempt(cost, source) && !YorimiWaivesBow(ability, cost, source, wielder) && !MomokoWaivesCost(command, cost.Verb)) // Isawa Momoko (issue #501)
                 Require(!wielder!.Bowed, $"{Definition(wielder).Name} is already bowed, so he cannot be bowed to pay this cost.");
             // Cursed Relic (issue #467): a Chi penalty is paid in full or not at all.
+            // "Effects that prevent, negate, or delay the change will also prevent the cost payment" (Comprehensive Rules, Costs and changes): Gift Armor stops the Relic instead of making it free.
             if (cost.Verb == CostVerbs.ChiPenalty)
+            {
                 Require(PersonalityChi(wielder!) >= cost.Amount, $"{Definition(wielder!).Name} does not have {cost.Amount} Chi to lose.");
+                Require(!GiftArmorNegatesChiPenalty(wielder!, "Chi", -cost.Amount), $"Chi penalties on {Definition(wielder!).Name} are negated, so this cost cannot be paid.");
+            }
             if (cost.Verb == CostVerbs.ForcePenalty) // Mara's Touch (issue #503): a Force penalty is paid in full or not at all.
                 Require(CardForce(wielder!) >= cost.Amount && wielder!.ForcePenaltiesNegatedTurn != _state.TurnNumber, $"{Definition(wielder!).Name} does not have {cost.Amount} Force to lose.");
         }
