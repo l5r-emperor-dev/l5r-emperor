@@ -264,7 +264,7 @@ public static partial class TrainingOpponent
 
     /// <summary>The largest Force an enemy Ranged or Melee Attack in play could destroy.</summary>
     private static int EnemyMaxAttack(Ctx x) =>
-        x.Opponent.Army.Concat(x.Opponent.Home).SelectMany(BattlePolicy.Printed).Select(p => BattlePolicy.AttackStrength(p.Id) ?? 0).DefaultIfEmpty(0).Max();
+        x.Opponent.Army.Concat(x.Opponent.Home.Where(c => !Spent(x, c))).SelectMany(BattlePolicy.Printed).Select(p => BattlePolicy.AttackStrength(p.Id) ?? 0).DefaultIfEmpty(0).Max();
 
     /// <summary>The ability's cost bows a unit that is carrying the win: it would give the result back.</summary>
     private static bool CostCosts(Ctx x, GameCommand command, CardView? source, BattlePolicy.Odds odds)

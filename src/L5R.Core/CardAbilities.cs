@@ -8301,7 +8301,7 @@ public sealed partial class MatchEngine
                     if (!Army(1 - player.Id, _state.CurrentBattleProvince!.Value).Any()) { FizzleMove(player, source!); break; }
                     var wasAtBattle = AtBattle(target!);
                     MoveToBattlefield(target!, _state.CurrentBattleProvince!.Value);
-                    if (!wasAtBattle) StraightenUnit(target!);
+                    if (HasMoved(target!, wasAtBattle)) StraightenUnit(target!);
                     if (Keyword(target!, "Ancestor") && Keyword(Card(source!.AttachedTo!), "Water")) GrantAdditionalAction(player.Id, null);
                     break;
                 }
@@ -8340,7 +8340,7 @@ public sealed partial class MatchEngine
                     Require(player.Id == 1 - _state.ActivePlayerId, "The Earth Flows: only the Defender may use this.");
                     var wasAtBattle = AtBattle(target!);
                     MoveToBattlefield(target!, _state.CurrentBattleProvince!.Value);
-                    if (!wasAtBattle) StraightenUnit(target!);
+                    if (HasMoved(target!, wasAtBattle)) StraightenUnit(target!);
                     break;
                 }
             case "winds-of-dismissal-choice":
@@ -8643,7 +8643,7 @@ public sealed partial class MatchEngine
                         // own wielder -- StraightenUnit would straighten this very Spell's own attachments,
                         // undoing the bow this case just paid as a cost, since the Spell is still attached
                         // to the wielder it may be straightening.
-                        if (!wasAtBattle) Straighten(target!);
+                        if (HasMoved(target!, wasAtBattle)) Straighten(target!);
                     }
                     break;
                 }
@@ -11173,6 +11173,7 @@ public sealed partial class MatchEngine
     // no negation window ever names, so plain MoveToBattlefield has no such check.
     private bool TryMoveToBattlefield(CardInstance card, int province)
     {
+        if (SecondBattleStopsMove(card, province)) return false; // issue #1796 (SecondBattle.cs): before any negation or delay is spent on it
         // Hida Kaiji (issue #453, batch 3): see MoveHome.
         if (EnemyActionMovementAutoNegated(card)) return false;
         if (NegatesEffect(card, "move"))

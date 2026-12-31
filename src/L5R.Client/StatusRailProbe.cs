@@ -28,6 +28,7 @@ public partial class StatusRailProbe : Control
         new("honorLoss", "Until the game ends, after each time it bows or an ability on it resolves, its controller loses 1 Honor", "For the rest of the game", "Scars of War"), // issue #1341
         new("targetWatch", "After the next time an action targets this Personality, its controller may negate the action's effects on it, or bow the unit of a Personality who performed the action once it resolves", "Until the next action that targets it this turn resolves", "Grappling the Snake"), // issue #1483
         new("twinForks", "His next bowing, movement or destruction from other players' cards' effects is negated", "Until it is used or the turn ends", "Twin Forks City", Protective: true), // issue #1597
+        new(SecondBattle.StatusKind, "Fought this Attack Phase: cannot move or be assigned to another battle", "Until this Attack Phase ends"), // issue #1796
     ];
     private static readonly CardToken[] SomeTokens = [new("t1", "Fire", "fixture", "force", 1), new("t2", "Poison", "fixture", "force", -1)];
     private static readonly GrantedKeyword[] Permanent = [new("Cavalry", "fixture", "Permanent")];

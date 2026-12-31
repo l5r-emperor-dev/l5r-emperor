@@ -249,7 +249,7 @@ public sealed partial class MatchEngine
         if (Definition(card).Effect == NegateFirstEnemyMoveEachTurnEffect && InPlay(card) && _runningCommand is { } acting && acting.PlayerId != card.OwnerId
             && !MovementCannotBeNegated(acting) && !(card.AbilityUses.TryGetValue(EnemyMoveNegatedTurnKey, out var turn) && turn == _state.TurnNumber)) return true;
         if (destination is null) return MovementLocked(card, MovementKinds.Home);
-        if (MovementLocked(card, MovementKinds.ToBattlefield)) return true;
+        if (MovementLocked(card, MovementKinds.ToBattlefield) || card.FoughtThisAttackPhase) return true; // issue #1796
         return _state.Phase == Phase.Battle && card.OwnerId == _state.ActivePlayerId && _state.PriorityPlayerId != 1 - _state.ActivePlayerId
             && _state.Cards.Values.Any(c => c.OwnerId == 1 - _state.ActivePlayerId && InPlay(c) && Definition(c).Effect == KitsuneNegationEffect)
             && !_state.KitsuneNegatedBattles.Contains($"{_state.TurnNumber}:{destination}");

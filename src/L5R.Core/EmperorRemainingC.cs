@@ -607,6 +607,7 @@ public sealed partial class MatchEngine
     // ends and the Dynasty Phase of the turn's player begins.
     private void EndAttackPhase(int attacker)
     {
+        EndSecondBattleRule(); // issue #1796 (SecondBattle.cs)
         if (OpenAttackPhaseEndWindow(attacker)) return;
         FinishAttackPhaseEnd();
     }

@@ -266,7 +266,7 @@ public static partial class TrainingOpponent
     private static Ctx NewCtx(MatchView view, ActionOption[] actions, BotContext memory)
     {
         var self = view.Players.Single(p => p.Id == view.ViewerId);
-        return new(view, self, view.Players.Single(p => p.Id != view.ViewerId), BotProfile.Assess(self, memory.DeckAveragePersonalHonor), memory, AllCards(view)) { Actions = actions, Odds = BattlePolicy.Assess(view) };
+        return new(view, self, view.Players.Single(p => p.Id != view.ViewerId), BotProfile.Assess(self, memory.DeckAveragePersonalHonor), memory, AllCards(view)) { Actions = WithoutSpentMovers(actions), Odds = BattlePolicy.Assess(view) };
     }
 
     private static Dictionary<string, CardView> AllCards(MatchView view)

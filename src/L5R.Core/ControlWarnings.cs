@@ -43,7 +43,16 @@ public sealed partial class MatchEngine
     private ActionOption[] WithControlRefusals(ActionOption[] options, int playerId)
     {
         for (var i = 0; i < options.Length; i++)
-            if (options[i] is { Enabled: true } option && ControlRefusalsOf(option, playerId) is { Count: > 0 } refusals) options[i] = option with { ControlRefusals = refusals };
+        {
+            if (options[i] is not { Enabled: true } option) continue;
+            var refusals = ControlRefusalsOf(option, playerId);
+            if (SecondBattleRefusalsOf(option) is { } still) // issue #1796: no ability both moves a card to a battle and takes control of it
+            {
+                refusals ??= [];
+                foreach (var (id, why) in still) refusals.TryAdd(id, why);
+            }
+            if (refusals is { Count: > 0 }) options[i] = option with { ControlRefusals = refusals };
+        }
         return options;
     }
 

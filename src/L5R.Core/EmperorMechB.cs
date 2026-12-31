@@ -141,6 +141,7 @@ public sealed partial class MatchEngine
     // Test seam: the ability ids a card has now (printed, granted, static grants; a copy without its "will not be copied" abilities). Never used outside tests.
     internal string[] AbilityIdsForTest(string cardId) => AbilityIdsOf(Card(cardId)).ToArray();
     // Test seam: an effect's move of a card to a battlefield (every "move to the battlefield" ability funnels through MoveToBattlefield). Never used outside tests.
+    internal bool SwitchLocationsForTest(string first, string second) => SwitchLocations(Card(first), Card(second), "test");
     internal bool MoveToBattlefieldForTest(string cardId, int province) => MoveToBattlefield(Card(cardId), province);
 
     // ---- target categories ----------------------------------------------------------------------------------------------------------------------------------------------------------------------

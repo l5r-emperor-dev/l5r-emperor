@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Second-Battle Rule (R-127, rules revision 26): a unit that attacked in a battle that resolved does not move or assign to another battlefield until that Attack Phase ends. Public status with Mendon's banner artwork, a question before an action that would move such a unit, and every bot stops spending actions on moving one.",
+  "validation": "tools/check.sh --skip-client passed (4899 core and 396 AI cases, server, transport, collection, Python). 205 practice replays and the recorded card games play as before. Native on Windows: status rails at 1920x1080 and 1280x800, control-warning check with Moto House Guard on a marked unit; captures looked at beside the source artwork.",
+  "remaining": "None; ready for review. Mendon has not yet looked at the token in play. The live server needs an update before online games have the rule. Followers as keyword performers are #1797.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1796",
+  "branch": "claude/1796-second-battle-rule",
+  "updated": "2026-12-31T12:50:21.148186+00:00"
+}

@@ -110,6 +110,9 @@ The bot never keys on a card's name. It reads the printed ability label and targ
 ### Attacker rules (ACTIVE, issue #818)
 An attacker nobody opposes, whose Force already destroys the Province, passes. The only actions it still plays are those that gain it Honor or cost the opponent Honor *and will actually do so*: an Honor gain printed as "if the province has not been destroyed" (Preserving Beauty) is skipped once the Province falls. Short of the Province it plays actions as usual. A bot holding as many cards as its hand limit also plays Honor gains that change nothing in a decided battle.
 
+### Second-Battle Rule (ACTIVE, issue #1796, Mendon's instruction)
+A unit that attacked in a battle that resolved goes to no other battle that Attack Phase. The bot, at every level, spends no card or action on moving one, moves another unit where the card allows it, and does not count such an enemy unit at home as one whose attacks may still arrive. The engine names the units; the bot works nothing out.
+
 ### Honor cost and fruitless Attacks (ACTIVE, `UseHonorAware`, issue #870)
 
 Mendon's playtest note: a Unicorn (high-Honor) bot played A Paragon's Strength as a Ranged Attack that could not destroy its target and lost 4 Honor for nothing.

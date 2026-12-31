@@ -34,6 +34,7 @@ public sealed partial class MatchEngine
         foreach (var subject in actor == card ? new[] { card } : new[] { card, actor })
             foreach (var action in subject.ActionLocks.Where(l => LockInForce(l) && !IsImmune(subject, ImmunityKind.Prevention, LockSourcePlayer(l.Source))))
                 rows.Add(Row("act", "Cannot perform actions", action.Duration == "Turn" ? "Until turn ends" : action.Duration == "Battle" ? "Until battle ends" : "Until phase ends", action.Source));
+        if (card.FoughtThisAttackPhase) rows.Add(Row(SecondBattle.StatusKind, "Fought this Attack Phase: cannot move or be assigned to another battle", "Until this Attack Phase ends")); // issue #1796
         if (card.StraightenBlockedTurn == _state.TurnNumber) rows.Add(Row("straighten", "Next straightening is negated", "Next attempt this turn"));
         if (card.StraightenLockedTurn == _state.TurnNumber) rows.Add(Row("straighten", "Cannot be straightened by effects", "Until turn ends"));
         foreach (var hold in card.StraightenHolds.Where(h => h.WhileInPlay is not { } source || _state.Cards.TryGetValue(source, out var held) && KeptInPlay(held)))

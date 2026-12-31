@@ -328,6 +328,7 @@ runner.Run("zero-honor-recruit", ZeroHonorRecruitTests.Tests); // issue #1658: n
 runner.Run("owed-trait", OwedTraitTests.Tests); // issue #1741: every bot answers a trait it may not pass
 runner.Run("assignment-rules", AssignmentRuleTests.Tests); // issue #1739: every bot obeys Hunger, Star-Crossed Lovers and barred pairs
 runner.Run("no-attack-unit", NoAttackUnitTests.Tests); // issue #1644: every bot leaves a unit that may not attack (Shieldman) out of its attacks
+runner.Run("second-battle", SecondBattleBotTests.Tests); // issue #1796: no action wasted on a unit the Second-Battle Rule keeps home
 runner.Run("descriptor-audit", DescriptorAudit.Tests); // issue #1206: opt-in coverage audit of the descriptors over the tournament and replay decks
 return runner.Finish();
 

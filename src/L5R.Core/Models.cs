@@ -304,6 +304,9 @@ public sealed class CardInstance
     public bool PrintedHoldsSeeded { get; set; }
     // Movement locks (issue #415, MovementLocks.cs): kinds of movement refused until the end of a given turn.
     public List<MovementLock> MovementLocks { get; set; } = [];
+    // Issue #1796 (SecondBattle.cs): his unit was in the attacking army of a battle that resolved in the Attack Phase under way, so it moves and assigns to no other battlefield until that phase ends.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FoughtThisAttackPhase { get; set; }
     // Hibernation: "after the next time this game another player's Battle action targets it, negate the action's effects" -- set when it hibernates, spent by that action.
     public bool TargetShield { get; set; }
     // Superior Reach (issue #420, TargetBars.cs): actions the named cards perform may not target this card, for the turn and while the condition holds.
@@ -1470,7 +1473,8 @@ public sealed record ActionOption(string Type, string Label, bool Enabled, strin
     // battlefield): whose province it is, with its index in Provinces, so a client can take a click on that province on the table as this answer. Null for every other option.
     int? ProvinceOwner = null,
     // The cards whose control this option would try to change, but whose Loyal, Unique or Singular (or a like restriction) will not allow it: the reason in the player's words, by card id. The option stays legal, since the
-    // rest of the action still happens; a client asks before sending it (ControlWarnings.For). Null for every other option.
+    // rest of the action still happens; a client asks before sending it (ControlWarnings.For). Issue #1796: also the cards it would try to move to a battle and the Second-Battle Rule will not let move
+    // (SecondBattle.IsRefusal tells them apart). Null for every other option.
     Dictionary<string, string>? ControlRefusals = null,
     // Issue #1739 (AssignmentRules.cs): on "attack" and "assignDefense", who must be assigned and who may not go where or together. Null when no such rule applies, and for every other option.
     AssignmentRules? Assignment = null)
