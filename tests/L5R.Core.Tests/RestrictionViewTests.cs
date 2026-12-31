@@ -120,6 +120,15 @@ internal static class RestrictionViewTests
         var engine = MatchEngine.FromTestState(state);
         Batch336Support.Check(engine.GetView(0).Players[0].Home.Single(c => c.Id == card.Id).Restrictions!.Any(r => r.Kind == "straighten"), "unseeded printed hold has an indicator");
         Batch336Support.Check(!engine.State.Cards[card.Id].PrintedHoldsSeeded, "view must not seed a printed hold");
+        // Issue #1791: the player reads the same words, naming the same card, before the choices are worked out, after, and once the turn's own bookkeeping has noted the hold.
+        CardRestrictionView Row(MatchEngine e) => e.GetView(0).Players[0].Home.Single(c => c.Id == card.Id).Restrictions!.Single(r => r.Kind == "straighten");
+        var before = Row(engine);
+        engine.QueryActions(0); engine.QueryActions(1);
+        Batch336Support.Eq(Row(engine), before, "after reading the choices");
+        Batch336Support.Check(!engine.State.Cards[card.Id].PrintedHoldsSeeded, "reading the choices must not seed a printed hold");
+        state.Cards[card.Id].PrintedHoldsSeeded = true;
+        state.Cards[card.Id].StraightenHolds.Add(new() { Source = def.Name, Owner = 0, Until = StraightenPoint.TurnBegins, Skip = 1 });
+        Batch336Support.Eq(Row(MatchEngine.FromTestState(state)), before, "once the hold is noted");
     }
 
 }

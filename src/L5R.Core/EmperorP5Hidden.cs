@@ -88,13 +88,15 @@ public sealed partial class MatchEngine
 
     // ---- Petty Squabbles -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    private static string HiddenProvinceId(int owner, int index) => $"hidden-p{owner}-province{index}";
+    // The second card of a two-card province (Plains of Otosan Uchi) has a name of its own, so two face-down cards in one province are told apart (issue #1794).
+    private static string HiddenProvinceId(int owner, int index, bool second = false) => $"hidden-p{owner}-province{index}{(second ? "-slot1" : "")}";
+    private string HiddenProvinceId(CardInstance card) => $"hidden-p{card.OwnerId}-province{card.ProvinceIndex}{(_state.Players.Any(p => p.Provinces.Any(pr => pr.CardId2 == card.Id)) ? "-slot1" : "")}";
 
     private IEnumerable<(PlayerState Owner, ProvinceState Province, CardInstance Card)> FaceDownProvinceCards() =>
-        _state.Players.SelectMany(p => p.Provinces.Where(pr => !pr.Destroyed && pr.CardId is not null && !Card(pr.CardId).FaceUp).Select(pr => (p, pr, Card(pr.CardId!))));
+        _state.Players.SelectMany(p => p.Provinces.Where(pr => !pr.Destroyed).SelectMany(pr => ProvinceCardCandidates(pr).Where(c => !c.FaceUp).Select(c => (p, pr, c))));
 
     private (PlayerState Owner, ProvinceState Province, CardInstance Card)? FaceDownByHiddenId(string hiddenId) =>
-        FaceDownProvinceCards().Select(x => ((PlayerState, ProvinceState, CardInstance)?)x).FirstOrDefault(x => HiddenProvinceId(x!.Value.Item1.Id, x.Value.Item2.Index) == hiddenId);
+        FaceDownProvinceCards().Select(x => ((PlayerState, ProvinceState, CardInstance)?)x).FirstOrDefault(x => HiddenProvinceId(x!.Value.Item1.Id, x.Value.Item2.Index, x.Value.Item2.CardId2 == x.Value.Item3.Id) == hiddenId);
 
     private void ValidatePettyTargets(GameCommand command)
     {
@@ -109,7 +111,7 @@ public sealed partial class MatchEngine
     {
         if (id == EmperorP5HiddenAbilities.PettyReveal)
         {
-            var hidden = FaceDownProvinceCards().Select(x => HiddenProvinceId(x.Owner.Id, x.Province.Index)).ToArray();
+            var hidden = FaceDownProvinceCards().Select(x => HiddenProvinceId(x.Owner.Id, x.Province.Index, x.Province.CardId2 == x.Card.Id)).ToArray();
             var sets = hidden.Select(h => new[] { h }).Concat(hidden.SelectMany((a, i) => hidden.Skip(i + 1).Select(b => new[] { a, b }))).ToArray();
             if (sets.Length == 0) sets = [[]];
             foreach (var set in sets)
@@ -142,7 +144,7 @@ public sealed partial class MatchEngine
     private static bool HasP5CustomOptions(string id) => id is EmperorP5HiddenAbilities.PettyReveal or EmperorP5HiddenAbilities.StolenAbility or EmperorP5HiddenAbilities.StolenGold;
 
     private string DescribeHiddenProvince(string hiddenId) =>
-        FaceDownByHiddenId(hiddenId) is { } x ? $"{(x.Owner.Id == _state.PriorityPlayerId ? "your" : $"{x.Owner.Name}'s")} province {x.Province.Index + 1}" : hiddenId;
+        FaceDownByHiddenId(hiddenId) is { } x ? $"{(x.Owner.Id == _state.PriorityPlayerId ? "your" : $"{x.Owner.Name}'s")} province {x.Province.Index + 1}{(x.Province.CardId2 == x.Card.Id ? " (second card)" : "")}" : hiddenId;
 
     private void RevealForPettySquabbles(GameCommand command, CardInstance source)
     {
@@ -433,8 +435,10 @@ public sealed partial class MatchEngine
         Dictionary<string, string>? map = null;
         foreach (var player in _state.Players)
             foreach (var province in player.Provinces)
-                if (!province.Destroyed && province.CardId is { } id && _state.Cards.TryGetValue(id, out var card) && !card.FaceUp)
-                    (map ??= new(StringComparer.Ordinal))[id] = HiddenProvinceId(player.Id, province.Index);
+                if (!province.Destroyed)
+                    foreach (var id in new[] { province.CardId, province.CardId2 })
+                        if (id is not null && _state.Cards.TryGetValue(id, out var card) && !card.FaceUp)
+                            (map ??= new(StringComparer.Ordinal))[id] = HiddenProvinceId(player.Id, province.Index, id == province.CardId2);
         return map;
     }
 

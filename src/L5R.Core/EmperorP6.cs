@@ -415,9 +415,9 @@ public sealed partial class MatchEngine
     }
 
     // Every refill of a province from a deck reports here (faceUp: the refill already put the card face-up).
-    private void AfterProvinceRefilledP6(PlayerState owner, ProvinceState province, bool faceUp)
+    private void AfterProvinceRefilledP6(PlayerState owner, ProvinceState province, bool faceUp, string? refilledId = null)
     {
-        if (province.CardId is not { } cardId) return;
+        if ((refilledId ?? province.CardId) is not { } cardId) return; // refilledId: the card, when it may be the second of a two-card province
         if (!faceUp && FaceUpRefillSources(owner).Count > 0) P6.Queue.Add(new("faceup", owner.Id, owner.Id, province.Index, cardId, ""));
         // Ietsuno: at a battlefield at this province (the Defender's), whoever controls him.
         if (owner.Id != 1 - _state.ActivePlayerId) return;
@@ -440,7 +440,7 @@ public sealed partial class MatchEngine
             var next = P6.Queue[0]; P6.Queue.RemoveAt(0);
             var owner = Player(next.OwnerId);
             var province = owner.Provinces.FirstOrDefault(p => p.Index == next.Province);
-            if (province is null || province.Destroyed || province.CardId != next.CardId) continue;
+            if (province is null || province.Destroyed || province.CardId != next.CardId && province.CardId2 != next.CardId) continue;
             var card = Card(next.CardId);
             List<string> candidates; string prompt; string source;
             if (next.Kind == "faceup")
@@ -453,7 +453,7 @@ public sealed partial class MatchEngine
             }
             else
             {
-                candidates = owner.Provinces.Where(p => p != province && !p.Destroyed && p.CardId is { } other && Card(other).OwnerId == card.OwnerId).Select(p => p.CardId!).ToList();
+                candidates = owner.Provinces.Where(p => p != province && !p.Destroyed).SelectMany(ProvinceCardCandidates).Where(other => other.OwnerId == card.OwnerId && (_state.RulesRevision >= OfferedChoicesRevision || owner.Provinces.Any(p => p.CardId == other.Id))).Select(other => other.Id).ToList();
                 if (candidates.Count == 0) continue;
                 source = next.SourceId;
                 prompt = $"{Definition(Card(source)).Name}: you may switch the card that refilled {owner.Name}'s province {province.Index + 1} with a card of theirs in another province.";
@@ -504,9 +504,11 @@ public sealed partial class MatchEngine
                     if (command.Choice == "none" || command.TargetId is null) { Emit("ietsunoKept", $"{Definition(Card(pending.EventCardId)).Name}: nothing was switched.", pending.PlayerId); return true; }
                     var owner = Player(int.Parse(pending.Data[0])); var here = owner.Provinces.Single(p => p.Index == int.Parse(pending.Data[1]));
                     var refilled = Card(pending.Data[2]); var other = Card(command.TargetId);
-                    var there = owner.Provinces.Single(p => p.CardId == other.Id);
-                    here.CardId = other.Id; other.ProvinceIndex = here.Index;
-                    there.CardId = refilled.Id; refilled.ProvinceIndex = there.Index;
+                    var hereSlot = here.CardId2 == refilled.Id ? OtosanSlotSecond : OtosanSlotPrimary; var (there, thereSlot) = FindProvinceSlot(owner, other.Id); // either card of a two-card province (issue #1794)
+                    if (hereSlot == OtosanSlotPrimary) here.CardId = other.Id; else here.CardId2 = other.Id;
+                    other.ProvinceIndex = here.Index;
+                    if (thereSlot == OtosanSlotPrimary) there.CardId = refilled.Id; else there.CardId2 = refilled.Id;
+                    refilled.ProvinceIndex = there.Index;
                     if (!refilled.FaceUp) _state.ProvinceSights.Add(new(pending.PlayerId, owner.Id, there.Index, refilled.Id, refilled.DefinitionId, _state.TurnNumber));
                     Emit("provinceCardsSwitched", $"{Definition(Card(pending.EventCardId)).Name}: the cards in {owner.Name}'s provinces {here.Index + 1} and {there.Index + 1} were switched.", pending.PlayerId, pending.EventCardId);
                     return true;
@@ -541,7 +543,7 @@ public sealed partial class MatchEngine
                 break;
             case "p6-ietsuno":
                 foreach (var id in pending.Candidates)
-                    yield return new("eventChoice", $"{name}: switch it with the card in province {Card(id).ProvinceIndex + 1}", true, null, Answer(target: id), id);
+                    yield return new("eventChoice", $"{name}: switch it with the {(_state.Players.Any(p => p.Provinces.Any(q => q.CardId2 == id)) ? "second card" : "card")} in province {Card(id).ProvinceIndex + 1}", true, null, Answer(target: id), id);
                 yield return new("eventChoice", $"{name}: do not switch", true, null, Answer(choice: "none"), pending.EventCardId);
                 break;
         }

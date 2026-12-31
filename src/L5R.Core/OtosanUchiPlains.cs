@@ -24,9 +24,8 @@ namespace L5R.Core;
 //     (Left/Right, or the face-up card's own title) whenever a province holds two candidates.
 //
 // Scope note: a rule that takes a named card out of a province finds it with FindProvinceSlot below, whichever slot it is
-// in (issue #1789 moved the last seven that could be handed a second card). The `Provinces.Single(p => p.CardId == ...)`
-// lookups that remain are only ever given first-slot cards: the provinces choice of Border Keep and Doubts, Ietsuno's
-// switch, Goju Bunoro's overlay, and a revealed Event (swapped into the first slot while it resolves, below).
+// in (issues #1789 and #1794). The one `Provinces.Single(p => p.CardId == ...)` lookup that remains is only ever given a
+// first-slot card: a revealed Event, swapped into the first slot while it resolves (below).
 public static class OtosanUchiPlains
 {
     public const string Effect = "otosan-uchi-plains";
@@ -75,8 +74,8 @@ public sealed partial class MatchEngine
     private List<CardInstance> ProvinceCardCandidates(ProvinceState province)
     {
         var result = new List<CardInstance>();
-        if (province.CardId is string id) result.Add(Card(id));
-        if (province.CardId2 is string id2) result.Add(Card(id2));
+        foreach (var id in new[] { province.CardId, province.CardId2 })
+            if (id is not null && _state.Cards.TryGetValue(id, out var card)) result.Add(card);
         return result;
     }
 
@@ -136,17 +135,18 @@ public sealed partial class MatchEngine
     private void AfterRegionAttachedOtosanUchi(ProvinceState province, CardInstance region)
     {
         if (Definition(region).Effect != OtosanUchiPlains.Effect) return;
-        RefillSecondSlot(Player(region.OwnerId), province);
+        RefillSecondSlot(Player(region.OwnerId), province, report: false); // "do not reveal the second card the same turn": no face-up refill is asked about
     }
 
     // Refill's own mirror for the second slot (issue #554): same shape, gated on GrantsSecondDynastySlot rather than
     // HoldsNoDynastyCards.
-    private void RefillSecondSlot(PlayerState player, ProvinceState province)
+    private void RefillSecondSlot(PlayerState player, ProvinceState province, bool report = true)
     {
         if (province.Destroyed || province.CardId2 is not null || player.DynastyDeck.Count == 0 || !GrantsSecondDynastySlot(province)) return;
         var id = player.DynastyDeck[0]; player.DynastyDeck.RemoveAt(0);
         province.CardId2 = id; var card = Card(id); card.Zone = Zone.Province; card.ProvinceIndex = province.Index; card.FaceUp = false;
         Emit("provinceRefilled", $"{player.Name} refilled the second card of province {province.Index + 1} face down.", player.Id);
+        if (report && _state.RulesRevision >= OfferedChoicesRevision) AfterProvinceRefilledP6(player, province, faceUp: false, id); // issue #1794: Ietsuno's look, Susaiken's and Distant Expansion's face-up refill
     }
 
     // ---- Events Phase reveal --------------------------------------------------------------------------------------

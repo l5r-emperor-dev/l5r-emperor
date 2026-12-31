@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Three bugs: both cards of Plains of Otosan Uchi can be bought, overlaid, recruited from Reserve, discarded and chosen (#1794, with Border Keep, Doubts, Goju Bunoro, Shosuro Ietsuno); choices the engine would refuse are no longer offered, and two Cultist Infiltrators on one Personality no longer stop the next turn (#1790); 'will not straighten' reads the same whoever looked first (#1791). Rules revision 33.",
+  "validation": "4920 engine tests, 31 server checks and all bot tests pass; 210 recorded games replay with every move legal; new tests for each bug.",
+  "remaining": "Drain of Effort's owed discard after a Kharmic action is a separate issue. No native check: the client draws a second card already.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1794",
+  "branch": "claude/1794-offered-choices",
+  "updated": "2026-12-31T21:24:55.297097+00:00"
+}
