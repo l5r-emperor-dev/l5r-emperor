@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-130: the rules set no maximum number of Terrains at a battlefield. A Terrain that destroys a Terrain first no longer destroys one protected by Map of the Northern Colonies; it enters play beside it. Rules revision 29.",
+  "validation": "terrain-statics, wave-736, wave-737 and wave-738 suites pass; every published destroying Terrain played with none, a protected one, and a protected and an unprotected one in play. Full local checks and recorded games run on this branch before merge.",
+  "remaining": "With several Terrains in play the engine picks which one is destroyed (another player's first); the player is not asked.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1808",
+  "branch": "claude/1808-protected-terrain",
+  "updated": "2026-12-31T15:38:22.585971+00:00"
+}
