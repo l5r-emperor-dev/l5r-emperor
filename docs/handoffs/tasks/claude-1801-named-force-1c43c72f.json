@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Follower's current Force shows on its card as a Personality's does. The mouseover and inspector give base and current Force and Chi, total bonuses and penalties, and a line for each source, including traits such as Zansho and The Second City. Every Force and Chi term in the engine names its card (StatSources.cs); the online format is unchanged.",
+  "validation": "The whole Core suite ran with the audit on (an unnamed term is an error): no term is unnamed; cases that need artwork were rerun in the checkout and passed (2271). Server 30/30, client transport 37/37. Native: tools/check-stat-sources.sh, stat inlays, battle boards, permanent grants, status rails, control warning. Full local checks were still running when this was written; see the pull request.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1801",
+  "branch": "claude/1801-named-force",
+  "updated": "2026-12-31T13:59:04.080075+00:00"
+}
