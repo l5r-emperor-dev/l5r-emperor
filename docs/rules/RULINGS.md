@@ -1059,3 +1059,11 @@ R-119's reading holds for every keyword: a card that names no card type lets a P
 - **Cards/primitives:** the 48 abilities in `KeywordPerformers.cs`; `AbilityDefinition.FollowerMayPerform`, `MayPerformByType`. Rules revision 27; a game recorded before keeps Personalities only. Tests: `keyword-performers`, one of which reads every card's text.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("Kyuden Hida Survivors are Scouts and have the Keyword. However, Disrupting Communication does not offer them as a viable Scout"; "Yes" to the fix for all the keywords). Issue #1797; readings in the [decision record](../decisions/2026-12-31-keyword-follower-performers.md).
+
+### R-129 — A Terrain that destroys the Terrain in play is playable while one is there
+
+"Battle: Destroy a Terrain (if able). Put this Terrain into play" and Ancient Feud's "Destroy all other Terrains at the current battlefield" clear the way for themselves: the limit of one Terrain at a battlefield does not stop the play. "If there is no Terrain in play" still does.
+
+- **Cards/primitives:** Ancient Feud, A Moving Battle, Encircled Terrain, Hold the Walls, Lakeside Retreat, Lonely Battlefield, Looting the Ruins; `TerrainDestroysExisting`. No Way Out, Temple Grounds, The Crystal Tears and The Eternal Rainbows do it through an ability of their own. Rules revision 28. Tests: `terrain-statics`, one of which reads every published Terrain's text.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("Ancient Feud literally destroys the terrain in play before entering play, clearing the way for itself"). Issue #1802.

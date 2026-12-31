@@ -2282,7 +2282,15 @@ public sealed partial class MatchEngine
                 // able). Put this Terrain into play" -- unlike the ordinary "at most one Terrain per
                 // battlefield" default (Vital Pathways' own "if there is no Terrain in play" plays by
                 // that default unchanged), these two may replace an already-in-play Terrain outright.
-                if (def.Effect is "encircled-before-battle" or "looting-return-to-hand" or "ancient-feud" or TfStrategiesAAbilities.HoldTheWallsEffect || TfStrategiesBTerrainReplaces(def) || WlStratACTerrainReplaces(def) || Wave741TerrainReplaces(def)) { DiscardTerrain(existingTerrain); if (existingTerrain.Zone != Zone.Battlefield) Player(command.PlayerId).TerrainDestroyedThisBattle = true; } // P6: the Terrain this one replaced was destroyed (Ring of Water's condition)
+                if (TerrainDestroysExisting(def))
+                {
+                    // Ancient Feud destroys "all other Terrains": The Marshalling Fields can have put a second one there.
+                    foreach (var replaced in def.Effect == "ancient-feud" && _state.RulesRevision >= ClearingTerrainRevision ? TerrainsAtBattlefield(province).OrderBy(t => t.Id, StringComparer.Ordinal).ToArray() : [existingTerrain])
+                    {
+                        DiscardTerrain(replaced);
+                        if (replaced.Zone != Zone.Battlefield) Player(command.PlayerId).TerrainDestroyedThisBattle = true;
+                    }
+                } // P6: the Terrain this one replaced was destroyed (Ring of Water's condition)
                 // The Marshalling Fields (issue #501): once per battle its controller ignores the restriction of another Terrain being in play -- the new Terrain enters play beside it.
                 else { Require(MarshallingFieldsWaiverAvailable(command.PlayerId), "This battlefield already has a Terrain in play."); SpendMarshallingFieldsWaiver(command.PlayerId, card); }
             }

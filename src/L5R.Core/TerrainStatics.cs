@@ -16,6 +16,13 @@ public sealed record ProvinceBonus(string SourceId, int Amount);
 // function of the card and the Terrain at its battlefield, and Hasty Fortifications' province bonuses belong to it and are not counted once it is gone.
 public sealed partial class MatchEngine
 {
+    // "Battle: Destroy a Terrain (if able). Put this Terrain into play" (Ancient Feud: "all other Terrains"): a Terrain that clears the way for itself. The offer (MatchQueries) and the play
+    // (PlayStrategy) both ask here, so they cannot disagree (issue #1802). A Terrain played through an ability of its own (No Way Out, The Crystal Tears) destroys the other one there.
+    private const int ClearingTerrainRevision = 28;
+    private static bool TerrainDestroysExisting(CardDefinition def) =>
+        def.Effect is "encircled-before-battle" or "looting-return-to-hand" or "ancient-feud" or TfStrategiesAAbilities.HoldTheWallsEffect
+        || TfStrategiesBTerrainReplaces(def) || WlStratACTerrainReplaces(def) || Wave741TerrainReplaces(def);
+
     // The Terrain in play at the battlefield at this province index, if any (a battlefield holds one Terrain unless a card says otherwise).
     private IEnumerable<CardInstance> TerrainsAtBattlefield(int provinceIndex) =>
         _state.Cards.Values.Where(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == provinceIndex && Keyword(c, "Terrain"));

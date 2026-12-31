@@ -864,6 +864,7 @@ public sealed partial class MatchEngine
                         if (Keyword(card, "Terrain"))
                         {
                             var blocked = _state.Cards.Values.Any(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == _state.CurrentBattleProvince && Keyword(c, "Terrain"))
+                                && !(_state.RulesRevision >= ClearingTerrainRevision && TerrainDestroysExisting(def)) // Ancient Feud (issue #1802): it destroys the Terrain in play first
                                 && !MarshallingFieldsWaiverAvailable(playerId); // The Marshalling Fields (issue #501)
                             var terrainReason = JahanTerrainReason(playerId) ?? RuleFlagTerrainReason(playerId) ?? (!Army(playerId, _state.CurrentBattleProvince!.Value).Any() && !TerrainPlaysWithoutPresence(def) ? "You have no unit at the current battlefield."
                                 : blocked ? "This battlefield already has a Terrain in play." : strategyReason);
