@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The online server opens its port without replaying its stored matches. It checks them in the background afterwards, resting as long as it works; a returning player's match is replayed at once. Stored matches are read 16 at a time.",
+  "validation": "Server 31/31, also with idle matches unloaded constantly; client transport 37/37; the released game plays a match on it. 400 real stored games on one processor: answers after 4 s; the old build had not answered after 100 s.",
+  "remaining": "Update the live server and confirm it starts.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1806",
+  "branch": "claude/1806-server-start",
+  "updated": "2026-12-31T15:12:08.871305+00:00"
+}

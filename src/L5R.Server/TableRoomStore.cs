@@ -63,18 +63,23 @@ public sealed class TableRoomStore(TableClient table) : IRoomStore
     public Task<PersistedRoom[]> LoadAllAsync(CancellationToken cancellationToken = default, Action<string, Exception>? unreadable = null) => Reaching(async () =>
     {
         await table.CreateIfNotExistsAsync(cancellationToken);
-        var rooms = new List<PersistedRoom>();
+        var rooms = new System.Collections.Concurrent.ConcurrentBag<PersistedRoom>();
+        var heads = new List<TableEntity>();
         await foreach (var head in table.QueryAsync<TableEntity>($"RowKey eq '{Head}'", cancellationToken: cancellationToken))
         {
             if (head.GetString("State") == Deleted) { try { await PurgeAsync(head.PartitionKey); } catch (RequestFailedException) { } continue; } // a removal that was cut short: finish it now, or at the next start
-            if (head.GetString("State") == Bad) continue;
+            if (head.GetString("State") != Bad) heads.Add(head);
+        }
+        // Several at a time: each match takes at least two requests, and the server answers nobody until all are read (issue #1806).
+        await Parallel.ForEachAsync(heads, new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = cancellationToken }, async (head, _) =>
+        {
             try { if (await TakeOverAsync(head, cancellationToken) is { } room) rooms.Add(room); }
             catch (Exception e) when (e is InvalidDataException or NotSupportedException)
             {
                 await SetAsideAsync(head.PartitionKey);
                 unreadable?.Invoke(head.PartitionKey, e);
             }
-        }
+        });
         return rooms.ToArray();
     });
 
