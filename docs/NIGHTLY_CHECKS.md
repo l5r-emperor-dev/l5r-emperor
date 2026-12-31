@@ -23,6 +23,8 @@ Use --mode soak or --mode catalogue to isolate a tier, --seeds N to vary soak le
 
 Evidence includes run.log, summary.json, catalogue-coverage.json, catalogue-failures.json and the first failing command/state or match replay. CI retains artifacts for 14 days even when validation fails. These contain synthetic test state, not real room journals or seat credentials. The validation job has a 45-minute bound; timeout/bootstrap/build failures are failures, not passes.
 
+The [weekly card games](CARD_GAMES.md) are a separate run with their own issue label, `card-games`, which does not pause merges.
+
 ## Failure reporting and merge convention
 
 A separate reporting job runs after a failed main validation job, including job timeouts. It has issues:write permission; the test job has only contents:read. The reporter creates the nightly-broken label when necessary, opens one marker-owned issue, or updates that issue with the latest failure and original evidence. Repeated identical reports are idempotent. It does not overwrite unrelated labelled issues or silently treat API failures as success.

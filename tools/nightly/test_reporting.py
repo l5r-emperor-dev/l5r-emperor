@@ -74,6 +74,14 @@ class ReportingTests(unittest.TestCase):
         self.assertIn(reporter.TEST_MARKER, self.api.issues[1]['body'])
         self.assertIn('not a defect on main', self.api.issues[1]['body'])
 
+    def test_card_games_report_beside_the_nightly_under_their_own_label(self):
+        reporter.report(REPO, SHA, URL, 'production')
+        reporter.report(REPO, SHA, URL, 'a card changed', kind='cards')
+        self.assertEqual([issue['labels'] for issue in self.api.issues], [['nightly-broken'], ['card-games']])
+        self.assertIn('does not pause merges', self.api.issues[1]['body'])
+        self.assertIn(reporter.MARKER, self.api.issues[0]['body'])
+        self.assertNotIn(reporter.MARKER, self.api.issues[1]['body'])
+
     def test_unrelated_labelled_issue_is_not_overwritten(self):
         self.api.issues.append({'number': 1, 'body': 'Manually reported failure', 'html_url': 'other'})
         reporter.report(REPO, SHA, URL, 'nightly failure')

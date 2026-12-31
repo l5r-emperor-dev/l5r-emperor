@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Weekly card games, stage 1: 633 saved games (replays/cards) that together use 2,102 of 2,166 card abilities and put every playable card in play, with a builder, a checker through the engine and a real server, a weekly workflow and its issue report. Guide: docs/CARD_GAMES.md.",
+  "validation": "Full check: 633 games, 144,363 moves, 289,992 tables through the server, no differences. Four planted faults (wrong Honor, a bow and a draw that do nothing, the wrong player's table) were each caught; repair rebuilt only the affected game. Server tests 30/30, transport tests 37/37, reporter tests 9/9. No file under src changed.",
+  "remaining": "Mendon looks at the PR before it is merged. Stage 2: the 64 abilities not reached and checking recorded results against the printed text. Bugs found: #1789, #1790, #1791.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1786",
+  "branch": "claude/1786-card-games",
+  "updated": "2026-12-31T06:59:32.018108+00:00"
+}
