@@ -57,6 +57,7 @@ internal static class EmperorFollowupsTests
         ("Rend the Soul, Focus Effect, ordering: the rewritten outcome is what Honor Never Falls sees -- the Rend owner's Personality lost, so his consequences are delayed", RendWithHonorNeverFalls),
         ("Rend the Soul, Battle: +5F to the performing opposed Personality; the army he is in would win, so the battle is tied -- both armies destroyed, tie Honor, no province destroyed", RendBattleTie),
         ("Rend the Soul, Battle, edges: his army losing resolves as usual; if he is no longer in the winning army it wins, but the marking Attacker destroys no province; the mark lapses with the battle", RendBattleEdges),
+        ("Rend the Soul, Battle: looking at the battle forecast leaves the log alone; the resolution announces each outcome once (issue #1781)", RendForecastIsSilent),
         // No Hiding Place and the target selection step.
         ("No Hiding Place: after its player announces a Ranged Attack the announce window offers it; played, the Attack's target is selected afterwards -- a Personality without Followers in the Defender's home is legal and is destroyed at -1 strength", NoHidingPlaceHome),
         ("No Hiding Place, edges: without it a card at home is never a legal target; the -1 strength can make the Attack miss; the Attacker's own home, a followed Personality at home and a Melee Attack get nothing; a hand with no copy opens no window", NoHidingPlaceEdges),
@@ -626,6 +627,36 @@ internal static class EmperorFollowupsTests
         Accept(e3, PassC(e3)); PassTwice(e3);
         Eq(e3.State.Cards[defenders3[0].Id].Zone, Zone.Dead, "control: the attackers won");
         Check(e3.State.Players[0].Provinces[0].Destroyed, "control: the province is destroyed");
+    }
+
+    private static void RendForecastIsSilent()
+    {
+        static int Count(MatchEngine e, string type) => e.State.Events.Count(x => x.Type == type);
+        static void Look(MatchEngine e, bool barred)
+        {
+            var before = e.State.Events.Count;
+            for (var i = 0; i < 4; i++)
+            {
+                var values = e.GetView(i % 2).Battlefields!.Single(b => b.Values is not null).Values!;
+                Check(values.AttackerForce > values.DefenderForce + values.ProvinceStrength!.Value, "the attackers' Force would take the province");
+                Eq(values.DestructionBarred, barred, "the bar"); Check(!values.ProvinceFalls, "the province is forecast to stand");
+            }
+            Eq(e.State.Events.Count, before, "looking at the table adds nothing to the log");
+        }
+        // The Attacker marked him: the province is barred. The marked Personality then leaves, so the others win and the bar is what spares the province.
+        var (e, marked, _, _, rend) = RendBattle(4, 30, 1);
+        Accept(e, Enabled(e, 1, "rend-the-soul-battle", rend.Id, marked.Id).Command!);
+        Look(e, true);
+        e = Edit(e, st => { st.Cards[marked.Id].Zone = Zone.Home; st.Cards[marked.Id].ProvinceIndex = null; });
+        Look(e, true);
+        PassTwice(e);
+        Eq(Count(e, "provinceDestructionBarred"), 1, "announced once, by the resolution");
+        // A mark of the Defender's on a Personality in the attacking army: no bar, but the tie spares the province.
+        var (e2, marked2, _, _, _) = RendBattle(4, 30, 1);
+        e2 = Edit(e2, st => st.RendTheSoulMarks.Add(new RendTheSoulMark { PlayerId = 0, PersonalityId = marked2.Id, Battle = st.BattleNumber }));
+        Look(e2, false);
+        PassTwice(e2);
+        Eq(Count(e2, "battleTiedInstead"), 1, "announced once, by the resolution");
     }
 
     // ---- No Hiding Place ------------------------------------------------------------------------------------------------------------------------------------

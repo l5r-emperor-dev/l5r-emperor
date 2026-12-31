@@ -20,7 +20,7 @@ public sealed partial class MatchEngine
         // Resolution's own test (MatchEngine battle resolution): the attacker's Force must exceed the defender's by MORE than the
         // Province Strength, and none of the bars to destruction applies. Evaluated as though both players pass from here.
         var barred = AramasuResolutionActive(attacker) || PerfectMomentBarsDestruction(attacker) || RendBarsProvinceDestruction(attacker);
-        var falls = strength is int s && forces.Attacker > forces.Defender + s && !barred && !RendTheSoulTiesBattle(a, d, true, false);
+        var falls = strength is int s && forces.Attacker > forces.Defender + s && !barred && RendTheSoulTieMark(a) is null;
         return new(attacker, defender, forces.Attacker, forces.Defender, a.Length, d.Length, strength, falls, barred);
     }
 }
