@@ -32,9 +32,17 @@ internal static class BuyRecords
         var all = p.Home.Concat(p.Army).ToArray(); int Gold(CardView c) => (c.Definition?.GoldProduction ?? 0) + ClanGoldEffects.Bonus(c.Definition?.Effect, p.Clan);
         return new
         {
-            clan = p.Clan, honor = p.Honor, provinces = p.Provinces.Count(v => !v.Destroyed), weakest = Weakest(p), bodies = all.Count(c => Is(c, CardType.Personality)), force = Force(all),
+            clan = p.Clan,
+            honor = p.Honor,
+            provinces = p.Provinces.Count(v => !v.Destroyed),
+            weakest = Weakest(p),
+            bodies = all.Count(c => Is(c, CardType.Personality)),
+            force = Force(all),
             best = all.Where(c => Is(c, CardType.Personality)).Select(c => c.Force + (c.Definition!.Keywords?.Contains("Tactician") == true ? 3 : 0)).DefaultIfEmpty(0).Max(),
-            holdings = p.Home.Count(c => Is(c, CardType.Holding)), income = Gold(p.Stronghold) + p.Home.Sum(Gold), ready = (p.Stronghold.Bowed ? 0 : Gold(p.Stronghold)) + p.Home.Where(c => !c.Bowed).Sum(Gold), hand = p.HandCount
+            holdings = p.Home.Count(c => Is(c, CardType.Holding)),
+            income = Gold(p.Stronghold) + p.Home.Sum(Gold),
+            ready = (p.Stronghold.Bowed ? 0 : Gold(p.Stronghold)) + p.Home.Where(c => !c.Bowed).Sum(Gold),
+            hand = p.HandCount
         };
     }
 
@@ -75,8 +83,15 @@ internal static class BuyRecords
                 var view = game.GetView(c.PlayerId); var me = view.Players.Single(p => p.Id == c.PlayerId); var foe = view.Players.Single(p => p.Id != c.PlayerId); var offers = game.QueryActions(c.PlayerId);
                 var row = me.Provinces.Where(p => !p.Destroyed).Select(p => p.Card).OfType<CardView>().Where(k => k.FaceUp && k.Definition is not null).Select(k => new
                 {
-                    id = k.Id, name = k.Definition!.Name, type = k.Definition.Type.ToString(), printed = k.Definition.GoldCost, gold = k.Definition.GoldProduction + ClanGoldEffects.Bonus(k.Definition.Effect, me.Clan), force = k.Definition.Force,
-                    ph = k.Definition.PersonalHonor, tactician = k.Definition.Keywords?.Contains("Tactician") == true, unique = k.Definition.Keywords?.Contains("Unique") == true,
+                    id = k.Id,
+                    name = k.Definition!.Name,
+                    type = k.Definition.Type.ToString(),
+                    printed = k.Definition.GoldCost,
+                    gold = k.Definition.GoldProduction + ClanGoldEffects.Bonus(k.Definition.Effect, me.Clan),
+                    force = k.Definition.Force,
+                    ph = k.Definition.PersonalHonor,
+                    tactician = k.Definition.Keywords?.Contains("Tactician") == true,
+                    unique = k.Definition.Keywords?.Contains("Unique") == true,
                     cost = offers.Where(a => a.Type == "purchase" && a.CardId == k.Id && a.Quote is not null).Select(a => a.Quote!.Cost).DefaultIfEmpty(-1).Min(),
                     can = offers.Any(a => a.Enabled && a.Type == "purchase" && a.CardId == k.Id)
                 }).ToArray();
