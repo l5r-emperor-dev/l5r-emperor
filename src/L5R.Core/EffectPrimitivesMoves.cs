@@ -44,6 +44,7 @@ public sealed partial class MatchEngine
     // what it spends for an ordinary move (a one-shot shield, a watch, a "first time each turn" trait) and logs its own "moveNegated".
     private bool SwitchSideNegated(CardInstance card, int? to)
     {
+        if (to is int battlefield && SecondBattleStopsMove(card, battlefield)) return true; // issue #1796: the switch needs both movements
         if (EnemyActionMovementAutoNegated(card)) return true;
         if (NegatesEffect(card, "move"))
         {

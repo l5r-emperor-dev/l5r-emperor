@@ -878,6 +878,7 @@ public sealed partial class MatchEngine
         higher.StraightenHolds.AddRange(lower.StraightenHolds);
         higher.PrintedHoldsSeeded = lower.PrintedHoldsSeeded;
         higher.MovementLocks.AddRange(lower.MovementLocks);
+        higher.FoughtThisAttackPhase = lower.FoughtThisAttackPhase; // issue #1796: the unit goes on
         higher.TargetShield = lower.TargetShield;
         higher.TargetShieldTurn = lower.TargetShieldTurn; higher.ForceModifiersNegatedTurn = lower.ForceModifiersNegatedTurn; // Forgotten Legacy pass, batch 3 (issue #467)
         higher.DeepRootsTurn = lower.DeepRootsTurn; // The Shadow's Embrace pass, batch 3 (issue #476)
@@ -960,6 +961,7 @@ public sealed partial class MatchEngine
         card.StraightenHolds.Clear();
         card.PrintedHoldsSeeded = false;
         card.MovementLocks.Clear();
+        card.FoughtThisAttackPhase = false; // issue #1796: he is a new unit if he enters play again
         card.TargetShield = false;
         card.TargetBars.Clear();
         card.ForcePenaltiesNegatedTurn = -1;
@@ -1517,6 +1519,7 @@ public sealed partial class MatchEngine
             Require(!cavalry || cavalryEligible, "Only a Cavalry unit may assign during Cavalry Maneuvers."); // a Cavalry unit may assign in either segment; an Infantry unit only in Infantry Maneuvers
             Require(!(cavalry && CavalryAssignmentBarredP6()), new BarNotice("Assigning Personalities during the Cavalry Maneuvers Segment", "Incredible Tragedy").Message); // issue #503
             Require(provinces.Contains(assignment.Value), "Choose an existing enemy province battlefield.");
+            Require(!card.FoughtThisAttackPhase, $"{Definition(card).Name} already attacked in a battle that resolved this Attack Phase ({SecondBattle.RuleName})."); // issue #1796
             Require(!MovementLocked(card, MovementKinds.Assign), $"{Definition(card).Name} may not be assigned to a battlefield this turn.");
             if (_state.ExtraInfantrySegment) RequireHiddenFallsAssignment(card, assignment.Value); // Hidden Falls Dojo (Stronghold pass, issue #486 batch 1): its Scouts, to the provinces it targeted.
             Require(isDefender || !MovementLocked(card, MovementKinds.AssignAttack), $"{Definition(card).Name} may not be assigned to attack this turn."); // Emperor Edition Stronghold pass (issue #486), batch 3: The Khan's Estate.
@@ -1805,6 +1808,7 @@ public sealed partial class MatchEngine
     private void ContinueResolveBattle(int provinceIndex, int attacker, int defender)
     {
         var a = Army(attacker, provinceIndex).ToArray(); var d = Army(defender, provinceIndex).ToArray();
+        NoteSecondBattleAttackers(attacker, provinceIndex); // issue #1796 (SecondBattle.cs): "at any point during the resolution"
         MarkOpposed(a, d); // Sentinel Spirit (issue #453, batch 2): "if it was opposed this turn".
         var (af, df) = ArmyForces(a, d, attacker, defender);
         // Battles without a province (Mendon, issue #492 rulings pass R1): a battlefield whose province is gone (created without one, or destroyed before now) resolves as normal except that
@@ -1937,6 +1941,7 @@ public sealed partial class MatchEngine
     // reach the same completion as the immediate (0 or 1 candidate) path.
     private void FinishBattleResolution(int attacker, int provinceIndex, CardInstance[] a, string? conquerorUnbowedId, string? secondConquerorId = null)
     {
+        NoteSecondBattleAttackers(attacker, provinceIndex); // issue #1796: a unit that joined the army during the resolution
         P5.FirstConquerorId = null; // issue #503: The Plain of Glass's pending first choice is spent
         if (conquerorUnbowedId is not null) Player(attacker).ConquestTurn = _state.TurnNumber; // issue #1147: the turn's Conquest is spent
         var willNotBow = _state.ResolutionWillNotBowPlayerIds.ToArray();
@@ -2978,6 +2983,7 @@ public sealed partial class MatchEngine
     private bool MoveToBattlefield(CardInstance card, int province)
     {
         if (!InPlay(card)) return false; // issue #1751: a unit that left play before the action resolved is not brought back by its move
+        if (SecondBattleStopsMove(card, province)) return false; // issue #1796 (SecondBattle.cs)
         if ((card.Zone != Zone.Battlefield || card.ProvinceIndex != province) && (MovementLockNegates(card, MovementKinds.ToBattlefield) || MovementToBattlefieldNegated(card, province) || KitsuneNegatesMovement(card, province) || UguluNegatesMovement(card, province))) return false;
         // The Shadow's Embrace pass (issue #476), batch 6: Shieldman "will not move into an attacking army"; Star-Crossed Lovers "will not move to each other's battlefields".
         if ((card.Zone != Zone.Battlefield || card.ProvinceIndex != province) && (ShieldmanNegatesMove(card) || StarCrossedNegatesMove(card, province))) return false; // Goju Asuka (issue #501): "will not move into a defending army".

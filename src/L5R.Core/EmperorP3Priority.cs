@@ -218,8 +218,7 @@ public sealed partial class MatchEngine
         else if (command.Province is int battlefield)
         {
             Require(AroruBattlefields(aroru).Contains(battlefield), "Choose a battlefield Aroru is not at.");
-            MoveToBattlefield(aroru, battlefield);
-            Emit("unitMovedToBattlefield", $"{Definition(aroru).Name}'s unit moved to {BattlefieldLabel(battlefield)}.", aroru.OwnerId, aroru.Id);
+            if (MoveToBattlefield(aroru, battlefield)) Emit("unitMovedToBattlefield", $"{Definition(aroru).Name}'s unit moved to {BattlefieldLabel(battlefield)}.", aroru.OwnerId, aroru.Id);
         }
         else Emit("moveDeclined", $"{Definition(aroru).Name} stays where he is.", aroru.OwnerId, aroru.Id);
         P3P.AroruAsking = null;

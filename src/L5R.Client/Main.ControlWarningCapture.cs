@@ -69,6 +69,27 @@ public partial class Main
             await Draft(rival.Id); await Commit(); await EventFrames(8);
             dialog = OpenConfirmDialog(); SupportRequire(dialog?.DialogText.Contains("Shadow Dragon is Unique, and you already control a copy") == true && View.Version == version, "A second copy of a Unique Personality must ask first: " + dialog?.DialogText);
             await SupportCapture("-3-unique");
+
+            dialog!.GetCancelButton().EmitSignal(BaseButton.SignalName.Pressed); await EventFrames(8);
+            // Issue #1796, Mendon's case: Moto House Guard on a unit that attacked in a battle that resolved. The status is on his card; the question comes first; Continue leaves him home.
+            CardInstance hero = null!, guard = null!, enemy = null!;
+            await LoadDirectPlay(s =>
+            {
+                BattleSetup(s); s.PriorityPlayerId = 0; s.ActivePlayerId = 0;
+                hero = SupportFixtureCard(s, "training-crane-samurai", 0, Zone.Home); hero.FoughtThisAttackPhase = true;
+                guard = SupportFixtureCard(s, CardCatalog.Cards.Values.Single(c => c.Abilities?.Contains("moto-house-guard-attack") == true).Id, 0, Zone.Attached); guard.AttachedTo = hero.Id;
+                SupportFixtureCard(s, "training-crane-samurai", 0, Zone.Battlefield, s.CurrentBattleProvince);
+                enemy = SupportFixtureCard(s, "training-crane-samurai", 1, Zone.Battlefield, s.CurrentBattleProvince);
+            });
+            await EventFrames(10); await SupportCapture("-4-second-battle-token");
+            SupportRequire(FindCard(hero.Id)?.Restrictions?.Any(r => r.Kind == SecondBattle.StatusKind) == true, "The status is public");
+            version = View.Version;
+            Choose(Actions.First(a => a.Enabled && a.Command?.AbilityId == "moto-house-guard-attack")); await EventFrames(3); ChooseTarget(enemy.Id); await EventFrames(3);
+            await Commit(); await EventFrames(8);
+            dialog = OpenConfirmDialog(); SupportRequire(dialog is { Title: "This unit will not move" } && dialog.DialogText.Contains("Second-Battle Rule") && View.Version == version, "A unit that may not move must ask first: " + dialog?.DialogText);
+            await SupportCapture("-5-second-battle-asked");
+            dialog!.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed); await WaitDecisionPresentation(); await EventFrames(10);
+            SupportRequire(View.Version > version && FindCard(hero.Id)?.Zone == Zone.Home && FindCard(enemy.Id)?.Zone == Zone.Battlefield, "Continue uses the action; he stays home and makes no Ranged Attack");
             GD.Print("CONTROL_WARNING_PASS: Loyal target asked about first; Go back keeps the draft; Continue plays the other effects; no question for a target who changes control");
             GetTree().Quit(0);
         }

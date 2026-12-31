@@ -1,0 +1,9 @@
+{
+  "issue": 1796,
+  "design": "Artwork supplied by Mendon for the Second-Battle Rule status, 2026-12-31",
+  "source": "approved-banner.webp",
+  "source_sha256": "63c44e879372d0072af9268ad8fd73b613a506dd12589932690a8b491b16e42b",
+  "runtime": "src/L5R.Client/Art/Restrictions/second-battle-banner.png",
+  "runtime_sha256": "a857537f28eed187177952f7a31368444b3cd2eca2708b3ef52cb73a272de55e",
+  "derivation": "cropped to the disc (5, 8, 1237, 1240) and scaled to 512 x 512 (Lanczos); faint pixels outside the disc cleared; nothing redrawn"
+}
