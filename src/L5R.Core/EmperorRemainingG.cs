@@ -274,7 +274,7 @@ public sealed partial class MatchEngine
             if (standard.Zone != Zone.Attached || standard.OwnerId != card.OwnerId || Definition(standard).Effect != ClanStandardEffect || standard.AttachedTo is not { } hostId) continue;
             var host = Card(hostId);
             if (host.Zone != Zone.Battlefield || host.ProvinceIndex != card.ProvinceIndex || !HasClanAffiliation(card, clan)) continue;
-            force += Attachments(card.Id).Any(a => Definition(a).Type == CardType.Follower) ? 2 : 1;
+            force += By(standard, Attachments(card.Id).Any(a => Definition(a).Type == CardType.Follower) ? 2 : 1);
         }
         return force;
     }

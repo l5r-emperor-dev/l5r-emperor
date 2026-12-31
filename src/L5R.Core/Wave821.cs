@@ -233,7 +233,7 @@ public sealed partial class MatchEngine
     {
         if (Definition(card).Effect != Wave821Abilities.KaijiEffect || card.Zone != Zone.Battlefield || card.ProvinceIndex is not int battlefield) return 0;
         var opposing = Army(1 - card.OwnerId, battlefield).ToArray();
-        return opposing.Length == 0 ? 2 : opposing.Count(o => Definition(o).Force <= 6);
+        return By(card, opposing.Length == 0 ? 2 : opposing.Count(o => Definition(o).Force <= 6));
     }
 
     // ---- The Governor's Estate ------------------------------------------------------------------------------------------------------------------------------------------------------------------

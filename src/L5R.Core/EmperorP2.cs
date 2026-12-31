@@ -409,9 +409,9 @@ public sealed partial class MatchEngine
         var force = 0;
         // Kaiu Nakano: "+3F while he is in an army and while all Personalities in that army are Siege".
         if (P2.NakanoBonuses.Any(m => m.CardId == card.Id && m.Turn == _state.TurnNumber) && Army(card.OwnerId, battlefield).All(p => Keyword(p, "Siege")))
-            force += 3 * P2.NakanoBonuses.Count(m => m.CardId == card.Id && m.Turn == _state.TurnNumber);
+            force += By(card, 3 * P2.NakanoBonuses.Count(m => m.CardId == card.Id && m.Turn == _state.TurnNumber));
         // Brothers in Battle: +1F per play whose other members include one in his army.
-        force += BrothersGroupsInArmy(card).Count();
+        force += By("Brothers in Battle", BrothersGroupsInArmy(card).Count());
         return force;
     }
 

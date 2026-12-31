@@ -223,7 +223,7 @@ public sealed partial class MatchEngine
 
     // "+4F" for each of these Spells on the Personality.
     private int WlThunderersForce(CardInstance card) =>
-        Definition(card).Type == CardType.Personality ? 4 * Attachments(card.Id).Count(a => Definition(a).Type == CardType.Spell && Definition(a).Effect == WlSpellsRingsAbilities.ThunderersEffect) : 0;
+        Definition(card).Type == CardType.Personality ? ByEach(Attachments(card.Id).Where(a => Definition(a).Type == CardType.Spell && Definition(a).Effect == WlSpellsRingsAbilities.ThunderersEffect), 4) : 0;
 
     // The performers of the held action: the named performer (or the source resolved to its wielder) and every card of a performing slot.
     private string[] WlActionPerformers(GameCommand command)

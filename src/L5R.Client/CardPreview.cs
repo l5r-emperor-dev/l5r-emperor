@@ -57,21 +57,21 @@ public static class CardPreview
         }
         body.AddChild(Palette.Text(printedOnly ? "PRINTED CARD · " + def.Type : def.Type + " · " + (card.Bowed ? "BOWED" : "UNBOWED"), 12, Palette.Gold));
         if (def.Type == CardType.Personality && !printedOnly)
-            body.AddChild(Palette.Wrapped($"Current: {card.Force} Force · {card.Chi} Chi\n{def.PersonalHonor} Personal Honor", 14));
+            body.AddChild(Palette.Wrapped($"{def.PersonalHonor} Personal Honor", 14));
         if (gold > 0) body.AddChild(Palette.Text($"{gold} Gold" + (card.Bowed ? " · bowed" : " · ready"), 14, Palette.Gold));
         var rules = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var details = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }; rules.AddChild(details);
-        if (def.Type == CardType.Personality)
-        {
-            details.AddChild(Palette.Wrapped($"Printed: {def.Force} Force · {def.Chi} Chi", 16, Palette.PaperDim));
-        }
+        // Issue #1801: base and current values, the total bonuses and penalties, and the source of each.
+        if (printedOnly && def.Type == CardType.Personality) details.AddChild(Palette.Wrapped($"Printed: {def.Force} Force · {def.Chi} Chi", 16, Palette.PaperDim));
+        else if (!printedOnly)
+            foreach (var stat in StatSummary.StatsOf(card)) details.AddChild(Palette.Wrapped(StatSummary.Text(card, stat, sourceName), 16, Palette.Paper));
         foreach (var token in CardTokenRail.Groups(card))
             details.AddChild(Palette.Wrapped($"{token.Type} ×{token.Instances.Length}" + (CardTokenRail.Delta(token.Stat, token.Amount) is { Length: > 0 } delta ? $" · {delta} each" : ""), 16, Palette.Gold));
         if (card.Dishonorable) details.AddChild(Palette.Wrapped("Dishonorable", 20, new Color("efaa9a")));
-        if (CardChanges.Entries(card).Length > 0) details.AddChild(CardChangePanel.Create(card, sourceName, compact: true));
+        if (CardChanges.Entries(card).Any(e => !CardChangePanel.InSummary(card, e))) details.AddChild(CardChangePanel.Create(card, sourceName, compact: true, statsListed: true));
         details.AddChild(Palette.Wrapped(string.IsNullOrWhiteSpace(def.Text) ? "No activated ability is printed on this card. Its statistics and traits can still be used by the game and other card effects." : def.Text, 16, Palette.PaperDim));
         // Issue #1505: a value that depends on the game (a Celestial Sword's Force, Sheltered Port's Gold), as the engine computes it now: below the card text, above the status line.
-        foreach (var value in card.CurrentValues ?? [])
+        foreach (var value in (card.CurrentValues ?? []).Where(v => !StatSummary.StatsOf(card).Contains(v.Stat)))
             details.AddChild(Palette.Wrapped(CurrentValueText(value), 17, Palette.Paper));
         details.AddChild(Palette.Wrapped(context, 15, Palette.Crane)); body.AddChild(rules);
         body.AddChild(Palette.Wrapped(interactionHint ?? "Click to select. Read longer rules in the inspector.\n? Rules explains the table and turn sequence.", 12, Palette.Muted));

@@ -182,7 +182,7 @@ public sealed partial class MatchEngine
 
     // "Makito has +1F while a Phoenix Clan player controls him." (PersonalityForce's hook.)
     private int ThreeSForce(CardInstance card) =>
-        Definition(card).Effect == EmperorThreeSAbilities.MakitoEffect && Definition(card).Type == CardType.Personality && Player(card.OwnerId).Clan == "Phoenix" ? 1 : 0;
+        Definition(card).Effect == EmperorThreeSAbilities.MakitoEffect && Definition(card).Type == CardType.Personality && Player(card.OwnerId).Clan == "Phoenix" ? By(card, 1) : 0;
 
     // "After a card is destroyed: Give Makito +1F." -- a trait, for any card either player's (a Personality, an attachment, a Region), each time one is; the bonus lasts until the turn ends (no "permanently").
     // Called after the destruction has happened, so a Makito destroyed himself is out of play and gains nothing.

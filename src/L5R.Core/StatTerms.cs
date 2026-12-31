@@ -164,7 +164,7 @@ public sealed partial class MatchEngine
         if (!StatTermCatalog.ByEffect.TryGetValue(Definition(card).Effect, out var set) || !InPlay(card)) return 0;
         var total = 0;
         foreach (var term in set.Terms)
-            if (term.Scope == TermScope.Self && term.Stat == stat) total += StatTermValue(card, term);
+            if (term.Scope == TermScope.Self && term.Stat == stat) total += By(card, StatTermValue(card, term));
         return total;
     }
 

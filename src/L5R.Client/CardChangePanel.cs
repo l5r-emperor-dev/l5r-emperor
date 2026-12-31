@@ -11,7 +11,9 @@ public partial class CardChangePanel : PanelContainer
     public override void _Process(double delta) { if (FixedSize is { } fixedSize && Size != fixedSize) Size = fixedSize; }
     public override void _Draw() => CardChangeArt.Frame(this, new Rect2(Vector2.Zero, Size));
     public override void _Ready() => Resized += QueueRedraw;
-    public static CardChangePanel Create(CardView card, Func<string, string?>? sourceName = null, bool compact = false, Action<string>? inspectSource = null, bool copiedOnly = false)
+    /// <summary>A Force or Chi change that StatSummary already lists beside this panel.</summary>
+    internal static bool InSummary(CardView card, CardChanges.Entry entry) => entry.Kind == "Stat" && StatSummary.StatsOf(card).Any(stat => entry.Name.EndsWith(" " + stat, StringComparison.Ordinal));
+    public static CardChangePanel Create(CardView card, Func<string, string?>? sourceName = null, bool compact = false, Action<string>? inspectSource = null, bool copiedOnly = false, bool statsListed = false)
     {
         var panel = new CardChangePanel { Theme = SidebarSkin.Theme(), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var margin = new StyleBoxEmpty
@@ -23,7 +25,7 @@ public partial class CardChangePanel : PanelContainer
         };
         panel.AddThemeStyleboxOverride("panel", margin);
         var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", compact ? 14 : 8); panel.AddChild(body);
-        var entries = CardChanges.Entries(card).Where(e => !copiedOnly || e.Copied).OrderBy(e => CardChanges.IsPermanent(e.Duration) ? 0 : 1).ToArray();
+        var entries = CardChanges.Entries(card).Where(e => (!copiedOnly || e.Copied) && !(statsListed && InSummary(card, e))).OrderBy(e => CardChanges.IsPermanent(e.Duration) ? 0 : 1).ToArray();
         var permanent = entries.Count(e => CardChanges.IsPermanent(e.Duration));
         var copies = entries.Count(e => e.Copied);
         var commonCopyDuration = copies > 0 && copies == entries.Length && entries.Select(e => e.Duration).Distinct().Count() == 1;

@@ -2,6 +2,24 @@ namespace L5R.Core;
 
 public sealed partial class MatchEngine
 {
+    /// <summary>Local review fixture for issue #1801: a Magistrate with a Follower at home, beside Zansho and The Second City, before and after two effects of the turn. Not reachable from play.</summary>
+    public static MatchEngine[] CreateStatSourcesShowcase()
+    {
+        var s = CreatePublishedMatch(91).State; s.Phase = Phase.Action;
+        CardInstance Add(string name, Zone zone, string? parent = null, int? province = null)
+        {
+            var card = new CardInstance { Id = $"stats-{s.Cards.Count}", DefinitionId = CardCatalog.Cards.Values.First(d => d.Name == name && !d.ScenarioOnly && d.ArtworkKey is not null).Id, OwnerId = 0, Zone = zone, FaceUp = true, AttachedTo = parent, ProvinceIndex = province };
+            s.Cards.Add(card.Id, card); return card;
+        }
+        var hero = Add(CardCatalog.Cards.Values.First(d => d.Type == CardType.Personality && !d.ScenarioOnly && !d.CreatedOnly && d.ArtworkKey is not null && d.Effect == "none" && d.Keywords?.Contains("Magistrate") == true).Name, Zone.Home);
+        var follower = Add(CardCatalog.Cards.Values.First(d => d.Type == CardType.Follower && !d.ScenarioOnly && !d.CreatedOnly && d.ArtworkKey is not null && d.Effect == "none" && d.Force > 1 && d.HonorRequirement is > 1).Name, Zone.Attached, hero.Id);
+        var before = FromTestState(s);
+        Add("Zansho", Zone.Home); Add("The Second City", Zone.Region, province: 0);
+        follower.Modifiers.Add(new(CardCatalog.Cards.Values.First(d => d.Name == "Costly Feud").Id, "showcase", "Force", -1));
+        hero.Modifiers.Add(new(CardCatalog.Cards.Values.First(d => d.Name == "Defensive Stance").Id, "showcase", "Force", 3));
+        return [before, FromTestState(s)];
+    }
+
     /// <summary>Explicit local review fixture; ordinary engine commands and queries run in the prepared battle.
     /// Not reachable from normal menus, deck creation or network rooms.</summary>
     public static MatchEngine CreateBattleValuesShowcase(string scenario)

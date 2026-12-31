@@ -47,9 +47,9 @@ public sealed partial class MatchEngine
         switch (Definition(card).Effect)
         {
             case ShigeruItemForceEffect:
-                return Attachments(card.Id).Any(a => Definition(a).Type == CardType.Item) ? 1 : 0;
+                return Attachments(card.Id).Any(a => Definition(a).Type == CardType.Item) ? By(card, 1) : 0;
             case UnmeiMirrorEffect:
-                return InPlay(card) && (Keyword(card, "Samurai") || Keyword(card, "Shugenja")) ? 3 : 0;
+                return InPlay(card) && (Keyword(card, "Samurai") || Keyword(card, "Shugenja")) ? By(card, 3) : 0;
             default:
                 return 0;
         }

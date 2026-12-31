@@ -236,7 +236,7 @@ public sealed partial class MatchEngine
     // Ambush Pass (oracle-l5r-10195): "Your Ronin have +1F." Live while the Region is attached to a province of the controller's.
     private int PromoEmperorForce(CardInstance card) =>
         InPlay(card) && Definition(card).Type == CardType.Personality && Keyword(card, "Ronin")
-        && _state.Cards.Values.Any(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Region && Definition(c).Effect == PromoEmperorHoldingsAbilities.AmbushPassEffect) ? 1 : 0;
+        && _state.Cards.Values.FirstOrDefault(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Region && Definition(c).Effect == PromoEmperorHoldingsAbilities.AmbushPassEffect) is { } pass ? By(pass, 1) : 0;
 
     // ConditionalProductionOf's hook. Bandit's Sanctuary: "Produce 2 Gold, or 3 Gold if you are paying for a Ronin" (a Ronin card bought, equipped or played, never an action).
     // Jungle Stockade: "Produce 3 Gold, or 4 Gold if paying for an attachment" (Platinum Mine's condition).

@@ -5422,9 +5422,10 @@ public sealed partial class MatchEngine
         CardType.Follower => FollowerForce(card),
         _ => Math.Max(0, Definition(card).Force + StatModifier(card, "Force"))
     };
-    private int PersonalityChi(CardInstance card) => Definition(card).Chi + StatModifier(card, "Chi") + Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => Definition(c).Chi)
+    private int PersonalityChi(CardInstance card) => StatTotal(card, static (engine, c) => engine.PersonalityChiTerms(c));
+    private int PersonalityChiTerms(CardInstance card) => Definition(card).Chi + StatModifier(card, "Chi") + Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => By(c, Definition(c).Chi))
         // A Dragon's Favor: "While this Shugenja is Thunder, he has +1C."
-        + StaticSpells(card).Count(c => Definition(c).Effect == "dragons-favor-chi" && Keyword(card, "Thunder"))
+        + ByEach(StaticSpells(card).Where(c => Definition(c).Effect == "dragons-favor-chi" && Keyword(card, "Thunder")))
         + RyoshunChiBonus(card) // Ryoshun's Guidance (Forgotten Legacy pass, issue #467).
         + EmperorP6ChiBonus(card) + RemAItemChiModifiers(card) + RegisteredPersonalityChi(card); // Illusory Defense (issue #503, EmperorP6.cs). A Pure Stroke (Emperor Edition remaining-cards pass, group A, issue #492): the modifiers raised on the wielder's Items.
 

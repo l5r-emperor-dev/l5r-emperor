@@ -212,7 +212,7 @@ public sealed partial class MatchEngine
     private int TfStrategiesBRainbowForce(CardInstance card)
     {
         if (_state.TfStrategiesBRainbows.Count == 0 || !InPlay(card)) return 0;
-        return 2 * _state.TfStrategiesBRainbows.Count(r => r.TargetId == card.Id && _state.Cards.TryGetValue(r.TerrainId, out var terrain) && terrain.Zone == Zone.Battlefield);
+        return ByEach(_state.TfStrategiesBRainbows.Where(r => r.TargetId == card.Id && _state.Cards.TryGetValue(r.TerrainId, out var terrain) && terrain.Zone == Zone.Battlefield).Select(r => Card(r.TerrainId)), 2);
     }
 
     // GainHonor's hook, run just before a loss is applied: Mercantile Conflict raises a loss from its player's cards by 1 for each watch that still has a use this turn.

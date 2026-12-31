@@ -154,16 +154,16 @@ public sealed partial class MatchEngine
         var total = 0;
         var effect = Definition(card).Effect;
         // Seki (the scan says "cards", the catalogue "actions"): another player's card is resolving -- one of its abilities or an Attack it made. Force totals outside any such resolution are his printed 2F.
-        if (effect == Wave734Abilities.Seki && Wave734ResolvingCommand() is { } resolving && resolving.PlayerId != card.OwnerId) total += 5;
+        if (effect == Wave734Abilities.Seki && Wave734ResolvingCommand() is { } resolving && resolving.PlayerId != card.OwnerId) total += By(card, 5);
         // Norimichi: "Your other Earth Shugenja have +1F", once for each Norimichi (not himself).
         if (Keyword(card, "Earth") && Keyword(card, "Shugenja"))
-            total += Wave734InPlayWith(card.OwnerId, Wave734Abilities.Norimichi).Count(n => n.Id != card.Id);
+            total += ByEach(Wave734InPlayWith(card.OwnerId, Wave734Abilities.Norimichi).Where(n => n.Id != card.Id));
         // Kshatriya Artifacts: "Fudo and Fallen Personalities have -1F while opposing this Item" -- the Item is attached to an enemy of the Personality at the same battlefield.
         if (Keyword(card, "Fudo") || Keyword(card, "Fallen"))
-            total -= StatTermOpposingCards(card).Count(c => c.Zone == Zone.Attached && Definition(c).Effect == Wave734Abilities.Kshatriya);
+            total += ByEach(StatTermOpposingCards(card).Where(c => c.Zone == Zone.Attached && Definition(c).Effect == Wave734Abilities.Kshatriya), -1);
         // Stonemason's Hammer: "This Personality has +1F while he is Siege."
         if (Keyword(card, "Siege"))
-            total += Attachments(card.Id).Count(c => Definition(c).Effect == Wave734Abilities.Hammer);
+            total += ByEach(Attachments(card.Id).Where(c => Definition(c).Effect == Wave734Abilities.Hammer));
         total += Wave734FarmBonus(card) + Wave734RidingBonus(card, card) + Wave734DefenseForce(card) + Wave734AllianceForce(card);
         return total;
     }
@@ -186,8 +186,8 @@ public sealed partial class MatchEngine
         {
             // The province is a battlefield only while its owner is the Defender; the units there are the Attacker's and the Defender's, and "other players'" are all the Defense's player does not control.
             if (defense.Turn != _state.TurnNumber || defense.ProvinceIndex != battlefield || defense.ProvinceOwnerId != 1 - _state.ActivePlayerId) continue;
-            if (unit.OwnerId != defense.PlayerId) total--;
-            else if (defense.Tactician) total++;
+            if (unit.OwnerId != defense.PlayerId) total += By("Ready the Defenses", -1);
+            else if (defense.Tactician) total += By("Ready the Defenses", 1);
         }
         return total;
     }
@@ -200,18 +200,18 @@ public sealed partial class MatchEngine
         var copies = plays.Count(turn => turn == _state.TurnNumber);
         if (copies == 0) return 0;
         var alignments = Army(card.OwnerId, battlefield).SelectMany(ClanAlignments).Distinct(StringComparer.Ordinal).Count();
-        return -copies * alignments;
+        return By("Unseemly Alliance", -copies * alignments);
     }
 
     // Well-Defended Farm: "Your Ashigaru Personalities and Followers have +1F while opposed", once for each Farm its controller has in play.
     private int Wave734FarmBonus(CardInstance card) =>
-        Keyword(card, "Ashigaru") && Opposed(card) ? Wave734InPlayWith(card.OwnerId, Wave734Abilities.Farm).Count() : 0;
+        Keyword(card, "Ashigaru") && Opposed(card) ? ByEach(Wave734InPlayWith(card.OwnerId, Wave734Abilities.Farm)) : 0;
 
     // Riding to the Rescue: "Your Cavalry Personalities and Followers have +1F while attacking and opposed (this turn)", once for each copy in play. The Event is kept to its owner's next
     // turn, and a unit can only be attacking in its own controller's turn, so the bonus is the turn it resolved in.
     private int Wave734RidingBonus(CardInstance card, CardInstance unit) =>
         Keyword(card, "Cavalry") && IsAttacking(unit) && Opposed(card)
-            ? _state.Cards.Values.Count(e => e.OwnerId == card.OwnerId && e.Zone == Zone.EventInPlay && Definition(e).Effect == Wave734Abilities.Riding)
+            ? ByEach(_state.Cards.Values.Where(e => e.OwnerId == card.OwnerId && e.Zone == Zone.EventInPlay && Definition(e).Effect == Wave734Abilities.Riding))
             : 0;
 
     // ---- Personal Honor: Armor of the Mad, Shosuro Chizuru, Utaku Ji-Yun --------------------------------------------------------------------------------------------------------------------

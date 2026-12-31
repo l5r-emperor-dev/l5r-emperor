@@ -214,12 +214,12 @@ public sealed partial class MatchEngine
     // TerrainForceAdjustment's hook: a Personality, or a Follower attached to one, standing at a battlefield where Hold the Walls is in play, in the Attacker's army.
     private int HoldTheWallsForceAdjustment(CardInstance card, int battlefield)
     {
-        var walls = TerrainsAtBattlefield(battlefield).Count(t => Definition(t).Effect == TfStrategiesAAbilities.HoldTheWallsEffect);
-        if (walls == 0) return 0;
+        var walls = TerrainsAtBattlefield(battlefield).Where(t => Definition(t).Effect == TfStrategiesAAbilities.HoldTheWallsEffect).ToArray();
+        if (walls.Length == 0) return 0;
         var type = Definition(card).Type;
         if (type != CardType.Personality && !(type == CardType.Follower && card.Zone == Zone.Attached)) return 0;
         var unit = card.Zone == Zone.Attached ? Card(card.AttachedTo) : card;
-        return unit.OwnerId == _state.ActivePlayerId ? -walls : 0;
+        return unit.OwnerId == _state.ActivePlayerId ? ByEach(walls, -1) : 0;
     }
 
     // ---- Awed Witness ----------------------------------------------------------------------------------------------------------------------------------------------------------

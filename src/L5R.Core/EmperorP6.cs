@@ -298,7 +298,7 @@ public sealed partial class MatchEngine
 
     private int EmperorP6ChiBonus(CardInstance card) =>
         Keyword(card, "Air") && Keyword(card, "Shugenja")
-            ? _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Attached && Definition(c).Effect == IllusoryDefenseEffect) : 0;
+            ? ByEach(_state.Cards.Values.Where(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Attached && Definition(c).Effect == IllusoryDefenseEffect)) : 0;
 
     // ---- Incredible Tragedy -----------------------------------------------------------------------------------------------------------------------------------------
 

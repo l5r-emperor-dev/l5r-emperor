@@ -188,19 +188,19 @@ public sealed partial class MatchEngine
     {
         if (Definition(card).Type != CardType.Personality || !InPlay(card)) return 0;
         var force = 0;
-        int swords = 0, mantles = 0;
+        List<CardInstance> swords = [], mantles = [];
         foreach (var attached in Attachments(card.Id))
         {
             var effect = Definition(attached).Effect;
-            if (effect == PromoEmperorItemsAbilities.ImperialSwordEffect) swords++;
-            else if (effect is PromoEmperorItemsAbilities.OnyxEffect or PromoEmperorItemsAbilities.JadeEffect) mantles++;
+            if (effect == PromoEmperorItemsAbilities.ImperialSwordEffect) swords.Add(attached);
+            else if (effect is PromoEmperorItemsAbilities.OnyxEffect or PromoEmperorItemsAbilities.JadeEffect) mantles.Add(attached);
         }
         // Imperial Sword: "This Personality has +1F while he is Imperial."
-        if (swords > 0 && Keyword(card, "Imperial")) force += swords;
+        if (swords.Count > 0 && Keyword(card, "Imperial")) force += ByEach(swords);
         // Mantle of the Onyx Champion, Mantle of the Jade Champion: "This card has a Force bonus equal to the highest Focus Value among Spells in its unit" (it conveys to the wielder like any Item's).
-        if (mantles > 0) force += mantles * PromoHighestSpellFocus(card);
+        if (mantles.Count > 0) force += ByEach(mantles, PromoHighestSpellFocus(card));
         // Battle Standard of the Naga: "Your other Personalities and Followers at this card's battlefield have +1F."
-        if (card.Zone == Zone.Battlefield) force += PromoStandardsAt(card.OwnerId, card.ProvinceIndex).Count(s => s.AttachedTo != card.Id);
+        if (card.Zone == Zone.Battlefield) force += ByEach(PromoStandardsAt(card.OwnerId, card.ProvinceIndex).Where(s => s.AttachedTo != card.Id));
         return force;
     }
 
@@ -208,7 +208,7 @@ public sealed partial class MatchEngine
     private int PromoItemsFollowerForce(CardInstance card)
     {
         if (Definition(card).Type != CardType.Follower || card.Zone != Zone.Attached || card.AttachedTo is not { } parentId || !_state.Cards.TryGetValue(parentId, out var parent) || parent.Zone != Zone.Battlefield) return 0;
-        return PromoStandardsAt(card.OwnerId, parent.ProvinceIndex).Count();
+        return ByEach(PromoStandardsAt(card.OwnerId, parent.ProvinceIndex));
     }
 
     // StaticPersonalHonorBonus's term: Kimono "+1PH while he is a Turquoise Champion", The Emerald Armor "+1PH".

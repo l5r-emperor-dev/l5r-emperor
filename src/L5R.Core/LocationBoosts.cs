@@ -9,7 +9,7 @@ public sealed partial class MatchEngine
     {
         if (follower.Zone != Zone.Attached || follower.AttachedTo is not string hostId || !_state.Cards.TryGetValue(hostId, out var host)) return 0;
         if (!HasReconnaissanceAtCurrentBattlefield(follower.OwnerId)) return 0;
-        return _state.Cards.Values.Count(a => a.OwnerId == follower.OwnerId && InPlay(a) && Definition(a).Effect == "akio-follower-force" && SameLocation(a, host));
+        return ByEach(_state.Cards.Values.Where(a => a.OwnerId == follower.OwnerId && InPlay(a) && Definition(a).Effect == "akio-follower-force" && SameLocation(a, host)));
     }
 
     internal int MaxHandSizeForTest(int playerId) => MaxHandSize(playerId);

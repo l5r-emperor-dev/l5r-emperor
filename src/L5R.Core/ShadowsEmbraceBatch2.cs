@@ -54,19 +54,19 @@ public sealed partial class MatchEngine
             case "ryoken-honor-loss": GainHonor(1 - player.Id, -2, Definition(source!).Name, source); return false;
             case "shugorei-honor": GainHonorFromPerformer(source!, 2, Definition(source!).Name); return false;
             case "yamazaki-exp-threaten":
-            {
-                // "Yamazaki threatens him" is flavour (core rules, Abilities); "Straighten him." Then, "if Yamazaki has a Weapon" as the action resolves, the optional bow.
-                foreach (var threatened in SlotCards(command, "target").ToArray()) Straighten(threatened);
-                if (SlotCards(command, "bow").FirstOrDefault() is { } bowed && HasWeapon(source!) && InPlay(bowed) && !StalwartNegatesBow(bowed, player.Id)) bowed.Bowed = true;
-                return false;
-            }
+                {
+                    // "Yamazaki threatens him" is flavour (core rules, Abilities); "Straighten him." Then, "if Yamazaki has a Weapon" as the action resolves, the optional bow.
+                    foreach (var threatened in SlotCards(command, "target").ToArray()) Straighten(threatened);
+                    if (SlotCards(command, "bow").FirstOrDefault() is { } bowed && HasWeapon(source!) && InPlay(bowed) && !StalwartNegatesBow(bowed, player.Id)) bowed.Bowed = true;
+                    return false;
+                }
             // Yasuki Ikke: the held action's target is the Merchant it targeted (TargetedActionReactionApplies).
             case "ikke-negate":
-            {
-                var held = HeldAction();
-                if (held.TargetId is { } merchantId) NegateAllEffectsOn(Card(merchantId));
-                return false;
-            }
+                {
+                    var held = HeldAction();
+                    if (held.TargetId is { } merchantId) NegateAllEffectsOn(Card(merchantId));
+                    return false;
+                }
             case "ikke-honor-loss": GainHonor(HeldAction().Command.PlayerId, -2, Definition(source!).Name, source); return false;
             default: throw new RuleViolation("Unknown ability.");
         }
@@ -199,13 +199,13 @@ public sealed partial class MatchEngine
     }
 
     // Quelsa: "+2F while he has a Spell." Shiba Shirou: "+2F while you control a Shugenja." Shugorei: "-2F while it is your turn." (PersonalityForce floors the total at 0.)
-    private int ShadowsEmbraceBatch2Force(CardInstance card) => Definition(card).Effect switch
+    private int ShadowsEmbraceBatch2Force(CardInstance card) => By(card, Definition(card).Effect switch
     {
         QuelsaEffect => Attachments(card.Id).Any(a => Definition(a).Type == CardType.Spell) ? 2 : 0,
         ShirouForceEffect => ControlsKeyword(card.OwnerId, "Shugenja") ? 2 : 0,
         ShugoreiForceEffect => card.OwnerId == _state.ActivePlayerId ? -2 : 0,
         _ => 0
-    };
+    });
 
     // Yamazaki - Experienced: "Once per phase, before you lose exactly 1 Honor: Negate the loss." A trait of his controller's Yamazaki in play (mandatory, usable while bowed),
     // spent once per printed phase (PhaseLimits.cs).

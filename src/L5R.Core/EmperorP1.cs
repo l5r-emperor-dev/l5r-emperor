@@ -312,9 +312,9 @@ public sealed partial class MatchEngine
     private int EmperorP1Force(CardInstance card)
     {
         if (Definition(card).Type != CardType.Personality) return 0;
-        var bonus = Definition(card).Effect == EmperorP1Abilities.ItokuEffect && Player(card.OwnerId).Clan == "Lion" ? 1 : 0;
+        var bonus = Definition(card).Effect == EmperorP1Abilities.ItokuEffect && Player(card.OwnerId).Clan == "Lion" ? By(card, 1) : 0;
         if (card.Zone != Zone.Province && Keyword(card, "Nonhuman"))
-            bonus += 2 * StaticSpells(card).Count(a => Definition(a).Effect == EmperorP1Abilities.MaraEffect);
+            bonus += ByEach(StaticSpells(card).Where(a => Definition(a).Effect == EmperorP1Abilities.MaraEffect), 2);
         return bonus;
     }
 

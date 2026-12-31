@@ -407,7 +407,7 @@ public sealed partial class MatchEngine
         if (_state.Wave738JadeShugenja is not { Count: > 0 } marked || !(Keyword(card, "Shadowlands") || HasClanAffiliation(card, "Shadowlands"))) return 0;
         var located = Definition(card).Type == CardType.Follower ? (card.AttachedTo is { } hostId && _state.Cards.TryGetValue(hostId, out var host) ? host : null) : card;
         if (located is null) return 0;
-        return -marked.Count(id => _state.Cards.TryGetValue(id, out var shugenja) && InPlay(shugenja) && SameLocation(shugenja, located));
+        return By("The Jade Championship", -marked.Count(id => _state.Cards.TryGetValue(id, out var shugenja) && InPlay(shugenja) && SameLocation(shugenja, located)));
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2255", Justification = "Register feature callbacks before any engine or catalogue reader.")]

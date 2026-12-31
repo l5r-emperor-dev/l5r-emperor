@@ -193,7 +193,7 @@ public sealed partial class MatchEngine
         if (!InPlay(card) || Definition(card).Type != CardType.Personality) return 0;
         var total = 0;
         foreach (var item in Attachments(card.Id).Where(a => Definition(a).Type == CardType.Item))
-            total += _state.Cards.Values.Count(c => c.OwnerId == item.OwnerId && InPlay(c) && Definition(c).Type == CardType.Holding && Definition(c).Effect == WlHoldingsAbilities.GlassworksEffect);
+            total += ByEach(_state.Cards.Values.Where(c => c.OwnerId == item.OwnerId && InPlay(c) && Definition(c).Type == CardType.Holding && Definition(c).Effect == WlHoldingsAbilities.GlassworksEffect));
         return total;
     }
 

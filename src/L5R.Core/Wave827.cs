@@ -257,7 +257,7 @@ public sealed partial class MatchEngine
     {
         if (Definition(card).Type != CardType.Personality || !InPlay(card)) return 0;
         var robes = Attachments(card.Id).FirstOrDefault(a => Definition(a).Effect == Wave827Abilities.RobesEffect);
-        return robes is null ? 0 : KoanCardsInUnit(card);
+        return robes is null ? 0 : By(robes, KoanCardsInUnit(card));
     }
 
     private IEnumerable<ActionOption> Wave827KoanActions(int playerId)

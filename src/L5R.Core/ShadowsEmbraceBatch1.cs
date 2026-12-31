@@ -407,7 +407,7 @@ public sealed partial class MatchEngine
 
     // Hida Bakari: "Bakari has -4F while he is unopposed." -- at a battlefield where the enemy army has no unit (core rules, Opposed); at home he is neither.
     private int ShadowsEmbraceBatch1Force(CardInstance card) =>
-        Definition(card).Effect == BakariUnopposedEffect && card.Zone == Zone.Battlefield && card.ProvinceIndex is int province && !Army(1 - card.OwnerId, province).Any() ? -4 : 0;
+        Definition(card).Effect == BakariUnopposedEffect && card.Zone == Zone.Battlefield && card.ProvinceIndex is int province && !Army(1 - card.OwnerId, province).Any() ? By(card, -4) : 0;
 
     // Hiruma Hikazu: "Battle resolution will not bow Personalities with unbowed Followers in Hikazu's army. (Their Followers still bow.)" -- read on the army about to
     // be bowed by its resolution, while Hikazu stands in it.

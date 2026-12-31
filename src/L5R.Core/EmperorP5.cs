@@ -231,8 +231,8 @@ public sealed partial class MatchEngine
     {
         var type = Definition(card).Type;
         if (type is not (CardType.Personality or CardType.Follower)) return 0;
-        var force = -BitesOfWinterInPlay();
-        if (type == CardType.Personality && Definition(card).Effect == EmperorP5Abilities.TokikoEffect && Player(card.OwnerId).Clan == "Phoenix") force += 1;
+        var force = ByEach(_state.Cards.Values.Where(c => InPlay(c) && Definition(c).Effect == EmperorP5Abilities.BiteOfWinterEffect), -1);
+        if (type == CardType.Personality && Definition(card).Effect == EmperorP5Abilities.TokikoEffect && Player(card.OwnerId).Clan == "Phoenix") force += By(card, 1);
         return force;
     }
 
