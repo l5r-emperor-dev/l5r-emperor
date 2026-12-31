@@ -8,7 +8,10 @@ public partial class CardTile
     public int? PreviousChi { get; set; }
     public double StatChangeAge { get; set; } = 10;
     public bool ShowsStatInlays => Card.Definition is { Type: CardType.Personality, ScenarioOnly: false } && Card.FaceUp && Card.Zone is Zone.Home or Zone.Battlefield;
-    public bool StatFeedbackActive => ShowsStatInlays && StatChangeAge < (ReducedMotion ? .7 : 1.5) && (PreviousForce is int f && f!=Card.Force || PreviousChi is int c && c!=Card.Chi);
+    /// <summary>A Follower shows its current Force as a Personality does (issue #1801). Its other printed number is a Chi modifier, which nothing changes, so the scan keeps it.</summary>
+    public bool ShowsFollowerForce => Card.Definition is { Type: CardType.Follower, ScenarioOnly: false } && Card.FaceUp && Card.Zone == Zone.Attached && ShownFace is null;
+    private int InlayCount => ShowsStatInlays ? 2 : ShowsFollowerForce ? 1 : 0;
+    public bool StatFeedbackActive => InlayCount > 0 && StatChangeAge < (ReducedMotion ? .7 : 1.5) && (PreviousForce is int f && f!=Card.Force || PreviousChi is int c && c!=Card.Chi);
     private static Texture2D? _inlayAtlas;
     // The approved concept uses upright, open numerals; brush headings remain elsewhere.
     private static readonly Font InlayNumerals = new FontVariation { BaseFont = Palette.Body, VariationEmbolden = .7f, OpentypeFeatures = new Godot.Collections.Dictionary { ["lnum"] = 1, ["tnum"] = 1 } };
@@ -28,15 +31,15 @@ public partial class CardTile
     private void AdvanceStatFeedback(double delta)
     {
         if(StatChangeAge>=2)return;
-        StatChangeAge+=delta; if(ShowsStatInlays)QueueRedraw();
+        StatChangeAge+=delta; if(InlayCount>0)QueueRedraw();
     }
     private void DrawStatInlays()
     {
-        if(!ShowsStatInlays)return;
+        if(InlayCount==0)return;
         _inlayAtlas ??= GD.Load<Texture2D>("res://Art/stat-inlays-v2.png");
         var face=FaceSize(); var origin=ProjectFacePoint(Vector2.Zero,face);
         DrawSetTransformMatrix(new Transform2D(ProjectFacePoint(Vector2.Right,face)-origin,ProjectFacePoint(Vector2.Down,face)-origin,origin));
-        for(var i=0;i<2;i++)
+        for(var i=0;i<InlayCount;i++)
         {
             var r=InlayRect(i);
             DrawTextureRectRegion(_inlayAtlas,r,new Rect2(i*_inlayAtlas.GetWidth()/2f,0,_inlayAtlas.GetWidth()/2f,_inlayAtlas.GetHeight()));

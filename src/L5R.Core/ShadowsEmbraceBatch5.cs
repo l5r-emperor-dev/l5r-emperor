@@ -40,15 +40,15 @@ public sealed partial class MatchEngine
         if (Definition(card).Type == CardType.Personality)
         {
             // Set the Fields Aflame: "While this Shugenja is Air or Fire, he has +1F."
-            if (Keyword(card, "Air") || Keyword(card, "Fire")) force += StaticAttachedWithEffect(card, SetTheFieldsAflameEffect).Count();
+            if (Keyword(card, "Air") || Keyword(card, "Fire")) force += ByEach(StaticAttachedWithEffect(card, SetTheFieldsAflameEffect));
             // Thunder's Stamina: "This Shugenja has +3F." (Strength of the Tsunami's shape: only a Shugenja it is attached to.)
-            if (Keyword(card, "Shugenja")) force += 3 * StaticAttachedWithEffect(card, ThundersStaminaEffect).Count();
+            if (Keyword(card, "Shugenja")) force += ByEach(StaticAttachedWithEffect(card, ThundersStaminaEffect), 3);
         }
         // Channel the Moon: "While this Shugenja is Shadowlands, your opposed Nonhumans have +1F." -- each copy on a Shadowlands Shugenja of the card's controller, for a Nonhuman
         // Personality or Follower of his that is opposed (at a battlefield where the enemy army has a unit).
         if (Definition(card).Type is CardType.Personality or CardType.Follower && Keyword(card, "Nonhuman") && Opposed(card))
-            force += _state.Cards.Values.Count(c => c.Zone == Zone.Attached && c.OwnerId == card.OwnerId && Definition(c).Effect == ChannelTheMoonEffect
-                && WielderOf(c) is { } shugenja && (Keyword(shugenja, "Shadowlands") || HasClanAffiliation(shugenja, "Shadowlands")));
+            force += ByEach(_state.Cards.Values.Where(c => c.Zone == Zone.Attached && c.OwnerId == card.OwnerId && Definition(c).Effect == ChannelTheMoonEffect
+                && WielderOf(c) is { } shugenja && (Keyword(shugenja, "Shadowlands") || HasClanAffiliation(shugenja, "Shadowlands"))));
         return force;
     }
 

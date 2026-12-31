@@ -149,8 +149,8 @@ public sealed partial class MatchEngine
 
     /// <summary>PersonalityForce's hook: the Thunder Dragon's +1F to its controller's Mantis Clan Personalities; Utaku Lishan's +1F while she is attacking.</summary>
     private int P3Force(CardInstance card) =>
-        (Definition(card).Type == CardType.Personality && InPlay(card) && HasClanAffiliation(card, "Mantis") && ControlsThunderDragon(card.OwnerId) ? 1 : 0)
-        + (Definition(card).Effect == EmperorP3PriorityAbilities.LishanEffect && IsAttacking(card) ? 1 : 0);
+        (Definition(card).Type == CardType.Personality && InPlay(card) && HasClanAffiliation(card, "Mantis") && ControlsThunderDragon(card.OwnerId) ? By(_state.Cards.Values.First(c => c.OwnerId == card.OwnerId && InPlay(c) && Definition(c).Effect == EmperorP3PriorityAbilities.ThunderDragonEffect), 1) : 0)
+        + By(card, Definition(card).Effect == EmperorP3PriorityAbilities.LishanEffect && IsAttacking(card) ? 1 : 0);
 
     /// <summary>StaticPersonalHonorBonus's hook: Utaku Lishan's +1PH while she is attacking.</summary>
     private int P3PersonalHonorBonus(CardInstance card) => Definition(card).Effect == EmperorP3PriorityAbilities.LishanEffect && IsAttacking(card) ? 1 : 0;

@@ -140,7 +140,7 @@ public sealed partial class MatchEngine
     // FollowerForce's term: Fudo Cultist's "+1F for each other Fudo card you control".
     private int PromoCelestialCForce(CardInstance card) =>
         Definition(card).Effect == PromoCelestialCAbilities.FudoCultistEffect && InPlay(card)
-            ? _state.Cards.Values.Count(c => c.Id != card.Id && c.OwnerId == card.OwnerId && InPlay(c) && Keyword(c, "Fudo")) : 0;
+            ? By(card, _state.Cards.Values.Count(c => c.Id != card.Id && c.OwnerId == card.OwnerId && InPlay(c) && Keyword(c, "Fudo"))) : 0;
 
     // GoldProduced's term: The Imperial Treasury's "plus 1 additional Gold for each non-Unique Holding you control".
     private int PromoCelestialCProduction(CardInstance card, int playerId) =>

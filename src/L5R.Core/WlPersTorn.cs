@@ -157,7 +157,7 @@ public sealed partial class MatchEngine
 
     // Kyuudo: +3F while defending.
     private int WlPersTornForce(CardInstance card) =>
-        Definition(card).Effect == WlPersTornAbilities.KyuudoEffect && WlPersTornDefending(card) ? 3 : 0;
+        Definition(card).Effect == WlPersTornAbilities.KyuudoEffect && WlPersTornDefending(card) ? By(card, 3) : 0;
 
     // ---- targets -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

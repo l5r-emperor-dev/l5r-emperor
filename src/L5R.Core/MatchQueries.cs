@@ -120,8 +120,16 @@ public sealed partial class MatchEngine
         if (!visible)
             return new($"hidden-p{card.OwnerId}-province{card.ProvinceIndex}", null, card.OwnerId, card.Zone, false, false, card.ProvinceIndex, null, 0);
         var def = Definition(card);
-        var force = def.Type switch { CardType.Personality => PersonalityForce(card), CardType.Follower => FollowerForce(card), _ => Math.Max(0, def.Force + StatModifier(card, "Force")) };
-        return new(card.Id, ViewedDefinition(card, def), card.OwnerId, card.Zone, card.FaceUp, card.Bowed, card.ProvinceIndex, card.AttachedTo, force, def.Type == CardType.Personality ? PersonalityChi(card) : def.Chi, card.StraightenBlockedTurn == _state.TurnNumber || StraightenRefusedInView(card), card.Modifiers.ToArray(), card.GrantedKeywords.ToArray(), card.Dishonorable,
+        List<CurrentValueView>? sources = null; // issue #1801 (StatSources.cs): who gives a card in play the Force and Chi that are not on it as a modifier or a token
+        var named = card.FaceUp && InPlay(card);
+        var force = def.Type switch
+        {
+            CardType.Personality => named ? NamedStat(card, def, "Force", ref sources) : PersonalityForce(card),
+            CardType.Follower => named ? NamedStat(card, def, "Force", ref sources) : FollowerForce(card),
+            _ => Math.Max(0, def.Force + StatModifier(card, "Force"))
+        };
+        var chi = def.Type != CardType.Personality ? def.Chi : named ? NamedStat(card, def, "Chi", ref sources) : PersonalityChi(card);
+        return new(card.Id, ViewedDefinition(card, def), card.OwnerId, card.Zone, card.FaceUp, card.Bowed, card.ProvinceIndex, card.AttachedTo, force, chi, card.StraightenBlockedTurn == _state.TurnNumber || StraightenRefusedInView(card), card.Modifiers.Where(m => m.SuppressedTurn != _state.TurnNumber).ToArray(), card.GrantedKeywords.ToArray(), card.Dishonorable,
             def.Type == CardType.Personality && card.Zone is Zone.Home or Zone.Battlefield ? BattleForce(card) : null, card.Tokens.ToArray(),
             GrantedAbilityViews(card),
             GoldSourceProduction(card), ActionLocked(card), card.CreatedCopy,
@@ -130,7 +138,7 @@ public sealed partial class MatchEngine
             card.OriginalOwnerId is int realOwner && realOwner != card.OwnerId ? realOwner : null, // issue #501: the owner of a card another player controls
             card.UnitNumber, card.Zone == Zone.Underneath ? card.HostCardId : null, SpentPrintedAbilities(card, def), RestrictionViews(card), AbilityUseViews(card, def), TacticalUseView(card, def), RemovedPrintedKeywordsView(card, def), LiveKeywordsView(card, def),
             def.Type == CardType.Ring && InPlay(card) ? RingLastEnteredByOwnText(card) : null, // issue #1424: public, the entry was announced
-            CurrentValuesView(card, def), // issue #1505 (CurrentValues.cs)
+            sources is null ? CurrentValuesView(card, def) : [.. sources, .. CurrentValuesView(card, def) ?? []], // issue #1505 (CurrentValues.cs)
             card.FaceUp && card.Zone is Zone.Home or Zone.Battlefield && MayNotBeAssignedToAttack(card)); // issue #1644 (AttackBars.cs)
     }
 

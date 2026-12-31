@@ -199,13 +199,13 @@ public sealed partial class MatchEngine
     }
 
     // Quelsa: "+2F while he has a Spell." Shiba Shirou: "+2F while you control a Shugenja." Shugorei: "-2F while it is your turn." (PersonalityForce floors the total at 0.)
-    private int ShadowsEmbraceBatch2Force(CardInstance card) => Definition(card).Effect switch
+    private int ShadowsEmbraceBatch2Force(CardInstance card) => By(card, Definition(card).Effect switch
     {
         QuelsaEffect => Attachments(card.Id).Any(a => Definition(a).Type == CardType.Spell) ? 2 : 0,
         ShirouForceEffect => ControlsKeyword(card.OwnerId, "Shugenja") ? 2 : 0,
         ShugoreiForceEffect => card.OwnerId == _state.ActivePlayerId ? -2 : 0,
         _ => 0
-    };
+    });
 
     // Yamazaki - Experienced: "Once per phase, before you lose exactly 1 Honor: Negate the loss." A trait of his controller's Yamazaki in play (mandatory, usable while bowed),
     // spent once per printed phase (PhaseLimits.cs).

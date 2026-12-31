@@ -50,7 +50,7 @@ public sealed partial class MatchEngine
     {
         var unit = card.Zone == Zone.Attached && card.AttachedTo is { } hostId && _state.Cards.TryGetValue(hostId, out var host) ? host : card;
         if (unit.Zone != Zone.Battlefield || unit.OwnerId != _state.ActivePlayerId || unit.ProvinceIndex is not int battlefield) return 0;
-        return -_state.Cards.Values.Count(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == battlefield && c.OwnerId != unit.OwnerId && Definition(c).Effect == EmperorProxyYAbilities.GinasFoxEffect);
+        return ByEach(_state.Cards.Values.Where(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == battlefield && c.OwnerId != unit.OwnerId && Definition(c).Effect == EmperorProxyYAbilities.GinasFoxEffect), -1);
     }
 }
 

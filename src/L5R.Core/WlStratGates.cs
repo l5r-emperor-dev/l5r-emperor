@@ -268,7 +268,7 @@ public sealed partial class MatchEngine
 
     // PersonalityForce's hook: -2F for each of its plays this turn while he is attacking.
     private int WlStratGatesPersonalityForce(CardInstance card) =>
-        IsAttacking(card) ? _state.WlStratGates.AttackPenalties.Count(p => p.CardId == card.Id && p.Turn == _state.TurnNumber) * WlRageForce : 0;
+        IsAttacking(card) ? By("Honor Replaces Rage", _state.WlStratGates.AttackPenalties.Count(p => p.CardId == card.Id && p.Turn == _state.TurnNumber) * WlRageForce) : 0;
 
     // Registration only: callbacks are not invoked during module initialization.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2255", Justification = "Register feature callbacks before any engine or catalogue reader.")]

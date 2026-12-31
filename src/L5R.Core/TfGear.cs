@@ -166,8 +166,8 @@ public sealed partial class MatchEngine
     private int TfSeppunForce(CardInstance card)
     {
         if (Definition(card).Type != CardType.Personality) return 0;
-        var blades = Attachments(card.Id).Count(a => Definition(a).Type == CardType.Item && Definition(a).Effect == TfGearAbilities.SeppunEffect);
-        return blades == 0 ? 0 : blades * CardPersonalHonor(card);
+        var blades = Attachments(card.Id).Where(a => Definition(a).Type == CardType.Item && Definition(a).Effect == TfGearAbilities.SeppunEffect).ToArray();
+        return blades.Length == 0 ? 0 : ByEach(blades, CardPersonalHonor(card));
     }
 
     // ---- destruction -----------------------------------------------------------------------------------------------------------------------------------------------------

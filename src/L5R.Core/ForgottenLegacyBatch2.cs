@@ -105,8 +105,8 @@ public sealed partial class MatchEngine
     private int XiaoFollowerBoost(CardInstance follower)
     {
         if (follower.Zone != Zone.Attached || Definition(follower).Type != CardType.Follower || BattlefieldParent(follower) is not { } parent) return 0;
-        return _state.Cards.Values.Count(c => c.OwnerId == parent.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == parent.ProvinceIndex
-            && Definition(c).Type == CardType.Personality && Definition(c).Effect == XiaoFollowerForceEffect);
+        return ByEach(_state.Cards.Values.Where(c => c.OwnerId == parent.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == parent.ProvinceIndex
+            && Definition(c).Type == CardType.Personality && Definition(c).Effect == XiaoFollowerForceEffect));
     }
 
     // Moshi Sasako: "Battle resolution does not bow cards in this unit." Read at the one place a battle's resolution bows the attacking units (FinishBattleResolution), for the

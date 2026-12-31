@@ -12,7 +12,7 @@ public partial class Main
     {
         if(View.Version<_statVersion)ResetStatHistory();
         if(View.Version==_statVersion)return;
-        var cards=View.Players.SelectMany(p=>p.Home.Concat(p.Army)).Where(c=>c.Definition?.Type==CardType.Personality).ToArray();
+        var cards=View.Players.SelectMany(p=>p.Home.Concat(p.Army)).Where(c=>c.Definition?.Type is CardType.Personality or CardType.Follower).ToArray();
         foreach(var c in cards)
         {
             if(_observedStats.TryGetValue(c.Id,out var old)&&old.Definition==c.Definition!.Id&&(old.Force!=c.Force||old.Chi!=c.Chi))

@@ -139,14 +139,14 @@ public sealed partial class MatchEngine
         var bonus = 0;
         // The Second City (oracle-l5r-8303, a Region): "Each of your cards that is Courtier or Magistrate has +1F." Live while the Region is attached.
         if (InPlay(card) && (Keyword(card, "Courtier") || Keyword(card, "Magistrate"))
-            && _state.Cards.Values.Any(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Region && Definition(c).Effect == SecondCityEffect))
-            bonus += 1;
+            && _state.Cards.Values.FirstOrDefault(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Region && Definition(c).Effect == SecondCityEffect) is { } city)
+            bonus += By(city, 1);
         // Pearl of Rage (oracle-l5r-5903, a Spell): "This Shugenja has +1F for each Pearl card you control and in your discard piles."
         if (Definition(card).Type == CardType.Personality)
         {
             // Issue #888: the Pearl count scans every card, so it is taken only when a Pearl of Rage is attached (the product is 0 otherwise).
-            var pearlsOfRage = StaticSpells(card).Count(a => Definition(a).Effect == PearlOfRageEffect);
-            if (pearlsOfRage > 0) bonus += pearlsOfRage * PearlCount(card.OwnerId);
+            var pearlsOfRage = StaticSpells(card).Where(a => Definition(a).Effect == PearlOfRageEffect).ToArray();
+            if (pearlsOfRage.Length > 0) bonus += ByEach(pearlsOfRage, PearlCount(card.OwnerId));
         }
         return bonus;
     }
@@ -160,7 +160,7 @@ public sealed partial class MatchEngine
     // Involved in a duel: either duelist of the pending duel, from the challenge until it resolves.
     private int RyoshunChiBonus(CardInstance card) =>
         InPlay(card) && Definition(card).Type == CardType.Personality && ControlsCelestialEffect(card.OwnerId, RyoshunsGuidanceEffect)
-        && !(_state.PendingDuel is { } duel && (duel.ChallengerId == card.Id || duel.ChallengedId == card.Id)) ? 1 : 0;
+        && !(_state.PendingDuel is { } duel && (duel.ChallengerId == card.Id || duel.ChallengedId == card.Id)) ? By(CardCatalog.Cards.Values.First(d => d.Effect == RyoshunsGuidanceEffect).Name, 1) : 0;
 
     // When the Celestial leaves play the +1C goes with it; a Personality left at 0 Chi is destroyed (core rules, Chi: "if a Personality's Chi is ever zero").
     private void CheckChiAfterRyoshunLeaves(int ownerId)

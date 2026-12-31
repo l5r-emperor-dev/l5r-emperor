@@ -192,11 +192,11 @@ public sealed partial class MatchEngine
                 // "Your Personalities have +1F while in an army with another Personality with the same Family Name."
                 case PromoEmperorEventAbilities.FamilyManeuvers:
                     if (PromoFamilyName(card) is { } family && card.ProvinceIndex is int battlefield
-                        && Army(card.OwnerId, battlefield).Any(other => other.Id != card.Id && PromoFamilyName(other) == family)) total += 1;
+                        && Army(card.OwnerId, battlefield).Any(other => other.Id != card.Id && PromoFamilyName(other) == family)) total += By(ev, 1);
                     break;
                 // "Your Personalities have +1F while attacking a player who declared an attack against you since your last turn ended."
                 case PromoEmperorEventAbilities.YozosInspiration:
-                    if (IsAttacking(card) && PromoEvents.AttackPhaseCreatedTurn[1 - card.OwnerId] >= _state.TurnNumber - 1) total += 1;
+                    if (IsAttacking(card) && PromoEvents.AttackPhaseCreatedTurn[1 - card.OwnerId] >= _state.TurnNumber - 1) total += By(ev, 1);
                     break;
             }
         }

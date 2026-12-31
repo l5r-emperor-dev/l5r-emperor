@@ -2435,73 +2435,74 @@ public sealed partial class MatchEngine
     private int PersonalityForce(CardInstance card) => ApplyForceCaps(card, PersonalityForceUncapped(card));
     private int PersonalityForceUncapped(CardInstance card) => Math.Max(0, PersonalityForceRaw(card));
     // The Force total before the floor at 0 and before any cap: what a Set measures its bonus or penalty from (core rules Glossary, "Set"), so the stated value is also right once a cap leaves or a penalty ends.
-    private int PersonalityForceRaw(CardInstance card) => Definition(card).Force + StatModifier(card, "Force") + TerrainForceAdjustment(card) + RegisteredPersonalityForce(card) + (IsAttacking(card) ? (Definition(card).Effect == "attacking-two" ? 2 : Definition(card).Effect == "attacking-four" ? 4 :
+    private int PersonalityForceRaw(CardInstance card) => StatTotal(card, static (engine, c) => engine.PersonalityForceTerms(c));
+    private int PersonalityForceTerms(CardInstance card) => Definition(card).Force + StatModifier(card, "Force") + TerrainForceAdjustment(card) + RegisteredPersonalityForce(card) + (IsAttacking(card) ? By(card, Definition(card).Effect == "attacking-two" ? 2 : Definition(card).Effect == "attacking-four" ? 4 :
         // Matsu Kaido (oracle-l5r-4934, issue #299): "Kaido has +1F while attacking" -- the plain +1
         // counterpart to attacking-two/attacking-four (Matsu Yoshito's own conditional variant below
         // starts from the same +1 base).
         Definition(card).Effect == "attacking-one" ? 1 :
         // Matsu Yoshito (issue #198): "+1F while attacking, or +2F if the Defender is Dragon Clan" --
         // the Defender is always the other player while this card is attacking.
-        Definition(card).Effect == "attacking-vs-dragon-bonus" ? (Player(1 - card.OwnerId).Clan == "Dragon" ? 2 : 1) : 0) - (HasHalls(card.OwnerId) && Keyword(card, "Ancestor") ? 1 : 0) : 0)
+        Definition(card).Effect == "attacking-vs-dragon-bonus" ? (Player(1 - card.OwnerId).Clan == "Dragon" ? 2 : 1) : 0) - (HasHalls(card.OwnerId) && Keyword(card, "Ancestor") ? -By(Card(Player(card.OwnerId).StrongholdId), -1) : 0) : 0)
         // Pride of the Hand (issue #198): "+1F while you control a Terrain at its battlefield" --
         // unlike the attacking-only cases above, this applies whenever the card is at a battlefield
         // (attacking or defending) that also has one of its own controller's Terrains in play.
-        + (Definition(card).Effect == "force-with-own-terrain-at-battlefield" && AtBattle(card) && _state.Cards.Values.Any(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == card.ProvinceIndex && Keyword(c, "Terrain")) ? 1 : 0)
+        + By(card, Definition(card).Effect == "force-with-own-terrain-at-battlefield" && AtBattle(card) && _state.Cards.Values.Any(c => c.OwnerId == card.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == card.ProvinceIndex && Keyword(c, "Terrain")) ? 1 : 0)
         // Rokku - experienced (oracle-l5r-6376, Embers of War pass, issue #460 batch 2): "Rokku has +1F while a Lion Clan player controls
         // him" -- unconditional on attacking or location, gated only by his own controller's Stronghold Clan (RokkuClanForceBonus).
-        + RokkuClanForceBonus(card)
+        + By(card, RokkuClanForceBonus(card))
         // An Item's printed "+F" box (and any conditional bonus it grants the wielder, e.g. Kensai's
         // Blade's "+1F to a Personality with Kensai") always conveys to the wielder, whether the Item
         // is bowed or not -- unlike a Follower's own Force, which stays with the Follower itself (see
         // FollowerForce) and only joins the unit total in BattleForce when unbowed or Elite.
-        + Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => Definition(c).Force + ItemForceToWielder(c, card))
+        + Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => By(c, Definition(c).Force + ItemForceToWielder(c, card)))
         // Scouring Flood (the first Spell wired with a static Force bonus): unlike an Item, a Spell
         // never prints its own numeric Force stat box -- "This Personality has +2F" is purely a text
         // effect, so it is Effect-keyed on the ATTACHED SPELL itself (the same shape
         // ItemForceToWielder already uses for an Item's own conditional bonus), always applying --
         // bowed or not, every phase -- since no published Spell needs a conditional version yet.
-        + StaticSpells(card).Sum(c => Definition(c).Effect == "scouring-flood-force" || Definition(c).Effect == "wave-persists-force" && Keyword(card, "Water") ? 2 : 0)
+        + StaticSpells(card).Sum(c => By(c, Definition(c).Effect == "scouring-flood-force" || Definition(c).Effect == "wave-persists-force" && Keyword(card, "Water") ? 2 : 0))
         // The Swell of Strength (oracle-l5r-8366, issue #460 batch 5): "This Shugenja has +2F" -- Scouring Flood's own Spell-Effect-keyed static bonus shape; always applies to whoever wields it (any Shugenja may equip it; only its Focus Effect is limited to Water Shugenja).
-        + StaticSpells(card).Count(c => Definition(c).Effect == "swell-of-strength-force") * 2
+        + ByEach(StaticSpells(card).Where(c => Definition(c).Effect == "swell-of-strength-force"), 2)
         // Strength of the Tsunami: "This Shugenja has +6F" -- only the Shugenja it is attached to gets it.
-        + StaticSpells(card).Where(c => Definition(c).Effect == "tsunami-force" && Keyword(card, "Shugenja")).Sum(_ => 6)
-        + (Definition(card).Effect == "force-with-spell" && Attachments(card.Id).Any(c => Definition(c).Type == CardType.Spell) ? 1 : 0)
-        + (Definition(card).Effect == "force-with-spell-2" && Attachments(card.Id).Any(c => Definition(c).Type == CardType.Spell) ? 2 : 0)
+        + StaticSpells(card).Where(c => Definition(c).Effect == "tsunami-force" && Keyword(card, "Shugenja")).Sum(c => By(c, 6))
+        + By(card, Definition(card).Effect == "force-with-spell" && Attachments(card.Id).Any(c => Definition(c).Type == CardType.Spell) ? 1 : 0)
+        + By(card, Definition(card).Effect == "force-with-spell-2" && Attachments(card.Id).Any(c => Definition(c).Type == CardType.Spell) ? 2 : 0)
         // Ember's Final Fire: "While this Shugenja is Fire, he has +1F". Stone-Hewed Shrine: "Defending Earth Personalities have +1F while at this province's battlefield."
-        + StaticSpells(card).Count(c => Definition(c).Effect == "embers-final-fire-force" && Keyword(card, "Fire"))
-        + 2 * StaticSpells(card).Count(c => Definition(c).Effect == "death-defeated-force")
-        + (card.Zone == Zone.Battlefield && Keyword(card, "Earth") && IsDefendingUnit(card) && _state.Cards.Values.Any(r => r.Zone == Zone.Region && r.ProvinceIndex == (card.ProvinceIndex is int shrineBattlefield ? BattlefieldProvinceIndex(shrineBattlefield) : null) && Definition(r).Effect == "stone-hewed-shrine-force") ? 1 : 0)
-        + (Definition(card).Effect == "force-if-enemy-dishonorable" && _state.Cards.Values.Any(c => c.OwnerId != card.OwnerId && Definition(c).Type == CardType.Personality && InPlay(c) && c.Dishonorable) ? 2 : 0)
+        + ByEach(StaticSpells(card).Where(c => Definition(c).Effect == "embers-final-fire-force" && Keyword(card, "Fire")))
+        + ByEach(StaticSpells(card).Where(c => Definition(c).Effect == "death-defeated-force"), 2)
+        + (card.Zone == Zone.Battlefield && Keyword(card, "Earth") && IsDefendingUnit(card) && _state.Cards.Values.FirstOrDefault(r => r.Zone == Zone.Region && r.ProvinceIndex == (card.ProvinceIndex is int shrineBattlefield ? BattlefieldProvinceIndex(shrineBattlefield) : null) && Definition(r).Effect == "stone-hewed-shrine-force") is { } shrine ? By(shrine, 1) : 0)
+        + By(card, Definition(card).Effect == "force-if-enemy-dishonorable" && _state.Cards.Values.Any(c => c.OwnerId != card.OwnerId && Definition(c).Type == CardType.Personality && InPlay(c) && c.Dishonorable) ? 2 : 0)
         // "The highest number of dead Personalities in any one discard pile" -- the greatest per-player
         // count of Zone.Dead Personalities, i.e. the largest single pile, not the combined total.
-        + (Definition(card).Effect == "force-max-dead-pile" ? Math.Max(DeadCount(0), DeadCount(1)) : 0)
+        + By(card, Definition(card).Effect == "force-max-dead-pile" ? Math.Max(DeadCount(0), DeadCount(1)) : 0)
         // Dragon Clan review (issue #207): Tamori Kazushige / Togashi Korimi -- "+2F while defending",
         // the same shape FollowerForce's own force-while-defending already covers, just for a
         // Personality directly rather than an attached Follower.
-        + (Definition(card).Effect == "force-while-defending-personality" && IsDefendingUnit(card) ? 2 : 0)
+        + By(card, Definition(card).Effect == "force-while-defending-personality" && IsDefendingUnit(card) ? 2 : 0)
         // Tamori Yayu (issue #216): "+2F ... while it is not your turn" -- the Cavalry-keyword half
         // of the same printed sentence is a live conditional check in Keyword() itself, not a
         // GrantedKeyword (which would be a durable, not continuously re-evaluated, grant).
-        + (Definition(card).Effect == "cavalry-force-while-not-your-turn" && card.OwnerId != _state.ActivePlayerId ? 2 : 0)
+        + By(card, Definition(card).Effect == "cavalry-force-while-not-your-turn" && card.OwnerId != _state.ActivePlayerId ? 2 : 0)
         // Kitsuki Miroken: "+2F while opposing a dishonorable or Gaijin card" -- checked against the
         // whole opposing army at the current battlefield, not a specific targeted card.
-        + (Definition(card).Effect == "force-vs-dishonorable-or-gaijin-opposed" && AtBattle(card) && Army(1 - card.OwnerId, card.ProvinceIndex ?? -1).Any(c => c.Dishonorable || Keyword(c, "Gaijin")) ? 2 : 0)
+        + By(card, Definition(card).Effect == "force-vs-dishonorable-or-gaijin-opposed" && AtBattle(card) && Army(1 - card.OwnerId, card.ProvinceIndex ?? -1).Any(c => c.Dishonorable || Keyword(c, "Gaijin")) ? 2 : 0)
         // Akodo Uehara (oracle-l5r-305, Embers of War pass, issue #460): "Uehara has +1F while he opposes a Phoenix Clan Personality" -- Kitsuki Miroken's own
         // opposing-army shape, just a Clan check (HasClanAffiliation) in place of dishonorable/Gaijin.
-        + (Definition(card).Effect == "uehara-force-vs-phoenix" && AtBattle(card) && Army(1 - card.OwnerId, card.ProvinceIndex ?? -1).Any(c => Definition(c).Type == CardType.Personality && HasClanAffiliation(c, "Phoenix")) ? 1 : 0)
+        + By(card, Definition(card).Effect == "uehara-force-vs-phoenix" && AtBattle(card) && Army(1 - card.OwnerId, card.ProvinceIndex ?? -1).Any(c => Definition(c).Type == CardType.Personality && HasClanAffiliation(c, "Phoenix")) ? 1 : 0)
         // Tamori Muzu: "Your other Earth Personalities have +1F while defending" -- army-scoped (not
         // unit-scoped, since Muzu's own bonus reaches every OTHER Earth-keyword card he controls at
         // the same battlefield, not just his own unit) and keyword-based, following
         // ArmyBattleMaidenBoost's own established shape, plus a defending condition on the RECEIVING
         // card rather than the granter.
-        + (IsDefendingUnit(card) && Keyword(card, "Earth") ? _state.Cards.Values.Count(c => c.Id != card.Id && c.OwnerId == card.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == card.ProvinceIndex && Definition(c).Effect == "boost-earth-personalities-while-defending" && Keyword(c, "Earth")) : 0)
+        + (IsDefendingUnit(card) && Keyword(card, "Earth") ? ByEach(_state.Cards.Values.Where(c => c.Id != card.Id && c.OwnerId == card.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == card.ProvinceIndex && Definition(c).Effect == "boost-earth-personalities-while-defending" && Keyword(c, "Earth"))) : 0)
         // Yoritomo Minori (oracle-l5r-9605, issue #301): "+1F for each other Magistrate in her army" --
         // a self-received, count-based bonus (unlike ArmyBattleMaidenBoost below, which a Battle
         // Maiden receives FROM other cards' own Effect), so it is Effect-keyed on the receiving card
         // itself, with no attacking/defending gate at all.
-        + (Definition(card).Effect == "force-per-other-magistrate-in-army" ? OtherMagistratesInArmy(card) : 0)
+        + By(card, Definition(card).Effect == "force-per-other-magistrate-in-army" ? OtherMagistratesInArmy(card) : 0)
         // Immolation (oracle-l5r-10127, issue #453 batch 5): "This Shugenja has +3F, or +4F while he is Fire" -- Effect-keyed on the attached Spell, like tsunami-force above.
-        + StaticSpells(card).Where(c => Definition(c).Effect == "immolation-force" && Keyword(card, "Shugenja")).Sum(_ => Keyword(card, "Fire") ? 4 : 3)
+        + StaticSpells(card).Where(c => Definition(c).Effect == "immolation-force" && Keyword(card, "Shugenja")).Sum(c => By(c, Keyword(card, "Fire") ? 4 : 3))
         + RemAItemForceModifiers(card) // A Pure Stroke (Emperor Edition remaining-cards pass, group A, issue #492): the modifiers raised on the wielder's Items.
         + AshigaruBattleBoost(card) + ArmyBattleMaidenBoost(card);
     // "Her army" (Yoritomo Minori): every Personality the same owner has at the same battlefield --
@@ -2547,7 +2548,8 @@ public sealed partial class MatchEngine
     // instead (see PersonalityForce/ItemForceToWielder). Feeds both CardForce (targeting, always
     // visible regardless of bow state) and BattleForce (unit total, gated on unbowed-or-Elite).
     private int FollowerForce(CardInstance card) => Math.Max(0, FollowerForceRaw(card));
-    private int FollowerForceRaw(CardInstance card) => Definition(card).Force + StatModifier(card, "Force") + P5Force(card)/* issue #503 */+ PromoItemsFollowerForce(card) /* Battle Standard of the Naga */ + WlItemsMiscFollowerForce(card) /* A Fever in the Blood (issue #674) */ + TerrainForceAdjustment(card) + GinasFoxForce(card) + PromoCelestialCForce(card) + ForgottenLegacyBatch5Force(card) + ShadowsEmbraceBatch5Force(card) + RegisteredFollowerForce(card) + (Definition(card).Effect switch
+    private int FollowerForceRaw(CardInstance card) => StatTotal(card, static (engine, c) => engine.FollowerForceTerms(c));
+    private int FollowerForceTerms(CardInstance card) => Definition(card).Force + StatModifier(card, "Force") + P5Force(card)/* issue #503 */+ PromoItemsFollowerForce(card) /* Battle Standard of the Naga */ + WlItemsMiscFollowerForce(card) /* A Fever in the Blood (issue #674) */ + TerrainForceAdjustment(card) + GinasFoxForce(card) + PromoCelestialCForce(card) + ForgottenLegacyBatch5Force(card) + ShadowsEmbraceBatch5Force(card) + RegisteredFollowerForce(card) + By(card, Definition(card).Effect switch
     {
         "force-while-defending" => IsDefendingUnit(card) ? 2 : 0,
         // Home Guard (oracle-l5r-3413, issue #435): "This card has +3F while defending" -- the same
@@ -2587,7 +2589,7 @@ public sealed partial class MatchEngine
     // unit grant each other the bonus but never themselves. Always-on and static, so it belongs here
     // in FollowerForce rather than behind an activated ability.
     private int UnitFollowerBoost(CardInstance follower) =>
-        follower.AttachedTo is null ? 0 : Attachments(follower.AttachedTo).Where(c => c.Id != follower.Id).Sum(c => Definition(c).Effect switch
+        follower.AttachedTo is null ? 0 : Attachments(follower.AttachedTo).Where(c => c.Id != follower.Id).Sum(c => By(c, Definition(c).Effect switch
         {
             "boost-followers-in-unit" => 1,
             // Aulus's shape: keyword-based rather than type-based, still unit-scoped -- "Legionnaires
@@ -2596,14 +2598,14 @@ public sealed partial class MatchEngine
             // only ever feeds FollowerForce).
             "boost-legionnaires-in-unit" => Keyword(follower, "Legionnaire") ? 1 : 0,
             _ => 0
-        });
+        }));
     // Aggregate/group Force effects, second shape (Ashigaru Elite): unlike UnitFollowerBoost's static
     // per-unit bonus, this is an activated, stacking, per-battle bonus that reaches every Ashigaru-
     // keyword card the performer controls at the CURRENT battlefield -- not just its own unit. Read
     // from MatchState.AshigaruBoost (incremented once per use, reset to zero whenever the battle
     // resolves -- see FinishBattleResolution), and gated by AtBattle so it never leaks to a card
     // sitting at a different or no-longer-current battlefield.
-    private int AshigaruBattleBoost(CardInstance card) => AtBattle(card) && Keyword(card, "Ashigaru") ? _state.AshigaruBoost[card.OwnerId] : 0;
+    private int AshigaruBattleBoost(CardInstance card) => AtBattle(card) && Keyword(card, "Ashigaru") ? By("Ashigaru Elite", _state.AshigaruBoost[card.OwnerId]) : 0;
     // Aggregate/group Force effects, third shape (Utaku Elite Guard): like UnitFollowerBoost, a static
     // "boost others" bonus, but keyword-based (Battle Maiden) rather than type-based (Follower), and
     // army-scoped -- every OTHER Battle-Maiden card the same owner controls in the same battlefield
@@ -2617,8 +2619,8 @@ public sealed partial class MatchEngine
         if (!Keyword(card, "Battle Maiden")) return 0;
         var parent = BattlefieldParent(card);
         if (parent is null || !IsAttacking(parent)) return 0;
-        return _state.Cards.Values.Count(c => c.Id != card.Id && c.OwnerId == parent.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == parent.ProvinceIndex
-            && Definition(c).Type == CardType.Personality && Definition(c).Effect == "boost-battle-maidens-in-army");
+        return ByEach(_state.Cards.Values.Where(c => c.Id != card.Id && c.OwnerId == parent.OwnerId && c.Zone == Zone.Battlefield && c.ProvinceIndex == parent.ProvinceIndex
+            && Definition(c).Type == CardType.Personality && Definition(c).Effect == "boost-battle-maidens-in-army"));
     }
     // Shared by both army-scoped aggregate effects above: a card's own Personality "unit" at the
     // battlefield -- itself, if it's the Personality directly on the battlefield, or (for an attached

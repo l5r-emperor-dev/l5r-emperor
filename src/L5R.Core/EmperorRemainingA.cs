@@ -509,8 +509,8 @@ public sealed partial class MatchEngine
     }
 
     // The wielder's Force and Chi read the modifiers on the Items too (A Pure Stroke); an Item with none adds 0, so nothing else changes.
-    private int RemAItemForceModifiers(CardInstance card) => Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => StatModifier(c, "Force"));
-    private int RemAItemChiModifiers(CardInstance card) => Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => StatModifier(c, "Chi"));
+    private int RemAItemForceModifiers(CardInstance card) => Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => By(c, StatModifier(c, "Force")));
+    private int RemAItemChiModifiers(CardInstance card) => Attachments(card.Id).Where(c => Definition(c).Type == CardType.Item).Sum(c => By(c, StatModifier(c, "Chi")));
 
     // Aramoro's Promise: the card leaves its province face-up into its owner's Dynasty discard pile, and the province is refilled face-down as after any discard from it.
     private void DiscardProvinceCard(CardInstance card)

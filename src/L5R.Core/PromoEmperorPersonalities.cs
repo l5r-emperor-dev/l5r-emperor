@@ -78,9 +78,9 @@ public sealed partial class MatchEngine
     {
         var effect = Definition(card).Effect;
         if (effect == PromoEmperorPersonalitiesAbilities.HikarouEffect)
-            return Attachments(card.Id).Count(a => Definition(a).Type == CardType.Spell && Keyword(a, "Fire"));
+            return By(card, Attachments(card.Id).Count(a => Definition(a).Type == CardType.Spell && Keyword(a, "Fire")));
         if (effect == PromoEmperorPersonalitiesAbilities.IchigoEffect)
-            return _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Keyword(c, "Dojo"));
+            return By(card, _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Keyword(c, "Dojo")));
         return 0;
     }
 

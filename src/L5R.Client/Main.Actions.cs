@@ -120,8 +120,8 @@ public partial class Main
                 foreach (var action in Actions.Where(a => a.CardId == _selected.Id && a.Type is not "proclaim" && Listable(a))) AddAction(details, action);
                 cardActionsRendered = true;
             }
-            if (CardChanges.Entries(_selected).Length > 0)
-                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true,
+            if (CardChanges.Entries(_selected).Any(e => !CardChangePanel.InSummary(_selected, e)))
+                details.AddChild(CardChangePanel.Create(_selected, id => FindCard(id)?.Definition?.Name, compact: true, statsListed: true,
                     inspectSource: id => { if (FindCard(id) is { } source) SelectCard(source); }));
             var artwork = CardTile.Artwork(def);
             if (artwork is not null)
@@ -139,7 +139,7 @@ public partial class Main
                 var text = Palette.Wrapped(def.Text, 16, Palette.PaperDim); text.SetMeta("card_text", true); details.AddChild(text);
             }
             AddActionTextBlocks(details, _selected);
-            if (def.Type == CardType.Personality && (_selected.Force != def.Force || _selected.Chi != def.Chi)) details.AddChild(Palette.Wrapped($"Current: {_selected.Force} Force · {_selected.Chi} Chi", 16, Palette.Gold));
+            if (StatSummary.Changed(_selected)) details.AddChild(Palette.Wrapped(StatSummary.Text(_selected, id => FindCard(id)?.Definition?.Name), 16, Palette.Gold));
             if (_selected.AttachedTo is { } parent) details.AddChild(Palette.Wrapped("Attached to " + (FindCard(parent)?.Definition?.Name ?? parent), 13, Palette.Crane));
         }
         else if (_selected is not null)

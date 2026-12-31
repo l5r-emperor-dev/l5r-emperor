@@ -80,14 +80,14 @@ public sealed partial class MatchEngine
     private int WlItemsMiscPersonalityForce(CardInstance card)
     {
         if (Definition(card).Type != CardType.Personality || !IsAttacking(card)) return 0;
-        return -WlItemsMiscFevers;
+        return By("A Fever in the Blood", -WlItemsMiscFevers);
     }
 
     // FollowerForce's term: the same for a Follower of an attacking Personality.
     private int WlItemsMiscFollowerForce(CardInstance card)
     {
         if (Definition(card).Type != CardType.Follower || card.Zone != Zone.Attached || card.AttachedTo is not { } hostId || !_state.Cards.TryGetValue(hostId, out var host) || !IsAttacking(host)) return 0;
-        return -WlItemsMiscFevers;
+        return By("A Fever in the Blood", -WlItemsMiscFevers);
     }
 
     // ---- Changing the Game: the search effect ---------------------------------------------------------------------------------------------------------------------------------------

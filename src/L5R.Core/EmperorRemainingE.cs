@@ -171,9 +171,9 @@ public sealed partial class MatchEngine
         if (Definition(card).Type != CardType.Personality) return 0;
         var force = 0;
         // Warded Paths: "While this Shugenja is defending, he has +3F." (One for each Spell carrying it.)
-        if (card.Zone == Zone.Battlefield && IsDefendingUnit(card)) force += 3 * StaticAttachedWithEffect(card, WardedPathsEffect).Count();
+        if (card.Zone == Zone.Battlefield && IsDefendingUnit(card)) force += ByEach(StaticAttachedWithEffect(card, WardedPathsEffect), 3);
         // Shinjo's Guidance: "Unicorn Clan Personalities have +1F while they have an attachment." (Either player's, one for each Celestial.)
-        if (HasClanAffiliation(card, "Unicorn") && HasAttachments(card)) force += CelestialsInPlay(ShinjosGuidanceEffect);
+        if (HasClanAffiliation(card, "Unicorn") && HasAttachments(card)) force += ByEach(_state.Cards.Values.Where(c => c.Zone == Zone.Celestial && Definition(c).Effect == ShinjosGuidanceEffect));
         return force;
     }
 

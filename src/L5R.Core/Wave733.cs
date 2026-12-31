@@ -94,10 +94,10 @@ public sealed partial class MatchEngine
         {
             // "+1F for each of your Personalities who is Crab Clan or a Courtier": Hamada himself counts if he is one (he is a Scorpion Samurai, so he does not).
             case Wave733Abilities.Hamada:
-                return _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Definition(c).Type == CardType.Personality && (HasClanAffiliation(c, "Crab") || Keyword(c, "Courtier")));
+                return By(card, _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Definition(c).Type == CardType.Personality && (HasClanAffiliation(c, "Crab") || Keyword(c, "Courtier"))));
             // "+1F for each Mine you control": Holdings with the Mine keyword in play.
             case Wave733Abilities.Hayamizu:
-                return _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Definition(c).Type == CardType.Holding && Keyword(c, "Mine"));
+                return By(card, _state.Cards.Values.Count(c => c.OwnerId == card.OwnerId && InPlay(c) && Definition(c).Type == CardType.Holding && Keyword(c, "Mine")));
             default:
                 return 0;
         }

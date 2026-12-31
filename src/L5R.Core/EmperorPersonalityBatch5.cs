@@ -70,7 +70,7 @@ public sealed partial class MatchEngine
         {
             if (kimi.Id == card.Id || kimi.OwnerId != card.OwnerId || !InPlay(kimi) || Definition(kimi).Effect != KimiElementForceEffect || !SameLocation(kimi, card)) continue;
             var elements = ElementKeywords.Where(e => Keyword(kimi, e) || Attachments(kimi.Id).Any(a => Definition(a).Type == CardType.Spell && Keyword(a, e)));
-            if (elements.Any(e => Keyword(card, e))) bonus++;
+            if (elements.Any(e => Keyword(card, e))) bonus += By(kimi, 1);
         }
         return bonus;
     }

@@ -35,7 +35,7 @@ public sealed partial class MatchEngine
         var total = 0;
         foreach (var kachiko in _state.Cards.Values)
             if (InPlay(kachiko) && Definition(kachiko).Effect == KachikoAbilities.Effect && (fallenOrNonhuman || unit.OwnerId != kachiko.OwnerId))
-                total--;
+                total += By(kachiko, -1);
         return total;
     }
 

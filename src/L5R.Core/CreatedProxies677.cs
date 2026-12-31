@@ -254,12 +254,12 @@ public sealed partial class MatchEngine
     {
         var host = card.Zone == Zone.Attached && card.AttachedTo is { } hostId && _state.Cards.TryGetValue(hostId, out var wielder) ? wielder : card;
         if (host.Zone != Zone.Battlefield || host.ProvinceIndex is not int battlefield) return 0;
-        var count = 0;
+        var kaxts = new List<CardInstance>();
         foreach (var other in _state.Cards.Values)
             if (other.Zone == Zone.Attached && other.Id != card.Id && Definition(other).Effect == CreatedProxies677Abilities.KaxtEffect && other.AttachedTo is { } otherHostId
                 && _state.Cards.TryGetValue(otherHostId, out var otherHost) && otherHost.OwnerId == host.OwnerId && otherHost.Zone == Zone.Battlefield && otherHost.ProvinceIndex == battlefield)
-                count++;
-        return count > 0 && Keyword(card, "Ninja") ? count : 0;
+                kaxts.Add(other);
+        return kaxts.Count > 0 && Keyword(card, "Ninja") ? ByEach(kaxts) : 0;
     }
 
     // AfterCardDestroyed's call: a Goju Kaxt that is destroyed, alone or with his Personality, is marked on the record of the action in progress (DestroyUnits records only the Personality).

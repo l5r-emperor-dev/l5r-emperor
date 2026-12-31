@@ -247,11 +247,11 @@ public sealed partial class MatchEngine
     private int WlStratACLonelyBattlefieldForce(CardInstance card)
     {
         if (card.Zone != Zone.Battlefield || card.ProvinceIndex is not int battlefield || Definition(card).Type != CardType.Personality) return 0;
-        var lonely = TerrainsAtBattlefield(battlefield).Count(t => Definition(t).Effect == WlStratACAbilities.LonelyBattlefieldEffect);
-        if (lonely == 0) return 0;
+        var lonely = TerrainsAtBattlefield(battlefield).Where(t => Definition(t).Effect == WlStratACAbilities.LonelyBattlefieldEffect).ToArray();
+        if (lonely.Length == 0) return 0;
         var total = 0;
-        if (!Attachments(card.Id).Any(a => Definition(a).Type == CardType.Follower)) total -= 2 * lonely;
-        if (Keyword(card, "Commander")) total += lonely;
+        if (!Attachments(card.Id).Any(a => Definition(a).Type == CardType.Follower)) total += ByEach(lonely, -2);
+        if (Keyword(card, "Commander")) total += ByEach(lonely);
         return total;
     }
 
