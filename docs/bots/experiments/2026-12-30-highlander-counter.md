@@ -49,3 +49,5 @@ Whole games with the rule on, against Conan on block 12112's deals (soundness, n
 ## Verdict
 
 **Off, strength not measured.** Eighteen changes in 133 games is too few for the usual 684-game run (about 14 hours) to show a gain: that run reliably finds only about 7 points. It should be measured together with other rules, in one arena run on block 12113, which is still unused.
+
+**Later.** Measured with three other rules on block 12113: no clear difference (`2026-12-30-highlander-spare-border.md`). On since 2026-12-31 by Mendon's decision.

@@ -1,7 +1,7 @@
 using L5R.AI;
 using L5R.Core;
 
-// Issue #1677 (Highlander stage 5): three interview positions, each asked without the rule (the move Mendon ruled out) and with it. The Action search is off, so the rules alone decide.
+// Issue #1677 (Highlander stage 5): three interview positions, each asked without the rule (the move Mendon ruled out) and with it. The Action search is off, so the rules alone decide, and so is hlSpare, which answers Q20 by itself.
 internal static class DuelCardRulesTests
 {
     public static readonly (string, Action)[] Tests =
@@ -17,7 +17,7 @@ internal static class DuelCardRulesTests
         foreach (var command in replay.Commands.Take(at)) if (!game.Execute(command).Accepted) throw new Exception($"the replay is refused before command {at}: {command.Type}");
         string Move(params string[] rules)
         {
-            var bot = BotContext.Highlander(["-hlAct", "-hlKeep", "-hlRedraw", "-hlLoad", .. rules]); bot.Sampler = sample => game.Sample(1, sample);
+            var bot = BotContext.Highlander(["-hlAct", "-hlKeep", "-hlRedraw", "-hlLoad", "-hlSpare", .. rules]); bot.Sampler = sample => game.Sample(1, sample);
             return HumanReplayCompare.Ask(game.Clone(), 1, bot, roundTrip: false) is { } answer ? HumanReplayCompare.Describe(game, answer) : "(none)";
         }
         var (without, with) = (Move(), Move(rule));
