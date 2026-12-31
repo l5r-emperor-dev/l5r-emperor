@@ -5428,6 +5428,58 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20261231-200244-879.l5r",
+      "sha256": "ffe575f881d280ed2ebb67ca27ef33bd7eafc3d749a218005444e49b789338eb",
+      "commands": 163,
+      "turns": 12,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The False Path",
+          "cards": 88,
+          "fingerprint": "e916c5735202"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "The False Path",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20261231-202709-145.l5r",
+      "sha256": "0f0f456c5938126aeaed4badf49963afd247af1b833f60e8899b8b6844b8e140",
+      "commands": 204,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "The False Path",
+          "cards": 87,
+          "fingerprint": "79b3ce21ca54"
+        },
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        }
+      ],
+      "note": "The Unicorn bot overloaded Shinjo Min-Hee, its only Personality, and bowed her to take the Imperial Favor instead of pressing its advantage: it lost the game on the turn she could have destroyed another Province. Fudo was very dangerous too, and one large Personality made the bot's position very fragile. Destroying 3 Provinces in one turn while losing none turned a game that should have been lost into a win; with 2 Provinces to the bot's 1, there was time to wait until strong enough to attack.",
+      "practice": {
+        "yourDeck": "The False Path",
+        "opponentDeck": "Journey's End Keep",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
