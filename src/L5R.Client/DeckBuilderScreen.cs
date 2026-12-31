@@ -98,9 +98,12 @@ public partial class DeckBuilderScreen : Control
     private static void Place(Control child, float x, float y, float w, float h) { child.Position = new Vector2(x, y); child.Size = new Vector2(w, h); }
     private static OptionButton Option(string[] values, Action changed)
     { var o = new OptionButton { FitToLongestItem = false }; foreach (var v in values) o.AddItem(v); o.ItemSelected += _ => changed(); return o; }
+    private Button _back = null!;
+    /// <summary>One step back (issue #1822): from the Stronghold, Border Keep or Bamboo Harvesters choices to the deck, and from the deck to My decks.</summary>
+    private void GoBack() { if (_setupSlot.Length > 0) SetSetup(""); else Guard(ShowDecks); }
     private void BuildHeader()
     {
-        Put(_header, CatalogueArt.Button("‹ My decks", () => Guard(ShowDecks)), 24, 14, 140, 42);
+        _back = CatalogueArt.Button("‹ My decks", GoBack); Put(_header, _back, 24, 14, 140, 42);
         Put(_header, CatalogueArt.Label("Deck builder", 43, true), 198, 12, 355, 48);
         _name = new LineEdit { PlaceholderText = "Name your deck", MaxLength = 80, Theme = CatalogueArt.Theme() }; Put(_header, _name, 575, 16, 390, 42);
         _name.TextChanged += _ => { if (!_building) { Dirty = true; UpdateStatus(); } };
@@ -240,7 +243,7 @@ public partial class DeckBuilderScreen : Control
     public void SetFamily(string family) { Family = family; Browser.SetFamily(family); SetSetup(""); ApplyFilters(); RefreshMat(true); }
     public void SetSetup(string slot)
     {
-        _setupSlot = slot; HideHover(); Browser.CloseMenus(); Palette.Clear(_left); BuildCollectionControls();
+        _setupSlot = slot; _back.Text = slot.Length > 0 ? "‹ Back" : "‹ My decks"; HideHover(); Browser.CloseMenus(); Palette.Clear(_left); BuildCollectionControls();
         _toolbar.Visible = slot.Length == 0; _deckFooter.Visible = slot.Length == 0; _setupTools.Visible = slot.Length > 0; Collection.Visible = slot.Length == 0; _viewStrip.Visible = slot.Length == 0 && Page == "editor";
         if (slot.Length > 0) BuildSetupChoices(); else { ApplyFilters(); RefreshMat(true); }
         Fit(); UpdateStatus();
@@ -319,7 +322,7 @@ public partial class DeckBuilderScreen : Control
         if (e is InputEventKey { Pressed: true, Echo: false } key)
         {
             if (key.Keycode == Key.F11) return;
-            if (key.Keycode == Key.Escape) { if (_overlay.Visible) CloseOverlay(); else if (Page == "decks") Closed?.Invoke(); else Guard(ShowDecks); }
+            if (key.Keycode == Key.Escape) { if (_overlay.Visible) CloseOverlay(); else if (Page == "decks") Closed?.Invoke(); else GoBack(); }
             else if ((key.CtrlPressed || key.MetaPressed) && key.Keycode == Key.S && Page != "decks") SaveDraft();
             else if ((key.CtrlPressed || key.MetaPressed) && key.Keycode == Key.F && Page != "decks" && _setupSlot.Length == 0) Search.GrabFocus();
             GetViewport().SetInputAsHandled();
