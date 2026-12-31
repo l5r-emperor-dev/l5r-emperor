@@ -182,6 +182,7 @@ internal static class RuleFallback
 
     internal static string Report(Sample[] samples)
     {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture; // the same report on every computer
         var good = samples.Where(s => s.Error is null).ToArray(); var lines = new List<string>();
         if (good.Length == 0) return "  no sample finished: " + string.Join("; ", samples.Select(s => s.Error).Distinct().Take(3));
         string Share(Func<Sample[], double> of) { var v = of(good); if (double.IsNaN(v)) return "none"; var (low, high) = Range(good, of); return $"{v:P0} (95% range {low:P0} to {high:P0})"; }
@@ -215,8 +216,8 @@ internal static class RuleFallback
     internal static string Limit(Looked[] looks)
     {
         if (looks.Length < 20) return "too few";
-        var at = looks.Select(l => l.Needed ?? double.MaxValue).Order().ElementAt((int)Math.Ceiling(.95 * looks.Length) - 1);
-        return at == double.MaxValue ? "more than tried" : $"{at:0.0} s";
+        var at = looks.Select(l => l.Needed ?? double.MaxValue).Order().ElementAt((95 * looks.Length + 99) / 100 - 1); // whole numbers: .95 * 20 may come out just above 19
+        return at == double.MaxValue ? "more than tried" : FormattableString.Invariant($"{at:0.0} s");
     }
 
     // ---- its own tests ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -251,7 +252,7 @@ internal static class RuleFallback
         Says("FIX FIRST", Of(40, 12, 8, 0)); Says("NOT CLEAN", Of(40, 12, 0, 8)); Says("READY", Of(40, 20, 2, 2)); Says("TOO RARE", Of(200, 1, 0, 0)); Says("TOO LITTLE DATA", Of(2, 0, 0, 0)); Says("TOO LITTLE DATA", Of(20, 4, 1, 0));
         Check(Math.Abs(GamesWithout(Of(32, 1, 0, 0), Kind.Shown) - Math.Pow(31 / 32.0, 16)) < 1e-9, "a whole game is sixteen turns");
         Looked L(double s, double? need) => new("Action", s, need != s, need);
-        Check(Limit([.. Enumerable.Range(1, 18).Select(i => L(i, i)), L(18, 44), L(18, null)]) == "44.0 s", "a cut-off search needs what its second look took");
+        var limit = Limit([.. Enumerable.Range(1, 18).Select(i => L(i, i)), L(18, 44), L(18, null)]); Check(limit == "44.0 s", "a cut-off search needs what its second look took: " + limit);
         Check(Limit([.. Enumerable.Range(1, 18).Select(i => L(i, i)), L(18, null), L(18, null)]) == "more than tried", "a search that never finished has no known limit");
     }
 
