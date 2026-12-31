@@ -29,15 +29,7 @@ internal static class Wire
     /// <summary>The next message, or null when the server closed.</summary>
     public static async Task<JsonElement?> Next(WebSocket socket)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var bytes = new MemoryStream(); var buffer = new byte[16384]; ValueWebSocketReceiveResult part;
-        do
-        {
-            part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
-            if (part.MessageType == WebSocketMessageType.Close) return null;
-            bytes.Write(buffer, 0, part.Count);
-        } while (!part.EndOfMessage);
-        var node = Ends.GetOrCreateValue(socket).Decoder.Decode(bytes.ToArray());
+        if (await NextNode(socket) is not { } node) return null;
         JsonElement Of<T>() => JsonSerializer.SerializeToElement(OnlineMapper.Read<T>(node, strict: true), Json);
         return ((WireText)node["type"]!).Text switch
         {
@@ -48,6 +40,20 @@ internal static class Wire
             "error" => Of<ErrorMessage>(),
             var other => throw new InvalidDataException("The server sent an unknown message: " + other)
         };
+    }
+
+    /// <summary>The next message just as it was decoded, for a check that reads very many of them; null when the server closed.</summary>
+    public static async Task<WireNode?> NextNode(WebSocket socket)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var bytes = new MemoryStream(); var buffer = new byte[16384]; ValueWebSocketReceiveResult part;
+        do
+        {
+            part = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
+            if (part.MessageType == WebSocketMessageType.Close) return null;
+            bytes.Write(buffer, 0, part.Count);
+        } while (!part.EndOfMessage);
+        return Ends.GetOrCreateValue(socket).Decoder.Decode(bytes.ToArray());
     }
 
     public static async Task<JsonElement> Read(WebSocket socket, string type, Func<JsonElement, bool>? wanted = null)

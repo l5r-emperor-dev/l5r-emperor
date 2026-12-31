@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 if (args.Contains("--record-online-traffic")) return OnlineTraffic.Record();
 if (args.Contains("--road-test")) return await RoadTest.Run(args);
+if (args.Contains("--card-games")) return await CardGames.Run(args);
 
 var cases = new (string Name, Func<Task> Test)[]
 {

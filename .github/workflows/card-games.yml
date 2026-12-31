@@ -1,0 +1,98 @@
+name: Weekly card games
+
+# Issue #1786: the saved games of replays/cards use the abilities of every playable card. Once a week each is played through the rules engine and
+# through a real server; a card that no longer does what was recorded, a refused move or a different table is a finding (docs/CARD_GAMES.md).
+on:
+  schedule:
+    - cron: '17 5 * * 0'
+  pull_request:
+    # A change to the set itself, or to how it is played, is checked before it is merged. Rules changes are left to the weekly run.
+    paths: ['replays/cards/**', 'tests/L5R.Server.Tests/CardGames.cs', '.github/workflows/card-games.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-games-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  play:
+    name: Card games (${{ matrix.part }} of 4)
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+            !/docs/
+            !/src/L5R.Client/
+            !/content/oracle/
+            !/content/legacy/
+            !/content/web-research/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned rules SDK only
+        run: python tools/bootstrap.py --install --dotnet-only
+      - name: Play every saved game
+        env:
+          PART: ${{ matrix.part }}/4
+        run: |
+          $env:DOTNET_ROOT = "$pwd/.tools/dotnet"
+          $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+          $env:DOTNET_CLI_HOME = "$pwd/.cache/dotnet"
+          dotnet build -c Release tests/L5R.Server.Tests/L5R.Server.Tests.csproj --disable-build-servers -p:UseSharedCompilation=false -m:1 --nologo
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:DOTNET_gcServer = '1'
+          dotnet tests/L5R.Server.Tests/bin/Release/net10.0/L5R.Server.Tests.dll --card-games check --server --part $env:PART --output artifacts/card-games
+      - name: Keep the findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: card-games-${{ matrix.part }}
+          path: artifacts/card-games/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  report:
+    name: Report a difference on main
+    needs: play
+    if: always() && needs.play.result == 'failure' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # Create/update the marker-owned card games issue.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/nightly
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: card-games-*
+          path: artifacts/card-games
+      - name: Open or update the card games issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CARDS_REPOSITORY: ${{ github.repository }}
+          CARDS_COMMIT: ${{ github.sha }}
+          CARDS_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          grep -hE '^- |^    (was|now):' artifacts/card-games/*/summary.md | grep -v 'not yet played' > findings.md || true
+          test -s findings.md || rm -f findings.md
+          python3 tools/nightly/report_failure.py --kind cards --repository "$CARDS_REPOSITORY" --commit "$CARDS_COMMIT" --run-url "$CARDS_RUN_URL" --summary findings.md
