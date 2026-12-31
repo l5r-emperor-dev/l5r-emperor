@@ -35,5 +35,7 @@ limit before adding newer ones. The Rings lesson is still played out against Har
 
 **Changed 2026-12-30 (issue #1740).** Mendon: "turn the new rules on". Hard now also plays the attack, targeting and danger rules (`hlWhy`, `hlCav`, `hlAim`, `hlDangerAim`, `hlUnseen`, `hlDanger`), and is frozen at the commit that applied this. They were ahead in the arena, 417 wins to 396 of 665, short of the clear result fixed beforehand (`docs/bots/experiments/2026-12-29-highlander-danger.md`). Games labelled Hard before and after this build are against different versions, and figures for Highlander measured earlier are for the version before.
 
+**Changed 2026-12-31 (issues #1770, #1773, #1774).** Asked whether to turn on all four new rules for the Hard bot, Mendon: "Yes." Hard now also plays the counter-attack, won-battle, spare-card and Border Keep rules (`hlCounter`, `hlWon`, `hlSpare`, `hlBorder`), and is frozen at the commit that applied this. The arena showed no clear difference: 271 wins to 258 of 439, p = 0.26 (`docs/bots/experiments/2026-12-30-highlander-spare-border.md`). They are on because they play as Mendon described, not for measured strength. Games labelled Hard before and after this build are against different versions.
+
 Highlander is frozen for this level at the rules of `BotContext.HighlanderRules` in the commit that applied this. It thinks about 4 minutes a game in the arena, against about 30 seconds for
 Conan, with a limit of 16 seconds a decision and 22 for a defence.

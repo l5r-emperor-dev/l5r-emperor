@@ -58,4 +58,4 @@ In the 456 games of each arm that count, every error was the 25-minute cutoff (1
 
 Attack agreement, the standing check, was run after the arena rather than before it as `docs/bots/README.md` asks: with the four rules or without, 58 of 96 infantry steps and 35 of 53 Cavalry steps match Mendon's targets (106 games, none newer than the ones the targeting rules were tuned on).
 
-The four rules stay off by default. Whether to turn them on is Mendon's decision.
+**Decision, 2026-12-31.** Asked whether to turn on all four rules for the Hard bot, Mendon: "Yes." They are in `BotContext.HighlanderRules`.
