@@ -25,17 +25,70 @@ public sealed partial class MatchEngine
 
     // Rules revision 29 (R-130, issue #1808): the rules set no maximum number of Terrains at a battlefield; the restriction is the "if there is no Terrain in play" a card prints. The two
     // effects of "Destroy a Terrain (if able). Put this Terrain into play" are independent, so a Terrain that will not be destroyed (Map of the Northern Colonies) stays and the new one
-    // enters play beside it. With more than one there, "a Terrain" is one that can be destroyed, another player's before the player's own.
+    // enters play beside it.
     private const int ProtectedTerrainRevision = 29;
     private void ClearTerrains(CardInstance card, int battlefield, PlayerState player)
     {
         var others = TerrainsAtBattlefield(battlefield).Where(t => t.Id != card.Id)
             .OrderBy(t => IsImmune(t, ImmunityKind.TerrainDestroy, player.Id, card)).ThenBy(t => t.OwnerId == player.Id).ThenBy(t => t.Id, StringComparer.Ordinal).ToArray();
-        foreach (var other in Definition(card).Effect == "ancient-feud" ? others : others.Take(1))
+        var chosen = _terrainToClear is null ? null : others.FirstOrDefault(t => t.Id == _terrainToClear);
+        foreach (var other in Definition(card).Effect == "ancient-feud" ? others : chosen is not null ? [chosen] : others.Take(1))
         {
             AsEffect<bool>(player.Id, card.Id, () => { DiscardTerrain(other); return true; }); // a Terrain played as a Strategy runs no ability command: name the card whose effect this is
             if (other.Zone != Zone.Battlefield) player.TerrainDestroyedThisBattle = true;
         }
+    }
+
+    // Rules revision 30 (Mendon, 2026-12-31, issue #1812): with two or more there that can be destroyed, the player of "Destroy a Terrain" chooses which. It is not a target, so it is chosen as
+    // the action resolves: an "effectChoice" (EffectChoice.cs) that lists each one. A Terrain that will not be destroyed is not listed. Ancient Feud destroys them all and asks nothing.
+    private const int TerrainChoiceRevision = 30;
+    private const string ClearTerrainEffect = "clear-terrain:";
+    private string? _terrainToClear; // set only while the chosen option resolves
+
+    private bool AsksWhichTerrain(CardInstance card, int battlefield, GameCommand command, bool consumedGrant = false, bool playedFromDiscard = false, int? opponentHonorBefore = null,
+        HashSet<string>? bowedBefore = null, List<AdditionalActionGrant>? preExistingGrants = null)
+    {
+        if (_state.RulesRevision < TerrainChoiceRevision || _terrainToClear is not null || Definition(card).Effect == "ancient-feud") return false;
+        var options = TerrainsAtBattlefield(battlefield).Where(t => t.Id != card.Id && !IsImmune(t, ImmunityKind.TerrainDestroy, command.PlayerId, card))
+            .OrderBy(t => t.OwnerId == command.PlayerId).ThenBy(t => t.Id, StringComparer.Ordinal)
+            .Select(t => new EffectOption(ClearTerrainEffect + t.Id, $"Destroy {(t.OwnerId == command.PlayerId ? "your" : "your opponent's")} {Definition(t).Name}", [ClearTerrainEffect + t.Id], t.Id)).ToArray();
+        return options.Length > 1 && BeginListedEffectChoice(command, options, $"{Definition(card).Name}: choose the Terrain to destroy.", consumedGrant, playedFromDiscard, opponentHonorBefore,
+            bowedBefore ?? [], preExistingGrants ?? []);
+    }
+
+    // The Terrain being played waits face up in the resolution area while its player chooses, as a card with an ability of its own does (ResolutionArea.cs).
+    private void HoldPlayedTerrain(CardInstance card)
+    {
+        Player(card.OwnerId).Hand.Remove(card.Id);
+        card.Zone = Zone.Resolving; card.FaceUp = true;
+        _state.ResolutionArea.Add(new(card.Id, card.OwnerId, "Play Terrain"));
+    }
+
+    private bool ClearTerrainBranchEffect(string effect, GameCommand command, CardInstance source, CardInstance? target)
+    {
+        if (!effect.StartsWith(ClearTerrainEffect, StringComparison.Ordinal)) return false;
+        _terrainToClear = effect[ClearTerrainEffect.Length..];
+        try
+        {
+            // An ability's effects run from their start with the choice made; a Terrain played as a Strategy goes on in FinishTerrainPlay (the continuation below).
+            if (command.AbilityId is { } id) RegisteredRunEffects(new(id, AbilityCatalog.All[id], command, Player(command.PlayerId), source, target, false, false, null, [], []));
+            else ClearTerrains(source, _state.CurrentBattleProvince!.Value, Player(command.PlayerId));
+        }
+        finally { _terrainToClear = null; }
+        return true;
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2255", Justification = "Register feature callbacks before any engine or catalogue reader.")]
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void RegisterTerrainChoiceHooks()
+    {
+        EngineHooks.BranchEffects.Register("ClearTerrainBranchEffect", 15500, static (engine, effect, command, source, target) => engine.ClearTerrainBranchEffect(effect, command, source, target));
+        EngineHooks.EffectChoiceContinuations.Register("ClearTerrainContinue", 15500, static (engine, pending, option) =>
+        {
+            if (pending.Command.AbilityId is not null || !option.Id.StartsWith(ClearTerrainEffect, StringComparison.Ordinal)) return false;
+            engine.FinishTerrainPlay(pending.Command, engine.Card(pending.Command.CardId), engine._state.CurrentBattleProvince!.Value);
+            return true;
+        });
     }
 
     // The Terrains in play at the battlefield at this province index.

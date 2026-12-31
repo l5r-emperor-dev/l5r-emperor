@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-130: with several Terrains that can be destroyed, the player of 'Destroy a Terrain (if able)' chooses which, as the action resolves (rules revision 30). The native battle-sequence check follows R-039's announced Reactions and the card tray. The choice tray no longer sits under the battle plates.",
+  "validation": "terrain-statics suite passes; native battle-sequence check passes at 1920x1080 and at 1280x800 with reduced motion, with a new Terrain-choice scene inspected by eye. Full local checks and recorded games run on this branch before merge.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1812",
+  "branch": "claude/1812-terrain-choice",
+  "updated": "2026-12-31T16:18:03.367358+00:00"
+}

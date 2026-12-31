@@ -15,6 +15,7 @@ internal static class TerrainStaticsTests
         ("Ancient Feud destroys the Terrain already at the battlefield when played; Hasty Fortifications and Shiotome Plains may only be played where there is none", PlayingTheTerrains),
         ("Every published Terrain that destroys a Terrain first is offered with one in play, and takes its place; every other Terrain is not (issue #1802)", TerrainsThatClearTheWay),
         ("Every one of them enters play with no Terrain there, and beside a Terrain that will not be destroyed (R-130, issue #1808)", ProtectedTerrainStays),
+        ("With several Terrains that can be destroyed the player chooses which, and the play then finishes as it does without a choice (R-130, issue #1812)", PlayerChoosesTheTerrain),
         ("Hasty Fortifications: +1 strength when it is played and after each Battle action of its controller, stacking, counted only while it is in play -- gone when it is destroyed or discarded with the battle", HastyFortifications),
         ("Shiotome Plains: at its battlefield Cavalry Personalities and Followers have +1F and every other one -1F; nothing at home or at another battlefield; lost when it leaves play", ShiotomePlains),
     ]);
@@ -194,6 +195,71 @@ internal static class TerrainStaticsTests
             var offer = e.QueryActions(1).First(o => o.CardId == card.Id && o.Enabled);
             Accept(e, offer.Command!.TargetId is null && offer.Type != "playStrategy" && def.Name == "The Eternal Rainbows" ? offer.Command with { TargetId = offer.TargetIds![0] } : offer.Command!);
             Check(!e.QueryActions(1).Any(o => o.CardId == ordinary.Id && o.Enabled), "a Terrain that needs none in play is not offered");
+            return (e, card.Id, theirs, own);
+        }
+    }
+
+    private static void PlayerChoosesTheTerrain()
+    {
+        var map = CardCatalog.PlayableFromDecks.First(d => d.Name == "Map of the Northern Colonies").Id;
+        var asked = 0;
+        foreach (var def in CardCatalog.PlayableFromDecks.Where(d => d.Type == CardType.Strategy && (d.Keywords ?? []).Contains("Terrain")
+            && (d.Text.Contains("Destroy a Terrain (if able)", StringComparison.Ordinal) || d.Text.Contains("Destroy all other Terrains", StringComparison.Ordinal))).DistinctBy(d => d.Name))
+        {
+            if (def.Effect == "ancient-feud")
+            {
+                var (all, _, one, two) = Play(def);
+                Check(all.State.PendingChoice is null, "Ancient Feud destroys them all and asks nothing");
+                Check(all.State.Cards[one].Zone == Zone.FateDiscard && all.State.Cards[two].Zone == Zone.FateDiscard, "Ancient Feud destroyed both");
+                continue;
+            }
+            asked++;
+            // The same play with one Terrain there never asks: what follows a choice must leave the game as that does.
+            var (plain, plainCard, _, _) = Play(def, second: false);
+            Check(plain.State.PendingChoice is null, $"{def.Name}: one Terrain, no question");
+            foreach (var takeOwn in new[] { false, true })
+            {
+                var (e, card, theirs, own) = Play(def);
+                Eq(e.State.PendingChoice?.Type, "effectChoice", $"{def.Name} asks which Terrain");
+                Eq(e.State.PendingChoice!.PlayerId, 1, "its player chooses");
+                Check(e.State.Cards[theirs].Zone == Zone.Battlefield && e.State.Cards[own].Zone == Zone.Battlefield, "nothing is destroyed before the choice");
+                Eq(e.State.Cards[card].Zone, Zone.Resolving, "the Terrain being played waits in the resolution area");
+                Check(!e.QueryActions(0).Any(o => o.Type == "chooseEffect"), "the other player is not asked");
+                var options = e.QueryActions(1).Where(o => o.Type == "chooseEffect").ToArray();
+                Eq(string.Join(",", options.Select(o => o.DecisionCandidateIds![0]).Order(StringComparer.Ordinal)), string.Join(",", new[] { theirs, own }.Order(StringComparer.Ordinal)), "one answer for each Terrain");
+                var (taken, kept) = takeOwn ? (own, theirs) : (theirs, own);
+                Accept(e, options.First(o => o.DecisionCandidateIds![0] == taken).Command!);
+                Eq(e.State.Cards[taken].Zone, Zone.FateDiscard, $"{def.Name}: the chosen Terrain is destroyed");
+                Eq(e.State.Cards[kept].Zone, Zone.Battlefield, $"{def.Name}: the other stays");
+                Eq(e.State.Cards[card].Zone, Zone.Battlefield, $"{def.Name} enters play");
+                Check(e.State.PendingChoice is null && e.State.ResolutionArea.Count == 0 && !e.State.Players[1].Hand.Contains(card), "the action is over");
+                Eq(e.State.PriorityPlayerId, plain.State.PriorityPlayerId, $"{def.Name}: the same player acts next as without a choice");
+                Eq(e.State.Events.Count(x => x.Type == "terrainPlayed"), 1, "it entered play once");
+                Eq(e.State.TfStrategiesBRainbows.Count, plain.State.TfStrategiesBRainbows.Count, "The Eternal Rainbows' bonus is set once");
+                Eq(e.State.WlStratAC.NoWayOut.Count, plain.State.WlStratAC.NoWayOut.Count, "No Way Out's watch is set once");
+            }
+            // A Terrain that will not be destroyed is not a choice, so one other is simply destroyed.
+            var (held, _, protectedOne, other) = Play(def, protect: true);
+            Check(held.State.PendingChoice is null && held.State.Cards[protectedOne].Zone == Zone.Battlefield && held.State.Cards[other].Zone == Zone.FateDiscard, $"{def.Name}: no question when only one can be destroyed");
+            var (before, _, _, _) = Play(def, revision: 29);
+            Check(before.State.PendingChoice is null, "a game recorded at revision 29 is not asked");
+            _ = plainCard;
+        }
+        Check(asked >= 10, $"the published Terrains were looked at ({asked})");
+
+        (MatchEngine Engine, string Card, string Theirs, string Own) Play(CardDefinition def, bool second = true, bool protect = false, int? revision = null)
+        {
+            var s = Table(Phase.Battle, 1); s.PriorityPlayerId = 1;
+            if (revision is int old) s.RulesRevision = old;
+            var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+            Add(s, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+            var theirs = Add(s, Shiotome, 0, Zone.Battlefield, province: 0).Id;
+            var own = second ? Add(s, Shiotome, 1, Zone.Battlefield, province: 0).Id : "";
+            if (protect) Add(s, map, 0, Zone.Attached, parent: host.Id);
+            var card = Add(s, def.Id, 1, Zone.Hand);
+            var e = MatchEngine.FromTestState(s);
+            var offer = e.QueryActions(1).First(o => o.CardId == card.Id && o.Enabled);
+            Accept(e, offer.Command!.TargetId is null && def.Name == "The Eternal Rainbows" ? offer.Command with { TargetId = offer.TargetIds![0] } : offer.Command!);
             return (e, card.Id, theirs, own);
         }
     }

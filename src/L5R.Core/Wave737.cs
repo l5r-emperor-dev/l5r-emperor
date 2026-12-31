@@ -181,6 +181,7 @@ public sealed partial class MatchEngine
                 {
                     if (_state.CurrentBattleProvince is not int battlefield || !PlayedFromHand(source)) return false;
                     // "Destroy a Terrain (if able)": the Terrain already at the battlefield is replaced.
+                    if (AsksWhichTerrain(source, battlefield, c.command, c.consumedGrant, c.playedFromDiscard, c.opponentHonorBeforeBattleAction, c.bowedBeforeAction, c.preExistingGrants)) return true; // R-130: the player chooses among several, and the action waits
                     if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(source, battlefield, player);
                     else
                         foreach (var existing in _state.Cards.Values.Where(t => t.Zone == Zone.Battlefield && t.ProvinceIndex == battlefield && Keyword(t, "Terrain") && t.Id != source.Id).OrderBy(t => t.Id, StringComparer.Ordinal).Take(1).ToArray())

@@ -144,6 +144,8 @@ public static partial class TrainingOpponent
         if (command.Choice == "sit-decline") return 20;
         if (command.Choice is { } destroy && destroy.StartsWith("sit-destroy:", StringComparison.Ordinal))
             return x.Card(destroy["sit-destroy:".Length..]) is { AttachedTo: not null } attachment && attachment.OwnerId != x.Self.Id ? 125 : -100;
+        // "Destroy a Terrain" with several there (R-130): the other player's before the bot's own.
+        if (command.Choice is { } clear && clear.StartsWith("clear-terrain:", StringComparison.Ordinal)) return x.Card(clear["clear-terrain:".Length..])?.OwnerId == x.Self.Id ? 90 : 120;
         var gain = WantsOwnGain(x);
         return command.Choice switch
         {
