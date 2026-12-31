@@ -83,6 +83,11 @@ public partial class Main
             });
             await EventFrames(10); await SupportCapture("-4-second-battle-token");
             SupportRequire(FindCard(hero.Id)?.Restrictions?.Any(r => r.Kind == SecondBattle.StatusKind) == true, "The status is public");
+            var battleToken = _tiles.Single(t => t.Card.Id == hero.Id).BattleToken; SupportRequire(battleToken is not null && _tiles.Count(t => t.BattleToken is not null) == 1, "Only the marked unit wears the token"); // issue #1800
+            var tokenPoint = battleToken!.CenterOnViewport(); ReadingTooltip.LastText = null; PushCaptureMouse(new InputEventMouseMotion { Position = tokenPoint, GlobalPosition = tokenPoint });
+            await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+            SupportRequire(ReadingTooltip.LastText?.Contains("involved in the resolution of a battle as an attacker and may not move or be assigned to other battlefields") == true, "Pointing at the token explains it: " + ReadingTooltip.LastText);
+            await EventFrames(4); GetViewport().GetTexture().GetImage().SavePng(Path.ChangeExtension(_capturePath, null) + "-4b-second-battle-hover.png"); // SupportCapture takes the hover away
             version = View.Version;
             Choose(Actions.First(a => a.Enabled && a.Command?.AbilityId == "moto-house-guard-attack")); await EventFrames(3); ChooseTarget(enemy.Id); await EventFrames(3);
             await Commit(); await EventFrames(8);

@@ -1,6 +1,7 @@
 # Card markers are separate icons outside the card
 
 - **Status:** accepted (Mendon, 2026-11-22, issue #1314)
+- **Exception:** the Second-Battle banner is on the card, below its Force ([issue #1800](2026-12-31-second-battle-rule.md)).
 - **Supersedes:** the rail hardware of [token rails](2026-09-09-token-rails.md) and the status track of #1279; the icon art is unchanged.
 
 ## Decision

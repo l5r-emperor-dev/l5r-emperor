@@ -89,6 +89,8 @@ internal static class SecondBattleTests
         var rig = Build(more: s => { Add(s, Retribution, 1, Zone.Hand); Force(Add(s, "training-lion-veteran", 1, Zone.Home), 20); }); var e = rig.E;
         RunUntil(e, () => e.State.Phase == Phase.BattleSelection);
         Check(Marked(e, rig.Hero) && Marked(e, rig.Hero, 1), "both players see it");
+        // Mendon, issue #1800: the banner only says what he cannot do. It is no game token, so nothing that targets, counts, moves or removes tokens finds it.
+        Check(C(e, rig.Hero).Tokens.Count == 0 && e.GetView(0).Players.SelectMany(p => p.Home.Concat(p.Army)).Single(c => c.Id == rig.Hero).Tokens is null or { Length: 0 }, "it is not a token on the card");
         Reject(e, new GameCommand("attack", 0, e.Version, Assignments: new() { [rig.Hero] = 1 }));
         RunUntil(e, () => e.State.PendingChoice?.Type == "attackPhaseEndReaction");
         Check(!Marked(e, rig.Hero), "gone when the Attack Phase has ended");
