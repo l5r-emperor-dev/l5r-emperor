@@ -162,7 +162,9 @@ public sealed record AbilityDefinition(string Timing, string Label, string Targe
     // Primitive P24 (issue #690, EffectPrimitivesAttack.cs) -- appended LAST and always passed by name: where this ability's Attack may reach beyond the current enemy army, and what it is compared against.
     AttackSpec? Attack = null,
     // Primitive P21 (issue #697, ZoneExtensions.cs) -- appended LAST, passed by name: the ability is taken by its own card while that card is face up in its owner's province.
-    bool FromProvince = false);
+    bool FromProvince = false,
+    // "Discard the top card of a Fate deck" (issue #1824): the player names whose Fate deck, in command.TargetPlayerId; one option is offered per player, the acting player's own first.
+    bool ChoosesFateDeck = false);
 
 public static class AbilityCatalog
 {
@@ -651,9 +653,9 @@ public static class AbilityCatalog
         // Target category, Attack strength/kind pattern, or Force/Draw/bow helper verbatim.
         ["akodo-regulars-boost"] = new("Battle", "Discard a card: Give this card a Force bonus equal to the discarded card's Focus Value (until the turn ends)", "hand", Costs: ActionCost.DiscardTarget),
         // Aberrations (issue #192): same Force-from-Focus shape as Akodo Regulars above, but the
-        // discarded card is the forced top card of your own Fate deck (DiscardTopOfFateDeck), not a
-        // chosen card from hand -- Target "none" since no Target selection is made at all.
-        ["aberrations-boost"] = new("Battle", "Discard the top card of your Fate deck: this Follower gains a Force bonus equal to its Focus Value (until the turn ends)", "none"),
+        // discarded card is the top card of a Fate deck (DiscardTopOfFateDeck), not a chosen card from
+        // hand -- Target "none", since no card is targeted; whose deck is the player's choice (R-132).
+        ["aberrations-boost"] = new("Battle", "Discard the top card of a Fate deck: this Follower gains a Force bonus equal to its Focus Value (until the turn ends)", "none", ChoosesFateDeck: true),
         ["cavalry-flankers-attack"] = new("Battle", "If you are the Attacker: Bow this card: Melee 2 Attack", "attack", Costs: ActionCost.BowSource),
         ["dark-naga-scouts-attack"] = new("Battle", "Ranged 3 Attack", "attack"),
         ["horse-archers-attack"] = new("Battle", "Ranged 4 Attack", "attack"),
@@ -1565,7 +1567,7 @@ public static class AbilityCatalog
         // cost medallion on both of its own Coils of Madness printings -- confirmed against
         // oracle-l5r-10555 Strength of the Divine, an already-published 0-cost Coils of Madness
         // Strategy whose own scan renders the exact same way.
-        ["fires-of-turmoil"] = new("Battle", "Discard the top card of your Fate deck. Target a card without attachments. If the discarded card's Focus Value is odd, bow the target (0 is even). Otherwise, straighten it. Move its unit home if the target has a Madness token", "unattached-unit-card"),
+        ["fires-of-turmoil"] = new("Battle", "Discard the top card of a Fate deck. Target a card without attachments. If the discarded card's Focus Value is odd, bow the target (0 is even). Otherwise, straighten it. Move its unit home if the target has a Madness token", "unattached-unit-card", ChoosesFateDeck: true),
         // Gripped by Terror (oracle-l5r-2908): an army-scoped Nonhuman-conditional Force boost, applied
         // once at resolution (a snapshot ApplyModifier loop over Army(), not a live recomputed passive
         // the way Utaku Elite Guard's own printed keyword ability works -- this is a one-shot Strategy
@@ -5535,6 +5537,7 @@ public sealed partial class MatchEngine
         if (slotAbility is not null) ability = slotAbility;
         ability = RulebookAbility(ability!, id, command); // P19 (issue #717, RulebookModifiers.cs): a rulebook action's timing / Absent as the performer's modifiers leave them
         RequireNotBarredFromTargeting(command, ability!);
+        if (ability!.ChoosesFateDeck && command.TargetPlayerId is not (0 or 1) && _state.RulesRevision >= FateDeckChoiceRevision) return "Choose whose Fate deck.";
         if ((command.ClanDiscount || command.ClanAllegiance) && !RecruitOffersClanModes(id)) return "This action does not offer Clan discount or Clan allegiance."; // issue #1230
         if (ability!.Timing == "Reaction" && ability.UsesPerTurn == 1 && ReactionTriggerKey(command.CardId, id) is { } takenKey && _state.ReactionsTakenThisTrigger.Contains(takenKey)) return "This card has already taken this Reaction to this trigger.";
         var __valid1 = ability!.Timing switch
@@ -7886,7 +7889,7 @@ public sealed partial class MatchEngine
             case "veteran-advisor-draw": Draw(player); break;
             case "hired-legion-draw": Draw(player); break;
             case "akodo-regulars-boost": ApplyModifier(source!, source!.Id, id, "Force", FocusValueOf(target!)); break;
-            case "aberrations-boost": if (DiscardTopOfFateDeck(player) is int focus) ApplyModifier(source!, source!.Id, id, "Force", focus); break;
+            case "aberrations-boost": if (DiscardTopOfFateDeck(ChosenFateDeck(command, player)) is int focus) ApplyModifier(source!, source!.Id, id, "Force", focus); break;
             case "heavy-chargers-boost": ApplyModifier(source!, source!.Id, id, "Force", 3); break;
             case "spitting-llama-force": ApplyModifier(target!, source!.Id, id, "Force", -3); break;
             case "training-adjacent-boost": ApplyModifier(target!, source!.Id, id, "Force", 2); break;
@@ -8199,7 +8202,7 @@ public sealed partial class MatchEngine
                 }
             case "fires-of-turmoil":
                 {
-                    var discardedFocus = DiscardTopOfFateDeck(player);
+                    var discardedFocus = DiscardTopOfFateDeck(ChosenFateDeck(command, player));
                     if (discardedFocus is int f && f % 2 != 0) { if (!StalwartNegatesBow(target!, player.Id)) target!.Bowed = true; }
                     else Straighten(target!);
                     if (HasToken(target!, "Madness")) MoveHome(Card(UnitHostId(target!)), false);
@@ -11288,10 +11291,13 @@ public sealed partial class MatchEngine
     // hand), this removes it straight to the discard pile (a public zone, so no hidden-identity
     // concern the way Draw()'s own Emit has) and returns its Focus Value for the caller to apply as
     // whatever bonus the card's own text describes. Empty deck: no card, no bonus, same "nothing
-    // happens" shape as Draw()'s own empty-deck branch. Interpreted as the controller's OWN Fate
-    // deck -- no explicit target/enemy qualifier is printed, matching how an unqualified "a card"
-    // effect defaults to the actor's own resources elsewhere in this ruleset (Border Keep's own
-    // provinces, discarding from hand).
+    // happens" shape as Draw()'s own empty-deck branch. "A Fate deck" is either player's, the acting
+    // player's choice (R-132, issue #1824): ChosenFateDeck.
+    private const int FateDeckChoiceRevision = 32;
+
+    /// <summary>The player whose Fate deck a <see cref="AbilityDefinition.ChoosesFateDeck"/> action names; a game recorded before the choice existed names none and means the acting player's own.</summary>
+    private PlayerState ChosenFateDeck(GameCommand command, PlayerState player) => command.TargetPlayerId is int owner ? Player(owner) : player;
+
     private int? DiscardTopOfFateDeck(PlayerState player)
     {
         if (player.FateDeck.Count == 0) { Emit("deckEmpty", $"{player.Name}'s Fate deck is empty; no card discarded.", player.Id); return null; }
@@ -11794,7 +11800,7 @@ public sealed partial class MatchEngine
                                         : id == "hawado-move-battlefield" ? _state.UnresolvedBattlefields.Select(p => (int?)p).ToArray()
                                         : ability.Move is { ChoosesBattlefield: true } chosenMove && MoveDestinations(chosenMove, playerId) is { Length: > 0 } listed ? listed.Select(p => (int?)p).ToArray()
                                         : ability.Target == "attack" && ability.AttackTargetsProvince && _state.CurrentBattleProvince is int battleProvince ? [null, battleProvince] : [null];
-                                    foreach (var provinceOwner in ability.Target is "any-province" or "player" ? new int?[] { 0, 1 } : new int?[] { null })
+                                    foreach (var provinceOwner in ability.ChoosesFateDeck ? new int?[] { playerId, 1 - playerId } : ability.Target is "any-province" or "player" ? new int?[] { 0, 1 } : new int?[] { null })
                                     {
                                         var legal = new List<GameCommand>(); string? error = null;
                                         var quotes = new List<(GameCommand Command, GoldQuote? Quote)>();
@@ -11820,7 +11826,7 @@ public sealed partial class MatchEngine
                                         var label = AbilityOptionLabel(id, ability, performer, source, costOption) + (createChoice is null ? "" : $" · {createChoice.Name}") + (deckPosition is null ? "" : $" · {deckPosition.ToLowerInvariant()} of your Fate deck")
                                             + (shownChoice is null ? "" : $" · {(costOption is { Verb: CostVerbs.Discard } ? "discards" : null) ?? MechCCostCardVerb(id) ?? Wave827CostCardVerb(id) ?? P5CostCardVerb(id) ?? SearchPlayCostCardVerb(id) ?? WlCostCardVerb(id) /* issue #674 */ ?? "shows"} {Definition(Card(shownChoice)).Name} ({shownChoice})")
                                             + (compareChoice is null ? "" : AttackCompareOptions(id) is { } compareLabels ? $" · compare against {compareLabels.First(o => o.Key == compareChoice).Label}" : $" · {(MechEChoiceOptions(id) ?? P2ChoiceOptions(id) ?? P5ChoiceOptions(id, playerId) ?? Wave9601ChoiceOptions(id, playerId))!.First(o => o.Key == compareChoice).Label}")
-                                            + (provinceOwner is int owner ? ability.Target == "player" ? (owner == playerId ? " · you" : " · your opponent") : (owner == playerId ? " · your Province" : " · an enemy Province") : "")
+                                            + (provinceOwner is int owner ? ability.Target == "player" || ability.ChoosesFateDeck ? (owner == playerId ? " · you" : " · your opponent") : (owner == playerId ? " · your Province" : " · an enemy Province") : "")
                                             + (clanMode.Label is null ? "" : $" · {clanMode.Label}");
                                         if (legal.Count == 0 && (clanMode.Discount || clanMode.Allegiance)) continue; // issue #1232: a Clan way to pay no target allows (another Clan's Personality) is not listed; the full-cost option says why the play is off
                                         yield return new("useAbility", label, legal.Count > 0, legal.Count > 0 ? null : error ?? (candidates.Length == 0 ? EmperorRemainingENoCandidateReason(ability.Target) : null) ?? "No legal target or performer.",

@@ -79,14 +79,17 @@ public partial class Main
 
     private void RenderPlayerPicker(ActionOption action)
     {
-        _inspector.AddChild(Palette.Text("CHOOSE A PLAYER", 11, Palette.Gold));
+        var fateDeck = action.Command?.AbilityId is { } id && AbilityCatalog.All.TryGetValue(id, out var ability) && ability.ChoosesFateDeck; // issue #1824: "a Fate deck" is chosen by its player
+        _inspector.AddChild(Palette.Text(fateDeck ? "CHOOSE A FATE DECK" : "CHOOSE A PLAYER", 11, Palette.Gold));
         _inspector.AddChild(Palette.Wrapped("Click a highlighted stronghold or clan plaque on the table, or choose below. Nothing happens until you confirm.", 13, Palette.PaperDim));
         foreach (var sibling in PlayerSiblings(action).OrderBy(s => s.Command!.TargetPlayerId == View.ViewerId ? 0 : 1))
         {
             var player = sibling.Command!.TargetPlayerId!.Value; var selected = action.Command!.TargetPlayerId == player; var pick = sibling;
-            var row = SidebarSkin.Button((selected ? "✓ " : "") + (player == View.ViewerId ? "You" : "Your opponent") + " · " + View.Players.Single(p => p.Id == player).Clan, () => Choose(pick, keepTarget: true));
+            var row = SidebarSkin.Button((selected ? "✓ " : "") + (fateDeck ? player == View.ViewerId ? "Your Fate deck" : "Your opponent's Fate deck" : player == View.ViewerId ? "You" : "Your opponent") + " · " + View.Players.Single(p => p.Id == player).Clan, () => Choose(pick, keepTarget: true));
             row.SetMeta("player_row", player); row.Disabled = !DecisionCanSubmit; _inspector.AddChild(row);
         }
-        if (!PlayerPicked) _inspector.AddChild(Palette.Wrapped("Choose a player to continue.", 13, Palette.Error));
+        if (PlayerPicked) return;
+        var ask = Palette.Wrapped(fateDeck ? "Choose a Fate deck to continue." : "Choose a player to continue.", 13, Palette.Error); _inspector.AddChild(ask);
+        ScrollInspectorTo(ask); // the rows sit below the card's picture and text, as a target list does
     }
 }
