@@ -1074,3 +1074,10 @@ The Emperor rules give no number: the restriction is the "if there is no Terrain
 - **Cards/primitives:** the eleven Terrains of R-129; Map of the Northern Colonies; `ClearTerrains`. Rules revision 29; a game recorded before keeps its result. With two or more there that can be destroyed, the player chooses which as the action resolves; one that cannot be destroyed is not offered (rules revision 30). Tests: `terrain-statics`.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("more than one terrain can be in play and the restrictions are set based on the card not in the rulebook"; "We will follow the emperor rules."; "Make it a player choice."). Issues #1808, #1812.
+
+### R-131 — Shinjo Tselu: one discard for one action, after it resolves, if he is still in play
+"After another player's action resolves which targeted Tselu: That player discards a card." An action that targets him costs its player one card, whatever they hold, and it is discarded when the action has ended, not as it is announced. The trigger is the end of the action, and a triggered trait needs its card in play when the trigger occurs (Comprehensive Rules, Triggered traits), so an action that destroys him costs nothing, and neither does one after which he is under its own player's control. An action whose effects were negated has still ended. Being the target at any time during the action is enough: one redirected onto him counts.
+
+- **Cards/primitives:** Shinjo Tselu (oracle-l5r-10328); `OpenForcedDiscardForTargetedTrait`, `P1ActionEnded`. Rules revision 31; a game recorded before keeps its result. Daigotsu Bofana ("After the first time each phase another player's action targets Bofana") still asks as the action is announced. Test: `wave-689/Tselu`.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session (one action made him discard his whole hand); the printed text and the Comprehensive Rules for the timing. Issue #1815.

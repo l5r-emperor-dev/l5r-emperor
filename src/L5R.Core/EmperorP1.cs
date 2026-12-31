@@ -140,6 +140,9 @@ public sealed class P1OwedDiscard
     public int PlayerId { get; set; }
     public string ActionKey { get; set; } = "";
     public string Reason { get; set; } = "";
+    /// <summary>Shinjo Tselu, whose trait is triggered as the action ends and so needs him in play then; null for Osote, whose trait is triggered by the targeting.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceId { get; set; }
 }
 
 /// <summary>What group P1 keeps between commands (issue #503).</summary>
@@ -426,10 +429,27 @@ public sealed partial class MatchEngine
         foreach (var owed in P1.OwedDiscards.Where(o => o.ActionKey.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
         {
             P1.OwedDiscards.Remove(owed);
+            if (owed.SourceId is { } tselu && !TseluDiscardApplies(tselu, owed.PlayerId)) continue;
             _state.PendingForcedDiscards.Add(new(owed.PlayerId, owed.Reason));
             P1.QueuedDiscards++;
         }
         P1.BakishiShields.RemoveAll(s => s[(s.IndexOf('|') + 1)..].StartsWith(prefix, StringComparison.Ordinal));
+    }
+
+    private bool TseluDiscardApplies(string tseluId, int playerId) =>
+        _state.Cards.TryGetValue(tseluId, out var tselu) && InPlay(tselu) && tselu.OwnerId != playerId && !P2HandDiscardBlocked(playerId, tselu.OwnerId, false, Definition(tselu).Name);
+
+    // An action that ends without FinishActionEffectTracking (a Reaction window opened over its end, or a look, a search or a duel finished it) still owes Tselu's discard: queued here, and asked when that
+    // window closes or, from NextAction, at once.
+    private void QueueTseluDiscards()
+    {
+        foreach (var owed in P1.OwedDiscards.Where(o => o.SourceId is not null).ToArray())
+        {
+            P1.OwedDiscards.Remove(owed);
+            if (!TseluDiscardApplies(owed.SourceId!, owed.PlayerId)) continue;
+            _state.PendingForcedDiscards.Add(new(owed.PlayerId, owed.Reason));
+            P1.QueuedDiscards++;
+        }
     }
 
     // ---- after-action Reactions (AfterActionResolvedApplies' hook) ----
@@ -515,6 +535,7 @@ public sealed partial class MatchEngine
     {
         if (_state.PendingChoice is not null) return;
         if (OpenP1QueuedTraits(priorityPlayerId, EmperorP1Specs.NextActionOrigin, actingPlayerId)) return;
+        if (_state.PendingNegatableAbility is null && _state.PendingAttack is null && _state.PendingDuel is null) QueueTseluDiscards();
         if (P1.QueuedDiscards > 0)
         {
             P1.QueuedDiscards = 0;
