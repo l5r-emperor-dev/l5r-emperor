@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Shinjo Tselu's trait takes one card for one action, after the action resolves and only if he is still in play (R-131, rules revision 31). Answering the discard announced the same action again and cleared the record that he had asked, so it took the whole hand.",
+  "validation": "The game it was found in reproduces it (7 discards for one Sundering Strike). wave-689 19/19 (new battle, destroyed and old-revision cases), daigotsu-bofana and emperor-p1 pass. Full tools/check.sh --skip-client and the 205 recorded games are running at publication; results are recorded on the PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1815",
+  "branch": "claude/1815-tselu-discard",
+  "updated": "2026-12-31T16:36:46.583486+00:00"
+}
