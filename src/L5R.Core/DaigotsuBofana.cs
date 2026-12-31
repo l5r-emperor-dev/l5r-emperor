@@ -20,19 +20,33 @@ public sealed partial class MatchEngine
     // announced). An action redirected onto a Bofana that was not yet judged is judged when its reaction window closes (resume "action" for a
     // deferred action, "attack" for an Attack), before it resolves -- the window holds no second decision -- and the action then carries on; one
     // redirected away had already been judged at announcement and is not judged again, however many redirects there are.
-    private bool OpenForcedDiscardForTargetedTrait(GameCommand command, string? resume = null)
+    //
+    // The answer to a discard opened at the announcement announces the same action again (ResolveForcedDiscard): it is still that one action, so
+    // the list is kept (continuing). Cleared there, a trait without a limit of its own asked again after every answer until the hand was empty.
+    //
+    // Shinjo Tselu ("After another player's action resolves which targeted Tselu: That player discards a card"): being targeted only notes him; the
+    // one discard falls due when the action ends (P1ActionEnded, EmperorP1.cs), if he is still in play then under another player's control (R-131).
+    private const int TseluAfterActionRevision = 31;
+    private const string TseluDefinition = "oracle-l5r-10328";
+
+    private bool OpenForcedDiscardForTargetedTrait(GameCommand command, string? resume = null, bool continuing = false)
     {
         if (!AbilityCatalog.All.TryGetValue(command.AbilityId ?? "", out var ability) || !IsAction(ability)) return false;
-        if (resume is null) _state.AnnounceTraitEvaluated.Clear();
+        if (resume is null && !(continuing && _state.RulesRevision >= TseluAfterActionRevision)) _state.AnnounceTraitEvaluated.Clear();
         var targeted = ActionTargetIds(command).ToArray();
         if (targeted.Length == 0) return false;
-        foreach (var bofana in _state.Cards.Values.Where(c => targeted.Contains(c.Id) && c.OwnerId != command.PlayerId && InPlay(c) && (Definition(c).Effect == BofanaTargetedDiscardEffect || c.DefinitionId == "oracle-l5r-10328"))
+        foreach (var bofana in _state.Cards.Values.Where(c => targeted.Contains(c.Id) && c.OwnerId != command.PlayerId && InPlay(c) && (Definition(c).Effect == BofanaTargetedDiscardEffect || c.DefinitionId == TseluDefinition))
                      .OrderBy(c => c.Id, StringComparer.Ordinal).ToArray())
         {
             if (_state.AnnounceTraitEvaluated.Contains(bofana.Id)) continue;
             _state.AnnounceTraitEvaluated.Add(bofana.Id);
-            if (bofana.DefinitionId == "oracle-l5r-10328")
+            if (bofana.DefinitionId == TseluDefinition)
             {
+                if (_state.RulesRevision >= TseluAfterActionRevision)
+                {
+                    P1.OwedDiscards.Add(new P1OwedDiscard { PlayerId = command.PlayerId, ActionKey = ActionKey(command), Reason = Definition(bofana).Name, SourceId = bofana.Id });
+                    continue;
+                }
                 if (P2HandDiscardBlocked(command.PlayerId, bofana.OwnerId, false, "Shinjo Tselu")) continue;
             }
             else

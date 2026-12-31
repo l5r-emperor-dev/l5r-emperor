@@ -7525,9 +7525,9 @@ public sealed partial class MatchEngine
     }
     // Everything after validation. Split out (issue #333) because a trait fired by the announcement itself -- Daigotsu
     // Bofana's forced discard -- may stop here for a player decision and then carry on with this same command.
-    private void AnnounceAbility(GameCommand command)
+    private void AnnounceAbility(GameCommand command, bool continuing = false)
     {
-        if (OpenForcedDiscardForTargetedTrait(command)) return;
+        if (OpenForcedDiscardForTargetedTrait(command, continuing: continuing)) return;
         ContinueUseAbility(command);
     }
     private void ContinueUseAbility(GameCommand command)
@@ -10841,15 +10841,15 @@ public sealed partial class MatchEngine
         // early and never reach FinishActionEffectTracking (Akodo Uehara's Honor gain was lost behind the bow-Reaction window).
         ApplyMokshaPatamTokens();
         Wave738JadeStraighten(source?.Id); // issue #1616: the Jade Championship's trait, before the windows below (which return early)
-        if (OpenBowReactionWindow(player.Id, bowedBeforeAction, closesTo)) return;
+        if (OpenBowReactionWindow(player.Id, bowedBeforeAction, closesTo)) { QueueTseluDiscards(); return; }
         // Stormless Fury (issue #276 follow-up): a chance to react to a Battle action having just
         // resolved with an identifiable performer (only a Battle-timed ability qualifies).
-        if (OpenBattleActionReactionWindow(command, ability, source, closesTo)) return;
+        if (OpenBattleActionReactionWindow(command, ability, source, closesTo)) { QueueTseluDiscards(); return; }
         // Legion of the Bat (issue #279): same "after this action" timing as OpenBowReactionWindow above.
-        if (OpenMoveReactionWindow(closesTo)) return;
+        if (OpenMoveReactionWindow(closesTo)) { QueueTseluDiscards(); return; }
         // Nikutai (issue #279): same "after this action" timing, reusing the SAME bowedBeforeAction
         // snapshot OpenBowReactionWindow already computed rather than a second diff pass.
-        if (OpenNikutaiReactionWindow(bowedBeforeAction, closesTo)) return;
+        if (OpenNikutaiReactionWindow(bowedBeforeAction, closesTo)) { QueueTseluDiscards(); return; }
         // Overconfident (issue #223): a chance to react to anything this ability's own resolution
         // just destroyed or recruited (MarkDead/Purchase/RecruitReserve already queued it) -- but
         // only when this action is actually about to hand priority back the ordinary way. A Reaction

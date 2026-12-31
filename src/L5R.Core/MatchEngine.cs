@@ -2793,7 +2793,7 @@ public sealed partial class MatchEngine
             var resume = _state.ForcedDiscardResume; _state.ForcedDiscardContinuation = null; _state.ForcedDiscardResume = null;
             if (resume == "action") ResolveDeferredActionAfterItsWindows(announced);
             else if (resume == "attack") ResolveAttack();
-            else { ContinueSuspendedReaction(announced); AnnounceAbility(announced); }
+            else { ContinueSuspendedReaction(announced); AnnounceAbility(announced, continuing: true); }
             return;
         }
         ResumeAfterDeferredWindow(pending.ActingPlayerId!.Value);

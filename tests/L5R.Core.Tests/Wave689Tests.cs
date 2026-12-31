@@ -28,7 +28,7 @@ internal static class Wave689Tests
         ("P11: Sudden Blockade refuses first-turn use and locks only the named province until next turn", Blockade),
         ("P2: Hamuro draws three and leaves play; Okazaki grants temporary Conqueror", LimitedEffects),
         ("P2: Rokkaku's private top-four look permits an optional bottom card and reorder", Rokkaku),
-        ("P2: Shinjo Tselu's discard interrupts targeting before the announced action resolves", Tselu),
+        ("Shinjo Tselu: one discard, after the action that targeted him resolves, and none if he is gone by then (R-131)", Tselu),
         ("P2: Nishoji's duel stat uses printed Force despite live Force modifiers", Nishoji),
         ("P7: Earth's Protection pays province cost and grants Force and one linked bow-or-move negation", EarthEffect),
     ]);
@@ -292,12 +292,46 @@ internal static class Wave689Tests
         var state = Batch336Support.Table(Phase.Action, 0);
         var jin = Batch336Support.Add(state, "oracle-l5r-10868", 0, Zone.Home);
         var tselu = Batch336Support.Add(state, "oracle-l5r-10328", 1, Zone.Home);
-        var discard = Batch336Support.Add(state, "training-item", 0, Zone.Hand);
+        var hand = Enumerable.Range(0, 4).Select(_ => Batch336Support.Add(state, "training-item", 0, Zone.Hand)).ToArray();
         var e = MatchEngine.FromTestState(state);
         Accept(e, Batch336Support.Offer(e, 0, Wave9701Abilities.JinE, jin.Id, tselu.Id));
-        Check(e.State.PendingChoice?.Type == "forcedDiscard" && !JsonSerializer.Serialize(e.State.Cards[tselu.Id]).Contains("Poison"), "Discard interrupts before Poison effect");
-        Accept(e, new("forcedDiscard", 0, e.Version, TargetId: discard.Id));
-        Check(e.State.Cards[discard.Id].Zone == Zone.FateDiscard && JsonSerializer.Serialize(e.State.Cards[tselu.Id]).Contains("Poison"), "Action resumes after discard");
+        Check(e.State.PendingChoice is { Type: "forcedDiscard", PlayerId: 0 } && JsonSerializer.Serialize(e.State.Cards[tselu.Id]).Contains("Poison"), "the action resolves, then its player discards");
+        Accept(e, new("forcedDiscard", 0, e.Version, TargetId: hand[0].Id));
+        Check(e.State.PendingChoice is null && e.State.Players[0].Hand.Count == 3 && e.State.PriorityPlayerId == 1, "one card for one action, and play goes on");
+
+        // The game it was found in: a Strategy played at him in battle, one discard whatever the hand holds.
+        MatchEngine Struck(Action<MatchState, CardInstance>? change = null)
+        {
+            var s = Batch336Support.Table(Phase.Battle, 1); s.PriorityPlayerId = 0;
+            Batch336Support.Add(s, "oracle-l5r-10868", 0, Zone.Battlefield, province: 0);
+            var target = Batch336Support.Add(s, "oracle-l5r-10328", 1, Zone.Battlefield, province: 0);
+            var strike = Batch336Support.Add(s, "oracle-l5r-7650", 0, Zone.Hand);
+            for (var i = 0; i < 4; i++) Batch336Support.Add(s, "training-item", 0, Zone.Hand);
+            change?.Invoke(s, target);
+            var game = MatchEngine.FromTestState(s);
+            Accept(game, new("useAbility", 0, game.Version, strike.Id, AbilityId: "sundering-strike", Selections: [new("target", [target.Id])]));
+            for (var i = 0; i < 10 && game.State.PendingChoice is { Type: not "forcedDiscard" } open; i++) Accept(game, new("pass", open.PlayerId, game.Version));
+            return game;
+        }
+        var battle = Struck();
+        Check(battle.State.PendingChoice is { Type: "forcedDiscard", PlayerId: 0 } && battle.State.Cards[battle.State.Cards.Values.Single(c => c.DefinitionId == "oracle-l5r-10328").Id].Zone == Zone.Home, "he moves home first");
+        Accept(battle, new("forcedDiscard", 0, battle.Version, TargetId: battle.State.Players[0].Hand[0]));
+        Check(battle.State.PendingChoice is null && battle.State.Players[0].Hand.Count == 3 && battle.State.PriorityPlayerId == 1, "one card, then the other player's turn to act");
+
+        // A game recorded before keeps the discards it was played with.
+        var before = Struck((s, _) => s.RulesRevision = 30);
+        Accept(before, new("forcedDiscard", 0, before.Version, TargetId: before.State.Players[0].Hand.First(id => before.State.Cards[id].DefinitionId == "training-item")));
+        Check(before.State.PendingChoice?.Type == "forcedDiscard", "revision 30 asks again");
+
+        // The trait is triggered as the action ends: a Tselu no longer in play then has none.
+        var gone = Batch336Support.Table(Phase.Action, 0);
+        var performer = Batch336Support.Add(gone, "oracle-l5r-10868", 0, Zone.Home);
+        var dies = Batch336Support.Add(gone, "oracle-l5r-10328", 1, Zone.Home);
+        for (var i = 0; i < 2; i++) Batch336Support.Add(gone, "training-item", 0, Zone.Hand);
+        dies.Modifiers.Add(new("test-source", "test", "Chi", 1 - CardCatalog.Cards[dies.DefinitionId].Chi));
+        var last = MatchEngine.FromTestState(gone);
+        Accept(last, Batch336Support.Offer(last, 0, Wave9701Abilities.JinE, performer.Id, dies.Id));
+        Check(last.State.Cards[dies.Id].Zone == Zone.Dead && last.State.PendingChoice is null && last.State.Players[0].Hand.Count == 2, "destroyed by the action: no discard");
     }
 
     private static void Nishoji()
