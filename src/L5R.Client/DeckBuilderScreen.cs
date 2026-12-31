@@ -265,8 +265,7 @@ public partial class DeckBuilderScreen : Control
             var mark = new TextureRect { Texture = DeckSkin.Icon(info is null ? "radio" : "selected"), MouseFilter = MouseFilterEnum.Ignore }; Put(b, mark, 555, 32, 20, 20); y += 96;
         }
         Put(_left, Palette.Wrapped("Choose one of each.\nKept outside both decks.\n\nBorder Keep starts in play.\nBamboo Harvesters starts bowed for the second player only.", 18, CatalogueArt.Ivory), 16, y + 20, 555, 225);
-        Palette.Clear(_setupTools); _setupTools.Visible = true; _toolbar.Visible = false; Put(_setupTools, CatalogueArt.Label("Choose your " + _setupSlot, 32, true), 14, 6, _toolbar.Size.X - 190, 48);
-        Put(_setupTools, CatalogueArt.Button("Back to deck", () => SetSetup("")), _toolbar.Size.X - 170, 8, 150, 38);
+        Palette.Clear(_setupTools); _setupTools.Visible = true; _toolbar.Visible = false; Put(_setupTools, CatalogueArt.Label("Choose your " + _setupSlot, 32, true), 14, 6, 620, 48);
         var infos = Data.Cards.Where(c => new DeckCardInfo(c.Id, c.Name, c.Types, c.DeckTypes, c.Keywords, c.Playable).SetupSlot == _setupSlot);
         if (_setupSlot == "Stronghold") infos = infos.Where(c => c.Clans.Contains(_setupClan) || (_setupClan == "Unaligned" && c.Clans.Length == 0));
         var cards = infos.OrderByDescending(c => c.Playable).ThenBy(c => c.Name).ToArray(); _count.Text = "Setup · kept outside deck totals"; Mat.Setup = true; Mat.Rows = false; Mat.Reset(cards, true); _empty.Visible = cards.Length == 0; _empty.Text = "No setup choices for this Clan.";
