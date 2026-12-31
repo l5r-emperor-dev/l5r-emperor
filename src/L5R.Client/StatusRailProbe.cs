@@ -28,7 +28,7 @@ public partial class StatusRailProbe : Control
         new("honorLoss", "Until the game ends, after each time it bows or an ability on it resolves, its controller loses 1 Honor", "For the rest of the game", "Scars of War"), // issue #1341
         new("targetWatch", "After the next time an action targets this Personality, its controller may negate the action's effects on it, or bow the unit of a Personality who performed the action once it resolves", "Until the next action that targets it this turn resolves", "Grappling the Snake"), // issue #1483
         new("twinForks", "His next bowing, movement or destruction from other players' cards' effects is negated", "Until it is used or the turn ends", "Twin Forks City", Protective: true), // issue #1597
-        new(SecondBattle.StatusKind, "Fought this Attack Phase: cannot move or be assigned to another battle", "Until this Attack Phase ends"), // issue #1796
+        new(SecondBattle.StatusKind, "This Personality was involved in the resolution of a battle as an attacker and may not move or be assigned to other battlefields during the remainder of the phase.", "Until this Attack Phase ends"), // issue #1796
     ];
     private static readonly CardToken[] SomeTokens = [new("t1", "Fire", "fixture", "force", 1), new("t2", "Poison", "fixture", "force", -1)];
     private static readonly GrantedKeyword[] Permanent = [new("Cavalry", "fixture", "Permanent")];
@@ -101,14 +101,27 @@ public partial class StatusRailProbe : Control
     private static Vector2[] IconCorners(Control c) => new[] { Vector2.Zero, new Vector2(c.Size.X, 0), c.Size, new Vector2(0, c.Size.Y) }.Select(p => c.GetGlobalTransform() * p).ToArray();
     private static float OverlapArea(Vector2[] a, Vector2[] b) => Geometry2D.IntersectPolygons(a, b).Sum(p => Math.Abs(Enumerable.Range(0, p.Length).Sum(i => p[i].Cross(p[(i + 1) % p.Length]))) / 2);
 
+    // Issue #1800: the Second-Battle token is on its own card, in the artwork's upper left below the Force, turned with the card, and says why.
+    private static void CheckBattleToken(CardTile tile, bool expected, string where)
+    {
+        if ((tile.BattleToken is not null) != expected) throw new Exception($"{where}: Second-Battle token {(expected ? "missing" : "without its status")}");
+        if (tile.BattleToken is not { } token) return;
+        var face = tile.FaceCornersOnViewport(); var center = token.CenterOnViewport(); // face: top left, top right, bottom right, bottom left of the printed card
+        if (!token.CornersOnViewport().All(p => Geometry2D.IsPointInPolygon(p, face))) throw new Exception($"{where}: the token leaves the card");
+        var across = (center - face[0]).Dot((face[1] - face[0]).Normalized()) / face[0].DistanceTo(face[1]); var down = (center - face[0]).Dot((face[3] - face[0]).Normalized()) / face[0].DistanceTo(face[3]);
+        if (across is < .08f or > .15f || down is < .15f or > .23f) throw new Exception($"{where}: the token is at {across:0.00}, {down:0.00} of the card, not below the Force");
+        if (!token.GetMeta("flat_tooltip").AsString().Contains("involved in the resolution of a battle as an attacker")) throw new Exception($"{where}: the token does not explain itself");
+    }
+
     private void Validate()
     {
         var combo = Combos[_combo];
         foreach (var tile in _tiles)
         {
             var card = tile.Card; var where = $"{combo.Name} / {card.Id}";
-            var tokens = CardTokenRail.HasTokens(card); var statuses = RestrictionRail.HasEffects(card); var seal = CardChanges.HasSeal(card);
-            if (combo.Statuses.Length > 0 && !statuses) throw new Exception($"{where}: an in-play status was not presented");
+            var tokens = CardTokenRail.HasTokens(card); var statuses = RestrictionRail.Groups(card).Length > 0; var seal = CardChanges.HasSeal(card);
+            if (combo.Statuses.Length > 0 && !RestrictionRail.HasEffects(card)) throw new Exception($"{where}: an in-play status was not presented");
+            CheckBattleToken(tile, combo.Statuses.Any(s => s.Kind == SecondBattle.StatusKind), where);
             if (!(tokens || statuses || seal)) { if (tile.TokenRail is not null) throw new Exception($"{where}: rail with nothing to show"); continue; }
             var rail = tile.TokenRail ?? throw new Exception($"{where}: status/seal not presented");
             // #1314: one icon per status kind and token group, the seal first; five to a column, more columns outward.

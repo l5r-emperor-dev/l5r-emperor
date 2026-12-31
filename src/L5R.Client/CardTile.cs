@@ -150,6 +150,7 @@ public partial class CardTile : Button
             TokenRail = new CardTokenRail { CardAnchor = this, Offset = TokenRailOffset, Companions = TokenRailCompanions };
             AddChild(TokenRail);
         }
+        if (ShowTokenRail && SecondBattleToken.StatusOf(Card) is not null) { BattleToken = new SecondBattleToken { CardAnchor = this }; AddChild(BattleToken); } // issue #1800
         _bowDestination = Card.Bowed ? Mathf.Pi / 2 : 0;
         _bowAngle = (PreviousBowed ?? Card.Bowed) ? Mathf.Pi / 2 : 0;
         if (ReducedMotion) _bowAngle = _bowDestination;
@@ -161,7 +162,7 @@ public partial class CardTile : Button
         AdvanceStatFeedback(delta);
         // The rail cap must stay under the pointer. Enlarging its parent moves this
         // small target into/out of the card face and repeatedly restarts the tooltip.
-        var inspecting = (Hovered || HasFocus() && !DecisionSelected) && TokenRail?.IconHovered != true && RestrictionSeal?.IsHovered() != true && CopySeal?.IsHovered() != true;
+        var inspecting = (Hovered || HasFocus() && !DecisionSelected) && TokenRail?.IconHovered != true && RestrictionSeal?.IsHovered() != true && CopySeal?.IsHovered() != true && BattleToken?.IsHovered() != true;
         var targetLift = inspecting ? Card.Zone is Zone.Hand or Zone.Resolving ? 40f : ProjectToScreen is null ? 4f : 0f : DecisionSelected ? 18f : 0f;
         var targetScale = inspecting ? Card.Zone is Zone.Hand or Zone.Resolving ? 1.22f : 1.06f : 1f;
         // An attachment lies under its Personality: selecting or focusing it must not lift it over the very card it is attached to (only a deliberate hover does).
@@ -190,6 +191,7 @@ public partial class CardTile : Button
     public Func<string, string?>? TokenSourceName { get; set; }
     public CardTokenRail? TokenRail { get; private set; }
     public CreatedCopySeal? CopySeal { get; private set; }
+    public SecondBattleToken? BattleToken { get; private set; }
     public ActionLockSeal? RestrictionSeal { get; private set; }
 
     private Vector2 ProjectFacePoint(Vector2 point, Vector2 face)
@@ -203,6 +205,14 @@ public partial class CardTile : Button
             center.X = Size.X - 6 - extent;
         }
         return center + new Vector2(0, -_lift) + p;
+    }
+
+    /// <summary>From a point on the printed face (its size in `face`) to this tile, bow, lift and hover included: a marker placed with it stays on its spot of the card.</summary>
+    internal Transform2D FaceTransform(out Vector2 face)
+    {
+        face = FaceSize();
+        var origin = ProjectFacePoint(Vector2.Zero, face);
+        return new Transform2D(ProjectFacePoint(Vector2.Right, face) - origin, ProjectFacePoint(Vector2.Down, face) - origin, origin);
     }
 
     private Vector2[] LocalFaceCorners(float grow = 0)
