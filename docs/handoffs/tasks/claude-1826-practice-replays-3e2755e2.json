@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Replays: 2 practice games from 2026-12-31 (The False Path against Hard with Journey's End Keep; Mendon won both), with his note on the second.",
+  "validation": "ReplayCheck: 210 replays rebuilt, every card and every move legal; none retired. Exports copied byte for byte.",
+  "remaining": "None; the bot's play in the second game is evidence for #1820.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1826",
+  "branch": "claude/1826-practice-replays",
+  "updated": "2026-12-31T20:42:49.363403+00:00"
+}
