@@ -20,6 +20,8 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     /// <summary>Stored matches this build cannot run, so that asking again does not replay them again.</summary>
     private readonly ConcurrentDictionary<string, bool> unusable = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim creationGate = new(1, 1);
+    /// <summary>Stored matches not played since the server started (issue #1806).</summary>
+    internal int Unchecked => rooms.Values.Count(r => !r.Checked);
 
     /// <summary>Tests only (issue #1394, V4): an exception to throw in place of executing a command, so the failure path can be shown without a real engine fault.</summary>
     internal static Func<GameCommand, Exception?>? ExecuteFaultForTests { get; set; }
@@ -30,13 +32,42 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         foreach (var record in await store.LoadAllAsync(cancellationToken, (file, e) => logger.LogError("Room journal {File} could not be read and was set aside as .bad: {Reason}", file, e.Message)))
-            await RecoverAsync(record);
+            await RecoverAsync(record, play: false);
         logger.LogInformation("Recovered {RoomCount} private rooms", rooms.Count);
+        await SweepAsync(cancellationToken); // those untouched for weeks; the ones that have ended follow once they are checked
+    }
+
+    /// <summary>Issue #1806: plays the stored matches once, after the server has opened its port. App Service stops a server that does not answer within 230 seconds, and a few hundred matches take
+    /// longer than that. A match this build cannot run is then left out, and matches that have ended are removed. It rests as long as it works, so players keep half of a single processor.</summary>
+    public async Task CheckStoredAsync(CancellationToken cancellationToken = default)
+    {
+        var all = System.Diagnostics.Stopwatch.StartNew(); var played = 0;
+        foreach (var (code, room) in rooms.ToArray())
+        {
+            if (room.Checked) continue;
+            var work = System.Diagnostics.Stopwatch.StartNew();
+            await room.Gate.WaitAsync(cancellationToken);
+            try
+            {
+                if (room.Checked || room.Lost || room.Unsure) continue; // a player came back to it first
+                room.Engine = MatchEngine.Replay(room.Record.Replay, room.Record.MatchKey);
+                room.Checked = true; played++;
+                if (IsIdle(room)) room.Unload();
+            }
+            catch (Exception e) when (e is not OutOfMemoryException) { LeaveOut(room.Record, e); room.Lost = true; rooms.TryRemove(code, out _); unusable[code] = true; }
+            finally { room.Gate.Release(); }
+            await Task.Delay(work.Elapsed, cancellationToken);
+        }
+        if (played > 0) logger.LogInformation("Checked {Count} stored matches in {Seconds:0} seconds", played, all.Elapsed.TotalSeconds);
         await SweepAsync(cancellationToken);
     }
 
-    /// <summary>Replays a saved match into memory. A match this build cannot run is left out, and the server goes on.</summary>
-    private async Task RecoverAsync(PersistedRoom record)
+    // Saved commands the rules no longer accept in the same order (a decision the engine now makes itself, issue #894, for example): leave the file on disk and keep the server running.
+    private void LeaveOut(PersistedRoom record, Exception e) => logger.LogWarning("Skipping room {RoomCode}: its saved commands no longer replay on this build ({Reason}).", record.RoomCode, e.Message);
+
+    /// <summary>Takes a saved match into memory. With <paramref name="play"/> it is replayed now, and a match this build cannot run is left out; without, <see cref="CheckStoredAsync"/> or the
+    /// first player to return does that.</summary>
+    private async Task RecoverAsync(PersistedRoom record, bool play = true)
     {
         if (record.Replay.ContentVersion != Protocol.ContentVersion)
         {
@@ -55,16 +86,17 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
             logger.LogError("Room {RoomCode} has invalid seat credentials; its journal was set aside as .bad.", record.RoomCode);
             return;
         }
+        var dealt = record is not { Deal: not null, MatchKey: null };
         MatchEngine? engine;
-        try { engine = record is { Deal: not null, MatchKey: null } ? null : MatchEngine.Replay(record.Replay, record.MatchKey); }
+        try { engine = play && dealt ? MatchEngine.Replay(record.Replay, record.MatchKey) : null; }
         catch (Exception e) when (e is not OutOfMemoryException) // issue #1394 (V1): not only ArgumentException; any failure to replay skips this room alone
         {
-            // Saved commands the rules no longer accept in the same order (a decision the engine now makes itself, issue #894, for example): leave the file on disk and keep the server starting.
-            logger.LogWarning("Skipping room {RoomCode}: its saved commands no longer replay on this build ({Reason}).", record.RoomCode, e.Message);
+            LeaveOut(record, e);
             return;
         }
         var room = new Room(record, engine) { LastActivity = store.LastWritten(record.RoomCode) ?? record.CreatedAt };
-        if (IsIdle(room)) room.Unload(); // checked, but not kept ready: a start-up with many old matches does not hold them all at once
+        if (dealt && !play) { room.Checked = false; room.Unload(); }
+        else if (IsIdle(room)) room.Unload(); // checked, but not kept ready
         if (!rooms.TryAdd(record.RoomCode, room))
             logger.LogError("Duplicate room {RoomCode} ignored.", record.RoomCode);
     }
@@ -118,7 +150,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
     private void Reload(Room room)
     {
         if (!room.Unloaded) return;
-        try { room.Engine = MatchEngine.Replay(room.Record.Replay, room.Record.MatchKey); } // checked against the digest of the position that was saved
+        try { room.Engine = MatchEngine.Replay(room.Record.Replay, room.Record.MatchKey); room.Checked = true; } // checked against the digest of the position that was saved
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             logger.LogError(e, "Room {RoomCode} could not be made ready again; its saved moves are unchanged", room.Record.RoomCode);
@@ -167,7 +199,7 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         await room.Gate.WaitAsync(cancellationToken);
         try
         {
-            await EnsureCurrentAsync(room, play: false); // a code alone never makes the server play a match again
+            await EnsureCurrentAsync(room, play: !room.Checked); // a code alone never makes the server play a match a second time
             if (room.Record.Seats.Length == 2) throw new RoomException("room_full", "Both player seats are reserved.", 409);
             if (room.Record.Deal is not null && deviceId is null) throw new RoomException("device_required", "This match needs a player with a device key.", 403);
             var token = NewToken();
@@ -627,6 +659,8 @@ public sealed class RoomManager(IRoomStore store, ILogger<RoomManager> logger, S
         private MatchEngine? ready = engine;
         /// <summary>Issue #1780: the cards are dealt, and the engine is rebuilt from the record when it is next needed.</summary>
         public bool Unloaded { get; private set; }
+        /// <summary>False for a stored match that has not been played since the server started (issue #1806): whether it has ended is not known yet, and counts as not ended.</summary>
+        public bool Checked { get; set; } = true;
         private bool over;
         public bool Finished => Unloaded ? over : ready?.WinnerId is not null;
         public void Unload() { over = Finished; ready = null; Unloaded = true; }

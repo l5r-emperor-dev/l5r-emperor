@@ -65,6 +65,13 @@ public static class ServerApplication
         var manager = app.Services.GetRequiredService<RoomManager>();
         var limits = app.Services.GetRequiredService<ServerLimits>();
         await manager.LoadAsync();
+        // Issue #1806: the stored matches are played after the port is open.
+        app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+        {
+            try { await manager.CheckStoredAsync(app.Lifetime.ApplicationStopping); }
+            catch (OperationCanceledException) { }
+            catch (Exception e) when (e is not OutOfMemoryException) { app.Logger.LogError(e, "Checking the stored matches failed"); }
+        }));
         // Issue #1394 (V2): ended rooms are removed hourly, not only at start-up.
         var sweep = new PeriodicTimer(TimeSpan.FromHours(1));
         app.Lifetime.ApplicationStopping.Register(sweep.Dispose);

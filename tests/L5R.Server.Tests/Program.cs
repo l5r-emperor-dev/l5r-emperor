@@ -34,6 +34,7 @@ var cases = new (string Name, Func<Task> Test)[]
     ("concurrent commands serialize into exactly one accepted change", ConcurrentCommands),
     ("persistence failures leave gameplay unchanged", PersistenceRollback),
     ("a room saved under other content is skipped, left on disk, and does not stop the server or the current rooms (issue #611)", IncompatibleRoomSkipped),
+    ("the server opens without playing its stored matches again; it checks them afterwards, and a returning player does not wait for that (issue #1806)", StoredMatchesWait),
     ("a room file that cannot be read is set aside and does not stop the server; stale temporary files are swept (issue #1394, V1 V7)", UnreadableRoomSetAside),
     ("an engine fault on a command is answered with an error, leaves the room unchanged and keeps the connection (issue #1394, V4)", EngineFaultAnswered),
     ("finished rooms and rooms idle for weeks are removed from memory and disk; active ones stay (issue #1394, V2)", OldRoomsRemoved),
@@ -102,6 +103,35 @@ static async Task AuthorizationAndPrivacy()
     Check((await ReadTypeAsync(first, "commandResult")).GetProperty("accepted").GetBoolean(), "Authorized player may concede.");
     var final = await ReadTypeAsync(first, "state");
     Check(final.GetProperty("view").GetProperty("winnerId").GetInt32() == 1, "The token owner's player conceded.");
+}
+
+static async Task StoredMatchesWait()
+{
+    var storage = NewStorage();
+    try
+    {
+        static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+        var store = new RoomStore(storage);
+        PersistedRoom Stored(string code, ulong seed, params GameCommand[] commands) => new(PersistedRoom.Format, code, DateTimeOffset.UtcNow, [new(0, Hash("host-" + code)), new(1, Hash("guest-" + code))], MatchEngine.CreateStarterMatch(seed).ExportReplay() with { Commands = commands }, []);
+        await store.SaveAsync(Stored("JKLMNPQR", 6)); var ended = MatchEngine.CreateStarterMatch(7); ended.Execute(new GameCommand("concede", 0, 0)); await store.SaveAsync(Stored("KLMNPQRS", 7) with { Replay = ended.ExportReplay() }); await store.SaveAsync(Stored("STUVWXYZ", 8, new GameCommand("pass", 0, 999)));
+        // BuildAsync is everything the server does before it opens its port.
+        await using (var app = await ServerApplication.BuildAsync(["--urls", "http://127.0.0.1:0", "--L5R:StoragePath", storage, "--L5R:FinishedRoomHours", "0", "--Logging:LogLevel:Default", "Critical"]))
+        {
+            var manager = app.Services.GetRequiredService<RoomManager>();
+            Check(manager.Unchecked == 3, "No stored match is played before the port is open.");
+            await app.StartAsync();
+            for (var i = 0; manager.Unchecked > 0 && i < 400; i++) await Task.Delay(25);
+            Check(manager.Unchecked == 0, "All are checked afterwards.");
+            for (var i = 0; File.Exists(Path.Combine(storage, "KLMNPQRS.room")) && i < 400; i++) await Task.Delay(25);
+            Check(!File.Exists(Path.Combine(storage, "KLMNPQRS.room")), "A match found to have ended is then removed.");
+            Check(File.Exists(Path.Combine(storage, "STUVWXYZ.room")), "One that no longer replays stays on disk.");
+            await app.StopAsync();
+        }
+        await using var server = await TestServer.StartAsync(storage);
+        using var socket = await server.ConnectAsync(new SeatReservation("JKLMNPQR", 0, "host-JKLMNPQR"));
+        Check((await ReadTypeAsync(socket, "state")).GetProperty("view").GetProperty("winnerId").ValueKind == JsonValueKind.Null, "A returning player gets the match.");
+    }
+    finally { if (Directory.Exists(storage)) Directory.Delete(storage, true); }
 }
 
 static async Task IncompatibleRoomSkipped()
@@ -201,6 +231,7 @@ static async Task OldRoomsRemoved()
         {
             Check((await server.Http.PostAsync("/rooms/ACTVEAAA/join", null)).StatusCode == HttpStatusCode.Conflict, "An active room stays (its seats are full, not missing).");
             var idle = (await server.Http.PostAsync("/rooms/HDLEBBBB/join", null)).StatusCode;
+            for (var i = 0; File.Exists(Path.Combine(storage, "DXNECCCC.room")) && i < 400; i++) await Task.Delay(25); // known to have ended once it is checked, just after the start (issue #1806)
             var done = (await server.Http.PostAsync("/rooms/DXNECCCC/join", null)).StatusCode;
             if (idle != HttpStatusCode.NotFound || done != HttpStatusCode.NotFound) throw new Exception($"V2: a room idle for 45 days answered {(int)idle} and a room finished two days ago answered {(int)done}; both should be gone (404)");
         }
