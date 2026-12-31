@@ -154,8 +154,10 @@ public sealed partial class MatchEngine
                 {
                     if (_state.CurrentBattleProvince is not int battlefield || !PlayedFromHand(source)) return false;
                     // "Destroy a Terrain (if able)": the Terrain already at the battlefield is replaced.
-                    foreach (var existing in _state.Cards.Values.Where(t => t.Zone == Zone.Battlefield && t.ProvinceIndex == battlefield && Keyword(t, "Terrain") && t.Id != source.Id).OrderBy(t => t.Id, StringComparer.Ordinal).Take(1).ToArray())
-                        DiscardTerrain(existing);
+                    if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(source, battlefield, player);
+                    else
+                        foreach (var existing in _state.Cards.Values.Where(t => t.Zone == Zone.Battlefield && t.ProvinceIndex == battlefield && Keyword(t, "Terrain") && t.Id != source.Id).OrderBy(t => t.Id, StringComparer.Ordinal).Take(1).ToArray())
+                            DiscardTerrain(existing);
                     PutTerrainIntoPlay(player, source);
                     // "If you do not control a Cavalry unit here, negate each Battle action taken by a player without units here": while this Terrain stays in play (P13).
                     SetRuleFlag(RuleFlagKinds.NegateBattleActionWithoutUnits, RuleFlagScope.Battlefield, player.Id, Definition(source).Name, battlefield: battlefield, whileInPlay: source.Id);

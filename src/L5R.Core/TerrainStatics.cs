@@ -23,7 +23,22 @@ public sealed partial class MatchEngine
         def.Effect is "encircled-before-battle" or "looting-return-to-hand" or "ancient-feud" or TfStrategiesAAbilities.HoldTheWallsEffect
         || TfStrategiesBTerrainReplaces(def) || WlStratACTerrainReplaces(def) || Wave741TerrainReplaces(def);
 
-    // The Terrain in play at the battlefield at this province index, if any (a battlefield holds one Terrain unless a card says otherwise).
+    // Rules revision 29 (R-130, issue #1808): the rules set no maximum number of Terrains at a battlefield; the restriction is the "if there is no Terrain in play" a card prints. The two
+    // effects of "Destroy a Terrain (if able). Put this Terrain into play" are independent, so a Terrain that will not be destroyed (Map of the Northern Colonies) stays and the new one
+    // enters play beside it. With more than one there, "a Terrain" is one that can be destroyed, another player's before the player's own.
+    private const int ProtectedTerrainRevision = 29;
+    private void ClearTerrains(CardInstance card, int battlefield, PlayerState player)
+    {
+        var others = TerrainsAtBattlefield(battlefield).Where(t => t.Id != card.Id)
+            .OrderBy(t => IsImmune(t, ImmunityKind.TerrainDestroy, player.Id, card)).ThenBy(t => t.OwnerId == player.Id).ThenBy(t => t.Id, StringComparer.Ordinal).ToArray();
+        foreach (var other in Definition(card).Effect == "ancient-feud" ? others : others.Take(1))
+        {
+            AsEffect<bool>(player.Id, card.Id, () => { DiscardTerrain(other); return true; }); // a Terrain played as a Strategy runs no ability command: name the card whose effect this is
+            if (other.Zone != Zone.Battlefield) player.TerrainDestroyedThisBattle = true;
+        }
+    }
+
+    // The Terrains in play at the battlefield at this province index.
     private IEnumerable<CardInstance> TerrainsAtBattlefield(int provinceIndex) =>
         _state.Cards.Values.Where(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == provinceIndex && Keyword(c, "Terrain"));
 

@@ -181,8 +181,10 @@ public sealed partial class MatchEngine
                 {
                     if (_state.CurrentBattleProvince is not int battlefield || !PlayedFromHand(source)) return false;
                     // "Destroy a Terrain (if able)": the Terrain already at the battlefield is replaced.
-                    foreach (var existing in _state.Cards.Values.Where(t => t.Zone == Zone.Battlefield && t.ProvinceIndex == battlefield && Keyword(t, "Terrain") && t.Id != source.Id).OrderBy(t => t.Id, StringComparer.Ordinal).Take(1).ToArray())
-                        DiscardTerrain(existing);
+                    if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(source, battlefield, player);
+                    else
+                        foreach (var existing in _state.Cards.Values.Where(t => t.Zone == Zone.Battlefield && t.ProvinceIndex == battlefield && Keyword(t, "Terrain") && t.Id != source.Id).OrderBy(t => t.Id, StringComparer.Ordinal).Take(1).ToArray())
+                            DiscardTerrain(existing);
                     PutTerrainIntoPlay(player, source);
                     // "You may target and bow": the chosen card is bowed now and straightened when this Terrain is destroyed.
                     if (SlotCards(c.command, Wave737Abilities.CrystalTearsSlot).FirstOrDefault() is { } bowed)

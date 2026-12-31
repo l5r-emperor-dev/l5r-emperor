@@ -2269,7 +2269,7 @@ public sealed partial class MatchEngine
         if (def.GoldCost > 0 && StrategyPlayCost(command.PlayerId, card).Cost is > 0 and var strategyCost) Pay(command.PlayerId, card, strategyCost, command.SourceIds, paying: new PaymentSubject(card, PaymentKind.Play)); // issue #682: after the registered ability cost terms
         // Terrain (core rules Glossary): the printed effects only apply at the battlefield where it was
         // played -- itself just stays there as a card, not a target for a Personality-shaped effect --
-        // and the default limit is at most one Terrain per battlefield until the old one is destroyed.
+        // and most Terrains print "if there is no Terrain in play" (the rules themselves set no maximum, R-130).
         if (Keyword(card, "Terrain"))
         {
             // Unstable Ground (The Shadow's Embrace pass, issue #476, batch 4): a Terrain whose own Battle ability is its play (a cost and a target) is played only through that ability.
@@ -2284,11 +2284,15 @@ public sealed partial class MatchEngine
                 // that default unchanged), these two may replace an already-in-play Terrain outright.
                 if (TerrainDestroysExisting(def))
                 {
-                    // Ancient Feud destroys "all other Terrains": The Marshalling Fields can have put a second one there.
-                    foreach (var replaced in def.Effect == "ancient-feud" && _state.RulesRevision >= ClearingTerrainRevision ? TerrainsAtBattlefield(province).OrderBy(t => t.Id, StringComparer.Ordinal).ToArray() : [existingTerrain])
+                    if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(card, province, Player(command.PlayerId));
+                    else
                     {
-                        DiscardTerrain(replaced);
-                        if (replaced.Zone != Zone.Battlefield) Player(command.PlayerId).TerrainDestroyedThisBattle = true;
+                        // Ancient Feud destroys "all other Terrains": The Marshalling Fields can have put a second one there.
+                        foreach (var replaced in def.Effect == "ancient-feud" && _state.RulesRevision >= ClearingTerrainRevision ? TerrainsAtBattlefield(province).OrderBy(t => t.Id, StringComparer.Ordinal).ToArray() : [existingTerrain])
+                        {
+                            DiscardTerrain(replaced);
+                            if (replaced.Zone != Zone.Battlefield) Player(command.PlayerId).TerrainDestroyedThisBattle = true;
+                        }
                     }
                 } // P6: the Terrain this one replaced was destroyed (Ring of Water's condition)
                 // The Marshalling Fields (issue #501): once per battle its controller ignores the restriction of another Terrain being in play -- the new Terrain enters play beside it.

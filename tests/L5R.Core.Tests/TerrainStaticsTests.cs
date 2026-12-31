@@ -14,6 +14,7 @@ internal static class TerrainStaticsTests
         ("Ancient Feud caps what a battle's resolution reads: an Attacker that beat the base strength but not the raised current strength destroys the province, and does not without the Terrain", ResolutionReadsTheMaximum),
         ("Ancient Feud destroys the Terrain already at the battlefield when played; Hasty Fortifications and Shiotome Plains may only be played where there is none", PlayingTheTerrains),
         ("Every published Terrain that destroys a Terrain first is offered with one in play, and takes its place; every other Terrain is not (issue #1802)", TerrainsThatClearTheWay),
+        ("Every one of them enters play with no Terrain there, and beside a Terrain that will not be destroyed (R-130, issue #1808)", ProtectedTerrainStays),
         ("Hasty Fortifications: +1 strength when it is played and after each Battle action of its controller, stacking, counted only while it is in play -- gone when it is destroyed or discarded with the battle", HastyFortifications),
         ("Shiotome Plains: at its battlefield Cavalry Personalities and Followers have +1F and every other one -1F; nothing at home or at another battlefield; lost when it leaves play", ShiotomePlains),
     ]);
@@ -147,6 +148,54 @@ internal static class TerrainStaticsTests
             Eq(e.State.Cards[card.Id].Zone, Zone.Battlefield, $"{def.Name} took its place");
         }
         Check(clearing >= 11 && ordinary >= 15, $"the published Terrains were looked at ({clearing} clear the way, {ordinary} do not)");
+    }
+
+    // R-130: every published "Destroy a Terrain" Terrain enters play with none there, and beside one that will not be destroyed (Map of the Northern Colonies).
+    private static void ProtectedTerrainStays()
+    {
+        var map = CardCatalog.PlayableFromDecks.First(d => d.Name == "Map of the Northern Colonies").Id;
+        var seen = 0;
+        foreach (var def in CardCatalog.PlayableFromDecks.Where(d => d.Type == CardType.Strategy && (d.Keywords ?? []).Contains("Terrain")
+            && (d.Text.Contains("Destroy a Terrain (if able)", StringComparison.Ordinal) || d.Text.Contains("Destroy all other Terrains", StringComparison.Ordinal))).DistinctBy(d => d.Name))
+        {
+            seen++;
+            var (e, card, _, _) = Play(def, protect: false, terrains: 0);
+            Eq(e.State.Cards[card].Zone, Zone.Battlefield, $"{def.Name} enters play with no Terrain there");
+            (e, card, var theirs, _) = Play(def, protect: true, terrains: 1);
+            Eq(e.State.Cards[theirs!].Zone, Zone.Battlefield, $"{def.Name} does not destroy a protected Terrain");
+            Eq(e.State.Cards[card].Zone, Zone.Battlefield, $"{def.Name} enters play beside it");
+            Check(!e.State.Players[1].TerrainDestroyedThisBattle, $"{def.Name} destroyed nothing");
+            // With an unprotected Terrain there too, that one is destroyed.
+            (e, card, theirs, var own) = Play(def, protect: true, terrains: 2);
+            Eq(e.State.Cards[theirs!].Zone, Zone.Battlefield, $"{def.Name}: the protected one of two stays");
+            Eq(e.State.Cards[own!].Zone, Zone.FateDiscard, $"{def.Name}: the other of the two is destroyed");
+            // A game recorded before revision 29 resolves as it did.
+            if (def.Effect == "ancient-feud")
+            {
+                (e, _, theirs, _) = Play(def, protect: true, terrains: 1, revision: 28);
+                Eq(e.State.Cards[theirs!].Zone, Zone.FateDiscard, "revision 28 keeps its result");
+            }
+        }
+        Check(seen >= 11, $"the published Terrains were looked at ({seen})");
+
+        // Afterwards a Terrain that prints "if there is no Terrain in play" (Wide Valley) is not offered.
+        (MatchEngine Engine, string Card, string? Theirs, string? Own) Play(CardDefinition def, bool protect, int terrains, int? revision = null)
+        {
+            var s = Table(Phase.Battle, 1); s.PriorityPlayerId = 1;
+            if (revision is int old) s.RulesRevision = old;
+            var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+            Add(s, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+            var theirs = terrains > 0 ? Add(s, Shiotome, 0, Zone.Battlefield, province: 0).Id : null;
+            var own = terrains > 1 ? Add(s, Shiotome, 1, Zone.Battlefield, province: 0).Id : null;
+            if (protect) Add(s, map, 0, Zone.Attached, parent: host.Id);
+            var card = Add(s, def.Id, 1, Zone.Hand);
+            var ordinary = Add(s, CardCatalog.PlayableFromDecks.First(d => d.Name == "Wide Valley").Id, 1, Zone.Hand);
+            var e = MatchEngine.FromTestState(s);
+            var offer = e.QueryActions(1).First(o => o.CardId == card.Id && o.Enabled);
+            Accept(e, offer.Command!.TargetId is null && offer.Type != "playStrategy" && def.Name == "The Eternal Rainbows" ? offer.Command with { TargetId = offer.TargetIds![0] } : offer.Command!);
+            Check(!e.QueryActions(1).Any(o => o.CardId == ordinary.Id && o.Enabled), "a Terrain that needs none in play is not offered");
+            return (e, card.Id, theirs, own);
+        }
     }
 
     private static void HastyFortifications()

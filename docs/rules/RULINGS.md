@@ -1062,8 +1062,15 @@ R-119's reading holds for every keyword: a card that names no card type lets a P
 
 ### R-129 — A Terrain that destroys the Terrain in play is playable while one is there
 
-"Battle: Destroy a Terrain (if able). Put this Terrain into play" and Ancient Feud's "Destroy all other Terrains at the current battlefield" clear the way for themselves: the limit of one Terrain at a battlefield does not stop the play. "If there is no Terrain in play" still does.
+"Battle: Destroy a Terrain (if able). Put this Terrain into play" and Ancient Feud's "Destroy all other Terrains at the current battlefield" clear the way for themselves: a Terrain already at the battlefield does not stop the play. "If there is no Terrain in play" still does. (How many may be in play: R-130.)
 
 - **Cards/primitives:** Ancient Feud, A Moving Battle, Encircled Terrain, Hold the Walls, Lakeside Retreat, Lonely Battlefield, Looting the Ruins; `TerrainDestroysExisting`. No Way Out, Temple Grounds, The Crystal Tears and The Eternal Rainbows do it through an ability of their own. Rules revision 28. Tests: `terrain-statics`, one of which reads every published Terrain's text.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("Ancient Feud literally destroys the terrain in play before entering play, clearing the way for itself"). Issue #1802.
+
+### R-130 — The rules set no maximum number of Terrains at a battlefield; the cards do
+The Emperor rules give no number: the restriction is the "if there is no Terrain in play" a card prints, which The Marshalling Fields ignores once per battle. The effects of "Destroy a Terrain (if able). Put this Terrain into play" are independent (Comprehensive Rules, Action resolution: "If any effect fails to occur ... the other effects still happen"), so the Terrain may be played with none there, and when the Terrain there cannot be destroyed it stays and the new one enters play beside it. Ancient Feud ("Destroy all other Terrains") works the same way.
+
+- **Cards/primitives:** the eleven Terrains of R-129; Map of the Northern Colonies; `ClearTerrains`. Rules revision 29; a game recorded before keeps its result. With several Terrains there, the engine takes one that can be destroyed, another player's first (an engine default, not a ruling). Tests: `terrain-statics`.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("more than one terrain can be in play and the restrictions are set based on the card not in the rulebook"; "We will follow the emperor rules."). Issue #1808.

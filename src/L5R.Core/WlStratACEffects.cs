@@ -157,8 +157,10 @@ public sealed partial class MatchEngine
                 {
                     if (_state.CurrentBattleProvince is int battlefield && PlayedFromHand(source))
                     {
-                        foreach (var existing in _state.Cards.Values.Where(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == battlefield && Keyword(c, "Terrain") && c.Id != source.Id).OrderBy(c => c.Id, StringComparer.Ordinal).Take(1).ToArray())
-                            DiscardTerrain(existing);
+                        if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(source, battlefield, player);
+                        else
+                            foreach (var existing in _state.Cards.Values.Where(c => c.Zone == Zone.Battlefield && c.ProvinceIndex == battlefield && Keyword(c, "Terrain") && c.Id != source.Id).OrderBy(c => c.Id, StringComparer.Ordinal).Take(1).ToArray())
+                                DiscardTerrain(existing);
                         PutTerrainIntoPlay(player, source);
                         _state.WlStratAC.NoWayOut.RemoveAll(w => w.TerrainId == source.Id);
                         _state.WlStratAC.NoWayOut.Add(new(source.Id, _state.BattleNumber, battlefield, player.Id, SlotCards(command, WlStratACAbilities.TargetsSlot).Select(c => c.Id).ToArray(), 1 - _state.ActivePlayerId, CurrentProvinceIndex()));
