@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "When Mendon buys a Personality over a Holding, from 133 recorded games, and a tool to compare (buy-records). Today's Highlander already does nearly the same (30 of 44 costly turns, Mendon 33); no rule added.",
+  "validation": "Built; buy-records run on the diagnosis games. check.sh not run locally: an arena run was using the machine.",
+  "remaining": "Pull request and full checks after arena block 12113 ends. Border Keep's part of #1774 (hlBorder) is in that run.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1774",
+  "branch": "claude/1774-buy-personalities",
+  "updated": "2026-12-31T00:54:10.823845+00:00"
+}
