@@ -21,7 +21,7 @@ public sealed record UnlimitedUseRecord(string Position, string[] Uses);
 
 public sealed partial class MatchEngine
 {
-    private const int RepeatedUseRevision = 34;
+    private const int RepeatedUseRevision = 35;
     internal const string RepeatedUseReason = "Nothing has changed since this ability was last used this way.";
     private (MatchState State, long Version, string Digest)? _positionDigest;
 

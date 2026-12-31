@@ -124,6 +124,8 @@ public sealed partial class MatchEngine
             case SearchPlayAbilities.MasayaRecruit:
                 Require(source is not null && source.Zone == Zone.Province && source.FaceUp && source.OwnerId == player.Id && command.TargetId == source.Id, "Masaya must be face-up in one of your provinces.");
                 Require(_state.Phase == Phase.Action, "Masaya's Open action is taken in the Action Phase.");
+                // The recruit's own conditions (Honor Requirement, a Clan's bar) before anything is paid, so that what is offered resolves.
+                if (QuotePurchase(player.Id, source!.Id, command.ClanDiscount, command.ClanAllegiance).Error is { } refused) Require(false, refused);
                 break;
         }
     }

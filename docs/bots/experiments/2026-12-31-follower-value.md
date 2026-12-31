@@ -42,10 +42,18 @@ The bot attaches at far fewer of his attaching turns than he does because it oft
 
 ## Time-limit check
 
-`rule-fallback-check`, the three rules together, 10 side by side, 43 turns reached: **READY**. The rules change about 9.5 decisions a game and no sampled game would be played as without them. 8 of 41 changes were hidden by the cut-off (20%, range 5% to 32%), 1 was false. Thinking a game: 12.5 minutes with the rules, 13.0 without; searches cut off: 39 against 47. Because the range crosses 20%, the check is run once more with another seed before the arena.
+`rule-fallback-check`, the three rules together, 10 side by side, 43 turns reached: **READY**. The rules change about 9.5 decisions a game and no sampled game would be played as without them. 8 of 41 changes were hidden by the cut-off (20%, range 5% to 32%), 1 was false. Thinking a game: 12.5 minutes with the rules, 13.0 without; searches cut off: 39 against 47. Because the range crosses 20%, the check was repeated:
+
+| Run | Action limit, both bots | Shown | Hidden | False | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 16 s | 32 | 8 | 1 | READY, hidden 20% (5% to 32%) |
+| 2, another seed | 16 s | 23 | 4 | 8 | NOT CLEAN, false 26% (9% to 44%) |
+| 3, another seed | 40 s (`lkTA=40`) | 23 | 2 | 0 | READY, hidden 8% (0% to 22%), false 0% |
+
+About a third of the Action searches were cut off at 16 seconds, in both bots, and about one in twelve at 40. The arena therefore gives both arms `lkTA=40`. That is an arena setting: the Hard level players meet keeps its limit. Thinking a game: 14.2 minutes with the rules, 14.7 without.
 
 ## Arena, planned before the run
 
-Block 12114, one seed, Highlander with and without `hlSpread,hlMore,hlFavor` against `hard` (Conan), Release build of the newest main, two arms together with 4 workers each, a 25-minute cutoff and the fixed mixed order (`L5R_TOURN_SHUFFLE=1`). The decks are Mendon's own local decks as they are at the start, not the built-in pool, because his complaint is about them; ten cyclic offsets keep it near the usual 684 games an arm. Looks and stopping rule as on block 12113 (`tools/bots/interim.py`, p below 0.0221). Read beside the wins: Personalities in play at turns 3 to 6, and attachments on a unit that already has three.
+Block 12114, one seed, Highlander with and without `hlSpread,hlMore,hlFavor`, both with `lkTA=40`, against `hard` (Conan), Release build of the newest main (`d584241f`), two arms together with 4 workers each, a 30-minute cutoff and the fixed mixed order (`L5R_TOURN_SHUFFLE=1`). The decks are Mendon's own local decks as they are at the start, not the built-in pool, because his complaint is about them; 37 of them and the two presets, three held out by the fixed rule; ten cyclic offsets give 720 games an arm (`f-base`, `f-more`). Started 2026-12-31. Looks and stopping rule as on block 12113 (`tools/bots/interim.py`, p below 0.0221). Read beside the wins: Personalities in play at turns 3 to 6, and attachments on a unit that already has three.
 
 It cannot say which of the three rules did it. Adoption is Mendon's decision.

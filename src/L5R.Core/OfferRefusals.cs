@@ -5,6 +5,8 @@ namespace L5R.Core;
 public sealed partial class MatchEngine
 {
     private const int OfferedChoicesRevision = 33;
+    /// <summary>From here the announce window of a Ranged Attack is not opened for a card that has used its Reaction this turn (Tsuruchi Yakusho).</summary>
+    private const int SpentAnnounceRevision = 34;
 
     /// <summary>"Pass all battles" is refused while a decision is still open or owed.</summary>
     private bool MayPassAllBattlesNow() => _state.RulesRevision < OfferedChoicesRevision || !HasOpenDecisionState();

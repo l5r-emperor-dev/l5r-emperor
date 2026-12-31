@@ -429,7 +429,7 @@ internal static class ForgottenLegacyBatch5Tests
         }
         Eq(shots, 3, "each shot once: hers at both cards, theirs at the one opposing them");
 
-        var (old, first, target, _) = Facing(33);
+        var (old, first, target, _) = Facing(34);
         for (var i = 0; i < 4; i++) { Shoot(old, 1, first, target); Pass(old); }
         Eq(old.State.Phase, Phase.Battle, "a game recorded before the ruling keeps its shots");
     }

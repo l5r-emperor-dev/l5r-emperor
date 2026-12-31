@@ -34,6 +34,10 @@ public sealed partial class MatchState
     [JsonPropertyOrder(23000)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int[]>? Wave771Locks { get; set; }
+    /// <summary>The Personality an ability recruits (Masaya, Shinden Shorai) whose price has been paid: the lock that payment opened does not refuse this one recruit. Null once another payment is made.</summary>
+    [JsonPropertyOrder(23001)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Wave771PaidRecruit { get; set; }
 }
 
 public sealed partial class MatchEngine
@@ -81,11 +85,12 @@ public sealed partial class MatchEngine
         }
         if (lockEntry is null) return;
         var recruitsPersonality = context.Subject is { Kind: PaymentKind.Recruit } subject && Definition(subject.Card).Type == CardType.Personality;
+        _state.Wave771PaidRecruit = recruitsPersonality && context.Subject!.Ability is not null ? context.Subject.Card.Id : null;
         if (!recruitsPersonality) lockEntry[2] += Math.Max(context.Cost, context.Produced);
     }
 
     private RecruitGateResult? Wave771GoldLockGate(RecruitGateContext context) =>
-        context.Kind is RecruitGateKind.Recruit or RecruitGateKind.Reserve && Wave771Lock(context.PlayerId) is { } entry && entry[2] < Wave771Abilities.LockGold
+        context.Kind is RecruitGateKind.Recruit or RecruitGateKind.Reserve && Wave771Lock(context.PlayerId) is { } entry && entry[2] < Wave771Abilities.LockGold && _state.Wave771PaidRecruit != context.Card.Id
             ? new RecruitGateResult($"Journey's End Keep produced Gold: no Personality can be recruited until the phase ends or {Wave771Abilities.LockGold} total Gold has been spent on other costs ({entry[2]} so far).")
             : null;
 

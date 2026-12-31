@@ -62,6 +62,9 @@ internal static class CardGames
             foreach (var id in command.SourceIds ?? [])
                 if (before.Cards.TryGetValue(id, out var payer) && (CardCatalog.Get(payer.DefinitionId).GoldProduction == 0 || payer.Bowed))
                     foreach (var ability in Gold(payer.DefinitionId)) Note(payer.DefinitionId, ability);
+            // "Coin Pouch", "Profits" and their like pay beside a card or from the hand: a source of their own, which the engine names with its ability.
+            foreach (var id in command.SourceIds ?? [])
+                if (id.Split('#') is [var owner, var kind] && before.Cards.TryGetValue(owner, out var beside) && PaidWith(beside.DefinitionId, kind) is { } used) Note(beside.DefinitionId, used);
             // The kinds of ability no player announces: the Focus Effects of a duel that was fought, the traits that apply before a battle resolves, and the traits the engine applies by itself.
             if (now.LastDuel?.Result is { Kind: "Resolved" } result && result.ResolutionVersion != duel)
             {
@@ -79,6 +82,9 @@ internal static class CardGames
 
         private static IEnumerable<string> Applied(string card) => (CardCatalog.Get(card).Abilities ?? []).Where(MandatoryTraits.Is);
         private static IEnumerable<string> Gold(string card) => (CardCatalog.Get(card).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var ability) && (ability.PaymentProduction is not null || ability.PaymentDiscardsFocus));
+        /// <summary>The payment ability a source's name stands for: the only one of its card, or the one with the most of the source's name in its own.</summary>
+        private static string? PaidWith(string card, string kind) => (CardCatalog.Get(card).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var ability) && ability.Trigger == "paying-gold-cost")
+            .OrderByDescending(a => kind.Split(':')[0].Split('-').Count(word => a.Split('-').Contains(word))).FirstOrDefault();
         private static IEnumerable<string> Timed(string card, string timing) => (CardCatalog.Get(card).Abilities ?? []).Where(a => AbilityCatalog.All.TryGetValue(a, out var ability) && ability.Timing == timing);
     }
 
@@ -330,20 +336,23 @@ internal static class CardGames
             broken.Add($"{name}: {played.Problem}");
             if (played.Good > 0) kept.Add(new(name, Cut(replay, played.Good), played.Shows));
         });
-        var open = new ConcurrentDictionary<Need, int>(Needs.Value.Except(kept.SelectMany(k => k.Shows.Keys)).Select(n => KeyValuePair.Create(n, 0)));
-        Console.WriteLine($"{kept.Count} games kept, {broken.Count} of them cut short, {open.Count} abilities and cards to find.");
+        // An ability that was used and did nothing (a straight card straightened) is looked for again; its game stays until a better one is found.
+        var idle = listed.Where(s => s.Game is not null && s.Ability != "" && DidNothing(s.Name, s.Log, s.Changed)).Select(s => new Need(s.Card, s.Ability)).ToHashSet();
+        var open = new ConcurrentDictionary<Need, int>(Needs.Value.Where(n => idle.Contains(n) || !kept.Any(k => k.Shows.ContainsKey(n))).Select(n => KeyValuePair.Create(n, 0)));
+        Console.WriteLine($"{kept.Count} games kept, {broken.Count} of them cut short, {open.Count} abilities and cards to find, {idle.Count} of them used before without doing anything.");
         var faults = new ConcurrentDictionary<string, int>(); var refusals = new ConcurrentDictionary<string, int>(); var made = new ConcurrentBag<Candidate>(); var examples = new ConcurrentDictionary<string, ReplayRecord>(); var until = clock.Elapsed.TotalSeconds + seconds;
         var first = Random.Shared.Next(1, int.MaxValue / 2); var number = first; var said = clock.Elapsed.TotalSeconds; var gate = new Lock(); var games = 0;
         Parallel.For(0, Workers, Side, _ =>
         {
             while (clock.Elapsed.TotalSeconds < until && !open.IsEmpty)
             {
-                if (NewGame(Interlocked.Increment(ref number), open, refusals, faults, examples) is { } game) made.Add(game);
+                if (NewGame(Interlocked.Increment(ref number), open, idle, refusals, faults, examples) is { } game) made.Add(game);
                 Interlocked.Increment(ref games);
                 lock (gate) if (clock.Elapsed.TotalSeconds > said + 30) { said = clock.Elapsed.TotalSeconds; Console.WriteLine($"{said:0} s: {games} games, {open.Count} left"); }
             }
         });
-        var set = Choose([.. kept], [.. made]);
+        var better = made.SelectMany(m => m.Shows.Keys).Where(idle.Contains).ToHashSet();
+        var set = Choose([.. kept.Select(k => k with { Shows = k.Shows.Where(s => !better.Contains(s.Key)).ToDictionary() })], [.. made]);
         Directory.CreateDirectory(Folder + "/games"); var taken = set.Where(c => c.File is not null).Select(c => c.File!).ToHashSet(); var last = Files().Select(f => int.Parse(Path.GetFileNameWithoutExtension(f)[5..])).DefaultIfEmpty(0).Max();
         var shown = new ConcurrentDictionary<Need, Shown>(); var named = set.Select(c => c.File is null ? c with { File = $"card-{++last:0000}{ReplayFile.Extension}" } : c).ToArray();
         foreach (var path in Files()) if (!taken.Contains(Path.GetFileName(path))) File.Delete(path); // nothing needs it any more
@@ -399,11 +408,11 @@ internal static class CardGames
         return fresh.Length == 0 ? 0 : fresh.Length / (60.0 + fresh.Max(s => s.Value));
     }
 
-    private static Candidate? NewGame(int number, ConcurrentDictionary<Need, int> open, ConcurrentDictionary<string, int> refusals, ConcurrentDictionary<string, int> faults, ConcurrentDictionary<string, ReplayRecord> examples)
+    private static Candidate? NewGame(int number, ConcurrentDictionary<Need, int> open, HashSet<Need> idle, ConcurrentDictionary<string, int> refusals, ConcurrentDictionary<string, int> faults, ConcurrentDictionary<string, ReplayRecord> examples)
     {
         var random = new Random(number); var targets = new HashSet<string>(); Deck[] decks = [Deck(random, open, targets), Deck(random, open, targets)];
         var match = MatchEngine.Setup(new(MatchEngine.ContentVersion, CustomPractice.Scenario, (ulong)number, [], decks, RulesRevision: MatchEngine.CurrentRulesRevision));
-        var shows = new Dictionary<Need, int>(); var watch = new Watcher(); var move = 0; var barren = 0; var refused = new HashSet<string>(); var useful = false;
+        var shows = new Dictionary<Need, int>(); var watch = new Watcher(); var move = 0; var barren = 0; var refused = new HashSet<string>(); var useful = false; var watched = new List<(Need Need, int Move, MatchState From)>();
         // The first game that meets a refusal or a failure is kept as an example, with the move as its last.
         void Example(ConcurrentDictionary<string, int> counts, string what, GameCommand command)
         {
@@ -414,9 +423,10 @@ internal static class CardGames
             var state = State(match); var player = match.PendingChoicePlayerId ?? match.PriorityPlayerId;
             ActionOption[] Offers(int seat) => [.. match.QueryActions(seat).Where(a => a.Enabled && a.Command is not null && a.Type != "concede" && (refused.Count == 0 || !refused.Contains(Key(a.Command))))];
             var offers = Offers(player); if (offers.Length == 0) offers = Offers(player = 1 - player); if (offers.Length == 0) break;
-            var weights = offers.Select(o => Weight(o, state, open, targets)).ToArray(); var at = random.NextDouble() * weights.Sum(); var pick = 0;
+            var working = offers.Select(o => Wanted(o, state, open) is { } need && idle.Contains(need) ? Working(match, o, player, state) : null).ToArray();
+            var weights = offers.Select((o, i) => Wanted(o, state, open) is { } need && idle.Contains(need) ? working[i] is null ? 0.5 : 400 : Weight(o, state, open, targets)).ToArray(); var at = random.NextDouble() * weights.Sum(); var pick = 0;
             while (pick < offers.Length - 1 && (at -= weights[pick]) > 0) pick++;
-            var offered = offers[pick].Command!; refused.Add(Key(offered)); var command = Vary(offers[pick], random) with { PlayerId = player, ExpectedVersion = match.Version }; CommandResult result;
+            var offered = offers[pick].Command!; refused.Add(Key(offered)); var command = (working[pick] ?? PayWithWanted(offers[pick], state, open) ?? Vary(offers[pick], random)) with { PlayerId = player, ExpectedVersion = match.Version }; CommandResult result;
             try { result = match.Execute(command); if (!result.Accepted && command != offered) { command = offered with { PlayerId = player, ExpectedVersion = match.Version }; result = match.Execute(command); } }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -425,9 +435,42 @@ internal static class CardGames
             }
             if (!result.Accepted) { Example(refusals, $"{Say(command, state)}: {result.Error}", command); continue; }
             refused.Clear(); move++; barren++;
-            foreach (var need in watch.After(state, match, command)) { shows[need] = move; if (open.TryRemove(need, out _)) { useful = true; barren = 0; } }
+            foreach (var need in watch.After(state, match, command))
+                if (idle.Contains(need)) { if (open.ContainsKey(need)) watched.Add((need, move, state)); }
+                else { shows[need] = move; if (open.TryRemove(need, out _)) { useful = true; barren = 0; } }
+            foreach (var one in watched.ToArray())
+            {
+                if (!Settled(State(match)) && move - one.Move < LogCommands - 1) continue;
+                watched.Remove(one); var after = State(match);
+                if (shows.ContainsKey(one.Need) || DidNothing(Name(one.Need.Card), [.. after.Events.Skip(one.From.Events.Count).Take(LogLines).Select(e => e.Message)], Changes(one.From, after))) continue;
+                shows[one.Need] = one.Move; if (open.TryRemove(one.Need, out _)) { useful = true; barren = 0; }
+            }
         }
         return useful ? new(null, match.ExportReplay(), shows) : null;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Routine = new("took an action|resolution area|window opened|passed the reaction|window closed|Both players passed| paid [0-9]+ Gold|^No reaction| discarded |has no choice to make| — ");
+
+    /// <summary>Nothing came of the ability but what it cost: no line in the log beyond its own text, and no other card, Honor or province is different.</summary>
+    private static bool DidNothing(string name, string[] log, string[] changed) =>
+        log.All(Routine.IsMatch) && changed.All(c => c.Contains("cards in hand", StringComparison.Ordinal) || c.EndsWith(": bowed", StringComparison.Ordinal) && (c.StartsWith(name + ":", StringComparison.Ordinal) || log.Any(l => l.Contains(" paid ", StringComparison.Ordinal)))
+            || c.StartsWith(name + ":", StringComparison.Ordinal) && c.EndsWith(" to FateDiscard", StringComparison.Ordinal));
+
+    private static Need? Wanted(ActionOption offer, MatchState state, ConcurrentDictionary<Need, int> open) =>
+        offer.Command is { CardId: { } id, AbilityId: { } ability } && state.Cards.TryGetValue(id, out var card) && new Need(card.DefinitionId, ability) is var need && open.ContainsKey(need) ? need : null;
+
+    /// <summary>The offered move on a target where something comes of it, tried on a copy of the match; null when none is found. A move that opens a choice counts: what it does is seen later.</summary>
+    private static GameCommand? Working(MatchEngine match, ActionOption offer, int player, MatchState state)
+    {
+        var name = Name(state.Cards[offer.Command!.CardId!].DefinitionId);
+        foreach (var target in offer is { TargetIds: { Length: > 1 } targets, Command.TargetId: not null } ? targets.Take(12).Cast<string?>() : [offer.Command.TargetId])
+        {
+            var command = offer.Command with { TargetId = target, PlayerId = player, ExpectedVersion = match.Version }; var copy = match.Clone();
+            try { if (!copy.Execute(command).Accepted) continue; } catch (Exception e) when (e is not OutOfMemoryException) { continue; }
+            var after = State(copy);
+            if (!Settled(after) || !DidNothing(name, [.. after.Events.Skip(state.Events.Count).Take(LogLines).Select(e => e.Message)], Changes(state, after))) return command;
+        }
+        return null;
     }
 
     private static string Key(GameCommand command) => JsonSerializer.Serialize(command, Json);
@@ -439,8 +482,42 @@ internal static class CardGames
         if (card is not null && open.ContainsKey(new(card, command.AbilityId ?? ""))) return 400;
         if (command.AbilityId is { } ability && AbilityCatalog.All.TryGetValue(ability, out var facts) && facts.IssuesDuel) return 14;
         if (card is not null && targets.Contains(card)) return 25;
+        if (PayWithWanted(offer, state, open) is not null) return 200;
+        if (card is not null && offer.Type is "equip" or "purchase" or "playStrategy" or "useAbility" && Partners(targets).Contains(card!)) return 12;
         return offer.Type is "pass" or "endDynasty" ? 1 : offer.Type.Contains("ttack", StringComparison.Ordinal) || offer.Type.Contains("ssign", StringComparison.Ordinal) ? 8 : offer.Type.StartsWith("decline", StringComparison.Ordinal) ? 1 : 4;
     }
+
+    /// <summary>The same move paid with a Gold source still wanted: the source first, then the suggested ones until the cost is met. Null when none can pay for it.</summary>
+    private static GameCommand? PayWithWanted(ActionOption offer, MatchState state, ConcurrentDictionary<Need, int> open)
+    {
+        if ((offer.Quote?.Sources ?? offer.Gold?.Sources) is not { Length: > 0 } sources || offer.Command is not { } command) return null;
+        var cost = offer.Quote?.Cost ?? offer.Gold!.Cost; if (cost <= 0) return null;
+        bool Wanted(PaymentSource source) => state.Cards.TryGetValue(source.Id.Split('#')[0], out var card)
+            && (source.Id.Contains('#') || CardCatalog.Get(card.DefinitionId).GoldProduction == 0 || card.Bowed)
+            && (CardCatalog.Get(card.DefinitionId).Abilities ?? []).Any(a => AbilityCatalog.All.TryGetValue(a, out var ability) && ability.Trigger == "paying-gold-cost" && open.ContainsKey(new(card.DefinitionId, a)));
+        if (sources.FirstOrDefault(Wanted) is not { } wanted) return null;
+        var chosen = new List<string> { wanted.Id }; var paid = wanted.Produced;
+        foreach (var source in sources.Where(s => s.Id != wanted.Id && !s.Id.Contains('#') && s.Id != wanted.Id.Split('#')[0]).OrderByDescending(s => s.Produced))
+            if (paid < cost || chosen.Count == 1 && wanted.Id.Contains('#')) { chosen.Add(source.Id); paid += source.Produced; }
+        if (paid < cost) return null;
+        var discards = wanted.Discards?.FirstOrDefault(d => d.CardId != command.CardId)?.CardId;
+        return command with { SourceIds = [.. chosen], PaymentDiscards = discards is null ? command.PaymentDiscards : new() { [wanted.Id] = discards } };
+    }
+
+    private static readonly ConcurrentDictionary<string, string[]> PartnerWords = new();
+    /// <summary>The keywords and kinds of card the printed text of a card's abilities asks for ("your target Ring", "performing Kensai", "Weapons or Armor").</summary>
+    private static string[] AsksFor(string card) => PartnerWords.GetOrAdd(card, id =>
+    {
+        var text = string.Join(' ', (CardCatalog.Get(id).Abilities ?? []).Select(a => AbilityCatalog.All.TryGetValue(a, out var ability) ? ability.Label + " " + string.Join(' ', ability.RequiredKeywords ?? []) : ""));
+        return [.. Words.Value.Where(w => System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b{System.Text.RegularExpressions.Regex.Escape(w)}s?\b"))];
+    });
+    private static readonly Lazy<string[]> Words = new(() => [.. CardCatalog.Cards.Values.SelectMany(c => c.Keywords ?? []).Where(k => k.Length > 2 && k is not ("Unique" or "Singular" or "Reaction" or "Battle" or "Open" or "Limited")).Distinct(), "Spell", "Follower", "Item", "Ring", "Holding"]);
+    private static bool Fits(string card, string word) => CardCatalog.Get(card) is var d && ((d.Keywords ?? []).Contains(word) || d.Type.ToString() == word);
+    private static HashSet<string> Partners(HashSet<string> targets)
+    {
+        lock (PartnerSets) return PartnerSets.TryGetValue(targets, out var known) ? known : PartnerSets.GetValue(targets, t => [.. Pool.Value.All.Select(c => c.Id).Where(c => t.Any(wanted => AsksFor(wanted).Any(w => Fits(c, w))))]);
+    }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HashSet<string>, HashSet<string>> PartnerSets = [];
 
     /// <summary>Sometimes another of the targets the engine names for the same move.</summary>
     private static GameCommand Vary(ActionOption offer, Random random) =>
@@ -452,7 +529,7 @@ internal static class CardGames
         var pool = Pool.Value; var cards = pool.All.ToDictionary(c => c.Id);
         for (var attempt = 0; attempt < 20; attempt++)
         {
-            var wanted = open.OrderBy(o => o.Value + random.NextDouble() * 3).Select(o => o.Key).Where(n => cards.ContainsKey(n.Card)).Take(14).ToArray(); var ids = wanted.Select(w => w.Card).Distinct().ToArray();
+            var wanted = open.OrderBy(o => o.Value + random.NextDouble() * 3).Select(o => o.Key).Where(n => cards.ContainsKey(n.Card)).Take(open.Count < 100 ? 6 : 14).ToArray(); var ids = wanted.Select(w => w.Card).Distinct().ToArray();
             var lead = ids.FirstOrDefault(i => CardCatalog.Cards[i].Clan is not ("Unaligned" or "")); var clan = lead is null ? null : CardCatalog.Cards[lead].Clan;
             DeckCardInfo Setup(DeckCardInfo[] choices, Func<DeckCardInfo, bool> fits) => choices.FirstOrDefault(c => ids.Contains(c.Id)) ?? (choices.Where(fits).ToArray() is { Length: > 0 } some ? some[random.Next(some.Length)] : choices[random.Next(choices.Length)]);
             var stronghold = Setup(pool.Strongholds, c => CardCatalog.Cards[c.Id].Clan == clan); clan = CardCatalog.Cards[stronghold.Id].Clan;
@@ -464,6 +541,9 @@ internal static class CardGames
                 static int Most(DeckCardInfo c) => c.Keywords.Contains("Unique", StringComparer.Ordinal) ? 1 : Math.Min(3, c.CopyLimit ?? 3);
                 void Add(DeckCardInfo c, int copies) => counts[c.DeckName] = Math.Min(Most(c), counts.GetValueOrDefault(c.DeckName) + copies);
                 foreach (var card in family.Where(c => ids.Contains(c.Id))) Add(card, 3);
+                // What the texts of the first few ask for: a deck of its Ring, Weapon or Ancestor, not one of each.
+                foreach (var word in ids.Take(4).SelectMany(AsksFor).Distinct().OrderBy(_ => random.Next()).Take(3))
+                    foreach (var card in family.Where(c => Fits(c.Id, word) && CardCatalog.Cards[c.Id] is var d && (d.Clan is "Unaligned" or "" || d.Clan == clan)).OrderBy(_ => random.Next()).Take(3)) Add(card, 3);
                 if (duels) foreach (var card in family.Where(Duels).OrderBy(_ => random.Next()).Take(4)) Add(card, 3);
                 var own = family.Where(c => CardCatalog.Cards[c.Id] is var d && (d.Clan is "Unaligned" or "" || d.Clan == clan || (d.Clans?.Contains(clan) ?? false))).ToArray();
                 // A deck that can pay: a quarter of the Dynasty side produces Gold.
