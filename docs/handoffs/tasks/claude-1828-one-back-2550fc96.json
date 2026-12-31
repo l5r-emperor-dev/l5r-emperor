@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Deck builder: the second 'Back to deck' button is gone from the Stronghold, Border Keep and Bamboo Harvesters choices, so the heading shows in full; the header's Back stays.",
+  "validation": "Native deck builder check passes with a new check of the heading for all three choices; client builds with 0 warnings.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1828",
+  "branch": "claude/1828-one-back",
+  "updated": "2026-12-31T20:52:03.387582+00:00"
+}

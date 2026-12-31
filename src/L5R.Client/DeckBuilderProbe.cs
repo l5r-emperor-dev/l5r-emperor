@@ -49,7 +49,8 @@ public partial class DeckBuilderProbe : Node
             foreach (var (slot, escape) in new[] { ("Stronghold", false), ("Border Keep", false), ("Bamboo Harvesters", false), ("Stronghold", true) })
             {
                 Click(Walk(_screen).OfType<Button>().Single(b => b.AccessibilityName == "Choose " + slot && b.IsVisibleInTree())); await Wait(.4);
-                Check(!_screen.Collection.Visible && !Walk(_screen).OfType<Button>().Any(b => b.Text == "‹ My decks" && b.IsVisibleInTree()), "choosing a " + slot + " offers Back in place of My decks"); if (slot == "Stronghold") await Capture("setup-back");
+                Check(!_screen.Collection.Visible && !Walk(_screen).OfType<Button>().Any(b => b.Text == "‹ My decks" && b.IsVisibleInTree()), "choosing a " + slot + " offers Back in place of My decks"); var heading = Walk(_screen).OfType<Label>().Single(l => l.Text == "Choose your " + slot && l.IsVisibleInTree());
+                Check(!Walk(_screen).OfType<Button>().Any(b => b.Text == "Back to deck" && b.IsVisibleInTree()) && heading.GetThemeFont("font").GetStringSize(heading.Uppercase ? heading.Text.ToUpperInvariant() : heading.Text, HorizontalAlignment.Left, -1, heading.GetThemeFontSize("font_size")).X <= heading.Size.X, "one Back button, and the whole heading \"Choose your " + slot + "\" fits"); await Capture("setup-back-" + slot.Replace(' ', '-').ToLowerInvariant());
                 if (escape) KeyPress(Key.Escape); else Click(Button("‹ Back")); await Wait(.4);
                 Check(_screen.Page == "editor" && _screen.Collection.Visible && Button("‹ My decks").IsVisibleInTree() && openedDeck == string.Join(",", _screen.Draft.Cards.Select(c => c.Id + "=" + _screen.Draft.Count(c.Id))), (escape ? "Escape" : "Back") + " from choosing a " + slot + " returns to the same deck");
             }
