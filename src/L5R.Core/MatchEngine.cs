@@ -2284,6 +2284,7 @@ public sealed partial class MatchEngine
                 // that default unchanged), these two may replace an already-in-play Terrain outright.
                 if (TerrainDestroysExisting(def))
                 {
+                    if (AsksWhichTerrain(card, province, command)) { HoldPlayedTerrain(card); return; } // R-130: FinishTerrainPlay goes on once the player has chosen
                     if (_state.RulesRevision >= ProtectedTerrainRevision) ClearTerrains(card, province, Player(command.PlayerId));
                     else
                     {
@@ -2298,33 +2299,7 @@ public sealed partial class MatchEngine
                 // The Marshalling Fields (issue #501): once per battle its controller ignores the restriction of another Terrain being in play -- the new Terrain enters play beside it.
                 else { Require(MarshallingFieldsWaiverAvailable(command.PlayerId), "This battlefield already has a Terrain in play."); SpendMarshallingFieldsWaiver(command.PlayerId, card); }
             }
-            Player(command.PlayerId).Hand.Remove(card.Id);
-            card.Zone = Zone.Battlefield; card.ProvinceIndex = province; card.FaceUp = true;
-            Player(command.PlayerId).TerrainPlayedThisBattle = true; // Ring of Water's own recruitment condition (issue #194)
-            // Fields of Mercy (oracle-l5r-2530): its own destroyed-Personality counter starts at 0
-            // only from this exact moment -- never retroactively for destructions before it entered
-            // play. A fresh watch per entry (DiscardTerrain removes this one's entry when it leaves).
-            if (def.Effect == "fields-of-mercy") _state.FieldsOfMercyWatches.Add(new() { CardId = card.Id });
-            Emit("terrainPlayed", $"{Player(command.PlayerId).Name} played {def.Name} as Terrain at this battlefield.", command.PlayerId, card.Id);
-            P4TerrainEnteredPlay(card); // The Snow Has Teeth (issue #503): "After the next time this battle a Terrain enters play, destroy it."
-            FireMarshallingFieldsDraw(command.PlayerId); // The Marshalling Fields (issue #501): playing a Terrain is a Terrain action that resolved.
-            QueueP1TerrainPlayTraits(command.PlayerId); // Akodo Tamisu (issue #503): a Terrain action resolved.
-            // Hasty Fortifications: "(including this card's)" -- putting it into play is one of the Battle actions it counts.
-            if (def.Effect == "hasty-fortifications") AddHastyBonus(card);
-            // The Shadow's Embrace pass (issue #476), batch 3 (ShadowsEmbraceBatch3.cs): playing a Terrain is an action on a Strategy (Forthrightness), and Crowded Streets
-            // lets the Defender take an additional Battle action.
-            NoteForthrightnessStrategyAction(command.PlayerId, card);
-            ResolveForthrightnessWatches(command.PlayerId, card);
-            var unscopedGrantUsed = !_state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && GrantUsableNow(g) && g.ScopeCardIds is not null && g.ScopeCardIds.Contains(card.Id)) && ConsumeAdditionalActionGrant(command.PlayerId, null); // an additional Battle action already held (Bayushi Wateru's Interrupt, issue #1150) is spent by this Terrain, before Crowded Streets grants its own
-            var terrainGrant = CrowdedStreetsDefenderGrant(command.PlayerId, card);
-            // Plain of Gold (Emperor Edition Stronghold pass, issue #486 batch 2): "Take an additional Battle action to play it" -- a grant scoped to this very card is spent by its play, and the
-            // player keeps priority only while he holds another.
-            var scopedGrantUsed = _state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && GrantUsableNow(g) && g.ScopeCardIds is not null && g.ScopeCardIds.Contains(card.Id)) && ConsumeAdditionalActionGrant(command.PlayerId, card.Id);
-            // A Terrain played as the additional Battle action Bayushi Wateru's Interrupt grants (issue #1150) spends that grant too, and the player keeps priority only while he holds another.
-            scopedGrantUsed = scopedGrantUsed || unscopedGrantUsed;
-            var scopedStays = scopedGrantUsed && _state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && Forfeitable(g));
-            if (OpenEntryReactionWindow(command.PlayerId, card, terrainGrant || scopedStays ? command.PlayerId : 1 - command.PlayerId)) return;
-            NextAction(command.PlayerId, terrainGrant || scopedStays);
+            FinishTerrainPlay(command, card, province);
             return;
         }
         var target = Card(command.TargetId);
@@ -2338,6 +2313,38 @@ public sealed partial class MatchEngine
         Player(command.PlayerId).Hand.Remove(card.Id); card.Zone = Zone.FateDiscard; card.FaceUp = true;
         Emit("strategyPlayed", $"{Player(command.PlayerId).Name} played {def.Name} targeting {Definition(target).Name}.", command.PlayerId, card.Id);
         NextAction(command.PlayerId);
+    }
+
+    // A Terrain played as a Strategy enters play: the second effect of "Destroy a Terrain (if able). Put this Terrain into play", and all there is to an ordinary Terrain's play.
+    private void FinishTerrainPlay(GameCommand command, CardInstance card, int province)
+    {
+        Player(command.PlayerId).Hand.Remove(card.Id); LeaveResolutionArea(card);
+        card.Zone = Zone.Battlefield; card.ProvinceIndex = province; card.FaceUp = true;
+        Player(command.PlayerId).TerrainPlayedThisBattle = true; // Ring of Water's own recruitment condition (issue #194)
+        // Fields of Mercy (oracle-l5r-2530): its own destroyed-Personality counter starts at 0
+        // only from this exact moment -- never retroactively for destructions before it entered
+        // play. A fresh watch per entry (DiscardTerrain removes this one's entry when it leaves).
+        if (Definition(card).Effect == "fields-of-mercy") _state.FieldsOfMercyWatches.Add(new() { CardId = card.Id });
+        Emit("terrainPlayed", $"{Player(command.PlayerId).Name} played {Definition(card).Name} as Terrain at this battlefield.", command.PlayerId, card.Id);
+        P4TerrainEnteredPlay(card); // The Snow Has Teeth (issue #503): "After the next time this battle a Terrain enters play, destroy it."
+        FireMarshallingFieldsDraw(command.PlayerId); // The Marshalling Fields (issue #501): playing a Terrain is a Terrain action that resolved.
+        QueueP1TerrainPlayTraits(command.PlayerId); // Akodo Tamisu (issue #503): a Terrain action resolved.
+        // Hasty Fortifications: "(including this card's)" -- putting it into play is one of the Battle actions it counts.
+        if (Definition(card).Effect == "hasty-fortifications") AddHastyBonus(card);
+        // The Shadow's Embrace pass (issue #476), batch 3 (ShadowsEmbraceBatch3.cs): playing a Terrain is an action on a Strategy (Forthrightness), and Crowded Streets
+        // lets the Defender take an additional Battle action.
+        NoteForthrightnessStrategyAction(command.PlayerId, card);
+        ResolveForthrightnessWatches(command.PlayerId, card);
+        var unscopedGrantUsed = !_state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && GrantUsableNow(g) && g.ScopeCardIds is not null && g.ScopeCardIds.Contains(card.Id)) && ConsumeAdditionalActionGrant(command.PlayerId, null); // an additional Battle action already held (Bayushi Wateru's Interrupt, issue #1150) is spent by this Terrain, before Crowded Streets grants its own
+        var terrainGrant = CrowdedStreetsDefenderGrant(command.PlayerId, card);
+        // Plain of Gold (Emperor Edition Stronghold pass, issue #486 batch 2): "Take an additional Battle action to play it" -- a grant scoped to this very card is spent by its play, and the
+        // player keeps priority only while he holds another.
+        var scopedGrantUsed = _state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && GrantUsableNow(g) && g.ScopeCardIds is not null && g.ScopeCardIds.Contains(card.Id)) && ConsumeAdditionalActionGrant(command.PlayerId, card.Id);
+        // A Terrain played as the additional Battle action Bayushi Wateru's Interrupt grants (issue #1150) spends that grant too, and the player keeps priority only while he holds another.
+        scopedGrantUsed = scopedGrantUsed || unscopedGrantUsed;
+        var scopedStays = scopedGrantUsed && _state.AdditionalActions.Any(g => g.PlayerId == command.PlayerId && Forfeitable(g));
+        if (OpenEntryReactionWindow(command.PlayerId, card, terrainGrant || scopedStays ? command.PlayerId : 1 - command.PlayerId)) return;
+        NextAction(command.PlayerId, terrainGrant || scopedStays);
     }
 
     // stayWithPlayer (issue #181): true only when the action just resolved was itself Additional-

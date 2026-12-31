@@ -9,8 +9,11 @@ public partial class Main
     private void FitCandidateChoices()
     {
         if (_candidateTray is null) return;
-        _candidateTray.Position = new(_hand.Position.X, _hand.Position.Y - 366);
-        _candidateTray.Size = new(_hand.Size.X, 352);
+        // During a battle the Force and province plates hold the left edge, above the tray: it starts beside them, so its heading and first card are not covered (issue #1812).
+        var plates = _placardStack.Where(p => IsInstanceValid(p) && !p.IsQueuedForDeletion()).Select(p => p.Position.X + p.Size.X * p.Scale.X + 12).DefaultIfEmpty(0).Max();
+        var left = Math.Max(_hand.Position.X, plates);
+        _candidateTray.Position = new(left, _hand.Position.Y - 366);
+        _candidateTray.Size = new(_hand.Position.X + _hand.Size.X - left, 352);
     }
     private bool RenderCandidateChoices(ActionOption[] options)
     {

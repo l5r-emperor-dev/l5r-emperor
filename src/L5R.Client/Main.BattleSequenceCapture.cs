@@ -38,6 +38,13 @@ public partial class Main
             SupportFixtureCard(state, "training-before-resolution-boost-terrain", 0, Zone.Battlefield, 0);
             SupportFixtureCard(state, "training-before-resolution-send-home-terrain", 1, Zone.Battlefield, 0);
         }
+        if (mode == "terrain-choice")
+        {
+            SupportFixtureCard(state, CardCatalog.PlayableFromDecks.First(d => d.Name == "Wide Valley").Id, 0, Zone.Battlefield, 0);
+            SupportFixtureCard(state, CardCatalog.PlayableFromDecks.First(d => d.Name == "Shiotome Plains").Id, 1, Zone.Battlefield, 0);
+            var played = SupportFixtureCard(state, CardCatalog.PlayableFromDecks.First(d => d.Name == "Lakeside Retreat").Id, 1, Zone.Hand);
+            if (!state.Players[1].Hand.Contains(played.Id)) state.Players[1].Hand.Add(played.Id);
+        }
         if (mode == "optional") SupportFixtureCard(state, "training-before-resolution-may-bow-terrain", 1, Zone.Battlefield, 0);
         if (mode == "reaction") SupportFixtureCard(state, "training-steady-resolve", 1, Zone.Hand);
         if (mode == "encircled")
@@ -104,7 +111,12 @@ public partial class Main
         await SequenceSeat();
         SupportRequire(GenericDecisionActive && DecisionButton("Confirm choice").Disabled, "Timing choice was not explicit");
         var action = Actions.First(a => a.Enabled && filter(a));
-        await SupportClick(StabilizationButtons(_inspector).Single(b => b.Text == action.Label));
+        // A choice that names a card is in the tray beside its face (Main.CandidateChoices.cs); any other is a row of the side panel.
+        var key = action.Command?.Choice ?? action.Command?.TargetId ?? action.Label;
+        var inTray = _candidateTray is { Visible: true } tray ? StabilizationButtons(tray).SingleOrDefault(b => b.HasMeta("candidate_key") && b.GetMeta("candidate_key").AsString() == key) : null;
+        if (inTray is not null)
+            SupportRequire(_placardStack.Where(IsInstanceValid).All(p => !p.GetGlobalRect().Intersects(_candidateTray!.GetGlobalRect())), "The battle plates cover the choice tray");
+        await SupportClick(inTray ?? StabilizationButtons(_inspector).Single(b => b.Text == action.Label));
         await SupportClick(DecisionButton("Confirm choice")); await WaitDecisionPresentation(); await EventFrames(18);
     }
     private void CheckSequenceLayout()
@@ -173,6 +185,9 @@ public partial class Main
             await PrepareSequenceReview("declaration"); await SequenceNativePhase("pass");
             SupportRequire(View.Phase == Phase.Dynasty && !_battleProgressStrip!.Visible, "Decline did not hide battle strip");
             await PrepareSequenceReview("override");
+            // Both players hold an Engage Reaction (R-039): each announces theirs, the turn player orders them, and each is then played.
+            for (var i = 0; i < 2; i++) { await SequenceSubmit("reactionAnnounce", a => a.Command?.AbilityId == "yuki-engage-recon"); await SequenceSubmit("reactionAnnounceDone"); }
+            await SequenceSubmit("reactionOrder");
             for (var i = 0; i < 2; i++) await SequenceSubmit("useAbility", a => a.Command?.AbilityId == "yuki-engage-recon");
             while (View.PendingChoice?.Type == "engageReaction") await SequenceNativePhase("declineReaction");
             SupportRequire(View.BattleStep?.FirstActionReason == BattleSteps.ReasonDefenderOverride, "Defender override reason missing"); await SupportCapture("-override");
@@ -191,6 +206,13 @@ public partial class Main
             SupportRequire(View.PendingChoice is null, "Optional effect did not finish");
             await PrepareSequenceReview("reaction"); SupportRequire(View.PendingChoice?.Type == "beforeBattleReaction", "Reaction fixture missing"); CheckSequenceLayout();
             await SupportCapture("-reaction"); await SequenceNativePhase("declineReaction"); SupportRequire(View.PendingChoice is null, "Reaction did not finish");
+            // R-130: with two Terrains that can be destroyed, the player of a third chooses which.
+            await PrepareSequenceReview("terrain-choice"); await SequenceSubmit("playStrategy"); await SequenceSeat();
+            SupportRequire(View.PendingChoice?.Type == "effectChoice" && Actions.Count(a => a.Type == "chooseEffect") == 2, "Terrain choice unavailable"); CheckSequenceLayout();
+            await SupportCapture("-terrain-choice"); var spared = Actions.First(a => a.Type == "chooseEffect" && a.Label.Contains("Wide Valley")).DecisionCandidateIds![0];
+            await SequenceDecision(a => a.Type == "chooseEffect" && a.Label.Contains("Shiotome Plains"));
+            SupportRequire(View.PendingChoice is null && FindCard(spared)?.Zone == Zone.Battlefield && _tiles.Count(t => t.Card.Zone == Zone.Battlefield && t.Card.Definition?.Type == CardType.Strategy) == 2, "Terrain choice did not finish");
+            await SupportCapture("-terrain-chosen");
             await PrepareSequenceReview("empty"); version = View.Version; await EventFrames(90);
             SupportRequire(View.Version == version && View.Phase == Phase.Battle, "Empty battlefield advanced automatically");
             await SequenceNativePhase("pass"); await SequenceNativePhase("pass");

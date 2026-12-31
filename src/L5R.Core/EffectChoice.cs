@@ -236,8 +236,8 @@ public sealed partial class MatchEngine
     {
         var pending = _state.PendingEffectChoice ?? throw new RuleViolation("No effect choice is open.");
         Require(command.Type == "chooseEffect" && command.PlayerId == pending.PlayerId, "Choose one of the offered effects.");
-        var ability = AbilityCatalog.All[pending.Command.AbilityId!];
-        var option = (pending.Options?.ToArray() ?? FollowUpOf(ability)!.Options).FirstOrDefault(o => o.Id == command.Choice);
+        var ability = pending.Command.AbilityId is { } abilityId ? AbilityCatalog.All[abilityId] : null; // null: a Terrain played as a Strategy (TerrainStatics.cs), whose options are its own
+        var option = (pending.Options?.ToArray() ?? FollowUpOf(ability!)!.Options).FirstOrDefault(o => o.Id == command.Choice);
         Require(option is not null, "Choose one of the offered effects.");
         var source = Card(pending.Command.CardId);
         var target = pending.Command.TargetId is null ? null : Card(pending.Command.TargetId);
@@ -254,7 +254,7 @@ public sealed partial class MatchEngine
         if (ContinueShadowsEmbraceBatch4Choice(pending, option!)) return;
         if (ContinueEmperorP4Choice(pending, option!)) return; // Issue #503 (EmperorP4More.cs): Secret Reserve's next Item, Power of Strength's deferred Attack.
         if (RegisteredEffectChoiceContinue(pending, option!)) return; // P25 (DecisionInfra.cs): a chosen option that opens a further decision
-        CompleteAbilityResolution(pending.Command, ability, pending.ConsumedGrant, pending.PlayedFromDiscard, pending.OpponentHonorBefore,
+        CompleteAbilityResolution(pending.Command, ability!, pending.ConsumedGrant, pending.PlayedFromDiscard, pending.OpponentHonorBefore,
             pending.BowedBefore.ToHashSet(StringComparer.Ordinal), pending.PreExistingGrants);
     }
 
@@ -262,8 +262,8 @@ public sealed partial class MatchEngine
     private IEnumerable<ActionOption> EffectChoiceActions(int playerId)
     {
         if (_state.PendingEffectChoice is not { } pending || pending.PlayerId != playerId) yield break;
-        var ability = AbilityCatalog.All[pending.Command.AbilityId!];
-        foreach (var option in pending.Options?.ToArray() ?? FollowUpOf(ability)!.Options)
+        var ability = pending.Command.AbilityId is { } abilityId ? AbilityCatalog.All[abilityId] : null; // null: a Terrain played as a Strategy (TerrainStatics.cs), whose options are its own
+        foreach (var option in pending.Options?.ToArray() ?? FollowUpOf(ability!)!.Options)
             yield return new("chooseEffect", option.Label, true, null, new GameCommand("chooseEffect", playerId, _state.Version, Choice: option.Id), pending.Command.CardId,
                 DecisionCandidateIds: option.CardId is { } card ? [card] : null, Provinces: option.Province is int province ? [province] : null, ProvinceOwner: option.ProvinceOwner);
     }
