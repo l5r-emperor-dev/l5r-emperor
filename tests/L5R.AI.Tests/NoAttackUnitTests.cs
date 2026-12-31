@@ -32,7 +32,7 @@ internal static class NoAttackUnitTests
     internal static BotContext Bot(BotLevel level, MatchEngine game, int seat)
     {
         var bot = level.NewMemory();
-        if (level.NeedsSampler()) bot.Sampler = sample => game.Sample(seat, sample);
+        bot.Sampler = sample => game.Sample(seat, sample);
         return bot;
     }
 
