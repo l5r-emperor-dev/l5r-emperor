@@ -147,9 +147,18 @@ public static partial class TrainingOpponent
         var live = Enumerable.Range(0, options.Count).ToList();
         var drop = Knob(x, "lkDrop", 0);
         // lkTD (issue #1586): a defence's time limit, when it differs from lkT; a defence played through the next turn (hlDefFar) takes about twice the other searches.
-        var limit = DateTime.UtcNow.AddSeconds(x.View.Phase is Phase.DefenseAssignment or Phase.CavalryDefense ? Knob(x, "lkTD", Knob(x, "lkT", 10)) : Knob(x, "lkT", 10));
+        // lkTA, lkTP (issue #1811): the same for an Action-phase search and a purchase, so a rule that needs longer there can be given it without slowing every other search.
+        var seconds = x.View.Phase switch
+        {
+            Phase.DefenseAssignment or Phase.CavalryDefense => Knob(x, "lkTD", Knob(x, "lkT", 10)),
+            Phase.Action => Knob(x, "lkTA", Knob(x, "lkT", 10)),
+            Phase.Dynasty => Knob(x, "lkTP", Knob(x, "lkT", 10)),
+            _ => Knob(x, "lkT", 10)
+        };
+        var limit = DateTime.UtcNow.AddSeconds(seconds * x.Memory.LimitScale);
         var deadline = x.Memory.Deadline is { } cutoff && cutoff < limit ? cutoff : limit;
         var rounds = 0; x.Memory.LookWork = 0;
+        void Note(bool cut) { if (cut) x.Memory.SearchesCut++; x.Memory.Searches?.Add(new(x.View.Phase, clock.Elapsed.TotalSeconds, options.Count, rounds, samples, cut, x.Memory.LimitScale > 1)); }
         try
         {
             for (var s = 0; s < samples; s++)
@@ -165,15 +174,18 @@ public static partial class TrainingOpponent
         }
         catch (BotDeadlineException) when ((x.Memory.Deadline is not { } game || DateTime.UtcNow < game) && Rule(x, "lkAny") && rounds > 0)
         {
+            Note(cut: true);
             x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version}: limit after {rounds} of {samples} samples ({x.Memory.LookWork} decisions), deciding on those");
         }
         catch (BotDeadlineException) when (x.Memory.Deadline is not { } game || DateTime.UtcNow < game)
         {
+            Note(cut: true);
             x.Memory.ThinkMs.Add(clock.Elapsed.TotalMilliseconds);
             var fallback = Rule(x, "pxPolicy") ? "Proxy" : "Contender";
             x.Memory.LookLog.Add($"T{x.View.TurnNumber} {x.View.Phase} v{x.View.Version} {clock.Elapsed.TotalMilliseconds:0}ms {x.Memory.LookWork}w: over the limit, the {fallback}'s choice stands");
             return null;
         }
+        if (rounds == samples) Note(cut: false);
         var values = Enumerable.Range(0, options.Count).Select(i => live.Contains(i) ? sums[i] / counts[i] : double.MinValue / 8).ToArray();
         if (results is not null) for (var i = 0; i < options.Count; i++) results[i] = live.Contains(i) ? [.. ends![i]] : [];
         x.Memory.ThinkMs.Add(clock.Elapsed.TotalMilliseconds);

@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "New check before a long arena run: how often a bot rule is cut off by the search time limit and plays the older bot's move. Instrument rule-fallback-run, batch script tools/bots/fallback_checks.sh, skill rule-fallback-check, optional limits lkTA and lkTP (used by no bot), and an order for Mendon's Mac. No bot plays differently.",
+  "validation": "rule-fallback 4/4 (second look finds the full search's move and changes neither the move played nor the memory), rule-registry 4/4, repo-skill tests 7/7; trial runs on Windows, one with a 2 s Action limit that reported cut-offs, hidden and false changes. Full check.sh not run locally (Mendon was using the PC); CI runs it.",
+  "remaining": "Run docs/bots/orders/2026-12-31-rule-fallback-mac.md on Mendon's Mac and report which past arena results compared the bot with itself. New limits in play need Mendon's yes.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1811",
+  "branch": "claude/1811-rule-fallback",
+  "updated": "2026-12-31T16:19:13.153886+00:00"
+}

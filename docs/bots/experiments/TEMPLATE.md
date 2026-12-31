@@ -4,6 +4,7 @@
 - Champion commit (git rev-parse origin/main):
 - **Hypothesis** (a weakness in the champion, from a logged loss or a BOT_LOGIC.md gap):
 - **Change** (the `BotContext` flag, default off; what decision it alters; reads only the seat's own PlayerView):
+- **Fallback check** (skill `rule-fallback-check`, run before this note is committed; an arena run needs READY): shown / hidden / false changes, their ranges, cut-off searches, extra thinking a game:
 - **Expected effect size** (win rate vs champion, and the metric that should move):
 - **Decks / situations it should help** (and where it should be neutral):
 - **Decisive test:** pairing `independent`, mode `dev`, `L5R_TOURN_SEEDS=<n>` (= <games> games, ~<decided> decided), primary metric win rate, one-sided exact sign p < 0.025,

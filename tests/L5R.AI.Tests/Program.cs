@@ -309,6 +309,7 @@ runner.Run("attack-records", AttackRecords.Tests); runner.Run("attack-targets", 
 runner.Run("conan-positions", ConanPositions.Tests); // issue #1206: the decision test set from Mendon's replays (docs/bots/CONAN_STRATEGY_BRIEF.md step 1) // issue #1185: opt-in, a human practice replay beside the bot's choices
 runner.Run("effect-descriptor", EffectDescriptorTests.Tests); // issue #1206: the card-agnostic effect descriptors (step 2 of the strategy brief)
 runner.Run("read", ReadTests.Tests); // issue #1206: the Read in shadow (ledger, belief, exchange)
+runner.Run("rule-fallback", RuleFallback.Tests); runner.Run("rule-fallback-run", RuleFallback.RunTests); // issue #1811: how often a rule under test falls back to the older rules
 runner.Run("rule-registry", RuleRegistryTests.Tests); // issue #1206: every rule name declared once, the frozen T2 yardstick, the fire counters (step 0 and step 1 item 1)
 runner.Run("guard", GuardTests.Tests); // issue #1206: family C, the Guard against the counter-attack (step 3)
 runner.Run("fight", FightTests.Tests); // issue #1206: family E, the Fight inside a battle (step 3)
