@@ -10,13 +10,29 @@ public sealed partial class MatchEngine
 {
     // Records of an action having been taken, which every action writes.
     private static readonly string[] ActionBookkeeping = [nameof(MatchState.Version), nameof(MatchState.PriorityPlayerId), nameof(MatchState.ConsecutivePasses), nameof(MatchState.Events), nameof(MatchState.LastResolvedAction),
-        nameof(MatchState.BattleActions), nameof(MatchState.DishonoredDuringAction), nameof(MatchState.ReactionsTakenThisTrigger)];
+        nameof(MatchState.BattleActions), nameof(MatchState.DishonoredDuringAction), nameof(MatchState.ReactionsTakenThisTrigger), nameof(MatchState.UnlimitedUses)];
     private static readonly string[] CardBookkeeping = [nameof(CardInstance.AbilityUses), nameof(CardInstance.EnteredPlayTurn)]; // a card that enters play changes zone as well
-    private static readonly string[] PlayerBookkeeping = [nameof(PlayerState.AbilityUses), nameof(PlayerState.BattleActionTitles), nameof(PlayerState.StrategyActionsPhase), nameof(PlayerState.StrategyActionsThisPhase)];
+    private static readonly string[] PlayerBookkeeping = [nameof(PlayerState.AbilityUses), nameof(PlayerState.BattleActionTitles), nameof(PlayerState.BattleActionsStamp), nameof(PlayerState.StrategyActionsPhase), nameof(PlayerState.StrategyActionsThisPhase)];
 
     /// <summary>True when <paramref name="command"/>, an ability or Strategy, would resolve with everyone passing and leave the match as it was but for what it spent; a Reaction, as it is when the window
     /// is let go instead. False when it is refused or stops for a choice. The match itself is not touched; a bot asks this of a redealt copy (<see cref="Sample"/>), so it learns nothing hidden.</summary>
-    public bool ChangesNothing(GameCommand command) => !ActionChanges(command).Any();
+    public bool ChangesNothing(GameCommand command) => !ActionChanges(command).Any() && !OwnReactionHelps(command);
+
+    // An attack that does nothing by itself but would with a Reaction of its own player's (Isawa Kaname: "Give the Ranged Attack +2 strength") is not useless.
+    private bool OwnReactionHelps(GameCommand command)
+    {
+        if (command.AbilityId is not { } id || AttackKind(id) == "") return false;
+        var copy = Clone();
+        if (!copy.Execute(command).Accepted) return false;
+        for (var i = 0; copy._state.PendingChoice is not null && i < 12; i++)
+        {
+            if (copy._state.PriorityPlayerId == command.PlayerId)
+                foreach (var option in copy.QueryActions(command.PlayerId).Where(a => a is { Enabled: true, Command.Type: "useAbility" or "playStrategy" }))
+                    if (!copy.ChangesNothing(option.Command!)) return true;
+            if (!copy.Execute(new("pass", copy._state.PriorityPlayerId, copy.Version)).Accepted) return false;
+        }
+        return false;
+    }
 
     /// <summary>What <paramref name="command"/> changes besides what it spends, as state paths (see <see cref="ChangesNothing"/>).</summary>
     internal IEnumerable<string> ActionChanges(GameCommand command)
@@ -30,11 +46,7 @@ public sealed partial class MatchEngine
         if (!copy.Execute(command).Accepted) return ["refused"];
         if (copy.PassedToTheEnd() is { } asked) return ["choice " + asked];
         var (before, after) = (JsonSerializer.SerializeToNode(without._state)!.AsObject(), JsonSerializer.SerializeToNode(copy._state)!.AsObject());
-        foreach (var state in new[] { before, after })
-        {
-            foreach (var name in ActionBookkeeping) state.Remove(name);
-            (state["P3"]?["Priority"] as JsonObject)?.Remove("Announcements");
-        }
+        foreach (var state in new[] { before, after }) ForgetActionRecords(state);
         var cards = after["Cards"]!.AsObject();
         foreach (var (id, was) in before["Cards"]!.AsObject())
         {
@@ -53,6 +65,14 @@ public sealed partial class MatchEngine
         }
         if (without.Player(command.PlayerId).Honor > copy.Player(command.PlayerId).Honor) spent[nameof(PlayerState.Honor)] = own[nameof(PlayerState.Honor)]!.DeepClone();
         return Differences("", before, after);
+    }
+
+    private static void ForgetActionRecords(JsonObject state)
+    {
+        foreach (var name in ActionBookkeeping) state.Remove(name);
+        (state["P3"]?["Priority"] as JsonObject)?.Remove("Announcements");
+        if (state["MechA"] is not JsonObject battle) return;
+        foreach (var name in new[] { nameof(MechAState.TookBattleActionBattle), nameof(MechAState.LastPasserId) }) battle.Remove(name); // who acted and who passed last
     }
 
     // Everyone passes until no decision is open; the type of the first decision that may not be passed, or null.

@@ -45,6 +45,7 @@ internal static class ForgottenLegacyBatch5Tests
         ("Colonial Harbor: produces 5 Gold, and its controller's bowed Stronghold may still use an ability that does not bow it", ColonialHarborTireless),
         ("Black Pearl: destroyed to bring a Personality from the opponent's discard pile into play under its controller's control, 4 Gold less for a Nonhuman", BlackPearlRecruit),
         ("Cursed Relic: each -1C pays for a Ranged 3 Attack, any number of times, until the wielder's last Chi kills him; its bow and -1C remove a card from the game", CursedRelicCosts),
+        ("Isawa Kaname: a Ranged Attack that changed nothing is refused on the same card until something changes, so two of them cannot keep a battle from ending; an earlier game keeps it (issue #1837)", KanameRepeats),
         ("The Second City: a player with fewer provinces than the opponent still gets the offer built, and an absent province is refused (bot soak, issue #642)", SecondCityWithFewerProvincesThanTheOpponent),
         ("The Second City: +1F to its controller's Courtiers and Magistrates; its Political Open turns a face-down province card face-up, with or without +2 province strength (one use)", SecondCityForceAndReveal),
         ("Pearl of Rage: +1F per Pearl its controller controls or has discarded, and a Ranged Attack of the wielder's Chi plus that count", PearlOfRageCount),
@@ -384,6 +385,53 @@ internal static class ForgottenLegacyBatch5Tests
         var entered = e.State.Cards[dead.Id];
         Check(entered.Zone == Zone.Home && entered.OwnerId == 0 && entered.OriginalOwnerId == 1, "in play at home under the acting player's control, its owner remembered");
         Eq(e.State.Cards[pearl.Id].Zone, Zone.FateDiscard, "the Pearl was destroyed as the cost");
+    }
+
+    private static void KanameRepeats()
+    {
+        const string Kaname = "oracle-l5r-3844", Shot = "kaname-ranged-attack";
+        (MatchEngine E, CardInstance Mine, CardInstance Theirs, CardInstance Other) Facing(int revision = MatchEngine.CurrentRulesRevision)
+        {
+            var s = Table(Phase.Battle, 1); s.RulesRevision = revision; foreach (var p in s.Players) p.EnemyUnitsEverAtBattle = true; // as a battle records when units meet
+            var mine = Add(s, Kaname, 1, Zone.Battlefield, province: 0); var theirs = Add(s, Kaname, 0, Zone.Battlefield, province: 0); var other = Add(s, "training-lion-samurai", 0, Zone.Battlefield, province: 0);
+            Force(theirs, 5); Force(other, 5); Force(mine, 5);
+            return (MatchEngine.FromTestState(s), mine, theirs, other);
+        }
+        string[] Targets(MatchEngine e, int player) => Listed(e, player, Shot).Where(a => a.Enabled).SelectMany(a => a.TargetIds ?? []).ToArray();
+        void Shoot(MatchEngine e, int player, CardInstance by, CardInstance at)
+        {
+            Accept(e, new GameCommand("useAbility", player, e.Version, CardId: by.Id, TargetId: at.Id, AbilityId: Shot));
+            while (e.State.PendingChoice is not null) Accept(e, new GameCommand("pass", e.State.PriorityPlayerId, e.Version));
+        }
+        void Pass(MatchEngine e) => Accept(e, new GameCommand("pass", e.State.PriorityPlayerId, e.Version));
+
+        var (e, mine, theirs, other) = Facing();
+        Check(Targets(e, 1).Order().SequenceEqual(new[] { theirs.Id, other.Id }.Order()), "both cards may be shot at");
+        Shoot(e, 1, mine, theirs); Pass(e);
+        Check(Targets(e, 1).SequenceEqual([other.Id]), "not the same card again: " + string.Join(",", Targets(e, 1)));
+        var again = new GameCommand("useAbility", 1, e.Version, CardId: mine.Id, TargetId: theirs.Id, AbilityId: Shot);
+        Check(e.Execute(again).Error == MatchEngine.RepeatedUseReason, "and it is refused");
+        Check(e.Execute(again with { Choice = "x", CardIds = [other.Id], GoldAmount = 1 }).Accepted == false, "whatever else the command carries");
+        Shoot(e, 1, mine, other); Pass(e);
+        Eq(Targets(e, 1).Length, 0, "every card shot at once: only a pass is left");
+        // Something changed: the same shot is allowed again.
+        var changed = Edit(e, st => st.Cards[other.Id].Modifiers.Add(new("test-source", "test", "Force", -1)));
+        Check(Targets(changed, 1).Length == 2, "after a change both may be shot at again");
+
+        // Two of them, both players shooting whenever they can: the battle still ends.
+        var (duel, a, b, _) = Facing(); var shots = 0;
+        for (var step = 0; duel.State.Phase == Phase.Battle; step++)
+        {
+            Check(step < 60, "the battle ends");
+            var player = duel.State.PriorityPlayerId; var open = duel.State.PendingChoice is null ? Targets(duel, player) : [];
+            if (open.Length == 0) { Pass(duel); continue; }
+            Shoot(duel, player, player == 1 ? a : b, duel.State.Cards[open[0]]); shots++;
+        }
+        Eq(shots, 3, "each shot once: hers at both cards, theirs at the one opposing them");
+
+        var (old, first, target, _) = Facing(33);
+        for (var i = 0; i < 4; i++) { Shoot(old, 1, first, target); Pass(old); }
+        Eq(old.State.Phase, Phase.Battle, "a game recorded before the ruling keeps its shots");
     }
 
     private static void CursedRelicCosts()

@@ -5499,7 +5499,7 @@ public sealed partial class MatchEngine
     private string? TryValidateAbility(GameCommand command, AbilityDefinition? slotAbility = null)
     {
         command = WithProvinceCardTarget(command); // issue #1533: an offered place id is the face-down card there
-        try { return ValidateAbilityResult(command, slotAbility); }
+        try { return ValidateAbilityResult(command, slotAbility) ?? RepeatedUseRefusal(command); }
         catch (RuleViolation e) { return e.Message; }
     }
 
@@ -7519,6 +7519,8 @@ public sealed partial class MatchEngine
         command = NormalizeSlotCommand(command);
         Require(command.CardId is null || !_state.Cards.TryGetValue(command.CardId, out var announcing) || !IsResolving(announcing), "This card is already being resolved.");
         ValidateAbility(command);
+        if (RepeatedUseRefusal(command) is { } repeated) throw new RuleViolation(repeated); // issue #1837
+        NoteUnlimitedUse(command);
         NoteBattleAction(command); // issue #1169 (BattleActionLog.cs): the battle's record of this action, taken before the card leaves its zone
         RequireOpposedForConditionalMove(command); // issue #967: the "if opposed" test is made when the action is announced
         EnterResolutionArea(command); // issue #917 (ResolutionArea.cs): a Strategy or Ring from the hand leaves the hand for the resolution area as it is announced
