@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "A Terrain that destroys the Terrain in play first (Ancient Feud and ten others) is offered while one is in play; one rule for the offer and the play. Ancient Feud destroys every other Terrain there. Rules revision 28, R-129.",
+  "validation": "Full local checks passed (tools/check.sh --skip-client). The new test reads every published Terrain's text and fails without the fix.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1802",
+  "branch": "claude/1802-clearing-terrains",
+  "updated": "2026-12-31T13:44:01.520638+00:00"
+}

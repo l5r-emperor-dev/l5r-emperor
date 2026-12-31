@@ -13,6 +13,7 @@ internal static class TerrainStaticsTests
         ("Ancient Feud: the battlefield's province reads as its base strength at most -- raises are kept in its current strength and come back when the Terrain leaves play; a lower current strength reads as it is; other provinces are untouched", MaximumStrength),
         ("Ancient Feud caps what a battle's resolution reads: an Attacker that beat the base strength but not the raised current strength destroys the province, and does not without the Terrain", ResolutionReadsTheMaximum),
         ("Ancient Feud destroys the Terrain already at the battlefield when played; Hasty Fortifications and Shiotome Plains may only be played where there is none", PlayingTheTerrains),
+        ("Every published Terrain that destroys a Terrain first is offered with one in play, and takes its place; every other Terrain is not (issue #1802)", TerrainsThatClearTheWay),
         ("Hasty Fortifications: +1 strength when it is played and after each Battle action of its controller, stacking, counted only while it is in play -- gone when it is destroyed or discarded with the battle", HastyFortifications),
         ("Shiotome Plains: at its battlefield Cavalry Personalities and Followers have +1F and every other one -1F; nothing at home or at another battlefield; lost when it leaves play", ShiotomePlains),
     ]);
@@ -110,6 +111,10 @@ internal static class TerrainStaticsTests
         Accept(e, new GameCommand("playStrategy", 1, e.Version, feud.Id));
         Eq(e.State.Cards[feud.Id].Zone, Zone.Battlefield, "Ancient Feud is in play");
         Eq(e.State.Cards[looting!.Id].Zone, Zone.FateDiscard, "and the other Terrain was destroyed");
+        var two = Table(Phase.Battle, 1); two.PriorityPlayerId = 1; Add(two, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+        var pair = new[] { Add(two, Hasty, 0, Zone.Battlefield, province: 0), Add(two, Shiotome, 1, Zone.Battlefield, province: 0) }; var sweeper = Add(two, AncientFeud, 1, Zone.Hand); // The Marshalling Fields allows a second one
+        var sweep = MatchEngine.FromTestState(two); Accept(sweep, new GameCommand("playStrategy", 1, sweep.Version, sweeper.Id));
+        Check(pair.All(t => sweep.State.Cards[t.Id].Zone == Zone.FateDiscard) && sweep.State.Cards[sweeper.Id].Zone == Zone.Battlefield, "Ancient Feud destroys all other Terrains there");
         var f = Play(Hasty, "oracle-l5r-10742", out var hasty, out _);
         Reject(f, new GameCommand("playStrategy", 1, f.Version, hasty.Id));
         var g = Play(Shiotome, AncientFeud, out var plains, out _);
@@ -117,6 +122,31 @@ internal static class TerrainStaticsTests
         var h = Play(Hasty, null, out var free, out _);
         Accept(h, new GameCommand("playStrategy", 1, h.Version, free.Id));
         Eq(h.State.Cards[free.Id].Zone, Zone.Battlefield, "Hasty Fortifications goes into play where there is no Terrain");
+    }
+
+    // Issue #1802: the player must be OFFERED the play, not only have the command accepted. The cards are found by their own text, so a Terrain added later is covered.
+    private static void TerrainsThatClearTheWay()
+    {
+        var clearing = 0; var ordinary = 0;
+        foreach (var def in CardCatalog.PlayableFromDecks.Where(d => d.Type == CardType.Strategy && (d.Keywords ?? []).Contains("Terrain")).DistinctBy(d => d.Name))
+        {
+            var clears = def.Text.Contains("Destroy a Terrain (if able)", StringComparison.Ordinal) || def.Text.Contains("Destroy all other Terrains", StringComparison.Ordinal);
+            if (!clears && !def.Text.Contains("Battle: If ", StringComparison.Ordinal) && !def.Text.Contains("Battle: Even if", StringComparison.Ordinal)) continue; // Deep Snows (a Reaction), Plain of Gold (created)
+            var s = Table(Phase.Battle, 1); s.PriorityPlayerId = 1;
+            foreach (var player in new[] { 0, 1 }) Add(s, "training-crane-samurai", player, Zone.Battlefield, province: 0);
+            var old = Add(s, Shiotome, 0, Zone.Battlefield, province: 0);
+            var card = Add(s, def.Id, 1, Zone.Hand);
+            var e = MatchEngine.FromTestState(s);
+            var offers = e.QueryActions(1).Where(o => o.CardId == card.Id && o.Enabled).ToArray();
+            if (!clears) { ordinary++; Check(offers.Length == 0, $"{def.Name} is not offered while a Terrain is in play"); continue; }
+            clearing++;
+            Check(offers.Length > 0, $"{def.Name} is offered while a Terrain is in play");
+            if (offers.FirstOrDefault(o => o.Type == "playStrategy") is not { } play) continue; // one with an ability of its own: its own suite plays it
+            Accept(e, play.Command!);
+            Eq(e.State.Cards[old.Id].Zone, Zone.FateDiscard, $"{def.Name} destroyed the Terrain in play");
+            Eq(e.State.Cards[card.Id].Zone, Zone.Battlefield, $"{def.Name} took its place");
+        }
+        Check(clearing >= 11 && ordinary >= 15, $"the published Terrains were looked at ({clearing} clear the way, {ordinary} do not)");
     }
 
     private static void HastyFortifications()
