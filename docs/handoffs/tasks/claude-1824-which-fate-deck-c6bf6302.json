@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Aberrations and Fires of Turmoil ('Discard the top card of a Fate deck') let the player choose whose Fate deck (R-132, rules revision 32). The client asks with the existing choose-a-player picker, worded for Fate decks; that picker now scrolls into view for every card that uses it.",
+  "validation": "Full local checks pass (check.sh --skip-client, 5 slices); 208 recorded games legal with unchanged end states; native table-click check passes with new steps for both cards, screenshot inspected; client builds with 0 warnings.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1824",
+  "branch": "claude/1824-which-fate-deck",
+  "updated": "2026-12-31T19:39:05.359337+00:00"
+}

@@ -1081,3 +1081,10 @@ The Emperor rules give no number: the restriction is the "if there is no Terrain
 - **Cards/primitives:** Shinjo Tselu (oracle-l5r-10328); `OpenForcedDiscardForTargetedTrait`, `P1ActionEnded`. Rules revision 31; a game recorded before keeps its result. Daigotsu Bofana ("After the first time each phase another player's action targets Bofana") still asks as the action is announced. Test: `wave-689/Tselu`.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session (one action made him discard his whole hand); the printed text and the Comprehensive Rules for the timing. Issue #1815.
+
+### R-132 — "A Fate deck" is either player's, and the player using the card chooses
+"Discard the top card of a Fate deck" names no owner, so the player taking the action chooses his own or his opponent's, as "any Fate deck" already lets him. The card is chosen blind: the deck is picked before the top card is seen.
+
+- **Cards/primitives:** Aberrations (oracle-l5r-10516) and Fires of Turmoil (oracle-l5r-10552), through `AbilityDefinition.ChoosesFateDeck`; Unbearable Weight and Maddened Horde already gave the choice. "The top card of your Fate deck" is still your own. Rules revision 32; a game recorded before keeps its result. Tests: Goju House Guard and Aberrations, and Fires of Turmoil, in the core suite.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("aberrations should give the player a choice of which fate deck to discard the top of"). Fires of Turmoil prints the same sentence. Issue #1824.

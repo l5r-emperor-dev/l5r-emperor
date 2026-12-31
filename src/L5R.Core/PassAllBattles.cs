@@ -57,7 +57,8 @@ public sealed partial class MatchState
     /// 28: a Terrain that destroys the Terrain in play first (Ancient Feud) is offered while one is in play, and Ancient Feud destroys every other one there (issue #1802, TerrainStatics.cs).
     /// 29: a Terrain protected from another Terrain (Map of the Northern Colonies) is not destroyed by one played as a Strategy; both are in play (R-130, TerrainStatics.cs).
     /// 30: with several Terrains that can be destroyed, the player of "Destroy a Terrain (if able)" chooses which (TerrainStatics.cs).
-    /// 31: Shinjo Tselu's discard is one card, after the action that targeted him resolves (R-131, DaigotsuBofana.cs).</summary>
+    /// 31: Shinjo Tselu's discard is one card, after the action that targeted him resolves (R-131, DaigotsuBofana.cs).
+    /// 32: Aberrations and Fires of Turmoil name whose Fate deck is discarded from (R-132, CardAbilities.cs); a command without it is the acting player's own only in an earlier game.</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -65,7 +66,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 31;
+    public const int CurrentRulesRevision = 32;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;

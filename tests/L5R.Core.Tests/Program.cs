@@ -154,7 +154,7 @@ var tests = new (string Name, Action Run)[]
     ("Utaku Chikako (issue #186): the real card's own Personal-Honor override, and her Limited ability (gain 2 Honor; may not declare an attack this turn, a broad restriction on the assignment itself that resets next turn)", UtakuChikako),
     ("Kiho keyword and discard-to-hand primitive (issue #190): Volcano Tattoo's own Fire Kiho Battle ability (Togashi Meiyu as the Tattooed Monk performer), and Hunter of Harmony returning it from the Fate discard pile 'freshly drawn' so it may be used again the same turn", KihoDiscardToHand),
     ("Multi-keyword Target/Performer requirement (issue #190): a card may name any number of keywords, all independently required regardless of order (e.g. 'a Tattooed Monk') -- a card with only one of the two required keywords does not qualify", MultiKeywordRequirement),
-    ("Goju House Guard and Aberrations (issue #192): the new deck-return primitive (top or bottom, controller's choice for Goju itself; unattached unit cards always to the bottom of their owner's appropriate deck, fully reset) and top-of-Fate-deck discard primitive (Force bonus equal to the discarded card's Focus Value)", GojuHouseGuardAndAberrations),
+    ("Goju House Guard and Aberrations (issue #192): the new deck-return primitive (top or bottom, controller's choice for Goju itself; unattached unit cards always to the bottom of their owner's appropriate deck, fully reset) and top-of-Fate-deck discard primitive (either player's deck, the controller's choice; Force bonus equal to the discarded card's Focus Value)", GojuHouseGuardAndAberrations),
     ("Focus-1 Battle-action wave (issue #192): Sankaku-Yari (target-keyword-conditional Attack strength, zero new primitives), Pearl of Embers (BattleOrOpen, zero new primitives), Ritual Preparation (the new own-unit-card Target category -- a Personality OR Follower, own, in play)", FocusOneBattleActionsWave),
     ("Enlightenment victory (issue #194): all five real elemental Rings in play at the start of a turn wins; a False Ring's own matching elemental keyword never substitutes, even for a missing real Ring -- Fudo is the actual exclusion", EnlightenmentVictory),
     ("Ring of Air (Emperor Edition scan): a third Spell or Kiho action of a different title in one turn grants an Additional Battle Action scoped to the Ring rather than a forced interrupt; recruiting it, then its Battle/Open straighten of a performing Personality's unit", RingOfAir),
@@ -5901,19 +5901,35 @@ static void GojuHouseGuardAndAberrations()
         Check(e.State.Players[1].DynastyDeck[^1] == enemy.Id);
     }
     {
-        // Aberrations: discards the forced top card of its OWN controller's Fate deck (no choice),
-        // gaining a Force bonus equal to that card's own printed Focus Value.
-        var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0;
-        var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
-        var aberrations = Add(s, "oracle-l5r-10516", 0, Zone.Attached, province: 0, attachedTo: host.Id);
-        var e = MatchEngine.FromTestState(s);
-        var topId = e.State.Players[0].FateDeck[0];
-        var topFocus = CardCatalog.Get(e.State.Cards[topId].DefinitionId).Focus;
-        var deckCountBefore = e.State.Players[0].FateDeck.Count;
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: aberrations.Id, AbilityId: "aberrations-boost"));
-        Equal(e.State.Cards[topId].Zone, Zone.FateDiscard, "The top card of the Fate deck is discarded");
-        Equal(e.State.Players[0].FateDeck.Count, deckCountBefore - 1);
-        Check(e.State.Cards[aberrations.Id].Modifiers.Any(m => m.Stat == "Force" && m.Amount == topFocus), "Force bonus equal to the discarded card's Focus Value");
+        // Aberrations (R-132, issue #1824): "Discard the top card of a Fate deck" -- the player names whose, his own
+        // offered first, and the Force bonus is that card's printed Focus Value.
+        foreach (var owner in new[] { 0, 1 })
+        {
+            var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0; s.PriorityPlayerId = 0;
+            var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+            var aberrations = Add(s, "oracle-l5r-10516", 0, Zone.Attached, province: 0, attachedTo: host.Id);
+            var tops = new[] { Add(s, "oracle-l5r-1121", 0, Zone.FateDeck), Add(s, "oracle-l5r-101", 1, Zone.FateDeck) };
+            foreach (var seat in new[] { 0, 1 }) s.Players[seat].FateDeck.Insert(0, tops[seat].Id);
+            var focus = CardCatalog.Get(tops[owner].DefinitionId).Focus;
+            Check(focus > 0 && CardCatalog.Get(tops[0].DefinitionId).Focus != CardCatalog.Get(tops[1].DefinitionId).Focus, "the two top cards have different Focus Values");
+            var e = MatchEngine.FromTestState(s);
+            var offers = e.QueryActions(0).Where(a => a.Enabled && a.Command?.AbilityId == "aberrations-boost").ToArray();
+            Check(offers.Select(a => a.Command!.TargetPlayerId).SequenceEqual(new int?[] { 0, 1 }), "one option for each player's Fate deck, his own first");
+            Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: aberrations.Id, AbilityId: "aberrations-boost")); // whose deck was not said
+            Accept(e, offers[owner].Command!);
+            Equal(e.State.Cards[tops[owner].Id].Zone, Zone.FateDiscard, "The top card of the chosen Fate deck is discarded");
+            Equal(e.State.Cards[tops[1 - owner].Id].Zone, Zone.FateDeck, "The other Fate deck is untouched");
+            Check(e.State.Cards[aberrations.Id].Modifiers.Any(m => m.Stat == "Force" && m.Amount == focus), "Force bonus equal to the discarded card's Focus Value");
+        }
+        // A game recorded before the choice (rules revision 31): a command that names no deck still means the acting player's own.
+        {
+            var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.RulesRevision = 31;
+            var host = Add(s, "training-crane-samurai", 0, Zone.Battlefield, province: 0);
+            var aberrations = Add(s, "oracle-l5r-10516", 0, Zone.Attached, province: 0, attachedTo: host.Id);
+            var e = MatchEngine.FromTestState(s); var top = e.State.Players[0].FateDeck[0];
+            Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: aberrations.Id, AbilityId: "aberrations-boost"));
+            Equal(e.State.Cards[top].Zone, Zone.FateDiscard, "An earlier game discards from the acting player's own Fate deck");
+        }
     }
 }
 static void FocusOneBattleActionsWave()
@@ -10119,7 +10135,7 @@ static void BatchDPrimitives()
     // card without attachments. If the discarded card's Focus Value is odd, bow the target (0 is
     // even). Otherwise, straighten it. Move its unit home if the target has a Madness token." New
     // unattached-unit-card Target (no ownership restriction, unlike Ikoma Masumi's own); "a Fate
-    // deck" resolves to the performer's own (DiscardTopOfFateDeck, Aberrations' own precedent).
+    // deck" is either player's, the performer's choice (R-132, issue #1824).
     {
         var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0; s.PriorityPlayerId = 0;
         var strat = Add(s, "oracle-l5r-10552", 0, Zone.Hand);
@@ -10129,7 +10145,7 @@ static void BatchDPrimitives()
         var target = Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
         target.Tokens.Add(new CardToken("test-madness", "Madness", "test"));
         var e = MatchEngine.FromTestState(s);
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil"));
+        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil", TargetPlayerId: 0));
         Equal(e.State.Cards[oddFocusCard.Id].Zone, Zone.FateDiscard, "Discarded the top card of the performer's own Fate deck");
         Check(e.State.Cards[target.Id].Bowed, "Odd Focus Value: bow the target");
         Equal(e.State.Cards[target.Id].Zone, Zone.Home, "Has a Madness token: its unit moves home");
@@ -10142,9 +10158,24 @@ static void BatchDPrimitives()
         Add(s, "training-crane-courtier", 0, Zone.Battlefield, province: 0); // satisfies the blanket presence Require
         var target = Add(s, "training-lion-samurai", 1, Zone.Battlefield, true, province: 0); // bowed
         var e = MatchEngine.FromTestState(s);
-        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil"));
+        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil", TargetPlayerId: 0));
         Check(!e.State.Cards[target.Id].Bowed, "Even Focus Value (0 counts as even): straighten instead");
         Equal(e.State.Cards[target.Id].Zone, Zone.Battlefield, "No Madness token: stays put");
+    }
+    {
+        // The opponent's Fate deck chosen: its top card decides, and the performer's own deck is untouched.
+        var s = StrongholdBattle("oracle-l5r-1218"); s.ActivePlayerId = 0; s.PriorityPlayerId = 0;
+        var strat = Add(s, "oracle-l5r-10552", 0, Zone.Hand);
+        var evenOwn = Add(s, "training-item", 0, Zone.FateDeck); s.Players[0].FateDeck.Insert(0, evenOwn.Id);
+        var oddTheirs = Add(s, "oracle-l5r-1121", 1, Zone.FateDeck); s.Players[1].FateDeck.Insert(0, oddTheirs.Id);
+        Add(s, "training-crane-courtier", 0, Zone.Battlefield, province: 0);
+        var target = Add(s, "training-lion-samurai", 1, Zone.Battlefield, province: 0);
+        var e = MatchEngine.FromTestState(s);
+        Reject(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil")); // whose deck was not said
+        Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: strat.Id, TargetId: target.Id, AbilityId: "fires-of-turmoil", TargetPlayerId: 1));
+        Equal(e.State.Cards[oddTheirs.Id].Zone, Zone.FateDiscard, "The opponent's top Fate card is discarded");
+        Equal(e.State.Cards[evenOwn.Id].Zone, Zone.FateDeck, "The performer's own Fate deck is untouched");
+        Check(e.State.Cards[target.Id].Bowed, "The opponent's card has an odd Focus Value: bow the target");
     }
     // Gripped by Terror (oracle-l5r-2908, Fear): "Battle: Choose your performing Personality and
     // target an enemy Personality or Follower: Give it -4F. If your Personality is Nonhuman, give

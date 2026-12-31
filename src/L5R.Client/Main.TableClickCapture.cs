@@ -137,6 +137,31 @@ public partial class Main
             SelectCard(View.Players.First(p => p.Id != View.ViewerId).Stronghold); await EventFrames(4);
             SupportRequire(_chosen?.Command?.TargetPlayerId == 1, "The player was not chosen by clicking the stronghold");
 
+            // 10b. Issue #1824: "Discard the top card of a Fate deck" (Aberrations; Fires of Turmoil, which also takes a target) asks whose Fate deck, with none chosen for the player.
+            foreach (var (oracle, ability) in new[] { (10516, "aberrations-boost"), (10552, "fires-of-turmoil") })
+            {
+                await LoadDirectPlay(s =>
+                {
+                    BattleSetup(s);
+                    var card = SupportFixtureCard(s, oracle, 0, oracle == 10516 ? Zone.Attached : Zone.Hand, oracle == 10516 ? 0 : null);
+                    if (oracle == 10516) card.AttachedTo = s.Cards.Values.Single(c => c.OwnerId == 0 && c.Zone == Zone.Battlefield).Id;
+                });
+                var asking = Actions.First(a => a.Enabled && a.Command?.AbilityId == ability).CardId!;
+                SelectCard(FindCard(asking)!); await EventFrames(4);
+                SupportRequire(_chosen?.Command?.AbilityId == ability && PlayerTargetActive && !PlayerPicked, $"{ability} did not ask whose Fate deck (chosen {_chosen?.Command?.AbilityId}, player {_chosen?.Command?.TargetPlayerId})");
+                SupportRequire(_paymentConfirm is not { Disabled: false }, $"{ability} can be confirmed before a Fate deck is chosen");
+                var rows = StabilizationButtons(_inspector).Where(b => b.IsVisibleInTree() && b.HasMeta("player_row")).ToArray();
+                SupportRequire(rows.Length == 2 && rows[0].Text.StartsWith("Your Fate deck", StringComparison.Ordinal) && rows[1].Text.StartsWith("Your opponent's Fate deck", StringComparison.Ordinal), $"{ability} does not list both Fate decks: " + string.Join(" | ", rows.Select(r => r.Text)));
+                var pane = rows[0].GetParent(); while (pane is not ScrollContainer) pane = pane.GetParent();
+                SupportRequire(rows.All(r => ((ScrollContainer)pane).GetGlobalRect().Encloses(r.GetGlobalRect())), $"{ability}: the Fate deck rows are not scrolled into view");
+                await SupportCapture("-fate-deck-" + ability);
+                await SupportClick(rows[1]); await EventFrames(4);
+                SupportRequire(_chosen?.Command?.TargetPlayerId == 1, $"{ability}: the opponent's Fate deck was not chosen from its row");
+                if (oracle != 10552) continue;
+                SelectCard(View.Players[1].Army.First(c => _chosen!.TargetIds!.Contains(c.Id))); await EventFrames(4);
+                SupportRequire(_chosen?.Command is { TargetPlayerId: 1, TargetId: not null } && _paymentConfirm is { Disabled: false }, "Fires of Turmoil lost the chosen Fate deck when its target was picked");
+            }
+
             // 11. Issue #973: a unit assigned to a battlefield goes home when it is clicked again.
             {
                 var state = MatchEngine.CreatePublishedTestMatch(42).State;
