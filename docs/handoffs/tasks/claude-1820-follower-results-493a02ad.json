@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Arena result for the Follower rules (hlSpread, hlMore, hlFavor), block 12115: stopped at the second look with no clear difference, 291 against 298 wins of 478, +1.5 points (-2.1 to +5.0). Documentation only; the rules stay off.",
+  "validation": "Time-limit check READY on this Mac; arena 480 paired games with the fixed stopping rule (tools/bots/interim.py); one cutoff in each arm, no other errors. No code changed.",
+  "remaining": "Mendon decides whether the three rules are turned on for Hard.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1820",
+  "branch": "claude/1820-follower-results",
+  "updated": "2027-01-01T15:52:59.442703+00:00"
+}

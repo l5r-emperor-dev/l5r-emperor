@@ -57,3 +57,38 @@ About a third of the Action searches were cut off at 16 seconds, in both bots, a
 Block 12114, one seed, Highlander with and without `hlSpread,hlMore,hlFavor`, both with `lkTA=40`, against `hard` (Conan), Release build of the newest main (`d584241f`), two arms together with 4 workers each, a 30-minute cutoff and the fixed mixed order (`L5R_TOURN_SHUFFLE=1`). The decks are Mendon's own local decks as they are at the start, not the built-in pool, because his complaint is about them; 37 of them and the two presets, three held out by the fixed rule; ten cyclic offsets give 720 games an arm (`f-base`, `f-more`). Started on the Windows PC on 2026-12-31 and stopped after 42 games without a look at the wins: a bot failure (#1834) had ended 5 of the first 41. Mendon then moved arenas off that PC, so the run starts from the beginning on Mendon's Mac on block 12115, with the failure fixed and the time-limit check repeated there (`docs/bots/orders/2027-01-01-follower-arena-mac.md`). Looks and stopping rule as on block 12113 (`tools/bots/interim.py`, p below 0.0221). Read beside the wins: Personalities in play at turns 3 to 6, and attachments on a unit that already has three.
 
 It cannot say which of the three rules did it. Adoption is Mendon's decision.
+
+## Arena result: no clear difference
+
+Block 12115, commit `e1e48946`, Mendon's MacBook (M5), 2027-01-01 from 09:29 to 15:52 UTC, two arms of 4 games side by side, 37 of Mendon's decks. The run stopped at the second look by the rule fixed beforehand.
+
+Time-limit check on this Mac first (`lkTA=40`, 8 side by side, 318 samples, none failed): **READY**. Hidden 2% (0% to 4%), false 1% (0% to 2%); 1% of Action searches cut off, in both bots.
+
+| Look | Decided in both | Wins without | Wins with | Changed by the rules | p | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1, a third | 240 of 240 | 146 | 155 | +22 / −13 | 0.175 | go on |
+| 2, two thirds | 478 of 480 | 291 (60.9%) | 298 (62.3%) | +41 / −34 | 0.489 | stop: chance of a clear result 1% |
+
+The difference is +1.5 points (95% range −2.1 to +5.0). The lead of the first third did not continue: the second third was +19 / −21. One game in each arm reached the 30-minute cutoff; there were no other errors.
+
+What the rules did, in the 478 games decided in both arms, a game:
+
+| | Without | With |
+| --- | --- | --- |
+| Attachments | 2.61 | 2.29 |
+| Cards bought in the Dynasty Phase | 11.29 | 11.63 |
+| Attacks declared | 2.80 | 2.90 |
+
+Units and Personalities are only in the full logs, which the arena keeps for games Highlander did not win. So this table is the 146 games lost in **both** arms, not a picture of all games:
+
+| | Without | With |
+| --- | --- | --- |
+| Personalities in play at the start of turns 3, 4, 5 and 6 (both players' turns counted) | 0.51, 0.82, 1.34, 1.54 | 0.49, 0.83, 1.38, 1.58 |
+| Attachments on a unit that already had three or more | 8 of 344 (2%) | 2 of 301 (1%) |
+| Attachments on a Personality with none yet | 220 of 344 (64%) | 243 of 301 (81%) |
+
+Attachments are counted by the Personality's name, so two copies of one Personality count as one unit.
+
+In short: the rules spread attachments as intended, but hardly changed how many Personalities were in play, and Highlander did not clearly win more or less. Today's Hard already overloaded a unit in only 2% of its attachments here, against 17% for the older bots in the recorded games, so there was little left to gain. The run cannot say which of the three rules did what, and block 12115 is used: the next fresh block is 12116.
+
+The rules stay off until Mendon decides.
