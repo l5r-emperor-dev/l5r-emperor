@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The Follower rules (hlSpread, hlMore, hlFavor) are part of Hard, by Mendon's ruling after the arena (no clear difference in wins).",
+  "validation": "Bot tests: both halves pass. The hlLoad position is asked without hlMore, which now bars the same attachment.",
+  "remaining": "Issue #1856 stays open: why Hard has few Personalities in play.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1856",
+  "branch": "claude/follower-rules-on",
+  "updated": "2027-01-01T23:42:15.645785+00:00"
+}

@@ -111,7 +111,9 @@ public sealed partial class BotContext
     // block 12112 against Hard (72 to 51, p = 0.071), ahead but not a clear result by the rule fixed beforehand; they match his infantry attacks in 58 of 96 against 18.
     // Issues #1770, #1773, #1774: the counter-attack, won battles, spare cards and Border Keep (hlCounter, hlWon, hlSpare, hlBorder), by Mendon's ruling (2026-12-31, "Yes"), not by strength:
     // +13 games in 439 on block 12113 against Hard (64 to 51, p = 0.26); they answer 30 of Mendon's 49 decisions against 24.
-    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal", "hlKeep", "hlRedraw", "hlLoad", "hlWhy", "hlCav", "hlAim", "hlDangerAim", "hlUnseen", "hlDanger", "hlCounter", "hlWon", "hlSpare", "hlBorder"];
+    // Issue #1856: the attachment rules (hlSpread, hlMore, hlFavor), by Mendon's ruling (2027-01-01, "turn the follower rules on"), not by strength: +7 games in 478 on block 12115 against
+    // Hard (41 to 34, p = 0.49). Attachments on a Personality with none yet went from 64 to 81 in 100; the number of Personalities in play did not change.
+    public static readonly string[] HighlanderRules = ["hlPass", "hlAct", "hlActFar", "hlDefPass", "hlDefOne", "favorhold", "hlPress", "hlProd", "lkBuy", "lkMix", "lkT=16", "lkTD=22", "hlActN=2", "hlFinal", "hlKeep", "hlRedraw", "hlLoad", "hlWhy", "hlCav", "hlAim", "hlDangerAim", "hlUnseen", "hlDanger", "hlCounter", "hlWon", "hlSpare", "hlBorder", "hlSpread", "hlMore", "hlFavor"];
     // Issue #1594 (interaction effects): a token "-name" in extra takes that rule, or that knob's setting, out of Highlander's own, so an arm can be the bundle less a group.
     public static BotContext Highlander(IEnumerable<string>? extra = null)
     {
