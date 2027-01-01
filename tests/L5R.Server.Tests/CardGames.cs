@@ -352,7 +352,9 @@ internal static class CardGames
             }
         });
         var better = made.SelectMany(m => m.Shows.Keys).Where(idle.Contains).ToHashSet();
-        var set = Choose([.. kept.Select(k => k with { Shows = k.Shows.Where(s => !better.Contains(s.Key)).ToDictionary() })], [.. made]);
+        // What the list says of an ability stays while that game still shows it: another game may use the same ability without doing anything.
+        var home = listed.Where(s => s.Game is not null && kept.Any(k => k.File == s.Game && k.Shows.GetValueOrDefault(new(s.Card, s.Ability)) == s.Move)).ToDictionary(s => new Need(s.Card, s.Ability), s => s.Game!);
+        var set = Choose([.. kept.Select(k => k with { Shows = k.Shows.Where(s => !better.Contains(s.Key) && home.GetValueOrDefault(s.Key, k.File!) == k.File).ToDictionary() })], [.. made]);
         Directory.CreateDirectory(Folder + "/games"); var taken = set.Where(c => c.File is not null).Select(c => c.File!).ToHashSet(); var last = Files().Select(f => int.Parse(Path.GetFileNameWithoutExtension(f)[5..])).DefaultIfEmpty(0).Max();
         var shown = new ConcurrentDictionary<Need, Shown>(); var named = set.Select(c => c.File is null ? c with { File = $"card-{++last:0000}{ReplayFile.Extension}" } : c).ToArray();
         foreach (var path in Files()) if (!taken.Contains(Path.GetFileName(path))) File.Delete(path); // nothing needs it any more

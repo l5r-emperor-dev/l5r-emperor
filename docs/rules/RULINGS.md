@@ -1088,3 +1088,10 @@ The Emperor rules give no number: the restriction is the "if there is no Terrain
 - **Cards/primitives:** Aberrations (oracle-l5r-10516) and Fires of Turmoil (oracle-l5r-10552), through `AbilityDefinition.ChoosesFateDeck`; Unbearable Weight and Maddened Horde already gave the choice. "The top card of your Fate deck" is still your own. Rules revision 32; a game recorded before keeps its result. Tests: Goju House Guard and Aberrations, and Fires of Turmoil, in the core suite.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("aberrations should give the player a choice of which fate deck to discard the top of"). Fires of Turmoil prints the same sentence. Issue #1824.
+
+### R-133 — Ikoma Tsukasa may target your own cards; Control the Board's -6F may not
+Ikoma Tsukasa's "Target a card in a unit" is either player's card at the current battlefield, so he may straighten a card of his own controller's. Control the Board's "Destroy a target Terrain" is either player's Terrain. Its Tactical action, "give a target Follower or Personality -6F and bow it", is for an enemy Personality or an enemy Follower only.
+
+- **Cards/primitives:** Ikoma Tsukasa (oracle-l5r-3655), target `unit-card-terrain-conditional`; Control the Board (oracle-l5r-1486), unchanged: `terrain-at-battle` and `enemy-force`. Tests: the Lion Personality wave 8 and Before the Dawn cases in the core suite.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("tsukasa may target its controller's cards. control the board may target its controller's terrains"; "enemy personality or enemy follower only for control the board"). Issue #1834.

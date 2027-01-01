@@ -99,6 +99,12 @@ internal static class BeforeTheDawnCardTests
         var ccard = Add(c, ControlTheBoard, 0, Zone.Hand); var ce = MatchEngine.FromTestState(c);
         Accept(ce, Offer(ce, 0, "control-the-board-terrain", ccard.Id, terrain.Id));
         Check(ce.State.Cards[terrain.Id].Zone != Zone.Battlefield, "the Terrain is destroyed");
+        // R-133: "a target Terrain" may be your own; the -6F is for enemy cards only.
+        var c3 = Battle(); var ownTerrain = Bf(c3, "training-before-resolution-boost-terrain", 0); var tactician3 = Kw(Bf(c3, "training-crane-samurai", 0), "Tactician"); Bf(c3, "training-lion-samurai", 1);
+        var ccard3 = Add(c3, ControlTheBoard, 0, Zone.Hand); var ce3 = MatchEngine.FromTestState(c3);
+        Check(!Options(ce3, 0, "control-the-board-weaken", ccard3.Id).Any(o => o.Enabled && (o.TargetIds?.Contains(tactician3.Id) == true || o.Command?.TargetId == tactician3.Id)), "not a card of your own");
+        Accept(ce3, Offer(ce3, 0, "control-the-board-terrain", ccard3.Id, ownTerrain.Id));
+        Check(ce3.State.Cards[ownTerrain.Id].Zone != Zone.Battlefield, "your own Terrain is destroyed");
         var c2 = Battle(); var tactician2 = Kw(Bf(c2, "training-crane-samurai", 0), "Tactician"); var target2 = Bf(c2, "training-lion-samurai", 1); Force(target2, 20); var ccard2 = Add(c2, ControlTheBoard, 0, Zone.Hand);
         var ce2 = MatchEngine.FromTestState(c2); var targetForce = ce2.CardForceForTest(target2.Id);
         Accept(ce2, Offer(ce2, 0, "control-the-board-weaken", ccard2.Id, target2.Id, tactician2.Id));
