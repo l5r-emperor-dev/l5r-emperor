@@ -10,7 +10,7 @@ namespace L5R.AI;
 /// One context belongs to one seat of one match. Choose() works without one (a fresh context is made per call), but then it forgets, so a caller
 /// that plays a whole match should keep and pass the same instance.
 /// </summary>
-public sealed class BotContext
+public sealed partial class BotContext
 {
     /// <summary>The copy limit assumed for a card that is not Unique.</summary>
     public const int AssumedCopies = 3;

@@ -28,6 +28,7 @@ try
         ("public response context survives server state and client projection without changing actions or exposing a hand", () => { ReactionPresentationProjection(); return Task.CompletedTask; }),
         ("prepared review positions retain replay export restrictions until ordinary practice starts", PreparedReviewTests.Run),
         ("a slow practice opponent decides on a copy off the UI thread, plays a ready answer once, reports a refusal and drops a late answer (issue #1214)", PracticeOpponentTests.Run),
+        ("the practice opponent thinks while the player decides; a pass leaves its thinking alone, a changed board starts it again (issue #1847)", ThinkAheadSessionTests.Run),
         ("a practice match survives a bot that throws or finds no move, and a command the engine throws on; a new match does not wait for the old decision (issue #1394)", MatchFailureTests.Run),
         ("a practice match is saved as it is played, resumes at exactly the same position, is removed when finished, and a save that cannot continue is set aside (issue #1394)", PracticeAutosaveTests.Run),
         ("a local crash report holds the exception, the last errors and the viewer's position, and scrubs tokens and home paths (issue #905)", () => { CrashBundleTests.Run(); return Task.CompletedTask; }),

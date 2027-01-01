@@ -135,7 +135,7 @@ public static partial class TrainingOpponent
 
     private static void Forget(BotContext memory)
     {
-        memory.ForgetPlan(); memory.ReadAnswersCache = null; memory.ReadDefencePlan = null; memory.ReadFightPlan = null; memory.ReadGuardPlan = null; memory.ReadForkPlan = null; memory.ReadPurchasePlan = null;
+        memory.ForgetPosition();
     }
 
     /// <summary>Issue #1811: the decision once more with <see cref="BotContext.SecondLook"/> times the search's time, for the fallback check. What it touches in memory is put back.</summary>

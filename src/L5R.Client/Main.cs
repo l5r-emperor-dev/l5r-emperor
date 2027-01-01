@@ -39,7 +39,7 @@ public partial class Main : Node
     private BotContext? _botMemory;
     private BotLevel _botLevel = BotLevel.Easy; // issue #1214: the practice opponent's difficulty, chosen on the Practice setup screen
     private string? _botMemoryKey;
-    private double _opponentClock, _captureClock;
+    private double _opponentClock, _reactionClock, _captureClock;
     private string? _capturePath;
     private string _captureMode = "table";
     private bool _capturePrepared;
@@ -223,22 +223,16 @@ public partial class Main : Node
         foreach (var tracker in _sidebarHeader.GetChildren().OfType<BattleTracker>()) tracker.ReducedMotion = _reducedMotion;
         foreach (var plaque in _clanHud.GetChildren().OfType<ClanPlaque>()) plaque.ReducedMotion = _reducedMotion;
         _fullscreenGate.Visible = false;
+        if ((_autoOpponent || _session.TutorialFreePlay) && !_session.Online && _capturePath is null) _session.ThinkAhead(NewBotThinker); // issue #1847: also while a card is being shown
         if ((_autoOpponent || _session.TutorialFreePlay) && !PresentationBusy && !PlayShowcaseBusy && !_session.Online && _capturePath is null) // issue #630: the practice opponent waits for a played card to finish showing
         {
-            _opponentClock += delta;
-            if (_opponentClock > (_reducedMotion ? .12 : .7))
-            {
-                _opponentClock = 0;
-                // Issue #642: the bot keeps one memory per match (what it has seen played, what the engine refused) and chooses again after a refusal.
-                var botLevel = _session.TutorialFreePlay ? BotLevel.Hard : _botLevel; // the Rings lesson plays out against the Hard opponent
-                if (_botMemory is null || _botMemoryKey != _session.MatchKey) { if (_botMemory is not null) _botMemory.Abandoned = true; _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
-                var botMemory = _botMemory;
-                // Issue #1214: the bot decides in the background on a copy of the match, so the table never freezes. Every level has it since issue #1816: a move that would change nothing is found on redealt copies of it.
-                _session.StepPracticeOpponentAsync((view, actions, copy) => ChooseSearching(view, actions, copy, botMemory), (command, error, version) => botMemory.NoteRejection(version, command, error));
-            }
+            // The pace is the time since the opponent's last move, so a move that is ready when the player passes is played at once (issue #1847).
+            _opponentClock += delta; _reactionClock += delta;
+            var pace = _reducedMotion ? .12 : .7;
+            if (_opponentClock > pace && _session.StepPracticeOpponentAsync(NewBotThinker, (command, error, version) => _botMemory?.NoteRejection(version, command, error))) _opponentClock = 0;
             // No delay: this only fires when declining is the player's sole legal option, so there is
             // nothing for them to weigh — unlike the opponent's move above, it needs no "thinking" pause.
-            _session.StepPracticeReaction();
+            if (_reactionClock > pace) { _reactionClock = 0; _session.StepPracticeReaction(); }
         }
         if (_capturePath is not null && _captureMode.StartsWith("published-long-session", StringComparison.Ordinal)) { ProcessLongSessionCapture(delta); return; } // issue #1394
         if (_capturePath is not null && _captureMode.StartsWith("published-autosave", StringComparison.Ordinal)) { ProcessAutosaveCapture(delta); return; } // issue #1394

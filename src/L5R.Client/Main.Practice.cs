@@ -15,11 +15,20 @@ public partial class Main
     }
     /// <summary>Issue #1214: one decision of a practice opponent, on a worker thread. <paramref name="copy"/> is a private copy of the match: the sampler redeals every card hidden from the bot's seat on it, so the bot
     /// reasons about worlds consistent with what it could see, never the real hidden cards. A failure plays the Contender's move, without a search, instead, so the opponent always acts.</summary>
+    /// <summary>Issue #642: the bot keeps one memory per match (what it has seen played, what the engine refused). Issue #1847: each decision works on its own copy of it, kept only when its move is played.</summary>
+    private PracticeThinker NewBotThinker()
+    {
+        var botLevel = _session.TutorialFreePlay ? BotLevel.Hard : _botLevel; // the Rings lesson plays out against the Hard opponent
+        if (_botMemory is null || _botMemoryKey != _session.MatchKey) { _botMemory = botLevel.NewMemory(); _botMemoryKey = _session.MatchKey; }
+        var memory = _botMemory.Fork();
+        // Issue #1214: the bot decides in the background on a copy of the match, so the table never freezes. Every level has it since issue #1816: a move that would change nothing is found on redealt copies of it.
+        return new((view, actions, copy) => ChooseSearching(view, actions, copy, memory), () => memory.Abandoned = true, moved => { if (moved) memory.ForgetPosition(); _botMemory = memory; });
+    }
     private static GameCommand? ChooseSearching(MatchView view, ActionOption[] actions, MatchEngine copy, BotContext memory)
     {
         if (view.PendingDuel is not null) return DuelOpponent.Choose(view, actions, memory);
         try { memory.Sampler = seed => copy.Sample(view.ViewerId, seed); return TrainingOpponent.Choose(view, actions, memory).Command; }
-        catch (Exception e) when (e is not OutOfMemoryException) { GD.PushWarning("The practice opponent fell back to a move without a search: " + e.Message); return TrainingOpponent.Choose(view, actions, BotContext.Contender()).Command; }
+        catch (Exception e) when (e is not OutOfMemoryException && !memory.Abandoned) { GD.PushWarning("The practice opponent fell back to a move without a search: " + e.Message); return TrainingOpponent.Choose(view, actions, BotContext.Contender()).Command; }
     }
     private void ShowPracticeSetup()
     {
