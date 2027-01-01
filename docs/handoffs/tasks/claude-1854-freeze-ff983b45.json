@@ -1,0 +1,9 @@
+{
+  "lane": "ui",
+  "summary": "The crash reporter no longer freezes the game: an engine error raised on another thread is handed to a background writer, and the environment line is read once on the main thread.",
+  "validation": "tools/check-render-fault.sh scenario has a cross-thread case: failed before the fix, passes after it in the native window. The engine race from the player's log, in a separate project: froze in every run with the old reporter, none in two runs of about 12,000 errors with the new one.",
+  "remaining": "Not confirmed on the player's own computer. Friends packs from 2026-12-01 to this change have the fault.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1854",
+  "branch": "claude/1854-freeze",
+  "updated": "2027-01-01T23:27:28.344204+00:00"
+}

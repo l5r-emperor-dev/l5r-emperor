@@ -14,7 +14,13 @@ public static partial class CrashReports
     private static Func<(string Position, string[] Events, string[] Secrets)?>? _context;
     private static int _installed;
 
-    public static string Folder => ProjectSettings.GlobalizePath("user://crash-reports");
+    private static string? _folder, _environment;
+    private static int _mainThread;
+    public static string Folder => _folder ??= ProjectSettings.GlobalizePath("user://crash-reports");
+
+    // Issue #1854: read once, on the main thread. RenderingServer answers another thread only when the main thread gets round to it, and the main thread may be waiting for that other thread.
+    private static string DescribeEnvironment() =>
+        $"{OS.GetName()} {OS.GetVersion()}, Godot {Engine.GetVersionInfo()["string"]}, renderer {RenderingServer.GetCurrentRenderingMethod()}, adapter {RenderingServer.GetVideoAdapterName()}";
 
     private sealed partial class ErrorLog : Logger
     {
@@ -37,11 +43,12 @@ public static partial class CrashReports
         while (Recent.Count > CrashBundle.MaxErrorLines * 2 && Recent.TryDequeue(out _)) { }
     }
 
-    /// <summary>Hooks the runtime's last-chance exception events and Godot's error log. <paramref name="context"/> reads the viewer's own game position when a report is written; it must not throw.</summary>
+    /// <summary>Hooks the runtime's last-chance exception events and Godot's error log; called on the main thread. <paramref name="context"/> reads the viewer's own game position when a report is written; it must not throw.</summary>
     public static void Install(Func<(string Position, string[] Events, string[] Secrets)?> context)
     {
         if (Interlocked.Exchange(ref _installed, 1) == 1) { _context = context; return; }
         _context = context;
+        _mainThread = System.Environment.CurrentManagedThreadId; _environment = DescribeEnvironment(); _ = Folder;
         OS.AddLogger(new ErrorLog());
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Write(e.ExceptionObject as Exception ?? new InvalidOperationException(e.ExceptionObject?.ToString()));
         TaskScheduler.UnobservedTaskException += (_, e) => Write(e.Exception);
@@ -52,6 +59,9 @@ public static partial class CrashReports
     private static long _lastCallbackReport;
     [ThreadStatic] private static bool _writing;
 
+    /// <summary>Checks only: the next caught error is reported however recent the last one was.</summary>
+    internal static void ForgetLastCallbackReport() => Interlocked.Exchange(ref _lastCallbackReport, long.MinValue / 2);
+
     private static void CaughtByGodot(string text)
     {
         if (_writing) return;
@@ -59,6 +69,9 @@ public static partial class CrashReports
         var now = System.Environment.TickCount64;
         if (now - Interlocked.Read(ref _lastCallbackReport) < 10_000) return;
         Interlocked.Exchange(ref _lastCallbackReport, now);
+        // Issue #1854: on another thread (the finalizer's, for one) the engine can be holding a lock that the main thread waits for. Nothing is done here but handing the report over, and the
+        // table was not being drawn, so there is nothing to redraw or to tell the player.
+        if (System.Environment.CurrentManagedThreadId != _mainThread) { _ = Task.Run(() => Write(new CallbackException(text))); return; }
         Write(new CallbackException(text));
         Callable.From(() => UncaughtInCallback?.Invoke()).CallDeferred();
     }
@@ -74,8 +87,7 @@ public static partial class CrashReports
         {
             (string Position, string[] Events, string[] Secrets)? context = null;
             try { context = _context?.Invoke(); } catch { /* a report without a position beats none */ }
-            var environment = $"{OS.GetName()} {OS.GetVersion()}, Godot {Engine.GetVersionInfo()["string"]}, renderer {RenderingServer.GetCurrentRenderingMethod()}, adapter {RenderingServer.GetVideoAdapterName()}";
-            var text = CrashBundle.Compose(MatchEngine.ContentVersion, environment, exception, Recent.ToArray(), context?.Position, context?.Events, context?.Secrets,
+            var text = CrashBundle.Compose(MatchEngine.ContentVersion, _environment ?? "unknown", exception, Recent.ToArray(), context?.Position, context?.Events, context?.Secrets,
                 System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile));
             Directory.CreateDirectory(Folder);
             var path = Path.Combine(Folder, CrashBundle.FileName(DateTimeOffset.UtcNow));
