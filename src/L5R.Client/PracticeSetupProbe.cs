@@ -47,6 +47,11 @@ public partial class PracticeSetupProbe : Node
             GetWindow().Size = new Vector2I(1672, 941); await Wait(.4);
             // A selected file can be removed or changed outside the application.
             File.Delete(_screen.Choices[0].Path!); Click(_screen.StartButton); await Wait(.3); Check(!_started && _screen.StartButton.Disabled, "deleted selected file is revalidated before launch"); await Capture("C-missing-file");
+            // Issue #1845: the Unaligned mon is drawn whole at every size (setup page, deck browser), not only its upper left corner.
+            var unaligned = DeckFormat.Parse(DeckFormat.Write(crane).Replace("Shinden Asahina", "The False Path", StringComparison.Ordinal)); var unalignedReview = CustomPractice.Review(unaligned);
+            Check(unalignedReview.Clan == "Unaligned", "The False Path is an Unaligned Stronghold");
+            _screen.Browse(0); _screen.Select(new PracticeChoice("Unaligned mon", unaligned, unalignedReview)); await Wait(.3); await Capture("B-unaligned"); CheckUnalignedMons("deck browser");
+            _screen.ShowSetup(); await Wait(.3); await Capture("A-unaligned"); CheckUnalignedMons("setup page");
             _screen.Browse(0); _screen.Select(PracticeSetupScreen.Preset("Crane")); _screen.ShowSetup(); await Wait(.3);
             // Issue #1214: the opponent's difficulty starts Easy, is chosen on the setup page with three buttons, and says what each level is.
             Check(_screen.Difficulty == BotLevel.Easy && Enumerable.Range(0, _screen.DifficultyMenu.ItemCount).Select(i => _screen.DifficultyMenu.GetItemText(i)).SequenceEqual(["Easy", "Moderate", "Hard"]), "one drop-down offers Easy, Moderate and Hard, Easy first");
@@ -77,6 +82,19 @@ public partial class PracticeSetupProbe : Node
     }
     private async Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
     private async Task Capture(string name) { await Wait(.15); RenderingServer.ForceDraw(); GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_out, name + ".png")); GD.Print("CAPTURE " + name); }
+    // The coin has its figures all the way round: a quarter of a visible mark that is hardly drawn has been cut off.
+    private void CheckUnalignedMons(string where)
+    {
+        var image = GetViewport().GetTexture().GetImage(); var scale = image.GetWidth() / GetViewport().GetVisibleRect().Size.X;
+        var mons = Walk(_screen).OfType<TextureRect>().Where(t => t.IsVisibleInTree() && t.Texture is AtlasTexture { Atlas.ResourcePath: "res://Art/koku-reference.png" }).ToArray();
+        var quarters = mons.SelectMany(m => Enumerable.Range(0, 4).Select(q =>
+        {
+            var rect = m.GetGlobalRect(); var half = rect.Size / 2; var from = (rect.Position + new Vector2(q % 2, q / 2) * half) * scale; int lit = 0, all = 0;
+            for (var y = (int)from.Y; y < (int)(from.Y + half.Y * scale); y++) for (var x = (int)from.X; x < (int)(from.X + half.X * scale); x++) { all++; if (image.GetPixel(x, y).Luminance > .15f) lit++; }
+            return (float)lit / all;
+        })).ToArray();
+        Check(mons.Length > 0 && quarters.All(q => q > .2f), $"the Unaligned mon is whole on the {where} ({mons.Length} drawn, lit quarters {string.Join(" ", quarters.Select(q => q.ToString("0.00")))})");
+    }
     private static IEnumerable<Node> Walk(Node root) { foreach (var child in root.GetChildren()) { yield return child; foreach (var n in Walk(child)) yield return n; } }
     private Button Button(string text) => Walk(_screen).OfType<Button>().First(b => b.Text == text && b.IsVisibleInTree());
     private static void Click(Control c) { var p = c.GetGlobalRect().GetCenter(); Input.ParseInputEvent(new InputEventMouseMotion { Position = p, GlobalPosition = p }); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = true }); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = false }); }
