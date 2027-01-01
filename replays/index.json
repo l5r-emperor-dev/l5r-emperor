@@ -5480,6 +5480,110 @@
         "botLevel": "Hard"
       },
       "digest": true
+    },
+    {
+      "file": "practice-20270101-112833-693.l5r",
+      "sha256": "bc5b71a688bf35bbd49ab25e8d6f8b7aba5254e6d5a4b1d593218195e2c29ddf",
+      "commands": 205,
+      "turns": 13,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        },
+        {
+          "stronghold": "The False Path",
+          "cards": 87,
+          "fingerprint": "79b3ce21ca54"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Journey's End Keep",
+        "opponentDeck": "The False Path",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20270101-131558-701.l5r",
+      "sha256": "67e8dbb162ca1abf3a2c486f48265e13f97913b42e3f2fb02fbf83d38b49eeee",
+      "commands": 115,
+      "turns": 9,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        },
+        {
+          "stronghold": "The False Path",
+          "cards": 87,
+          "fingerprint": "79b3ce21ca54"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Journey's End Keep",
+        "opponentDeck": "The False Path",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20270101-133405-597.l5r",
+      "sha256": "f44f5532f4323aa0d6b5aa06b85eafe5b18e734cc97855606412eccc4d108710",
+      "commands": 174,
+      "turns": 10,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        },
+        {
+          "stronghold": "Temple of Purity",
+          "cards": 83,
+          "fingerprint": "755e6cfa1481"
+        }
+      ],
+      "note": "",
+      "practice": {
+        "yourDeck": "Journey's End Keep",
+        "opponentDeck": "Temple of Purity",
+        "botLevel": "Hard"
+      },
+      "digest": true
+    },
+    {
+      "file": "practice-20270101-135906-711.l5r",
+      "sha256": "69401a799119b24f7d9e0cbecc3726fc27c2f8cb3d9733c9e713c397d01b6a26",
+      "commands": 219,
+      "turns": 14,
+      "winner": 0,
+      "decks": [
+        {
+          "stronghold": "Journey's End Keep",
+          "cards": 85,
+          "fingerprint": "49b382d503b5"
+        },
+        {
+          "stronghold": "The Sacred Temple of the Phoenix",
+          "cards": 85,
+          "fingerprint": "ba31043f6cc4"
+        }
+      ],
+      "note": "In general, the bot feels much more realistic to play against now (all four games of 2027-01-01). In this one the Phoenix bot did a pretty decent job of fighting back, though its defense in the very last battle was probably not optimal. Delaying the attack by a turn to get Moto Naleesh into the battle really swung the outcome.",
+      "practice": {
+        "yourDeck": "Journey's End Keep",
+        "opponentDeck": "The Sacred Temple of the Phoenix - inexperienced",
+        "botLevel": "Hard"
+      },
+      "digest": true
     }
   ],
   "retired": [
