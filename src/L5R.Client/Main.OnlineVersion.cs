@@ -40,7 +40,7 @@ public partial class Main
         if (_updateDismissed || (_updateLayer is not null && IsInstanceValid(_updateLayer))) return;
         var layer = _updateLayer = new CanvasLayer { Layer = 58 }; AddChild(layer);
         var place = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; layer.AddChild(place); place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide); place.OffsetTop = 112; // below the phase track and its status line
-        var panel = new PanelContainer { Name = "UpdateNotice", Theme = SidebarSkin.Theme(), MouseFilter = Control.MouseFilterEnum.Stop }; place.AddChild(panel);
+        var panel = new PanelContainer { Name = "UpdateNotice", Theme = SidebarSkin.Theme(), MouseFilter = Control.MouseFilterEnum.Stop }; panel.AddToGroup(OverTable); place.AddChild(panel);
         var skin = SidebarSkin.Surface(true); skin.ContentMarginLeft = skin.ContentMarginRight = 16; skin.ContentMarginTop = skin.ContentMarginBottom = 8; panel.AddThemeStyleboxOverride("panel", skin);
         var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 12); panel.AddChild(row);
         var text = Palette.Text(OnlineVersion.Message(VersionFit.OlderButAccepted), 17); text.VerticalAlignment = VerticalAlignment.Center; row.AddChild(text);

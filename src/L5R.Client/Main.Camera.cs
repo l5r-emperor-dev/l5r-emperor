@@ -202,11 +202,16 @@ public partial class Main
             c.IsVisibleInTree() && c.GetGlobalRect().HasPoint(viewportPoint));
     }
 
+    /// <summary>Issue #1852: the group of panels that lie over the table in a layer of their own. The table takes every click inside it that nothing in <see cref="FixedHudCovers"/> claims,
+    /// so a new panel over the table joins this group, or its buttons never hear the mouse.</summary>
+    private const string OverTable = "over_table";
+
     private bool FixedHudCovers(Vector2 point)
     {
         static bool Covers(Control? control, Vector2 p) => control is not null &&
             control.IsVisibleInTree() && control.GetGlobalRect().HasPoint(p);
         return Covers(_battlefieldReviewBar, point) || Covers(_provinceOrderTray, point) || Covers(_provinceReviewBar, point) || Covers(_inspectorPanel, point) || Covers(_notice, point) || Covers(_shownPanel, point) || Covers(_shownToggle, point) || Covers(_eventSidebar, point) || Covers(_eventHandBar, point) || Covers(_hand, point) || Covers(_candidateTray, point) || Covers(_timeline, point) || Covers(_menu, point) || Covers(_battleProgressStrip, point)
+            || GetTree().GetNodesInGroup(OverTable).OfType<Control>().Any(c => Covers(c, point))
             || _battlefieldCaptions.Values.Any(c => Covers(c, point))
             || _clanHud.GetChildren().OfType<Control>().Any(c => Covers(c, point))
             // A hovered hand face can rise above the hand container.

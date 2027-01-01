@@ -95,7 +95,7 @@ public partial class Main
         if (offer is null) return;
         _offerLayer = new CanvasLayer { Layer = 60 }; AddChild(_offerLayer);
         var place = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; _offerLayer.AddChild(place); place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var panel = new PanelContainer { Name = "RematchOffer", Theme = SidebarSkin.Theme(), CustomMinimumSize = new Vector2(560, 0), MouseFilter = Control.MouseFilterEnum.Stop }; place.AddChild(panel);
+        var panel = new PanelContainer { Name = "RematchOffer", Theme = SidebarSkin.Theme(), CustomMinimumSize = new Vector2(560, 0), MouseFilter = Control.MouseFilterEnum.Stop }; panel.AddToGroup(OverTable); place.AddChild(panel);
         var skin = SidebarSkin.Surface(true); skin.ContentMarginLeft = skin.ContentMarginRight = 28; skin.ContentMarginTop = skin.ContentMarginBottom = 24; panel.AddThemeStyleboxOverride("panel", skin);
         var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 18); panel.AddChild(body);
         var text = Palette.Wrapped(offer == NewDecks ? $"{_session.OpponentName} wishes to play again with a new deck." : $"{_session.OpponentName} has offered a rematch.", 24);

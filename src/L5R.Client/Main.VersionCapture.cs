@@ -52,7 +52,7 @@ public partial class Main
             await bo.CreateOrJoin(url, _session.Seat!.RoomCode, deck: _onlineDeck!.Deck);
             await Until(() => _session.Snapshot is not null && !MenuVisible && Shows(update), "the match begins, and the notice says that there is an update");
             Require(_updateLayer!.GetChild(0).GetChild<Control>(0).Size is { X: > 400 and < 900, Y: < 90 } && Find("Download") is { Size.X: >= 130 }, $"it is a strip with two readable buttons ({_updateLayer.GetChild(0).GetChild<Control>(0).Size})"); await ToSignal(GetTree().CreateTimer(3), SceneTreeTimer.SignalName.Timeout); await Picture("4-update-notice");
-            Press("Dismiss"); await Until(() => !Shows(update), "the notice can be dismissed");
+            await MouseClick(Find("Dismiss")!); await Until(() => !Shows(update), "the notice can be dismissed");
             ShowTableMenu(); await EventFrames(5); Require(Shows(BuildInfo.Current.Label) && Find("Return to game") is { Disabled: false }, "the table menu names the build too"); await Picture("5-table-menu"); Press("Return to game");
 
             _session.DropForTests(); await Until(() => Find("Reconnect") is not null, "a lost connection offers Reconnect");

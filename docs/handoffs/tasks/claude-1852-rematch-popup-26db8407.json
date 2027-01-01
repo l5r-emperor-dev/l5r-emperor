@@ -1,0 +1,9 @@
+{
+  "lane": "ui",
+  "summary": "The online rematch popup's Accept and Decline, and the update strip's buttons, answer the mouse: panels over the table join the over_table group, which the table's mouse routing leaves alone.",
+  "validation": "tools/check-rematch.sh rematch and version now click these buttons with real mouse input in the native window: Decline failed before the fix, both checks pass after it. Client and server build without warnings.",
+  "remaining": "Not played by hand between two computers.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1852",
+  "branch": "claude/1852-rematch-popup",
+  "updated": "2027-01-01T22:15:32.701126+00:00"
+}

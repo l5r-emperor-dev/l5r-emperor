@@ -8,6 +8,17 @@ public partial class Main
     private long _menuProbeVersion;
     private void MenuAssert(bool condition, string message) { if (!condition) throw new InvalidOperationException("MENU_CHECK: " + message); GD.Print("MENU_CHECK: " + message); }
     private static void Click(Button button) => button.EmitSignal(BaseButton.SignalName.Pressed);
+
+    /// <summary>Clicks with the mouse, through the table's own input routing. Issue #1852: a signal reaches a button that the table hides from the player's mouse. The table takes clicks only in a
+    /// focused window, so the click waits for that.</summary>
+    private async Task MouseClick(Button button)
+    {
+        GetWindow().GrabFocus();
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); !GetWindow().HasFocus(); await EventFrames(1)) if (waited.Elapsed.TotalSeconds > 20) throw new TimeoutException("The window never had the focus.");
+        var point = button.GetGlobalRect().GetCenter();
+        GetViewport().PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point }, true); await EventFrames(2);
+        foreach (var down in new[] { true, false }) GetViewport().PushInput(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = down }, true);
+    }
     private void ProcessMenuCapture(double delta)
     {
         _captureClock += delta;
