@@ -18,7 +18,7 @@ Mendon, 2026-12-31, after three games against Hard with Journey's End Keep: the 
 
 The bots are those that played the games, mostly older than today's.
 
-## What was built, off unless named
+## What was built
 
 `TrainingOpponent.Attachments.cs`. The rules read Force, attachments, Gold and Provinces, never a Clan or a card's name.
 
@@ -91,4 +91,4 @@ Attachments are counted by the Personality's name, so two copies of one Personal
 
 In short: the rules spread attachments as intended, but hardly changed how many Personalities were in play, and Highlander did not clearly win more or less. Today's Hard already overloaded a unit in only 2% of its attachments here, against 17% for the older bots in the recorded games, so there was little left to gain. The run cannot say which of the three rules did what, and block 12115 is used: the next fresh block is 12116.
 
-The rules stay off until Mendon decides.
+Mendon turned the three rules on for Hard on 2027-01-01 (#1856), for the spread he asked for and not for strength. Why the bot has few Personalities in play is the next question, on the same issue.

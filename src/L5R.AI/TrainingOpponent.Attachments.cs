@@ -5,7 +5,7 @@ namespace L5R.AI;
 // Issue #1820 (Mendon, 2026-12-31): what one more Follower on a Personality is worth, against waiting for another Personality. For every deck: the rules read Force, attachments, Gold and
 // Provinces, never a Clan or a name. Measured on his recorded games (docs/bots/experiments/2026-12-31-follower-value.md): with a choice he attaches to the least loaded Personality 80 times in
 // 100 (the bot 42); of 591 attachments 9 were a fourth or later one (the bot with one Personality: 83 of 298); and he gives up a recruit for an attachment only on a turn he attacks (32 of 37).
-// Each rule is off unless named.
+// Part of Hard since 2027-01-01 (issue #1856).
 //   hlSpread  where an attachment goes: the unbowed Personality with the fewest attachments, then the highest Force; a Spell to the weakest unit among them.
 //   hlMore    whether it goes on now. Its worth is its Force and its abilities. On this Personality: Force past the strongest Province counts half, each attachment already there takes a share off
 //             (one bow, one kill or one send-home answers them all), and it counts double when the unit comes to beat a Province with it. Kept in hand: all of its worth when a Personality in the
