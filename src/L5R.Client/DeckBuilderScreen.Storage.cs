@@ -38,7 +38,7 @@ public partial class DeckBuilderScreen
                 var top = new HBoxContainer(); top.AddThemeConstantOverride("separation", 10); box.AddChild(top);
                 var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; words.AddThemeConstantOverride("separation", 12); top.AddChild(words); words.AddChild(CatalogueArt.Label(name, 26));
                 var clan = info is null ? "Unaligned" : _byId[info.Id].EmblemClan;
-                var mon = CatalogueArt.Clan(clan); mon.Name = "ClanMon"; mon.CustomMinimumSize = new Vector2(68, 68); ((ShaderMaterial)mon.Material).SetShaderParameter("decal_size", mon.CustomMinimumSize); mon.SizeFlagsVertical = SizeFlags.ShrinkBegin; mon.AccessibilityName = clan; top.AddChild(mon);
+                var mon = CatalogueArt.Clan(clan); mon.Name = "ClanMon"; mon.CustomMinimumSize = new Vector2(68, 68); mon.SizeFlagsVertical = SizeFlags.ShrinkBegin; mon.AccessibilityName = clan; top.AddChild(mon);
                 var hero = new HBoxContainer(); hero.AddThemeConstantOverride("separation", 20); words.AddChild(hero);
                 if (info is not null) hero.AddChild(new DeckThumbnail(_byId[info.Id], Scans) { CustomMinimumSize = new Vector2(98, 92) });
                 var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; hero.AddChild(details); details.AddChild(CatalogueArt.Label($"Dynasty {review.Dynasty}  ·  Fate {review.Fate}", 22)); details.AddChild(CatalogueArt.Label(review.ChecksPassed ? "Basic checks passed" : "Draft · needs review", 18)); details.AddChild(CatalogueArt.Label(File.GetLastWriteTime(path).ToString("g"), 15));

@@ -1,0 +1,9 @@
+{
+  "lane": "ui",
+  "summary": "The Unaligned mon is drawn whole at every size: its round cut follows the size the mark is drawn at instead of a fixed 40x40 (CatalogueArt.Clan).",
+  "validation": "Native Windows: PracticeSetupProbe passes with a new check that all four quarters of the Unaligned mon are drawn on the setup page and the deck browser, and fails on the old code; DeckBuilderProbe passes; captures inspected.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1845",
+  "branch": "claude/1845-unaligned-mon",
+  "updated": "2027-01-01T12:04:10.749685+00:00"
+}
