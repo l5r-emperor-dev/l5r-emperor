@@ -1,0 +1,9 @@
+{
+  "lane": "rules",
+  "summary": "An ability usable any number of times (Isawa Kaname's free Ranged 1 Attack) is refused on the same target while nothing in the game has changed since, so a battle always ends (ruling R-133, rules revision 35). No bot level takes a pointless shot; before passing in a battle every level takes the free shots that end in a kill, her own Reaction and Koshin Keep counted.",
+  "validation": "New core test (repeat refused, extra fields do not evade it, allowed after a change, two Kanames end the battle, revision 34 keeps its shots). AI tests play whole battles at Easy, Moderate and Hard: no shot at cards she cannot destroy; out of Koshin Keep all but a Shieldman's unit destroyed and that unit never shot at. Before the change Easy and Moderate took the pointless shot and no level cleared the field out of Koshin Keep. Core Koshin Keep and Cursed Relic tests pass; full suites left to CI.",
+  "remaining": "Loops that do something every time are not limited. The live server needs a deployment to have the rule.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1837",
+  "branch": "claude/1837-harmless-repeats",
+  "updated": "2026-12-31T23:45:32.490045+00:00"
+}

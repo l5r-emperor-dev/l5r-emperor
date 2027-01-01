@@ -60,7 +60,8 @@ public sealed partial class MatchState
     /// 31: Shinjo Tselu's discard is one card, after the action that targeted him resolves (R-131, DaigotsuBofana.cs).
     /// 32: Aberrations and Fires of Turmoil name whose Fate deck is discarded from (R-132, CardAbilities.cs); a command without it is the acting player's own only in an earlier game.
     /// 33: a choice the rules would refuse is not offered (issue #1790, OfferRefusals.cs), and Ietsuno, Susaiken, Distant Expansion and Goju Bunoro see the second card of Plains of Otosan Uchi (issue #1794).
-    /// 34: Tsuruchi Yakusho's window is not opened once he has used his Reaction this turn (issue #1786).</summary>
+    /// 34: Tsuruchi Yakusho's window is not opened once he has used his Reaction this turn (issue #1786).
+    /// 35: an ability usable any number of times is refused when nothing has changed since the same use of it (issue #1837, R-133, RepeatedUse.cs).</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(1143)]
     public int RulesRevision { get; set; } = MatchEngine.CurrentRulesRevision;
 }
@@ -68,7 +69,7 @@ public sealed partial class MatchState
 public sealed partial class MatchEngine
 {
     private const int PassAllBattlesStepLimit = 256;
-    public const int CurrentRulesRevision = 34;
+    public const int CurrentRulesRevision = 35;
 
     /// <summary>Issue #1489: Reactions at a battle's resolution are the flagged player's own to answer. False only while replaying a game recorded before the change.</summary>
     private bool PassAllOffersResolutionReactions => _state.RulesRevision >= 1;
