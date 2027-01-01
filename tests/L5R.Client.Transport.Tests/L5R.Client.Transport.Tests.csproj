@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/L5R.Server/L5R.Server.csproj" />
+    <ProjectReference Include="../../src/L5R.Update/L5R.Update.csproj" />
     <Compile Include="../../src/L5R.Client/MatchDuelFlow.cs" Link="MatchDuelFlow.cs" />
     <Compile Include="../../src/L5R.Client/MatchSession.cs" Link="MatchSession.cs" />
     <Compile Include="../../src/L5R.Client/MatchSession.ThinkAhead.cs" Link="MatchSession.ThinkAhead.cs" />

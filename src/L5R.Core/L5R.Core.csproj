@@ -27,17 +27,22 @@
       <Output TaskParameter="ConsoleOutput" PropertyName="L5RGitCommit" />
       <Output TaskParameter="ExitCode" PropertyName="L5RGitExit" />
     </Exec>
+    <Exec Condition="'$(L5RGitExit)' == '0'" Command="git rev-list -1 --timestamp HEAD" WorkingDirectory="$(L5RRepository)" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="L5RGitTime" />
+    </Exec>
     <Exec Condition="'$(L5RGitExit)' == '0'" Command="git --no-optional-locks status --porcelain --untracked-files=no -- src content Directory.Build.props Directory.Build.targets &amp;&amp; git ls-files --others --exclude-standard -- &quot;src/*.cs&quot;" WorkingDirectory="$(L5RRepository)" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="L5RGitChanges" />
       <Output TaskParameter="ExitCode" PropertyName="L5RGitChangesExit" />
     </Exec>
     <PropertyGroup>
       <L5RBuildCommit Condition="'$(L5RGitExit)' == '0'">$(L5RGitCommit)</L5RBuildCommit>
+      <L5RBuildCommitTime Condition="'$(L5RGitTime)' != ''">$(L5RGitTime.Split(' ')[0])</L5RBuildCommitTime>
       <L5RBuildChanges Condition="'$(L5RGitChangesExit)' == '0' and '$(L5RGitChanges)' == ''">no</L5RBuildChanges>
       <L5RBuildChanges Condition="'$(L5RGitChangesExit)' == '0' and '$(L5RGitChanges)' != ''">yes</L5RBuildChanges>
     </PropertyGroup>
     <ItemGroup>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(L5RBuildCommit)' != ''"><_Parameter1>L5RBuildCommit</_Parameter1><_Parameter2>$(L5RBuildCommit)</_Parameter2></AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(L5RBuildCommitTime)' != ''"><_Parameter1>L5RBuildCommitTime</_Parameter1><_Parameter2>$(L5RBuildCommitTime)</_Parameter2></AssemblyAttribute>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(L5RBuildChanges)' != ''"><_Parameter1>L5RBuildChanges</_Parameter1><_Parameter2>$(L5RBuildChanges)</_Parameter2></AssemblyAttribute>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>L5RBuildDate</_Parameter1><_Parameter2>$(L5RBuildDate)</_Parameter2></AssemblyAttribute>
     </ItemGroup>

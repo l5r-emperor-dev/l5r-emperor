@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Issue #1858: how the game updates itself. No dependencies: the game, tools/UpdateTool and the tests all use it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!-- A trial build only: its own public key and a feed on this computer (docs/UPDATES.md). -->
+  <ItemGroup Condition="'$(L5RTrialUpdateKey)' != ''">
+    <AssemblyMetadata Include="L5RTrialUpdateKey" Value="$(L5RTrialUpdateKey)" />
+    <AssemblyMetadata Include="L5RTrialUpdateFeed" Value="$(L5RTrialUpdateFeed)" />
+  </ItemGroup>
+</Project>

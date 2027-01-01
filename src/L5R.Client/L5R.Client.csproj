@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="../L5R.Core/L5R.Core.csproj" />
     <ProjectReference Include="../L5R.AI/L5R.AI.csproj" />
+    <ProjectReference Include="../L5R.Update/L5R.Update.csproj" />
   </ItemGroup>
 </Project>

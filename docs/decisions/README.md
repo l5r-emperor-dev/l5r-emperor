@@ -159,6 +159,7 @@ interpretation this register's decision docs already settled.
 - [Online play design (#1716)](2026-12-28-online-play-design.md) — accepted: one referee server with sealed cards and signed orders, invite-only first, full reveal after a match, win may be claimed after 5 minutes, compact order format, reaction pauses hidden by default.
 - [Assignment rules told in advance, obeyed by every bot (#1739)](2026-12-29-bot-assignment-rules.md) — Hunger, Star-Crossed Lovers and barred pairs travel with the option; Hunger never demands the impossible.
 
+- [The game updates itself from signed friends packs](2027-01-02-game-updates-itself.md) — what players see, who signs, and what was chosen while building it.
 - [Telling online versions apart](2026-12-30-online-versions.md) — what each version number means, when to raise it, and who is refused.
 - [The compact online format (#1718)](2026-12-30-compact-online-format.md) — one binary form for every message, no JSON, no older versions, and recorded sizes that a check holds messages to.
 - [The Second-Battle Rule (#1796, ruling R-127)](2026-12-31-second-battle-rule.md) — who is marked and for how long, what the players see, and what the bot does.

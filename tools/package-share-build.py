@@ -30,9 +30,19 @@ OUTPUTS = {
 # Never CALL user-derived paths and keep delayed expansion off, matching the other
 # generated .cmd launchers in this repo (tools/previews/package.py), so a Windows
 # username containing ! still works and extraction paths don't get double-expanded.
+# The middle part is for an update that was cut off between its two renames, by a power cut for example (issue #1858): it gives a running update half a minute, then puts the old version back.
 LAUNCHER = '''@echo off
 setlocal DisableDelayedExpansion
 set "L5R_ROOT=%~dp0"
+set /a tries=0
+:updating
+if exist "%L5R_ROOT%game" goto play
+if not exist "%L5R_ROOT%.l5r-update\\old\\L5R-Emperor.exe" goto play
+set /a tries+=1
+if %tries% geq 30 move "%L5R_ROOT%.l5r-update\\old" "%L5R_ROOT%game" >nul & goto play
+"%SystemRoot%\\System32\\ping.exe" -n 2 127.0.0.1 >nul
+goto updating
+:play
 if not exist "%L5R_ROOT%game\\L5R-Emperor.exe" goto missing
 if not exist "%L5R_ROOT%game\\L5R-Emperor.pck" goto missing
 start "L5R Emperor" /D "%L5R_ROOT%game" "%L5R_ROOT%game\\L5R-Emperor.exe" --log-file "%L5R_ROOT%game.log"
@@ -97,6 +107,11 @@ HOW TO PLAY
 ONE-CLICK PLAY FROM THE TASKBAR (OPTIONAL)
 Double-click "Add Start Menu Shortcut.cmd" once. Then open Start, type
 L5R Emperor, right-click it and choose "Pin to taskbar".
+
+UPDATES
+The game updates itself: it fetches a new version while you play and installs it the
+next time you start it. Your decks, replays and settings are kept. You only need to
+download the game again if it asks you to.
 
 No installation, Godot editor or .NET SDK is required; everything needed to
 run is already inside this ZIP.
@@ -198,13 +213,26 @@ def package_macos(export_zip, output_zip):
             sys.exit(f'Packaged Mac game failed to start; see {log}.')
 
 
+def is_trial(export_zip):
+    """Issue #1858: whether the build is stamped with a trial's own update key. The code names the stamp too, but as UTF-16."""
+    with zipfile.ZipFile(export_zip) as archive:
+        libraries = [name for name in archive.namelist() if name.endswith('/L5R.Update.dll')]
+        if not libraries:
+            sys.exit('The export has no L5R.Update.dll.')
+        return any(b'L5RTrialUpdateKey' in archive.read(name) for name in libraries)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--platform', choices=sorted(EXPORTS), default='windows')
-    platform = parser.parse_args().platform
+    parser.add_argument('--trial', action='store_true', help='allow a build that takes updates from a feed on this computer (docs/UPDATES.md)')
+    arguments = parser.parse_args()
+    platform = arguments.platform
     export_zip, output_zip = EXPORTS[platform], OUTPUTS[platform]
     if not export_zip.is_file():
         sys.exit(f'Missing {export_zip}. Run: bash tools/export.sh {platform}')
+    if not arguments.trial and is_trial(export_zip):
+        sys.exit('This is a trial build: it trusts a throwaway key and never finds a real update. Export again without L5RTrialUpdateKey.')
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     (package_macos if platform == 'macos' else package_windows)(export_zip, output_zip)
     print(output_zip)

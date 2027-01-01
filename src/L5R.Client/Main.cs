@@ -121,7 +121,13 @@ public partial class Main : Node
         }
         // Issue #1394 (T1): a capture, probe, review or perf run (any argument but --profile) keeps its decks, its "decks offered" marker and its settings under user://check-runs/<profile>,
         // never in the player's Documents deck folder or the player's own marker; only a normal launch seeds the real deck folder.
-        var normalLaunch = OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal));
+        var normalLaunch = OS.GetCmdlineUserArgs().All(a => a.StartsWith("--profile=", StringComparison.Ordinal) || a is L5R.Update.UpdateInstall.PutBack or L5R.Update.UpdateInstall.NotNow); // the last two: issue #1858
+        if (normalLaunch && InstallWaitingUpdate(() => Launch(true))) return; // issue #1858
+        Launch(normalLaunch);
+    }
+
+    private void Launch(bool normalLaunch)
+    {
         if (!normalLaunch) PreloadedDecks.CheckRoot = ProjectSettings.GlobalizePath($"user://check-runs/{_profile}");
         PreloadedDecks.OpenStore(); // the shipped decks are in My Decks from the first launch (issue #810)
         // Issue #1409: a write killed mid-way leaves its temporary file beside the practice save, the settings, the collection or a replay export. The deck folder is swept when it opens and
@@ -185,6 +191,7 @@ public partial class Main : Node
         }
         if (_captureMode.StartsWith("duel-followup-", StringComparison.Ordinal) || OS.GetCmdlineUserArgs().Contains("--duel-match-review")) { StartMatchDuelCapture(); return; }
         if (OS.GetCmdlineUserArgs().Contains("--duel-transition-review")) { StartTransitionReview(); return; }
+        if (normalLaunch) _ = FollowUpdates(); // issue #1858
         if (_capturePath is null || _captureMode.StartsWith("menu", StringComparison.Ordinal)) return;
         var published = _capturePath is null || _captureMode.StartsWith("published", StringComparison.Ordinal);
         if (_captureMode.StartsWith("gold-", StringComparison.Ordinal)) _session.StartShowcase(_captureMode.Split('-')[1]);
@@ -919,5 +926,5 @@ public partial class Main : Node
         finally { _recoveringTable = false; }
     }
     private void SetNotice(string message) { _matchDuel?.Notify(message); _notice.Text = message; _notice.TooltipText = message; if (MenuVisible) _titleMenu!.Notify(message); }
-    public override void _ExitTree() => _session.Dispose();
+    public override void _ExitTree() { _updateStop.Cancel(); _install?.Dispose(); _session.Dispose(); }
 }
