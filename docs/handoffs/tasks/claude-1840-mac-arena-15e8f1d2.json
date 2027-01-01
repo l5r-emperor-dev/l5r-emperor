@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Arenas leave the Windows PC (Mendon): tools/bots/arms.sh runs two or more Highlander arms against Hard over the player's private decks on any computer, and an order gives the Follower rules' arena (#1820) to the session on Mendon's Mac.",
+  "validation": "Shell syntax; the deck copy gives the same 37 decks as the PC's arena. The script has not been run on a Mac yet.",
+  "remaining": "The Mac session runs the order after #1811's checks.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1840",
+  "branch": "claude/1840-mac-arena",
+  "updated": "2027-01-01T00:28:33.305890+00:00"
+}
