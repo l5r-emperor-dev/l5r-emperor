@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(GameRoot)/src/L5R.Core/L5R.Core.csproj" />
-    <Compile Include="$(GameRoot)/src/L5R.Client/MatchDuelFlow.cs;$(GameRoot)/src/L5R.Client/MatchSession.cs;$(GameRoot)/src/L5R.Client/MatchSession.Autosave.cs;$(GameRoot)/src/L5R.Client/CrashBundle.cs" LinkBase="Game" />
+    <Compile Include="$(GameRoot)/src/L5R.Client/MatchDuelFlow.cs;$(GameRoot)/src/L5R.Client/MatchSession*.cs;$(GameRoot)/src/L5R.Client/CrashBundle.cs" LinkBase="Game" />
   </ItemGroup>
 </Project>

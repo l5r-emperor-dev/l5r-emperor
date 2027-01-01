@@ -64,7 +64,7 @@ public sealed partial class MatchSession : IDisposable
     private CommandResult ExecuteLocal(GameCommand command) => LocalExecuteFault?.Invoke(command) is { } fault ? throw fault : _engine!.Execute(command);
     public SessionSnapshot? Snapshot { get; private set; }
     // Local lifecycle identity, never serialized or sent as a rules command.
-    public long Generation { get; private set; }
+    public long Generation { get; private set { field = value; DropThought(); } }
     public bool Online => _socket is not null;
     public bool Connected => _socket?.State == WebSocketState.Open;
     public bool Busy { get; private set; }
@@ -353,58 +353,6 @@ public sealed partial class MatchSession : IDisposable
         _stuckVersion = _engine.Version;
         Notice?.Invoke("The practice opponent cannot move from here. Export a practice replay from the menu so this position can be looked at.");
         RefreshLocal();
-        return false;
-    }
-
-    // Issue #1214: a practice opponent that thinks for seconds (Hard plays its battles out ahead) decides on a private copy of the match in the background, so the table stays responsive. Its answer is
-    // used only if nothing has happened at the table meanwhile; otherwise it is dropped and the opponent decides again.
-    private Task<GameCommand?>? _thinking;
-    private MatchEngine? _thinkingEngine;
-    private long _thinkingVersion, _thinkingGeneration, _refusedVersion = -1;
-    private int _refusals;
-
-    /// <summary>True while a background decision of the practice opponent is running for the current match and the opponent holds priority.</summary>
-    public bool OpponentThinking => _thinking is { IsCompleted: false } && _thinkingGeneration == Generation && _engine?.PriorityPlayerId != _localSeat;
-
-    /// <summary>One move of a slow practice opponent. Call it every frame: the first call starts a decision on a copy of the match (<paramref name="choose"/> gets that copy's view, actions and the copy
-    /// itself, which it may sample from, and runs on another thread); a later call, once the decision is ready and the match is unchanged, plays it. Refusals go to <paramref name="refused"/> and the opponent
-    /// chooses again, up to a dozen times at one position, as in <see cref="StepPracticeOpponent"/>; a decision that throws or finds no move is retried a few times (issue #1394). After either limit the
-    /// opponent plays its simplest legal move. A decision still running for an earlier match is dropped (issue #1394: the new match does not wait for it; the caller cancels the bot that was making it).
-    /// Returns true when a move was played.</summary>
-    public bool StepPracticeOpponentAsync(Func<MatchView, ActionOption[], MatchEngine, GameCommand?> choose, Action<GameCommand, string?, long> refused)
-    {
-        if (_thinking is not null && _thinkingGeneration != Generation) _thinking = null;
-        if (_engine is null || _tutorial is { FreePlay: false } || Online || _engine.WinnerId is not null || _engine.PriorityPlayerId == _localSeat)
-        {
-            // A decision still running for this match is kept (and dropped once it finishes, its position gone), so two decisions never share one bot's memory.
-            if (_thinking is { IsCompleted: true }) _thinking = null;
-            return false;
-        }
-        var opponent = 1 - _localSeat;
-        if (_thinking is null)
-        {
-            if (_engine.Version == _stuckVersion) return false;
-            if (_engine.Version != _refusedVersion) { _refusedVersion = -1; _refusals = 0; }
-            if (_refusals >= 12) return PlayFallback(opponent, "could not find a move the rules accepted");
-            // Issue #1394 (C10): only the copy is taken on the table's thread; the opponent's view and actions are built from it on the worker, with the decision.
-            var copy = _engine.Clone();
-            _thinkingEngine = _engine; _thinkingVersion = copy.Version; _thinkingGeneration = Generation;
-            _thinking = Task.Run(() => choose(copy.GetView(opponent), copy.QueryActions(opponent), copy));
-            _thinking.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously); // an abandoned decision's fault is not a crash
-            return false;
-        }
-        if (!_thinking.IsCompleted) return false;
-        var task = _thinking; _thinking = null;
-        if (!ReferenceEquals(_thinkingEngine, _engine) || _engine.Version != _thinkingVersion) { _ = task.Exception; return false; }
-        if (task.IsFaulted) return Stalled(opponent, task.Exception!.GetBaseException());
-        if (task.IsCanceled || task.Result is not { } command) return Stalled(opponent, null);
-        CommandResult result;
-        try { result = ExecuteLocal(command); }
-        catch (Exception e) when (e is not OutOfMemoryException) { return Stalled(opponent, e); }
-        if (result.Accepted) { _refusals = 0; RefreshLocal(); return true; }
-        if (_engine.Version != _refusedVersion) { _refusedVersion = _engine.Version; _refusals = 0; }
-        _refusals++;
-        refused(command, result.Error, _thinkingVersion);
         return false;
     }
 

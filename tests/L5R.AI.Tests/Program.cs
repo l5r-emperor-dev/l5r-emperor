@@ -332,6 +332,7 @@ runner.Run("assignment-rules", AssignmentRuleTests.Tests); // issue #1739: every
 runner.Run("no-attack-unit", NoAttackUnitTests.Tests); // issue #1644: every bot leaves a unit that may not attack (Shieldman) out of its attacks
 runner.Run("useless-action", UselessActionTests.Tests); // issue #1816: no bot takes an action that changes nothing
 runner.Run("second-battle", SecondBattleBotTests.Tests); // issue #1796: no action wasted on a unit the Second-Battle Rule keeps home
+runner.Run("forked-memory", ForkedMemoryTests.Tests); // issue #1847: a decision works on its own copy of the memory
 runner.Run("descriptor-audit", DescriptorAudit.Tests); // issue #1206: opt-in coverage audit of the descriptors over the tournament and replay decks
 return runner.Finish();
 

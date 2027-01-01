@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The practice bot thinks about its next move while the other player decides: a pass leaves its thinking alone, a changed board starts it again, and a finished answer is played at once. Each decision works on its own copy of the bot's memory.",
+  "validation": "4925 engine cases, 412 bot cases, 31 server checks and 38 client session checks pass; new tests for the foreseen position, the copied memory and the session. Native Windows PracticeSetupProbe passes. Measured with the Hard bot in four 80-second runs: 90th percentile reply to a pass 2.5-3.1 s before, 0.03-0.7 s after, with the player taking 3 s a decision.",
+  "remaining": "None; ready for review. Not hand-played yet.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1847",
+  "branch": "claude/1847-think-ahead",
+  "updated": "2027-01-01T14:21:06.275042+00:00"
+}
