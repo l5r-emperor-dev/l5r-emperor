@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "deploy/released-game.txt names b1f5605e, the friends pack of 1 January 2027, as the game players have.",
+  "validation": "That game finished a 184-move match with a reconnection on the live server, which runs the same commit. The CI check that plays the released game on the server runs on this PR.",
+  "remaining": "None; ready for review.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1842",
+  "branch": "claude/1842-released-game",
+  "updated": "2027-01-01T01:08:03.272465+00:00"
+}
