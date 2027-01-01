@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The rule-fallback order, run on Mendon's MacBook: the time limit hid 1% to 9% of the moves the recent arena rules change, so blocks 12104 to 12107, 12112 and 12113 did not compare the bot with itself. A 32-second Action limit cuts fallbacks by about two thirds for 0.3 minutes more thinking a game.",
+  "validation": "Seven checks of 30 minutes, 8 side by side, CI runner off, no failed samples. Results note only; no code changed.",
+  "remaining": "Mendon decides whether the Hard level gets lkTA=32. The follower arena (order 2027-01-01) is next on this Mac once Mendon confirms; the CI runner stays off until then.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1811",
+  "branch": "claude/1811-fallback-results",
+  "updated": "2027-01-01T03:42:09.865424+00:00"
+}
