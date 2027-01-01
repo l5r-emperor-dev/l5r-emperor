@@ -1089,7 +1089,14 @@ The Emperor rules give no number: the restriction is the "if there is no Terrain
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session ("aberrations should give the player a choice of which fate deck to discard the top of"). Fires of Turmoil prints the same sentence. Issue #1824.
 
-### R-133 — Ikoma Tsukasa may target your own cards; Control the Board's -6F may not
+### R-133 — An ability usable any number of times is used once per target while nothing changes
+A use of such an ability that changed nothing may not be repeated on the same target until something in the game changes, so no battle can be kept open with it. A use that kills, lowers Force or costs something is a change and is never blocked. No bot, at any level, takes a pointless use, not even the first; out of Koshin Keep a bot's Isawa Kaname destroys every opposing card she can, leaves alone those whose Ranged Attack penalty makes her shots useless, then passes.
+
+- **Cards/primitives:** Isawa Kaname (oracle-l5r-3844) is the only such ability without a cost; the rule covers every unlimited action (`AbilityUseLimit.Unlimited`, Reactions excepted), in `RepeatedUse.cs`; bots in `TrainingOpponent.FreeAttack.cs`. Rules revision 35; a game recorded before keeps its result. An action that does something every time (a bonus with no upper limit) is not covered. Tests: Isawa Kaname in the core suite, Isawa Kaname and Koshin Keep in the AI suite.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session, after the AEG Tournament Floor Rules effective 2012-02-23, "Infinite Loops" (pp. 8-9), which name Kaname: prolonging a loop with no meaningful effect is stalling, and the player who began it ends it. Issue #1837.
+
+### R-134 — Ikoma Tsukasa may target your own cards; Control the Board's -6F may not
 Ikoma Tsukasa's "Target a card in a unit" is either player's card at the current battlefield, so he may straighten a card of his own controller's. Control the Board's "Destroy a target Terrain" is either player's Terrain. Its Tactical action, "give a target Follower or Personality -6F and bow it", is for an enemy Personality or an enemy Follower only.
 
 - **Cards/primitives:** Ikoma Tsukasa (oracle-l5r-3655), target `unit-card-terrain-conditional`; Control the Board (oracle-l5r-1486), unchanged: `terrain-at-battle` and `enemy-force`. Tests: the Lion Personality wave 8 and Before the Dawn cases in the core suite.

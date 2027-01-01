@@ -11,6 +11,8 @@ internal static class UselessActionTests
         ("the engine's answer: what an action spends is not an effect; a straightening, a draw, a decision or a Reaction that alters the outcome is", ChangesNothing),
         ("a Reaction is weighed while the action it answers creates a card", ReactionToACreation),
         ("Ikoma Tsukasa, who may target either player's cards, bows the enemy's and straightens the bot's own", Tsukasa),
+        ("Isawa Kaname: every level shoots only what the shot destroys, her Reaction counted, and passes otherwise (issue #1837)", KanameShots),
+        ("Isawa Kaname out of Koshin Keep: every level destroys the whole army but a Shieldman's unit, which is never shot at, then passes (issue #1837)", KanameAtKoshinKeep),
     ];
 
     private const string PowerOfOneCard = "oracle-l5r-8265", Commander = "oracle-l5r-1765";
@@ -49,6 +51,79 @@ internal static class UselessActionTests
             // The control: with him bowed it is played, or (Hard, which may prefer to let the phase end) weighed by the look-ahead.
             var (straightened, weighed) = Choice(level, bowed: true);
             Check(straightened?.CardId == "fx-one" || weighed.Contains("power-one"), $"{level.Label()}: a bowed Commander is not straightened");
+        }
+    }
+
+    private const string Kaname = "oracle-l5r-3844", KoshinKeep = "oracle-l5r-4541", Shieldman = "oracle-l5r-9873";
+
+    /// <summary>Kaname attacks alone; the other player only passes. The battle is played to its resolution, from the Engage window (so the bot itself decides whether to use Koshin Keep).</summary>
+    /// <param name="army">The defending units: the Personality's Force, then its Followers'; a negative number is a Shieldman (Melee and Ranged Attacks targeting cards in his unit have -3 strength).</param>
+    /// <returns>Her shots in order, what is left of the army when the bot stops, and its other actions.</returns>
+    private static (string[] Shots, string[] Left, string[] Log) KanameFights(BotLevel level, bool koshin, int[][] army, int seed = 0)
+    {
+        var s = MatchEngine.CreateEconomyScenario().State;
+        s.Phase = Phase.BattleSelection; s.ActivePlayerId = 0; s.PriorityPlayerId = 0; s.CurrentBattleProvince = null; s.UnresolvedBattlefields = [0]; s.Version += seed;
+        foreach (var player in s.Players) { foreach (var id in player.Hand.ToArray()) s.Cards.Remove(id); player.Hand.Clear(); }
+        CardInstance Add(string id, string definition, int owner, Zone zone, int? force = null, string? on = null)
+        {
+            var card = new CardInstance { Id = id, DefinitionId = definition, OwnerId = owner, Zone = zone, FaceUp = true, ProvinceIndex = 0, AttachedTo = on };
+            if (force is { } to) card.Modifiers.Add(new("fx", "fx", "Force", to - CardCatalog.Get(definition).Force));
+            s.Cards.Add(id, card); return card;
+        }
+        if (koshin) s.Cards[s.Players[0].StrongholdId].DefinitionId = KoshinKeep;
+        Add("kaname", Kaname, 0, Zone.Battlefield);
+        for (var u = 0; u < army.Length; u++)
+        {
+            var leader = Add($"unit{u}", "training-lion-samurai", 1, Zone.Battlefield, army[u][0]);
+            for (var f = 1; f < army[u].Length; f++) Add($"unit{u}-{(army[u][f] < 0 ? "shieldman" : "follower" + f)}", army[u][f] < 0 ? Shieldman : "training-follower", 1, Zone.Attached, army[u][f] < 0 ? null : army[u][f], leader.Id);
+        }
+        var game = MatchEngine.FromTestState(s); var ours = s.Cards.Values.Where(c => c.Id.StartsWith("unit", StringComparison.Ordinal)).Select(c => c.Id).ToArray();
+        Check(game.Execute(new("selectBattle", 0, game.Version, Province: 0)).Accepted, "the battle begins");
+        var bot = level.NewMemory(); var shots = new List<string>(); var log = new List<string>(); string[] left = [];
+        for (var step = 0; game.State.Phase is Phase.BattleSelection or Phase.Battle && game.State.CurrentBattleProvince is not null; step++)
+        {
+            Check(step < 400, $"{level}: the battle does not end: {string.Join(" ", shots.TakeLast(6))}");
+            var seat = game.State.PriorityPlayerId; left = ours.Where(id => game.State.Cards[id].Zone is Zone.Battlefield or Zone.Attached).ToArray();
+            if (seat == 1) { Check(game.Execute(new("pass", 1, game.Version)).Accepted, "the other player passes"); continue; }
+            var at = game; bot.Sampler = deal => at.Sample(0, deal);
+            var command = TrainingOpponent.Choose(game.GetView(0), game.QueryActions(0), bot).Command ?? throw new Exception($"{level}: no choice");
+            if (command.AbilityId == "kaname-ranged-attack") shots.Add(command.TargetId ?? "province"); else log.Add(command.AbilityId ?? command.Type);
+            var result = game.Execute(command); Check(result.Accepted, $"{level}: {command.Type} {command.AbilityId}: {result.Error}");
+        }
+        return ([.. shots], left, [.. log]);
+    }
+
+    private static void KanameShots()
+    {
+        foreach (var level in Enum.GetValues<BotLevel>())
+        {
+            // Nothing she can destroy: 9 Force, alone or behind three 6 Force Followers. Not one shot.
+            foreach (var army in new int[][] { [9], [9, 6, 6, 6] })
+                for (var seed = 0; seed < 2; seed++)
+                {
+                    var (shots, _, _) = KanameFights(level, koshin: false, [army], seed);
+                    Check(shots.Length == 0, $"{level}: shot at {string.Join(" ", shots)}");
+                }
+            // Her Reaction makes the shot 3: a 3 Force Personality is destroyed by the first one.
+            var (once, none, log) = KanameFights(level, koshin: false, [[3]]);
+            Check(once is ["unit0"] && none.Length == 0 && log.Contains("kaname-attack-boost"), $"{level}: 3 Force: {string.Join(" ", once)} left {string.Join(" ", none)}");
+            // Without Koshin Keep only the 2 Force Follower can be destroyed; nothing is spent on the rest, a 1 Force card behind a Shieldman included.
+            var (few, left, _) = KanameFights(level, koshin: false, Mixed);
+            Check(few is ["unit0-follower1"] && left.Length == 6, $"{level}: mixed army: {string.Join(" ", few)} left {string.Join(" ", left)}");
+        }
+    }
+
+    private static readonly int[][] Mixed = [[5, 2, 4], [8], [4, -1, 1]];
+
+    private static void KanameAtKoshinKeep()
+    {
+        foreach (var level in Enum.GetValues<BotLevel>())
+        {
+            var (shots, left, log) = KanameFights(level, koshin: true, Mixed);
+            Check(log.Contains("koshin-keep-recon"), $"{level}: the Keep's Reaction is used");
+            Check(left.Order(StringComparer.Ordinal).SequenceEqual(["unit2", "unit2-follower2", "unit2-shieldman"]), $"{level}: only the Shieldman's unit is left: {string.Join(" ", left)}");
+            Check(!shots.Any(s => s.StartsWith("unit2", StringComparison.Ordinal)), $"{level}: no shot at the Shieldman's unit: {string.Join(" ", shots)}");
+            Check(!log.Contains("declineAdditionalAction"), $"{level}: each card is worn down without a pause: {string.Join(" ", log)}");
         }
     }
 

@@ -7666,7 +7666,7 @@ static void LionClanPersonalityReview()
         var e = MatchEngine.FromTestState(s);
         Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: tsukasa.Id, TargetId: enemyUnitHead.Id, AbilityId: "tsukasa-bow"));
         Check(e.State.Cards[enemyUnitHead.Id].Bowed, "Bows a card WITH attachments, waived because Tsukasa's controller controls a Terrain");
-        // R-133: "a card in a unit" is either player's.
+        // R-134: "a card in a unit" is either player's.
         var own = StrongholdBattle("oracle-l5r-1218"); own.ActivePlayerId = 0;
         var straightener = Add(own, "oracle-l5r-3655", 0, Zone.Battlefield, province: 0); Add(own, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
         var bowedFriend = Add(own, "training-lion-samurai", 0, Zone.Battlefield, province: 0); bowedFriend.Bowed = true;

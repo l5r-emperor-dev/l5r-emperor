@@ -91,9 +91,11 @@ public static partial class TrainingOpponent
         if (candidates.Length == 0) return null;
         candidates = WithoutUselessActions(x, candidates); // issue #1816
         var chosen = candidates[0];
+        if (candidates.All(c => MayGiveWayToFreeAttack(c.Command)) && FreeAttack(x, chosen.Command) is { } only) return (x, candidates, only); // nothing to search: it would be taken instead of whatever is found
         if (LookAhead(x, candidates) is { } looked) chosen = (looked.Action, looked.Command, chosen.Score);
         if (LoyalDiscard(x, candidates, chosen.Command) is { } loyal) chosen = loyal; // issue #1374: every level, after the look-ahead
         if (DefaultPlayer(x, chosen.Command) is { } preset) chosen = (preset, preset.Command!, chosen.Score); // issue #1388: a gain to itself, a loss to the opponent
+        if (FreeAttack(x, chosen.Command) is { } shot) chosen = shot; // issue #1837: every level, instead of a pass
         chosen.Command = WithinAssignmentRules(x, chosen.Action, chosen.Command); // issue #1739: the look-ahead's shapes and the proxy's options too
         return (x, candidates, chosen);
     }

@@ -99,7 +99,7 @@ internal static class BeforeTheDawnCardTests
         var ccard = Add(c, ControlTheBoard, 0, Zone.Hand); var ce = MatchEngine.FromTestState(c);
         Accept(ce, Offer(ce, 0, "control-the-board-terrain", ccard.Id, terrain.Id));
         Check(ce.State.Cards[terrain.Id].Zone != Zone.Battlefield, "the Terrain is destroyed");
-        // R-133: "a target Terrain" may be your own; the -6F is for enemy cards only.
+        // R-134: "a target Terrain" may be your own; the -6F is for enemy cards only.
         var c3 = Battle(); var ownTerrain = Bf(c3, "training-before-resolution-boost-terrain", 0); var tactician3 = Kw(Bf(c3, "training-crane-samurai", 0), "Tactician"); Bf(c3, "training-lion-samurai", 1);
         var ccard3 = Add(c3, ControlTheBoard, 0, Zone.Hand); var ce3 = MatchEngine.FromTestState(c3);
         Check(!Options(ce3, 0, "control-the-board-weaken", ccard3.Id).Any(o => o.Enabled && (o.TargetIds?.Contains(tactician3.Id) == true || o.Command?.TargetId == tactician3.Id)), "not a card of your own");
