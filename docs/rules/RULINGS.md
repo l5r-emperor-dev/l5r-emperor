@@ -1095,3 +1095,10 @@ A use of such an ability that changed nothing may not be repeated on the same ta
 - **Cards/primitives:** Isawa Kaname (oracle-l5r-3844) is the only such ability without a cost; the rule covers every unlimited action (`AbilityUseLimit.Unlimited`, Reactions excepted), in `RepeatedUse.cs`; bots in `TrainingOpponent.FreeAttack.cs`. Rules revision 35; a game recorded before keeps its result. An action that does something every time (a bonus with no upper limit) is not covered. Tests: Isawa Kaname in the core suite, Isawa Kaname and Koshin Keep in the AI suite.
 - **Date:** 2026-12-31
 - **Source:** Mendon, in session, after the AEG Tournament Floor Rules effective 2012-02-23, "Infinite Loops" (pp. 8-9), which name Kaname: prolonging a loop with no meaningful effect is stalling, and the player who began it ends it. Issue #1837.
+
+### R-134 — Ikoma Tsukasa may target your own cards; Control the Board's -6F may not
+Ikoma Tsukasa's "Target a card in a unit" is either player's card at the current battlefield, so he may straighten a card of his own controller's. Control the Board's "Destroy a target Terrain" is either player's Terrain. Its Tactical action, "give a target Follower or Personality -6F and bow it", is for an enemy Personality or an enemy Follower only.
+
+- **Cards/primitives:** Ikoma Tsukasa (oracle-l5r-3655), target `unit-card-terrain-conditional`; Control the Board (oracle-l5r-1486), unchanged: `terrain-at-battle` and `enemy-force`. Tests: the Lion Personality wave 8 and Before the Dawn cases in the core suite.
+- **Date:** 2026-12-31
+- **Source:** Mendon, in session ("tsukasa may target its controller's cards. control the board may target its controller's terrains"; "enemy personality or enemy follower only for control the board"). Issue #1834.

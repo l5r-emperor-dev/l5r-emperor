@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "R-134 (Mendon): Ikoma Tsukasa may bow or straighten either player's card; Control the Board may destroy your own Terrain (already so, now tested) and its -6F stays enemy only. The bot no longer fails when it weighs a Reaction to an action that creates a card. The card games builder keeps the recorded use of an ability instead of moving it to the first game that uses it.",
+  "validation": "Targeted engine and bot tests pass; the bot crash test fails without the fix. Full engine, bot, server, replay and card games checks are run on this commit and by CI.",
+  "remaining": "None; merge when the checks pass. The arena for #1820 restarts on the merged build.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1834",
+  "branch": "claude/1834-own-card-targets",
+  "updated": "2027-01-01T00:05:07.842266+00:00"
+}

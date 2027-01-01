@@ -7666,6 +7666,15 @@ static void LionClanPersonalityReview()
         var e = MatchEngine.FromTestState(s);
         Accept(e, new GameCommand("useAbility", 0, e.Version, CardId: tsukasa.Id, TargetId: enemyUnitHead.Id, AbilityId: "tsukasa-bow"));
         Check(e.State.Cards[enemyUnitHead.Id].Bowed, "Bows a card WITH attachments, waived because Tsukasa's controller controls a Terrain");
+        // R-134: "a card in a unit" is either player's.
+        var own = StrongholdBattle("oracle-l5r-1218"); own.ActivePlayerId = 0;
+        var straightener = Add(own, "oracle-l5r-3655", 0, Zone.Battlefield, province: 0); Add(own, "training-crane-samurai", 1, Zone.Battlefield, province: 0);
+        var bowedFriend = Add(own, "training-lion-samurai", 0, Zone.Battlefield, province: 0); bowedFriend.Bowed = true;
+        var friendAtHome = Add(own, "training-lion-samurai", 0, Zone.Home); friendAtHome.Bowed = true;
+        var ownGame = MatchEngine.FromTestState(own);
+        Check(!ownGame.Execute(new GameCommand("useAbility", 0, ownGame.Version, CardId: straightener.Id, TargetId: friendAtHome.Id, AbilityId: "tsukasa-straighten")).Accepted, "not a card away from the battlefield");
+        Accept(ownGame, new GameCommand("useAbility", 0, ownGame.Version, CardId: straightener.Id, TargetId: bowedFriend.Id, AbilityId: "tsukasa-straighten"));
+        Check(!ownGame.State.Cards[bowedFriend.Id].Bowed, "Tsukasa straightens a card of his own controller's");
     }
     {
         // Matsu Arata (issue #198): +2F while attacking (attacking-two); Force penalty on a target

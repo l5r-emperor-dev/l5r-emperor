@@ -9,6 +9,8 @@ internal static class UselessActionTests
     [
         ("no bot straightens a unit that is already straight, on any of several deals; with him bowed the card is still weighed", PowerOfOne),
         ("the engine's answer: what an action spends is not an effect; a straightening, a draw, a decision or a Reaction that alters the outcome is", ChangesNothing),
+        ("a Reaction is weighed while the action it answers creates a card", ReactionToACreation),
+        ("Ikoma Tsukasa, who may target either player's cards, bows the enemy's and straightens the bot's own", Tsukasa),
         ("Isawa Kaname: every level shoots only what the shot destroys, her Reaction counted, and passes otherwise (issue #1837)", KanameShots),
         ("Isawa Kaname out of Koshin Keep: every level destroys the whole army but a Shieldman's unit, which is never shot at, then passes (issue #1837)", KanameAtKoshinKeep),
     ];
@@ -134,5 +136,41 @@ internal static class UselessActionTests
         var (bowed, _, _, hero) = Position(bowed: true);
         Check(bowed.ActionChanges(Use(bowed, seat)).SequenceEqual([$"/Cards/{hero.Id}/Bowed"]), "the straightening is the one change");
         Check(!straight.ChangesNothing(Use(straight, seat) with { PerformerId = "no-such-card" }), "a refused action is not called useless");
+    }
+
+    // The arena's crash of 2026-12-31: letting the window go creates the held action's card, which the match asked about does not hold yet.
+    private static void ReactionToACreation()
+    {
+        string Card(string ability) => CardCatalog.Cards.Values.First(c => c.Abilities?.Contains(ability) == true).Id;
+        var s = MatchEngine.CreateStarterMatch().State; var seat = s.ActivePlayerId;
+        s.Phase = Phase.Action; s.PriorityPlayerId = seat; s.PendingChoice = null;
+        void Put(string id, string definition) => s.Cards.Add(id, new() { Id = id, DefinitionId = definition, OwnerId = seat, Zone = Zone.Home, FaceUp = true });
+        Put("fx-tselu", Card("proxy677-tselu-create")); Put("fx-kalani", Card("w816-kalani-reduce"));
+        var market = CardCatalog.Cards.Values.First(c => c.Type == CardType.Holding && c.GoldProduction >= 2 && c.Abilities is null or []).Id; Put("fx-gold", market);
+        var game = MatchEngine.FromTestState(s);
+        var use = game.QueryActions(seat).First(a => a is { Enabled: true, Command.AbilityId: "proxy677-tselu-create" }).Command!;
+        var result = game.Execute(use with { TargetId = "fx-tselu", SourceIds = ["fx-gold"] }); Check(result.Accepted, "the action is announced: " + result.Error);
+        var reaction = Enumerable.Range(0, 2).SelectMany(p => game.QueryActions(p)).First(a => a is { Enabled: true, Command.AbilityId: "w816-kalani-reduce" });
+        Check(!game.ChangesNothing(reaction.Command! with { TargetId = "fx-tselu" }), "a Gold Cost changes");
+    }
+
+    private static void Tsukasa()
+    {
+        foreach (var bow in new[] { true, false })
+        {
+            var s = MatchEngine.CreateStarterMatch().State; var seat = s.ActivePlayerId;
+            s.Phase = Phase.Battle; s.CurrentBattleProvince = 0; s.PriorityPlayerId = seat; s.PendingChoice = null; s.ConsecutivePasses = 0;
+            foreach (var id in s.Players[seat].Hand) s.Cards.Remove(id);
+            s.Players[seat].Hand.Clear();
+            void Put(string id, string definition, int owner, bool bowed) => s.Cards.Add(id, new() { Id = id, DefinitionId = definition, OwnerId = owner, Zone = Zone.Battlefield, ProvinceIndex = 0, FaceUp = true, Bowed = bowed });
+            Put("fx-tsukasa", "oracle-l5r-3655", seat, false); Put("fx-friend", "training-lion-veteran", seat, !bow); Put("fx-enemy", "training-lion-veteran", 1 - seat, !bow);
+            var game = MatchEngine.FromTestState(s);
+            foreach (var level in Enum.GetValues<BotLevel>())
+            {
+                var bot = level.NewMemory(); bot.Sampler = seed => game.Sample(seat, seed);
+                var command = TrainingOpponent.Choose(game.GetView(seat), game.QueryActions(seat), bot).Command;
+                Check(command?.AbilityId == (bow ? "tsukasa-bow" : "tsukasa-straighten") && command.TargetId == (bow ? "fx-enemy" : "fx-friend"), $"{level.Label()}, {(bow ? "all straight" : "both bowed")}: {command?.Type} {command?.AbilityId} {command?.TargetId}");
+            }
+        }
     }
 }

@@ -53,7 +53,7 @@ public sealed partial class MatchEngine
             if (cards[id] is not JsonObject now || was is not JsonObject old) continue;
             foreach (var card in new[] { old, now })
                 foreach (var name in CardBookkeeping) card.Remove(name);
-            if (_state.Cards[id].OwnerId == command.PlayerId && !without._state.Cards[id].Bowed && copy._state.Cards[id].Bowed) now[nameof(CardInstance.Bowed)] = false;
+            if (without._state.Cards[id].OwnerId == command.PlayerId && !without._state.Cards[id].Bowed && copy._state.Cards[id].Bowed) now[nameof(CardInstance.Bowed)] = false;
             if (id == command.CardId && without._state.Cards[id].Zone == Zone.Hand && copy._state.Cards[id].Zone == Zone.FateDiscard)
                 foreach (var name in new[] { nameof(CardInstance.Zone), nameof(CardInstance.FaceUp) }) now[name] = old[name]?.DeepClone();
         }

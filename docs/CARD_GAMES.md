@@ -42,8 +42,8 @@ $run build 300 --output artifacts/card-games # look for what is missing or broke
 
 ## What it does not cover
 
-- Whether a result agrees with the printed text. On 2026-12-31 the text of all 2180 abilities was compared with the printed card text by a script (numbers, and words such as enemy, bowed, home), and each difference read: two cards remain open (#1834). Whether the result then follows the text was compared by script for amounts, bowing, straightening, moving and destroying, not read for every ability.
-- The abilities still listed as not yet played (21 on 2026-12-31). Each needs a rare situation; each has its own engine test.
+- Whether a result agrees with the printed text. On 2026-12-31 the text of all 2180 abilities was compared with the printed card text by a script (numbers, and words such as enemy, bowed, home), and each difference read; the two it raised are settled (R-134). Whether the result then follows the text was compared by script for amounts, bowing, straightening, moving and destroying, not read for every ability.
+- The abilities still listed as not yet played (20 on 2027-01-01). Each needs a rare situation; each has its own engine test.
 - Traits that are not abilities in the engine's list. Such a card is in play somewhere in the set, and that is all that is known.
 - Every target, cost or combination of an ability. One use of each is recorded.
 - The game client.
