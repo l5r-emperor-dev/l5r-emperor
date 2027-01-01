@@ -234,8 +234,11 @@ internal static class BeforeTheDawnCardTests
     {
         // Readied Steel: straighten his unit if he has a Weapon; optionally attach a Weapon from the discard pile paying 2 less.
         CardInstance kensai = null!, weapon = null!, card = null!, follower = null!;
-        var e = EconomyBattle(s => { kensai = Kw(Bf(s, "training-crane-samurai", 0, bowed: true), "Kensai"); Add(s, "training-weapon", 0, Zone.Attached, province: 0, parent: kensai.Id); follower = Add(s, "training-follower", 0, Zone.Attached, province: 0, parent: kensai.Id, bowed: true);
-            weapon = Add(s, "training-costly-weapon", 0, Zone.FateDiscard); card = Add(s, ReadiedSteel, 0, Zone.Hand); Bf(s, "training-lion-samurai", 1); });
+        var e = EconomyBattle(s =>
+        {
+            kensai = Kw(Bf(s, "training-crane-samurai", 0, bowed: true), "Kensai"); Add(s, "training-weapon", 0, Zone.Attached, province: 0, parent: kensai.Id); follower = Add(s, "training-follower", 0, Zone.Attached, province: 0, parent: kensai.Id, bowed: true);
+            weapon = Add(s, "training-costly-weapon", 0, Zone.FateDiscard); card = Add(s, ReadiedSteel, 0, Zone.Hand); Bf(s, "training-lion-samurai", 1);
+        });
         var attach = Options(e, 0, "readied-steel-attach", card.Id, kensai.Id).First(o => o.Enabled);
         Eq(attach.Gold!.Cost, Math.Max(0, CardCatalog.Get("training-costly-weapon").GoldCost - 2), "paying 2 less Gold");
         Accept(e, Offer(e, 0, "readied-steel-attach", card.Id, weapon.Id, kensai.Id));
