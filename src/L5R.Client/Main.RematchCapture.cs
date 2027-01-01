@@ -56,7 +56,7 @@ public partial class Main
             await bo.OfferRematch(false); await Until(() => Shows("Bo has offered a rematch."), "the offer appears"); await Picture("4-offer");
             ShowTableMenu(); await EventFrames(5); Require(Find("Return to game") is { Disabled: false } && _offerLayer is not null, "the table menu opens while the offer waits"); await Picture("5-menu-with-offer");
             Press("Return to game"); await EventFrames(5); Require(Shows("Bo has offered a rematch."), "the offer is still there afterwards");
-            Press("Decline"); await Until(() => _offerLayer is null && bo.Room is { Offers: [null, null] }, "declining closes the offer on both sides"); Require(_session.Connected && Find("Offer Rematch") is { Disabled: false }, "nobody left the table");
+            await MouseClick(Find("Decline")!); await Until(() => _offerLayer is null && bo.Room is { Offers: [null, null] }, "declining closes the offer on both sides"); Require(_session.Connected && Find("Offer Rematch") is { Disabled: false }, "nobody left the table");
             Press("Offer Rematch"); await Until(() => Find("Offer Rematch") is { Disabled: true }, "an offer can be made in turn");
             await bo.DeclineRematch("same"); await Until(() => Shows("Bo declined the rematch."), "this player is told that it was declined"); await Picture("6-declined");
             Press("Offer Rematch"); _ = bo.OfferRematch(false);
@@ -64,7 +64,7 @@ public partial class Main
 
             await Concede(bo); await Until(() => Find("Offer Rematch") is not null, "the second game ends the same way");
             await bo.OfferRematch(true); await Until(() => Shows("Bo wishes to play again with a new deck."), "the new-deck offer appears"); await Picture("8-new-deck-offer");
-            Press("Accept"); await Until(() => DeckPickVisible, "accepting goes to the deck screen"); Require(Screen().Choices[0].Name == mine.Name, "with the last deck already chosen"); await Picture("9-choose-again");
+            await MouseClick(Find("Accept")!); await Until(() => DeckPickVisible, "accepting goes to the deck screen"); Require(Screen().Choices[0].Name == mine.Name, "with the last deck already chosen"); await Picture("9-choose-again");
             Screen().Select(other); Press("PLAY THIS DECK"); await Until(() => !DeckPickVisible && Shows("Waiting for Bo. The game begins as soon as both decks are chosen."), "this player waits for the other's deck"); await Picture("10-waiting");
             await bo.ChooseDeck(other.Deck!); await Until(() => _session.Seat!.Game == 3 && _session.Snapshot!.View.WinnerId is null && !_session.NextGameComing, "the third game begins with both decks");
             Require(_session.Snapshot!.View.Players.All(p => p.Clan == other.Review.Clan), "both play the deck they chose");
