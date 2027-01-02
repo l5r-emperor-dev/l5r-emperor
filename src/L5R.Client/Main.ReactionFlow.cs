@@ -226,7 +226,7 @@ public partial class Main
             var finish = SidebarSkin.Button(label, () => _ = Submit(decline.Command!), true);
             finish.Name = "ReactionDecline"; finish.Disabled = !decline.Enabled || !DecisionCanSubmit;
             finish.TooltipText = presentation.DeclineConsequence;
-            _decisionActions.AddChild(finish);
+            _decisionActions.AddChild(GlowingPass(finish));
         }
     }
 

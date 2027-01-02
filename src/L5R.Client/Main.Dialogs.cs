@@ -81,7 +81,8 @@ public partial class Main
             PickOnlineDeck(choice => { deck = choice; Return(); }, () => { deck = OnlineDeck(); Return(); });
         });
         choose.CustomMinimumSize = new Vector2(190, 0); deckRow.AddChild(choose);
-        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and an up-to-date game.", 14, Palette.Muted); body.AddChild(status);
+        var status = Palette.Wrapped(_session.Online ? $"Current room: {_session.Seat?.RoomCode}" : "Both players need the same server and an up-to-date game.", 14, Palette.Muted); var waiting = new TurningCircle(() => _reducedMotion) { Visible = false }; // issue #1857
+        var statusRow = new HBoxContainer(); statusRow.AddThemeConstantOverride("separation", 10); status.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; statusRow.AddChild(waiting); statusRow.AddChild(status); body.AddChild(statusRow);
         void ShowDeck()
         {
             var ready = deck is { Deck: not null, Review.Ready: true };
@@ -107,7 +108,7 @@ public partial class Main
                 await _session.CreateOrJoin(address.Text, room.Text, deck: deck!.Deck);
                 var code = _session.Seat!.RoomCode; room.Text = code; room.Editable = false; _newMatchServer = address.Text; ShowCopy();
                 SetNotice(creating ? $"Room {code} · share this code with your opponent." : $"Joined room {code}.");
-                if (!await WaitForTable(dialog, status)) { if (IsInstanceValid(dialog)) { room.Editable = true; connect.Disabled = false; ShowVersionHelp(); } return; }
+                if (!await WaitForTable(dialog, status, waiting)) { if (IsInstanceValid(dialog)) { room.Editable = true; connect.Disabled = false; ShowVersionHelp(); } return; }
                 if (IsInstanceValid(dialog)) dialog.QueueFree();
                 _selected = null; _chosen = null;
             }
@@ -122,7 +123,7 @@ public partial class Main
             if (!IsInstanceValid(dialog)) return;
             if (!joined) { status.Text = _notice.Text; ShowVersionHelp(); return; }
             ShowCopy();
-            var dealt = await WaitForTable(dialog, status);
+            var dealt = await WaitForTable(dialog, status, waiting);
             if (!IsInstanceValid(dialog)) return;
             if (dealt) dialog.QueueFree(); else ShowVersionHelp();
         }));
@@ -131,13 +132,13 @@ public partial class Main
 
     /// <summary>Issue #1717: the cards are dealt from both players' secrets, so there is no table until the opponent has joined. The window stays open meanwhile and shows the code to share.
     /// False when the connection ended or the window was closed first; closing it does not leave the room.</summary>
-    private async Task<bool> WaitForTable(Window dialog, Label status)
+    private async Task<bool> WaitForTable(Window dialog, Label status, Control waiting)
     {
         if (_session.Snapshot is null && IsInstanceValid(status)) { status.AddThemeFontSizeOverride("font_size", 20); status.AddThemeColorOverride("font_color", Palette.Gold); }
         while (_session.Snapshot is null)
         {
             if (!IsInstanceValid(dialog)) return false;
-            if (!_session.Connected) { status.Text = _session.VersionProblem is { } problem ? OnlineVersion.Message(problem) : "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
+            if (!_session.Connected) { waiting.Hide(); status.Text = _session.VersionProblem is { } problem ? OnlineVersion.Message(problem) : "The connection ended before the cards were dealt. Your seat is saved; use Reconnect."; return false; }
             // Issue #1759: a deck is asked for here when the server refused the one sent, or when this player comes back to a room that is between games.
             if (_session.DeckNeeded && !DeckPickVisible)
             {
@@ -145,11 +146,11 @@ public partial class Main
                 PickOnlineDeck(choice => { _ = Online(() => _session.ChooseDeck(choice.Deck!)); if (IsInstanceValid(dialog)) PresentDialog(dialog, 650, OnlineHeight); },
                     () => { if (IsInstanceValid(dialog)) dialog.QueueFree(); });
             }
-            var here = _session is { Room: { } known, Seat: { } mine } && known.Connected[1 - mine.PlayerId];
             var gone = _session is { Room: { } left, Seat: { } own } && left.Left[1 - own.PlayerId];
-            status.Text = gone ? $"{_session.OpponentName} has left the room. Create a new one to play." : here ? $"Waiting for {_session.OpponentName}. The cards are dealt when both decks are chosen."
-                : $"Room {_session.Seat?.RoomCode} · give this code to your opponent. The cards are dealt when you are both here.";
-            await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+            status.Text = gone ? $"{_session.OpponentName} has left the room. Create a new one to play." : WaitingText is { } words ? words
+                : $"{NoOtherPlayer}\nRoom {_session.Seat?.RoomCode} · give this code to your opponent. The cards are dealt when you are both here.";
+            waiting.Visible = !gone && WaitingText is not null;
+            await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
         }
         return true;
     }
