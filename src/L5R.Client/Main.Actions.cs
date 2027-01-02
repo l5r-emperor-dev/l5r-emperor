@@ -564,7 +564,7 @@ public partial class Main
         IdentifyReactionOption(button, option); LinkToTable(button, ActionCards(option));
         button.TooltipText = RulesHelp.Tooltip((option.Reason is { } reasonText ? "Unavailable: " + reasonText + "\n\n" : option.Label + "\n\n") + RulesHelp.ActionGuide(option.Type));
         button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        button.ClipText = true; container.AddChild(button);
+        button.ClipText = true; container.AddChild(PassGlow.Marks(option) ? GlowingPass(button) : button);
         if (_selected is { ActionLocked: true } locked && option.CardId == locked.Id && !option.Enabled && option.Reason is { } reason)
             container.AddChild(Palette.Wrapped(reason, 15, Palette.PaperDim));
     }

@@ -201,6 +201,7 @@ public partial class Main : Node
             catch (Exception e) when (e is not OutOfMemoryException) { CrashReports.Write(e); RecoverTable(); } // issue #1394 (S4): a failed update no longer leaves a half-drawn table
         }
         if (_perfScenario is not null) ProcessPerf(delta);
+        ShowOtherPlayer(delta); // issue #1857
         if (_transitionReview) { try { ProcessTransitionReview(delta); } catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); } return; }
         if (_captureMode == "menu-rematch" && _capturePath is not null) { ProcessRematchCapture(); return; } // issue #1759
         if (_captureMode == "menu-version" && _capturePath is not null) { ProcessVersionCapture(); return; } // issue #1764

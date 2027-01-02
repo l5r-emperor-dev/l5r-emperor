@@ -884,13 +884,17 @@ static async Task Rematches(string url)
     using var ann = new MatchSession { LocalDisplayName = "Ann" }; using var bo = new MatchSession { LocalDisplayName = "Bo" };
     var notices = new ConcurrentQueue<string>(); ann.Notice += notices.Enqueue; bo.Notice += notices.Enqueue;
     RoomStatus? heard = null; ann.RoomChanged += r => { if (r.DeclinedBy is not null) heard = r; };
+    // Issue #1857: each step of the other player's arrival, as the one who waits is told it.
+    var steps = new ConcurrentQueue<OtherPlayer>(); ann.Changed += () => steps.Enqueue(ann.OtherPlayer);
     await ann.CreateOrJoin(url, null, deck: crane);
+    await WaitFor(() => ann.OtherPlayer == OtherPlayer.Missing);
     await bo.CreateOrJoin(url, ann.Seat!.RoomCode, deck: lion);
     RoomSeat firstSeat = bo.Seat!;
     async Task Playing(int game) => await WaitFor(() => new[] { ann, bo }.All(s => s.Seat!.Game == game && s.Snapshot?.View.WinnerId is null && s.Snapshot is not null && !s.NextGameComing && !s.Busy && s.Room?.Names.All(n => n is not null) == true));
     async Task End(MatchSession loser) { await loser.Submit(new GameCommand("concede", loser.Seat!.PlayerId, loser.Snapshot!.View.Version)); await WaitFor(() => ann.Snapshot!.View.WinnerId is not null && bo.Snapshot!.View.WinnerId is not null && !ann.Busy && !bo.Busy); }
     await Playing(1);
     Check(ann.Snapshot!.View.Players[0].Clan == "Crane" && ann.Snapshot.View.Players[1].Clan == "Lion", "Each plays the deck they brought.");
+    Check(ann.OtherPlayer == OtherPlayer.None && bo.OtherPlayer == OtherPlayer.None && steps.Contains(OtherPlayer.Starting), "The deal is announced, and nobody is waited for once it is done: " + string.Join(", ", steps.Distinct()));
     Check(ann.OpponentName == "Bo" && ann.Snapshot.View.Players[1].Name == "Bo" && bo.Snapshot!.View.Players[0].Name == "Ann", "Each sees the other's name.");
 
     // Both click at about the same moment, many times over: the next game always starts, once, and nobody has to answer.
@@ -910,8 +914,8 @@ static async Task Rematches(string url)
     await bo.OfferRematch(true); await WaitFor(() => ann.Room!.Offers[1] == "newDeck");
     await ann.OfferRematch(true); await WaitFor(() => ann.DeckNeeded && bo.DeckNeeded && ann.NextGameComing && bo.NextGameComing);
     Check(ann.Snapshot!.View.WinnerId is not null, "The finished game stays on the table while the decks are chosen.");
-    await ann.ChooseDeck(lion); await WaitFor(() => !ann.DeckNeeded && !ann.Busy);
-    var seat = bo.Seat!; bo.Disconnect(); await bo.Resume(url, seat); await WaitFor(() => bo.DeckNeeded);
+    await ann.ChooseDeck(lion); await WaitFor(() => !ann.DeckNeeded && !ann.Busy && ann.OtherPlayer == OtherPlayer.ChoosingDeck);
+    var seat = bo.Seat!; bo.Disconnect(); await WaitFor(() => ann.OtherPlayer == OtherPlayer.Missing); await bo.Resume(url, seat); await WaitFor(() => bo.DeckNeeded);
     await bo.ChooseDeck(lion);
     await Playing(8);
     Check(ann.Snapshot!.View.Players.All(p => p.Clan == "Lion"), "Both may choose the same deck.");
@@ -920,7 +924,7 @@ static async Task Rematches(string url)
     // The seat a computer saved in the first game still leads back to the room after the game program was restarted.
     using (var restarted = new MatchSession { LocalDisplayName = "Bo" })
     {
-        bo.Disconnect(); await restarted.Resume(url, firstSeat); await WaitFor(() => restarted.Snapshot is not null && !restarted.Busy);
+        bo.Disconnect(); await WaitFor(() => ann.OtherPlayer == OtherPlayer.Missing); await restarted.Resume(url, firstSeat); await WaitFor(() => restarted.Snapshot is not null && !restarted.Busy);
         Check(restarted.Seat!.Game == 8 && restarted.Snapshot!.View.WinnerId is null && restarted.Snapshot.View.Players[1].Hand.Length == bo.Snapshot!.View.Players[1].Hand.Length, "A restarted game returns to the game being played.");
     }
     await bo.Resume(url, bo.Seat!); await WaitFor(() => bo.Snapshot is not null && !bo.Busy && ann.Room!.Connected[1]);
