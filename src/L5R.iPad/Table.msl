@@ -5,7 +5,8 @@ struct Draw {
  float4 rect; // centre and dimensions
  float4 pose; // rotation, elevation, tilt, scale
  float4 view; // aspect, material, selected, dimming
- float4 viewport; float4 fire; // position in screen units, age, strength
+ float4 viewport; // pixel dimensions and travel vector
+ float4 fire; // position in screen units, age, strength
 };
 struct Varying {
  float4 pos [[position]];
@@ -17,6 +18,8 @@ constant ushort corners[]={0,1,2,2,1,3, 4,6,5,5,6,7,
  0,4,1,1,4,5, 2,3,6,6,3,7, 0,2,4,4,2,6, 1,5,3,3,5,7};
 float hash(float n){return fract(sin(n*33.61f)*751.83f);}
 vertex Varying tabletop(uint vid [[vertex_id]],uint instance [[instance_id]],constant Draw &d [[buffer(0)]]){
+ // Cards are sorted back to front. Within each thin box, draw the
+ // underside, four edges and front in that order.
  uint c=corners[int(d.view.y)==3 ? (vid+6)%36 : vid];
  float2 uv=float2(c&1,(c>>1)&1);
  float2 q=(uv-.5)*d.rect.zw*d.pose.w;
@@ -68,7 +71,7 @@ fragment float4 silk(Varying v [[stage_in]],constant Draw &d [[buffer(0)]],textu
  if(kind==0){
    float k=d.view.x*941/1672;
    uv=float2((uv.x-.5)*min(1.f,k)+.5,uv.y*min(1.f,1/k)+.16);
-   return tex.sample(s,uv);
+   return tex.sample(s,uv)*float4(d.view.www,1);
  }
  float2 border=min(uv,1-uv);
  if(kind==2){
@@ -84,10 +87,10 @@ fragment float4 silk(Varying v [[stage_in]],constant Draw &d [[buffer(0)]],textu
  }else{
    float rim=min(border.x,border.y*.71);
    float sheen=pow(saturate(1-abs(uv.x+uv.y*.55-.65+d.pose.z*3)),9.f);
-   rgb+=float3(1,.87,.64)*sheen*(.025+.24*abs(d.pose.z));
+   rgb+=float3(1,.87,.64)*sheen*(.025+.24*abs(d.pose.z))*saturate(2-d.pose.w);
    if(v.edge>.5)rgb=float3(.30,.21,.15);
    if(d.view.z>0 && rim<.014)rgb=float3(1,.79,.37);
  }
  float glow=exp(-length(screen-d.fire.xy)*.007)*d.fire.w;
- return float4((rgb+float3(1,.34,.035)*glow)*d.view.w,1);
+ return float4((rgb+float3(1,.34,.035)*glow*(kind==3?.5:1.))*d.view.w,1);
 }
