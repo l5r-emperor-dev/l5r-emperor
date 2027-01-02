@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Plan a native C++ and Metal iPad client for private games with the released Windows client. Covers two prototypes, the Shinden choice, compatibility, deck and scan handling, effects and device acceptance. Documentation only.",
+  "validation": "Verified all 17 relative links against tracked files, the version 7 baseline against the online contract, both Shinden fixture names and the 14–24 week estimate totals. The staged plan passed git diff --cached --check.",
+  "remaining": "Proposal for review. No code, new art or protocol changes. Builds, interoperability, performance and human playtests remain future work.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1864",
+  "branch": "codex/1864-ipad-cpp-plan",
+  "updated": "2027-01-02T14:16:10.930687+00:00"
+}
