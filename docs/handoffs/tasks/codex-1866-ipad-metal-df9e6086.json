@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Native C++23 Metal table and independent two-seat Mac probe. Apple URLSession handles reservations and WebSockets. OpenSSL mutual TLS carries v7 starter commitments and reveals across an intentional reconnect. Existing artwork and local captures stay private. No desktop, referee or protocol changes.",
+  "validation": "Mac preview and captures reviewed previously. Rebuilt Mac and both unsigned Xcode 26.6 SDK 26.5 targets including Session. CTest 2/2. Four Core fixtures byte-identical, including reconnect. Corruption, truncation, wrong room and wrong referee rejected. Both player reveals verified after reconnect against isolated Mac and Windows referees. Full skip-client check passed, Release transport 43/43, server 31/31, formatting passed.",
+  "remaining": "Draft stacked on #1865. Renderer offline. Only first starter deal and in-memory recovery exercised. Need per-seat view decoding and card opening verification, signed iPad transport, hosted trust, Keychain, device performance and touch tests, and Shinden with released Windows client. No physical iPad or simulator runtime used.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1866",
+  "branch": "codex/1866-ipad-metal",
+  "updated": "2027-01-02T14:50:08.129995+00:00"
+}

@@ -12,6 +12,34 @@ questions before we invest in a full table. Does a hand of scanned cards
 feel good on the intended iPad? Can that device complete a sealed deal
 with the released game and reconnect during a decision?
 
+## Prototype progress on 2 January 2027
+
+[Implementation #1866](https://github.com/l5r-emperor-dev/l5r-emperor/issues/1866)
+has a [runnable Mac preview and build instructions](../../src/L5R.iPad/README.md).
+The shared C++23 table and Metal renderer show ten pinned faces and two
+backs in a lantern-lit hall. Drag, cancel, fan, bow, inspect a stack and
+trigger fire on the cloth. The table is a local interaction study.
+
+- **Rendering.** Reviewed 1440 × 1080 Mac Metal captures of the table,
+  lifted card, enlarged pair and fire. Xcode 26.6 with SDK 26.5 and
+  CMake 4.5.2 compiled unsigned device and simulator targets. No simulator
+  runtime or physical iPad was available. Signing, touch feel, frame
+  times, latency and memory measurements remain open.
+- The Mac host probe now creates and joins a starter room directly via
+  URLSession. Two device keys perform mutual TLS using OpenSSL 3.5.10.
+  Both seats agree on commitments, the creator reconnects before revealing,
+  and both player values are verified. This passed against the current
+  C# referee on Mac and Windows via loopback or a private SSH tunnel.
+  A wrong referee pin failed authentication. The C# harness supplies
+  fixtures and starts the test server. The native v7 hello, commit and
+  reveal match Core at 64 bytes each. No server or wire changes.
+- The portable codec and Apple transport compile for both iPad SDKs.
+  The next step is decoding each player's first state and verifying card
+  openings before any face is displayed. Integrate signed device transport,
+  Keychain recovery and hosted referee trust before testing the Shinden
+  choice with the released Windows application. Neither prototype has
+  passed device acceptance yet.
+
 ## The first playable interaction
 
 Use the Shinden Asahina scenarios in

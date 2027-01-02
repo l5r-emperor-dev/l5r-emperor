@@ -1,0 +1,5 @@
+#pragma once
+#include <string_view>
+namespace emperor::online {
+inline constexpr std::string_view dictionary=R"v7(@WIRE_WORDS@)v7";
+}
