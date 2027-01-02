@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Why Hard has few Personalities in play: it buys at nearly Mendon's rate but loses 0.64 a turn to his 0.14, mostly in battles it lacked the Force for. Adds the opt-in body-records tool and the note; no bot behaviour changed.",
-  "validation": "body-records and buy-records run on 20 recorded games; format and lint checks.",
+  "summary": "Why Hard has few Personalities in play: it buys at nearly Mendon's rate but loses 0.64 a turn to his 0.14, mostly in battles it lacked the Force for. Adds the opt-in body-records tool and the note, and the Godot script id for #1860's new client file; no bot behaviour changed.",
+  "validation": "body-records and buy-records run on 20 recorded games; both halves of the bot tests; format and lint checks.",
   "remaining": "Recommendation not built: price the last few Personalities higher in the search, then an arena on the MacBook.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1856",
   "branch": "claude/1856-few-personalities",
-  "updated": "2027-01-02T00:09:42.048822+00:00"
+  "updated": "2027-01-02T00:20:16.158345+00:00"
 }
