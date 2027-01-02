@@ -1,0 +1,93 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Draw {
+ float4 rect; // centre and dimensions
+ float4 pose; // rotation, elevation, tilt, scale
+ float4 view; // aspect, material, selected, dimming
+ float4 viewport; float4 fire; // position in screen units, age, strength
+};
+struct Varying {
+ float4 pos [[position]];
+ float2 uv;
+ float edge;
+ float4 tint;
+};
+constant ushort corners[]={0,1,2,2,1,3, 4,6,5,5,6,7,
+ 0,4,1,1,4,5, 2,3,6,6,3,7, 0,2,4,4,2,6, 1,5,3,3,5,7};
+float hash(float n){return fract(sin(n*33.61f)*751.83f);}
+vertex Varying tabletop(uint vid [[vertex_id]],uint instance [[instance_id]],constant Draw &d [[buffer(0)]]){
+ uint c=corners[int(d.view.y)==3 ? (vid+6)%36 : vid];
+ float2 uv=float2(c&1,(c>>1)&1);
+ float2 q=(uv-.5)*d.rect.zw*d.pose.w;
+ float a=d.pose.x;
+ float z=d.pose.y-(c>=4?3.f:0.f);
+ int kind=int(d.view.y);
+ float4 tint=1;
+ if(kind==3){
+   z+=q.x*sin(d.pose.z);
+   q.x*=cos(d.pose.z);
+   // Square the face to the viewer as it rises into inspection.
+   float focus=saturate(d.pose.w-1);
+   z-=focus*q.y*.456;
+   q.y*=mix(1.f,.89f,focus);
+ }
+ float2 p=d.rect.xy+float2(q.x*cos(a)-q.y*sin(a),q.y*cos(a)+q.x*sin(a));
+ float w=1-.00032*p.y-.0008*z;
+ p.y=.89*p.y-.456*z;
+ if(kind==0) {p=q;w=1;}
+ if(kind==4){
+   float n=float(instance)+1;
+   float h=hash(n),b=hash(n+27),angle=h*6.283;
+   bool smoke=instance>=72;
+   float age=d.fire.z;
+   bool burst=instance>=28;
+   float t=burst?(age-.36)/.55:fract(age*3+b);
+   float radius=(burst?155:42)*t*(.3+.7*b);
+   float2 offset=float2(cos(angle),sin(angle))*radius;
+   if(!burst)offset-=d.viewport.zw*t*.32;
+   offset.y-=t*(smoke?120:49);
+   float size=smoke?110*t:instance==0?59:6+18*b;
+   float alpha=burst?(t<0?0:saturate(1-t)):saturate(1-age*1.95);
+   tint=smoke?float4(.52,.39,.33,alpha*.18):float4(1,.28+.58*b,.08,alpha);
+   p=d.fire.xy+(instance==0?float2(0):offset)+(uv-.5)*size;
+   w=1;
+ }
+ return {float4(p*float2(.002/d.view.x,-.002),.5*w,w),uv,float(vid>=6 && vid<30),tint};
+}
+
+fragment float4 silk(Varying v [[stage_in]],constant Draw &d [[buffer(0)]],texture2d<float> tex [[texture(0)]]){
+ constexpr sampler s(filter::linear,mip_filter::linear,address::clamp_to_edge);
+ float2 uv=v.uv;
+ int kind=int(d.view.y);
+ if(kind==4){
+   float r=length(uv-.5)*2;
+   return float4(v.tint.rgb,v.tint.a*pow(saturate(1-r*r),3.f));
+ }
+ float2 screen=(v.pos.xy-d.viewport.xy*.5)*1000/d.viewport.y;
+ if(kind==0){
+   float k=d.view.x*941/1672;
+   uv=float2((uv.x-.5)*min(1.f,k)+.5,uv.y*min(1.f,1/k)+.16);
+   return tex.sample(s,uv);
+ }
+ float2 border=min(uv,1-uv);
+ if(kind==2){
+   float softness=.084+d.pose.z*.0014;
+   float shadow=smoothstep(0.f,softness,min(border.x,border.y*1.4));
+   return float4(.022,.01,.008,shadow*(.84-d.pose.z*.004));
+ }
+ float3 rgb=tex.sample(s,uv).rgb;
+ if(kind==1){
+   float light=pow(saturate(1-abs(uv.x-.5)*2),2.f);
+   rgb*=float3(.88,1.18,1.53)+light*.26;
+   rgb+=float3(.29,.12,.028)*exp(-17*min(border.x,border.y));
+ }else{
+   float rim=min(border.x,border.y*.71);
+   float sheen=pow(saturate(1-abs(uv.x+uv.y*.55-.65+d.pose.z*3)),9.f);
+   rgb+=float3(1,.87,.64)*sheen*(.025+.24*abs(d.pose.z));
+   if(v.edge>.5)rgb=float3(.30,.21,.15);
+   if(d.view.z>0 && rim<.014)rgb=float3(1,.79,.37);
+ }
+ float glow=exp(-length(screen-d.fire.xy)*.007)*d.fire.w;
+ return float4((rgb+float3(1,.34,.035)*glow)*d.view.w,1);
+}
