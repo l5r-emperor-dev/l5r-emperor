@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Online play: 'No Other Player' while the other seat is empty or its player is gone; the other player's arrival, deck choice and the deal are named beside a turning circle once they last 0.3 s; the pass button stands in a pulsing glowing box on the player's opportunity, online only and not with reduced motion. Client only: the server and the online messages are unchanged.",
+  "validation": "38/38 client session checks. tools/check-rematch.sh rematch (extended) and version pass in the native Windows window; pictures inspected.",
+  "remaining": "Not tried between two computers or on the live server.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1857",
+  "branch": "claude/1857-online-waiting",
+  "updated": "2027-01-02T00:03:11.411222+00:00"
+}

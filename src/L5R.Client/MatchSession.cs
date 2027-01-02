@@ -18,6 +18,9 @@ public sealed record RoomSeat(string RoomCode, int PlayerId, string SeatToken, i
 /// <summary>Issue #1759: who is in the online room and what they offer after a game. Offers are "same", "newDeck" or null.</summary>
 public sealed record RoomStatus(int Game, string?[] Names, bool[] Connected, bool[] Left, string?[] Offers, int? DeclinedBy = null);
 
+/// <summary>Issue #1857: where the other player of an online match is, as far as this game has been told. None: there is nothing to wait for, or it is not known yet.</summary>
+public enum OtherPlayer { None, Missing, Connecting, ChoosingDeck, Starting }
+
 /// <summary>Issue #1764: everything the game sends in a room, except the inside of a command (<see cref="MatchSession.ToWire"/>). The online contract test reads the shapes from here.</summary>
 internal static class Outgoing
 {
@@ -81,6 +84,20 @@ public sealed partial class MatchSession : IDisposable
     /// <summary>The server waits for this player to choose a deck (<see cref="ChooseDeck"/>).</summary>
     public bool DeckNeeded { get; private set; }
     private int _shownGame;
+    // Issue #1857: how far the deal of the coming game is, from the server's last word on it.
+    private bool _dealing, _otherDeckMissing;
+    /// <summary>Issue #1857: where the other player is while this one waits for them. Online only.</summary>
+    public OtherPlayer OtherPlayer
+    {
+        get
+        {
+            if (!Connected || Seat is not { } seat) return OtherPlayer.None;
+            var dealt = Snapshot is not null && !NextGameComing;
+            if ((dealt ? Snapshot!.PlayersConnected : Room?.Connected) is not { } here) return OtherPlayer.None;
+            if (!here[1 - seat.PlayerId]) return OtherPlayer.Missing;
+            return dealt ? OtherPlayer.None : _dealing ? OtherPlayer.Starting : _otherDeckMissing ? OtherPlayer.ChoosingDeck : OtherPlayer.Connecting;
+        }
+    }
     // The deck this player brought to the room, and the game it was chosen for. A rematch with the same decks keeps it.
     private Deck? _deck; private int _deckGame;
 
@@ -729,7 +746,7 @@ public sealed partial class MatchSession : IDisposable
                         var actions = Read<ActionOption[]>("actions");
                         actions = Bind(actions, view);
                         Snapshot = new(NamedView(view), actions, "Private room", Read<string>("roomCode"), Read<bool[]>("playersConnected"));
-                        Busy = false;
+                        Busy = _dealing = false;
                         Changed?.Invoke();
                         break;
                     case "room":
@@ -810,6 +827,8 @@ public sealed partial class MatchSession : IDisposable
         var value = FairDeal.PlayerValue(deviceKey, match, seat.PlayerId);
         var ownDeck = deal.DeckCommitments?[seat.PlayerId];
         DeckNeeded = follows && deal.DeckCommitments is not null && ownDeck is null && !(_deck is not null && _deckGame == deal.Game);
+        // The other player's game sends its part of the shuffle first and its deck right after: a part without a deck means that the player still has to choose one.
+        (_dealing, _otherDeckMissing) = (false, deal.Commitments[1 - seat.PlayerId] is not null && deal.DeckCommitments is { } brought && brought[1 - seat.PlayerId] is null);
         if (follows && (deal.Commitments is not [{ } _, { } _] || deal.DeckCommitments?.Any(d => d is null) == true))
         {
             if (deal.Commitments[seat.PlayerId] is null) await Send(new Outgoing.Commit("commit", seat.Game, FairDeal.Commitment(match, seat.PlayerId, value)), socket, token);
@@ -830,6 +849,7 @@ public sealed partial class MatchSession : IDisposable
             return;
         }
         if (seat.Commitments is null) { Seat = seat with { Commitments = commitments }; SeatCreated?.Invoke(Seat, _seatServer); } // saved before our value leaves
+        _dealing = true; Changed?.Invoke();
         if (deal.Values is null) await Send(new Outgoing.Reveal("reveal", seat.Game, value), socket, token);
     }
 
@@ -841,7 +861,7 @@ public sealed partial class MatchSession : IDisposable
         _connection?.Dispose();
         _socket = null;
         _connection = null;
-        Busy = false;
+        Busy = _dealing = _otherDeckMissing = false;
     }
 
     // Pending asynchronous sends may still release this managed semaphore after Disconnect.

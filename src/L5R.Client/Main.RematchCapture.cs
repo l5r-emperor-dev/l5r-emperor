@@ -47,9 +47,33 @@ public partial class Main
             Require(Shows(mine.Name) && !DeckPickVisible, "the chosen deck is named in the private match window"); await Picture("2-private-match");
             Below(this).OfType<LineEdit>().First(l => l.Text == MatchSession.HostedServer).Text = url;
             Press("Enter private match"); await Until(() => _session.Seat is not null && !_session.Busy, "a room was created");
-            await bo.CreateOrJoin(url, _session.Seat!.RoomCode, deck: other.Deck);
+            // Issue #1857: who is missing, and what the other player is doing when it takes time.
+            await Until(() => Below(this).OfType<Label>().Any(l => l.Text.StartsWith(NoOtherPlayer + "\n") && l.IsVisibleInTree()), "the window says that there is no other player"); await Picture("2a-no-other-player"); _onlineDialog!.Hide(); await EventFrames(3); Require(Shows(NoOtherPlayer), "and so does the menu while the window is away"); await Picture("2a-menu"); PresentDialog(_onlineDialog, 650, OnlineHeight);
+            await bo.CreateOrJoin(url, _session.Seat!.RoomCode);
+            await Until(() => Shows("Bo is choosing a deck…") && Below(this).OfType<TurningCircle>().Any(c => c.IsVisibleInTree()), "the window names what the other player is doing, beside a turning circle"); await Picture("2b-choosing");
+            await bo.ChooseDeck(other.Deck!); var dealing = System.Diagnostics.Stopwatch.StartNew(); var mentioned = false;
+            while (_session.Snapshot is null && dealing.Elapsed.TotalSeconds < 20) { mentioned |= WaitingText == "The game is starting…"; await EventFrames(1); }
+            GD.Print($"REMATCH_TIME: the deal took {dealing.ElapsedMilliseconds} ms, mentioned {mentioned}");
             await Until(() => _session.Snapshot is not null && bo.Snapshot is not null && !MenuVisible, "the match opened when both decks were in");
             Require(_session.Snapshot!.View.Players[0].Clan == mine.Review.Clan && _session.Snapshot.View.Players[1].Clan == other.Review.Clan, "each plays their own deck");
+
+            // Issue #1857: the pass button glows while it can be pressed, and not with reduced motion.
+            PassGlow? Glow() => Below(this).OfType<PassGlow>().FirstOrDefault(g => g.Glowing && !g.IsQueuedForDeletion());
+            for (var moves = 0; Glow() is null && moves < 20; moves++)
+            {
+                // Whoever is asked answers: by passing, or with the first choice where passing is not offered (an Event's search).
+                foreach (var seat in new[] { bo, _session })
+                    if (!seat.Busy && seat.Snapshot!.Actions.Where(a => a.Enabled && a.Command is not null && a.Type != "concede").ToArray() is { Length: > 0 } open)
+                    { await seat.Submit((open.FirstOrDefault(PassGlow.Marks) ?? open[0]).Command!); break; }
+                await ToSignal(GetTree().CreateTimer(.5), SceneTreeTimer.SignalName.Timeout);
+            }
+            Require(Glow() is { } lit && lit.GetChild<Button>(0) is { Disabled: false }, "the pass button glows on this player's opportunity"); await Picture("2c-pass-glow");
+            await ToSignal(GetTree().CreateTimer(.4), SceneTreeTimer.SignalName.Timeout); await Picture("2d-pass-glow-later");
+            _preferences.ReducedMotion = true; ApplyPreferences(false); await EventFrames(3); Require(Glow() is null, "and does not with reduced motion"); await Picture("2e-reduced-motion");
+            _preferences.ReducedMotion = false; ApplyPreferences(false); await EventFrames(3); Require(Glow() is not null, "and again with motion");
+            Require(_otherPlayerLayer is not { Visible: true }, "nobody is missing while both play");
+            var away = bo.Seat!; bo.Disconnect(); await Until(() => Shows(NoOtherPlayer) && Glow() is null, "the table says when the other player is gone"); await Picture("2f-gone");
+            await bo.Resume(url, away); await Until(() => !Shows(NoOtherPlayer) && !bo.Busy && bo.Snapshot is not null, "and stops when they are back");
 
             await Concede(bo); await Until(() => Find("Offer Rematch") is not null && Find("Rematch With New Deck") is not null && Find("Exit to Main Menu") is not null, "the end of the game offers the three choices");
             await Picture("3-end-of-game");
