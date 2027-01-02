@@ -9,7 +9,9 @@ if (args.Length is not (1 or 2)) throw new ArgumentException("Expected probe pat
 var path = Path.GetFullPath(args[0]);
 Process Start(string options) => Process.Start(new ProcessStartInfo(path, options)
 {
-    RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false
+    RedirectStandardInput = true,
+    RedirectStandardOutput = true,
+    UseShellExecute = false
 })!;
 
 using (var fixture = Start("--fixture"))
@@ -45,7 +47,7 @@ finally { storage.Delete(true); }
 async Task Exercise(Uri address)
 {
     using var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
-        { BaseAddress = address };
+    { BaseAddress = address };
     await Attempt(http, false);
     await Attempt(http, true);
 }
