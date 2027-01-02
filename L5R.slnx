@@ -3,6 +3,7 @@
     <Project Path="src/L5R.Core/L5R.Core.csproj" />
     <Project Path="src/L5R.AI/L5R.AI.csproj" />
     <Project Path="src/L5R.Server/L5R.Server.csproj" />
+    <Project Path="src/L5R.Update/L5R.Update.csproj" />
     <Project Path="src/L5R.Client/L5R.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -8,7 +8,7 @@ public partial class Main
     /// <summary>Fixed here, because a server must never say where to download the game. The page lists every release: GitHub's "latest" one may be an art pack.</summary>
     private const string DownloadsPage = "https://github.com/l5r-emperor-dev/l5r-emperor/releases";
     private static void OpenDownloads() => OS.ShellOpen(DownloadsPage);
-    private static Button DownloadButton() => SidebarSkin.Button("Download the latest version", OpenDownloads, true);
+    private Button DownloadButton() => UpdateButton(); // issue #1858
 
     private AcceptDialog? _onlineDialog, _versionDialog;
     private CanvasLayer? _updateLayer;
@@ -37,6 +37,7 @@ public partial class Main
     /// <summary>A strip at the top that blocks nothing. Dismissed, it stays away until the game is started again.</summary>
     private void ShowUpdateNotice()
     {
+        if (_updateStage != UpdateStage.None) return; // the game is getting the update itself (issue #1858)
         if (_updateDismissed || (_updateLayer is not null && IsInstanceValid(_updateLayer))) return;
         var layer = _updateLayer = new CanvasLayer { Layer = 58 }; AddChild(layer);
         var place = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; layer.AddChild(place); place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide); place.OffsetTop = 112; // below the phase track and its status line

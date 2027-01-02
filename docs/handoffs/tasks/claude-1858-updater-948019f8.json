@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "The game updates itself from signed friends packs: it looks at the releases page when it starts, downloads only what changed, installs at the next start and goes back if the new version does not start. UpdateTool makes and signs updates; the Mac workflow and the friends-pack skill have the steps.",
+  "validation": "43 transport checks (5 new: cutting, unsafe lists, signatures, whole download, rollback script); Windows trial between real exports with a throwaway key and a local feed: update installed and announced; launcher repair after an interrupted swap; 86 policy tests.",
+  "remaining": "No key is trusted yet, so no game looks for updates: Mendon makes the keys, then the public halves go in. Mac self-update is off until tried on a real Mac. The restart-and-update button has not been tried in an online match. No pack published.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1858",
+  "branch": "claude/1858-updater",
+  "updated": "2027-01-02T00:40:41.546963+00:00"
+}

@@ -19,6 +19,8 @@ internal static class BuildInfoTests
         Batch336Support.Eq(Label(), "Version unknown · build date unknown");
         Batch336Support.Eq(Label(("L5RBuildCommit", "fatal: not a git repository"), ("L5RBuildChanges", "no"), ("L5RBuildDate", "soon")), "Version unknown · build date unknown");
         Batch336Support.Check(BuildInfo.Read(new[] { ("L5RBuildCommit", (string?)commit) }.ToLookup(s => s.Item1, s => s.Item2)).LocalChanges is null, "changes that were not looked for are unknown");
+        static long? Time(params (string, string?)[] stamped) => BuildInfo.Read(stamped.ToLookup(s => s.Item1, s => s.Item2)).CommitTime;
+        Batch336Support.Check(Time(("L5RBuildCommit", commit), ("L5RBuildCommitTime", "1798846551")) == 1798846551 && Time(("L5RBuildCommitTime", "1798846551")) is null && Time(("L5RBuildCommit", commit), ("L5RBuildCommitTime", "soon")) is null, "the commit's time is known only with the commit (issue #1858)");
     }
 
     private static void Fits()
