@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Native iPad and Mac C++23 Metal table, gesture tests and a host-only sealed hello experiment. Uses existing approved art and ten pinned faces. C# test harness handles reservation and outer WebSocket. No rules, desktop, protocol or server changes. Captures remain local.",
+  "validation": "Mac Metal preview and 1440x1080 captures inspected. Xcode 26.6 unsigned iPhoneOS and iPhoneSimulator SDK 26.5 builds passed. CTest 2/2. Core hello matched 64 bytes. OpenSSL mutual TLS, first reply type and wrong referee refusal passed against current local Mac and temporary Windows referees. bash tools/check.sh --skip-client passed with pinned dependencies. Release transport 43/43 and server 31/31.",
+  "remaining": "Draft stacked on #1865. No simulator runtime or physical iPad available. Device signing, performance, touch and human acceptance pending. App offline. Need native transport, full codec, verified deal, reconnect and Shinden with released Windows client.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1866",
+  "branch": "codex/1866-ipad-metal",
+  "updated": "2027-01-02T14:35:19.999420+00:00"
+}
