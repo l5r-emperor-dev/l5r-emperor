@@ -25,17 +25,20 @@ trigger fire on the cloth. The table is a local interaction study.
   CMake 4.5.2 compiled unsigned device and simulator targets. No simulator
   runtime or physical iPad was available. Signing, touch feel, frame
   times, latency and memory measurements remain open.
-- **Connection.** A Mac host probe using OpenSSL 3.5.10 matched the
-  64-byte Core hello and received a sealed reply from the current C#
-  referee on macOS and Windows over loopback or a private tunnel. Both
-  refused a deliberately mismatched referee pin at the client. The C#
-  test harness handles reservation and the outer WebSocket. No changes
-  to protocol 7, the server, or the installed desktop clients.
-- **Next.** Move reservation and the outer WebSocket into the Apple
-  client, keeping the established trust and key storage requirements.
-  Extend fixtures through reply decoding, commitments, sealed openings
-  and reconnect. Then test the Shinden choice with the released Windows
-  application. Neither prototype has passed device acceptance yet.
+- The Mac host probe now creates and joins a starter room directly via
+  URLSession. Two device keys perform mutual TLS using OpenSSL 3.5.10.
+  Both seats agree on commitments, the creator reconnects before revealing,
+  and both player values are verified. This passed against the current
+  C# referee on Mac and Windows via loopback or a private SSH tunnel.
+  A wrong referee pin failed authentication. The C# harness supplies
+  fixtures and starts the test server. The native v7 hello, commit and
+  reveal match Core at 64 bytes each. No server or wire changes.
+- The portable codec and Apple transport compile for both iPad SDKs.
+  The next step is decoding each player's first state and verifying card
+  openings before any face is displayed. Integrate signed device transport,
+  Keychain recovery and hosted referee trust before testing the Shinden
+  choice with the released Windows application. Neither prototype has
+  passed device acceptance yet.
 
 ## The first playable interaction
 

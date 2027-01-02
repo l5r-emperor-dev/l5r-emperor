@@ -1,9 +1,9 @@
 {
   "lane": "shared",
-  "summary": "Native iPad and Mac C++23 Metal table, gesture tests and a host-only sealed hello experiment. Uses existing approved art and ten pinned faces. C# test harness handles reservation and outer WebSocket. No rules, desktop, protocol or server changes. Captures remain local.",
-  "validation": "Mac Metal preview and 1440x1080 captures inspected. Xcode 26.6 unsigned iPhoneOS and iPhoneSimulator SDK 26.5 builds passed. CTest 2/2. Core hello matched 64 bytes. OpenSSL mutual TLS, first reply type and wrong referee refusal passed against current local Mac and temporary Windows referees. bash tools/check.sh --skip-client passed with pinned dependencies. Release transport 43/43 and server 31/31.",
-  "remaining": "Draft stacked on #1865. No simulator runtime or physical iPad available. Device signing, performance, touch and human acceptance pending. App offline. Need native transport, full codec, verified deal, reconnect and Shinden with released Windows client.",
+  "summary": "Native C++23 Metal table and independent two-seat Mac probe. Apple URLSession handles reservations and WebSockets. OpenSSL mutual TLS carries v7 starter commitments and reveals across an intentional reconnect. Existing artwork and local captures stay private. No desktop, referee or protocol changes.",
+  "validation": "Mac preview and captures reviewed previously. Rebuilt Mac and both unsigned Xcode 26.6 SDK 26.5 targets including Session. CTest 2/2. Four Core fixtures byte-identical, including reconnect. Corruption, truncation, wrong room and wrong referee rejected. Both player reveals verified after reconnect against isolated Mac and Windows referees. Full skip-client check passed, Release transport 43/43, server 31/31, formatting passed.",
+  "remaining": "Draft stacked on #1865. Renderer offline. Only first starter deal and in-memory recovery exercised. Need per-seat view decoding and card opening verification, signed iPad transport, hosted trust, Keychain, device performance and touch tests, and Shinden with released Windows client. No physical iPad or simulator runtime used.",
   "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1866",
   "branch": "codex/1866-ipad-metal",
-  "updated": "2027-01-02T14:35:19.999420+00:00"
+  "updated": "2027-01-02T14:50:08.129995+00:00"
 }
