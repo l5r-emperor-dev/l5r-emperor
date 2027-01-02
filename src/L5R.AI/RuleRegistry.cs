@@ -204,6 +204,7 @@ public static class RuleRegistry
         R("hlActCost", "search", "Highlander: with hlAct, only a move that spends something is searched (equip, Gold cost, a Holding's ability)"),
         R("hlFinal", "search", "Highlander: when the opponent wins as their next turn begins, every Province is attacked with even margins over Strength, and no Action-phase move bows a Personality"),
         R("hlWhy", "search", "Highlander: an attack is searched only when the army sent has hlWhyN percent of the Force of every unbowed defender together (none: hlWhyU percent of a Province it goes to), and never one unit of several"),
+        R("hlRide", "search", "Highlander: under hlWhy and hlCav, Cavalry that beats a Province plus the opponent's Cavalry is reason enough to declare an attack"),
         K("hlWhyN", "search", "hlWhy's percentage of the defenders' Force (80)"),
         K("hlWhyU", "search", "hlWhy's percentage of a Province's Strength when nobody can defend (60)"),
         R("hlCounter", "search", "Highlander: an attack is also charged for the Provinces the opponent can then destroy on their turn, against the units kept home and the Personalities the bot can still recruit"),
@@ -251,6 +252,7 @@ public static class RuleRegistry
         R("hlLedger", "search", "Highlander stage 1, the battle ledger: passing is always searched in a battle, and a move that ends the attack as passing does on every sample is not played"),
         R("hlHand", "search", "Highlander stage 1: the k-th card in hand is worth lkC times (1 + hlHx / k) in the search's score"),
         K("hlHx", "search", "hlHand's extra worth of the last card (1)"),
+        R("hlStay", "search", "Highlander: with lkDef, keeping the Cavalry home too is one of the defences searched, and wins a tie"),
         K("lkCl", "search", "lkClock's rounds (1)"),
         K("lkCw", "search", "lkClock's penalty (500)"),
         // ---- the Read (docs/bots/CONAN_STRATEGY_BRIEF.md section 4) ----

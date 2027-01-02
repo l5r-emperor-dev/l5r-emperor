@@ -41,13 +41,15 @@ namespace L5R.AI;
 //             hlActN (issue #1623): an Action-phase search in which no move spends anything plays hlActN samples (off: lkN);
 //   lkTD      a defence search's time limit in seconds (lkT);
 //   hlDefPass not defending is always one of the defences searched; hlDefFar: defence playouts run through the bot's next attack;
+//   hlStay    (issue #1856) not defending is also searched with the Cavalry kept home: in "no defence" the playout still sends it at the Cavalry step, so staying out was never weighed;
+//             and when staying home is worth as much as the best defence, the units stay home;
 //   hlDefOne  with lkVar, one more defence shape: one defender to each threatened Province, the strongest to the most threatened.
 public static partial class TrainingOpponent
 {
     private const int RolloutDecisions = 400, LongRolloutDecisions = 2000;
 
     /// <summary>One move a search compares: the command, and for an attack plan the infantry assignment the playout then makes.</summary>
-    private sealed record Option(ActionOption Action, GameCommand Command, string Label, Dictionary<string, int>? Infantry = null);
+    private sealed record Option(ActionOption Action, GameCommand Command, string Label, Dictionary<string, int>? Infantry = null, bool Stays = false);
 
     private static (GameCommand Command, ActionOption Action)? LookAhead(Ctx x, (ActionOption Action, GameCommand Command, double Score)[] candidates)
     {
@@ -92,6 +94,10 @@ public static partial class TrainingOpponent
         var defending = x.View.Phase is Phase.DefenseAssignment or Phase.CavalryDefense;
         if (defending && Rule(x, "hlDefPass") && !searched.Any(o => IsPass(o.Command)) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } decline)
             searched.Add(new(decline.Action, decline.Command, "no defence"));
+        // hlStay: with Cavalry at home, "no defence" at the first step only postpones the choice; staying home is an option of its own.
+        var riding = x.View.Phase == Phase.DefenseAssignment && PossibleCavalryForce(x.Self) > 0;
+        if (defending && riding && Rule(x, "hlStay") && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } home)
+            searched.Add(new(home.Action, home.Command, "stay home", Stays: true));
         // hlAct (issue #1586: Action-phase abilities Hard uses where Mendon passes): in the Action phase, passing is always one of the moves searched.
         if (x.View.Phase == Phase.Action && Rule(x, "hlAct") && !searched.Any(o => IsPass(o.Command)) && candidates.FirstOrDefault(c => IsPass(c.Command)) is { Action: not null } wait)
             searched.Add(new(wait.Action, wait.Command, "pass"));
@@ -113,6 +119,7 @@ public static partial class TrainingOpponent
         if (Search(x, sampler, searched, samples, far, results) is not { } values) return null;
         if (results is not null) Ledger(x, searched, values, results);
         var best = Enumerable.Range(0, searched.Count).MaxBy(i => values[i]);
+        if (defending && Rule(x, "hlStay") && searched.FindIndex(o => riding ? o.Stays : IsPass(o.Command)) is >= 0 and var stay && values[stay] >= values[best]) return (searched[stay].Command, searched[stay].Action);
         return best > 0 && values[best] > values[0] + Knob(x, "lkM", 0) ? (searched[best].Command, searched[best].Action) : null;
     }
 
@@ -420,6 +427,7 @@ public static partial class TrainingOpponent
                 var planned = Legal(attack, infantry); infantry = null;
                 if (planned.Count > 0 && game.Execute(attack.Command! with { Assignments = planned }).Accepted) continue;
             }
+            if (option.Stays && seat == me && game.Phase == Phase.CavalryDefense && actions.FirstOrDefault(a => a.Enabled && a.Type == "pass" && a.Command is not null) is { } stays && game.Execute(stays.Command!).Accepted) continue;
             var decision = Choose(game.GetView(seat), actions, bots[seat]);
             if (decision.Command is null) break;
             if (!game.Execute(decision.Command).Accepted) bots[seat].NoteRejection(game.Version, decision.Command, null);

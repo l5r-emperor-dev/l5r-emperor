@@ -1,0 +1,9 @@
+{
+  "lane": "shared",
+  "summary": "Two bot rules, both off: hlStay makes staying out of a defence a real option for Cavalry (the search's 'no defence' still sent it), hlRide lets Cavalry attack past Infantry it need not meet. Pricing the last Personalities higher was tested and dropped. Adds stand-records, tests and a MacBook arena order.",
+  "validation": "44 defences, 68 attack declarations and 39 advantage turns of 20 recorded games; both halves of the bot tests; format and lint.",
+  "remaining": "Arena on block 12116 on the MacBook; adoption is Mendon's decision.",
+  "issue": "https://github.com/l5r-emperor-dev/l5r-emperor/issues/1856",
+  "branch": "claude/1856-last-bodies",
+  "updated": "2027-01-02T01:15:12.950450+00:00"
+}

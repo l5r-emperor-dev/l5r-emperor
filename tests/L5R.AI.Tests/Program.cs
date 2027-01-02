@@ -296,6 +296,7 @@ runner.Run("cavalry-open-defence", CavalryOpenDefenceTests.Tests); // issue #133
 runner.Run("battle-ledger", BattleLedgerTests.Tests); // issue #1576: Highlander stage 1, the battle ledger at interview position Q18
 runner.Run("final-turn", FinalTurnTests.Tests); // issue #1649: Highlander stage 4, the final turn at interview position Q4
 runner.Run("follower-value", FollowerValueTests.Tests); // issue #1820
+runner.Run("press", PressTests.Tests); // issue #1856
 runner.Run("duel-card-rules", DuelCardRulesTests.Tests); // issue #1677: Highlander stage 5, interview positions Q13, Q15 and Q20
 runner.Run("bot-profile", BatchProfile.Tests); // issue #888: opt-in timing of seeded bot-vs-bot matches
 runner.Run("human-compare", HumanReplayCompare.Tests);
@@ -306,7 +307,7 @@ runner.Run("proxy-interview", ProxyInterview.Tests);
 runner.Run("proxy-options", ProxyOptionTests.Tests);
 runner.Run("proxy-pairs", ProxyPairs.Tests);
 runner.Run("highlander-extract", HighlanderPositions.Tests); // issue #1556: every decision of every Hard game beside today's Hard with its search
-runner.Run("body-records", BodyRecords.Tests); runner.Run("attack-records", AttackRecords.Tests); runner.Run("attack-targets", AttackTargets.Tests); runner.Run("counter", CounterTests.Tests); runner.Run("spare", SpareTests.Tests); runner.Run("border-records", BorderRecords.Tests); runner.Run("buy-records", BuyRecords.Tests); runner.Run("counter-records", CounterRecords.Tests); runner.Run("attack-reason", AttackReasonTests.Tests); runner.Run("danger", DangerTests.Tests); runner.Run("danger-report", DangerTests.Report); runner.Run("highlander-decisions", HighlanderDecisions.Tests); runner.Run("highlander-agree", HighlanderDecisions.AgreeTests); runner.Run("highlander-fit", HighlanderFit.Tests); runner.Run("highlander-fork", HighlanderFit.ForkTests); // issue #1568: the interview positions as decision tests, and agreement with Mendon's Battle actions (opt-in)
+runner.Run("stand-records", StandRecords.Tests); runner.Run("body-records", BodyRecords.Tests); runner.Run("attack-records", AttackRecords.Tests); runner.Run("attack-targets", AttackTargets.Tests); runner.Run("counter", CounterTests.Tests); runner.Run("spare", SpareTests.Tests); runner.Run("border-records", BorderRecords.Tests); runner.Run("buy-records", BuyRecords.Tests); runner.Run("counter-records", CounterRecords.Tests); runner.Run("attack-reason", AttackReasonTests.Tests); runner.Run("danger", DangerTests.Tests); runner.Run("danger-report", DangerTests.Report); runner.Run("highlander-decisions", HighlanderDecisions.Tests); runner.Run("highlander-agree", HighlanderDecisions.AgreeTests); runner.Run("highlander-fit", HighlanderFit.Tests); runner.Run("highlander-fork", HighlanderFit.ForkTests); // issue #1568: the interview positions as decision tests, and agreement with Mendon's Battle actions (opt-in)
 runner.Run("conan-positions", ConanPositions.Tests); // issue #1206: the decision test set from Mendon's replays (docs/bots/CONAN_STRATEGY_BRIEF.md step 1) // issue #1185: opt-in, a human practice replay beside the bot's choices
 runner.Run("effect-descriptor", EffectDescriptorTests.Tests); // issue #1206: the card-agnostic effect descriptors (step 2 of the strategy brief)
 runner.Run("read", ReadTests.Tests); // issue #1206: the Read in shadow (ledger, belief, exchange)

@@ -8,12 +8,22 @@ namespace L5R.AI;
 //          27% otherwise, most of those near even odds: 1 of 41 below half the defenders' Force, 9 of 52 from there to 80%, 19 of 39 from 80% up; he sent one unit of several in 14 of 338 attacks. Which of the remaining attacks to make, or none, is still searched.
 //   hlCav  the Cavalry waits: the Infantry step sends only the plan's other units (none: it passes), and the Cavalry step searches where the Cavalry goes against the defence as
 //          placed. Mendon: "Declare an attack, assign no infantry, see how they defend, then build your attack strategy."
+//   hlRide (issue #1856; Mendon, 2027-01-02: "help the bot understand when it has an advantage that it can press") Cavalry has a reason of its own: what it must beat is a Province and the
+//          opponent's Cavalry, not their Infantry, which is placed before it chooses where to ride. If every Province is then held it stays home, unbowed: declaring cost nothing.
 public static partial class TrainingOpponent
 {
+    /// <summary>hlRide: the Cavalry of this assignment together beats a standing Province plus everything that could still ride to defend it.</summary>
+    private static bool CanRide(Ctx x, IEnumerable<string> units)
+    {
+        var riders = units.Select(id => x.Card(id)).OfType<CardView>().Where(u => !u.Bowed && IsCavalryUnit(x.Self, u)).Sum(u => UnitForce(x, u));
+        return riders > 0 && StandingStrengths(x) is { Length: > 0 } strengths && riders > strengths.Min() + PossibleCavalryForce(x.Opponent);
+    }
+
     /// <summary>hlWhy: the attack has a fair chance against everything that can defend, or takes an undefended Province.</summary>
     private static bool HasReason(Ctx x, string label, Dictionary<string, int> assignment)
     {
         if (label == "probe") return false;
+        if (Rule(x, "hlRide") && Rule(x, "hlCav") && x.View.Phase is (Phase.AttackDeclaration or Phase.InfantryDeclaration) && CanRide(x, assignment.Keys)) return true;
         int Sent(IEnumerable<string> units) => units.Select(id => x.Card(id)).Sum(c => c is null ? 0 : UnitForce(x, c));
         var defence = OpenDefence(x);
         return defence > 0 ? 100 * Sent(assignment.Keys) >= Knob(x, "hlWhyN", 80) * defence
